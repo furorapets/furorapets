@@ -70,6 +70,7 @@ export async function POST(req: NextRequest) {
           OR: [
             { username: usernameQuery },
             { email: emailQuery },
+            { id: cleanInput },
           ],
         },
         select: authSelect,
@@ -78,9 +79,10 @@ export async function POST(req: NextRequest) {
       console.warn('[Login] findFirst query failed, trying raw query fallback:', findErr?.message);
       try {
         const rawUsers: any = await prisma.$queryRawUnsafe(
-          `SELECT id, email, username, password, tempPassword, name, role, assignedHub, onboardingStatus FROM "User" WHERE LOWER(username) = ? OR LOWER(email) = ? LIMIT 1`,
+          `SELECT id, email, username, password, tempPassword, name, role, assignedHub, onboardingStatus FROM "User" WHERE LOWER(username) = ? OR LOWER(email) = ? OR id = ? LIMIT 1`,
           usernameQuery,
-          emailQuery
+          emailQuery,
+          cleanInput
         );
         if (Array.isArray(rawUsers) && rawUsers.length > 0) {
           user = rawUsers[0];
