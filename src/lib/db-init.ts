@@ -317,6 +317,66 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
       ],
     });
 
+    // 2b. Standard Vendor Partner (vendor / vendor123)
+    await libsqlClient.execute({
+      sql: `INSERT OR IGNORE INTO "User" ("id", "email", "username", "password", "tempPassword", "name", "role", "phone", "address", "createdAt", "updatedAt", "onboardingStatus", "kennelRegNumber", "assignedCategories")
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        'usr_vendor_standard',
+        'vendor@furora.in',
+        'vendor',
+        'vendor123',
+        'vendor123',
+        'Furora Royal Kennels',
+        'VENDOR',
+        '+91 9876500001',
+        'Furora Breeder Partner, Indiranagar, Bengaluru, Karnataka',
+        now,
+        now,
+        'APPROVED',
+        'AWBI/2026/BLR-0042',
+        JSON.stringify(['cat_dogs', 'cat_cats']),
+      ],
+    });
+
+    // 2c. Standard Sales Executive (sales / sales123)
+    await libsqlClient.execute({
+      sql: `INSERT OR IGNORE INTO "User" ("id", "email", "username", "password", "tempPassword", "name", "role", "phone", "createdAt", "updatedAt", "onboardingStatus")
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        'usr_sales_standard',
+        'sales@furora.in',
+        'sales',
+        'sales123',
+        'sales123',
+        'Furora Sales Executive',
+        'SALES',
+        '+91 9876500002',
+        now,
+        now,
+        'APPROVED',
+      ],
+    });
+
+    // 2d. Standard Delivery Agent (delivery / delivery123)
+    await libsqlClient.execute({
+      sql: `INSERT OR IGNORE INTO "User" ("id", "email", "username", "password", "tempPassword", "name", "role", "phone", "createdAt", "updatedAt", "onboardingStatus")
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        'usr_delivery_standard',
+        'delivery@furora.in',
+        'delivery',
+        'delivery123',
+        'delivery123',
+        'Furora Express Logistics',
+        'DELIVERY_AGENT',
+        '+91 9876500003',
+        now,
+        now,
+        'APPROVED',
+      ],
+    });
+
     // 3. 6 Core Categories
     const categories = [
       { id: 'cat_dogs', name: 'Dogs' },
