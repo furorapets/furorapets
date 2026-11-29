@@ -24,20 +24,30 @@ export async function POST(req: NextRequest) {
       microchipNumber,
     } = body;
 
-    if (!orderId || !result || !physicalCondition || !notes) {
+    if (!orderId || !result) {
       return NextResponse.json(
-        { error: 'OrderId, result, physicalCondition, and notes are required' },
+        { error: 'OrderId and inspection result are required' },
         { status: 400 }
       );
     }
+
+    if (result === 'ACCEPT' && (!photos || photos.length === 0 || !photos[0])) {
+      return NextResponse.json(
+        { error: 'Pet pickup photo is mandatory to confirm pickup' },
+        { status: 400 }
+      );
+    }
+
+    const safeNotes = typeof notes === 'string' && notes.trim() ? notes.trim() : 'Pickup completed at kennel';
+    const safeCondition = typeof physicalCondition === 'string' && physicalCondition.trim() ? physicalCondition.trim() : 'Normal / Sound';
 
     const inspection = await submitPickupInspection({
       orderId,
       agentId: agent.id,
       photos,
       video,
-      notes,
-      physicalCondition,
+      notes: safeNotes,
+      physicalCondition: safeCondition,
       result,
       failureReason,
       documents,

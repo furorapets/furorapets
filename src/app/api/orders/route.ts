@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { assertRole, rbacErrorResponse } from '@/lib/rbac';
 import { getCurrentUser } from '@/lib/auth';
 import { createOrder, linkPetToOrder } from '@/lib/order-service';
+import { sendCustomerOrderConfirmationEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -167,7 +168,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/orders - Create new order (Public Customer or Admin)
+// POST /api/orders - Create new order (Public Customer, Sales, or Admin)
 export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);
@@ -179,12 +180,16 @@ export async function POST(req: NextRequest) {
       productOrPackage,
       customerName,
       customerContact,
+      customerEmail,
       deliveryAddress,
       paymentStatus = 'PAID',
       orderSource = 'WEBSITE',
       adCampaign,
       advancePaid,
       paymentMode = 'FULL_PREPAID',
+      preferredGender,
+      preferredColour,
+      internalNotes,
     } = body;
 
     if (!categoryId || !breedId || !customerName || !customerContact || !deliveryAddress) {
@@ -233,8 +238,13 @@ export async function POST(req: NextRequest) {
 
     let finalOrder: any = order;
 
-    // Optional immediate assignments during manual order entry
+    // Save preferences, internal notes, and explicit assignments
     const updateData: any = {};
+    if (preferredGender !== undefined) updateData.preferredGender = preferredGender;
+    if (preferredColour !== undefined) updateData.preferredColour = preferredColour;
+    if (internalNotes !== undefined) updateData.internalNotes = internalNotes;
+
+    // Only assign vendor if explicitly passed (do NOT auto-assign)
     if (body.vendorId) {
       updateData.vendorId = body.vendorId;
       if (!order.petId) {
@@ -273,7 +283,37 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ success: true, data: completedOrder || finalOrder }, { status: 201 });
+    // Send customer order confirmation email with live tracking link
+    const targetCustomerEmail =
+      customerEmail?.trim() ||
+      (customerContact && customerContact.includes('@') ? customerContact.trim() : null) ||
+      completedOrder?.customer?.email;
+
+    if (targetCustomerEmail && targetCustomerEmail.includes('@')) {
+      try {
+        await sendCustomerOrderConfirmationEmail({
+          customerEmail: targetCustomerEmail,
+          customerName,
+          orderId: order.orderId,
+          breedName: completedOrder?.breed?.name || 'Companion Animal',
+          preferredGender,
+          preferredColour,
+          deliveryAddress,
+          totalAmount: advancePaid ? Number(advancePaid) : undefined,
+          liveTrackUrl: `https://breeder.furora.in/track?orderId=${encodeURIComponent(order.orderId)}`,
+        });
+        console.log(`[Order Confirmation] Sent confirmation email to ${targetCustomerEmail}`);
+      } catch (emailErr: any) {
+        console.error('Failed to dispatch customer order confirmation email:', emailErr.message);
+      }
+    }
+
+    const resultPayload = {
+      ...(completedOrder || finalOrder),
+      customerEmail: targetCustomerEmail || completedOrder?.customer?.email || null,
+    };
+
+    return NextResponse.json({ success: true, data: resultPayload }, { status: 201 });
   } catch (error: any) {
     if (error.message && error.message.includes('already booked or reserved')) {
       return NextResponse.json(

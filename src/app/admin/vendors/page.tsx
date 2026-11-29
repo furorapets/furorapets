@@ -202,6 +202,19 @@ function VendorsContent() {
     return { total, draft, pending, changes, approved, rejected };
   }, [vendors]);
 
+  // Compute Expiry Alerts
+  const expiryAlerts = useMemo(() => {
+    const now = new Date();
+    const expired = vendors.filter((v) => v.kennelRegExpiry && new Date(v.kennelRegExpiry) < now);
+    const expiringSoon = vendors.filter((v) => {
+      if (!v.kennelRegExpiry) return false;
+      const exp = new Date(v.kennelRegExpiry);
+      const diffDays = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      return diffDays >= 0 && diffDays <= 30;
+    });
+    return { expired, expiringSoon };
+  }, [vendors]);
+
   // Filter vendors
   const filteredVendors = useMemo(() => {
     return vendors.filter((v) => {
@@ -498,6 +511,44 @@ function VendorsContent() {
         </div>
       </div>
 
+      {/* Kennel License Expiration Alerts Banner */}
+      {(expiryAlerts.expired.length > 0 || expiryAlerts.expiringSoon.length > 0) && (
+        <div className="p-4 rounded-2xl bg-rose-50/90 border border-rose-200/90 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-in fade-in">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-slate-900 text-xs flex items-center gap-2">
+                <span>AWBI / Kennel Registration Expiry Alerts</span>
+                <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-rose-200/70 text-rose-800">
+                  {expiryAlerts.expired.length + expiryAlerts.expiringSoon.length} Attention Needed
+                </span>
+              </h3>
+              <p className="text-[11px] text-rose-900/90 mt-0.5 leading-relaxed">
+                {expiryAlerts.expired.length > 0 && (
+                  <span className="font-bold text-rose-700 block sm:inline">
+                    ⚠️ {expiryAlerts.expired.length} kennel(s) expired:{' '}
+                    {expiryAlerts.expired.map((v) => `${v.name} (${v.kennelRegNumber || 'No #'}: ${new Date(v.kennelRegExpiry).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })})`).join(', ')}
+                  </span>
+                )}
+                {expiryAlerts.expiringSoon.length > 0 && (
+                  <span className="font-semibold text-amber-800 ml-0 sm:ml-2 block sm:inline">
+                    ⏰ {expiryAlerts.expiringSoon.length} kennel(s) expiring within 30 days:{' '}
+                    {expiryAlerts.expiringSoon.map((v) => `${v.name} (${new Date(v.kennelRegExpiry).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })})`).join(', ')}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            <span className="text-[10px] font-bold text-slate-500 bg-white/80 border border-rose-200 px-2.5 py-1 rounded-xl">
+              Compliance Monitor
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Metrics Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <button
@@ -683,7 +734,7 @@ function VendorsContent() {
               ) : (
                 filteredVendors.map((v) => {
                   const hasAllDocs = Boolean(
-                    v.kennelRegDoc && v.govIdDoc && v.tradeLicenseDoc && v.vetAffiliationDoc && v.bankDetailsDoc
+                    v.kennelRegDoc && v.govIdDoc && v.tradeLicenseDoc && v.bankDetailsDoc
                   );
                   return (
                     <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
@@ -720,12 +771,40 @@ function VendorsContent() {
                         </div>
                       </td>
 
-                      {/* Reg Number */}
+                      {/* Reg Number & Expiry Badge */}
                       <td className="py-2.5 px-3.5 whitespace-nowrap">
                         {v.kennelRegNumber ? (
-                          <span className="font-mono text-[11px] font-semibold text-slate-700 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-                            {v.kennelRegNumber}
-                          </span>
+                          <div>
+                            <span className="font-mono text-[11px] font-semibold text-slate-700 bg-slate-50 px-2 py-0.5 rounded border border-slate-200 inline-block">
+                              {v.kennelRegNumber}
+                            </span>
+                            {v.kennelRegExpiry && (() => {
+                              const exp = new Date(v.kennelRegExpiry);
+                              const now = new Date();
+                              const isExp = exp < now;
+                              const diffDays = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                              const formattedDate = exp.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                              if (isExp) {
+                                return (
+                                  <span className="block text-[9px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded mt-1">
+                                    ⚠️ Expired {formattedDate}
+                                  </span>
+                                );
+                              } else if (diffDays <= 30) {
+                                return (
+                                  <span className="block text-[9px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-1">
+                                    ⏰ In {diffDays}d ({formattedDate})
+                                  </span>
+                                );
+                              } else {
+                                return (
+                                  <span className="block text-[9px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded mt-1">
+                                    ✓ Exp: {formattedDate}
+                                  </span>
+                                );
+                              }
+                            })()}
+                          </div>
                         ) : (
                           <span className="text-[11px] font-medium text-slate-400 italic">
                             {v.onboardingStatus === 'DRAFT' ? 'Pending Wizard' : 'Under Review'}
@@ -1967,20 +2046,18 @@ function VendorsContent() {
                         inspectingVendorDocs.kennelRegDoc,
                         inspectingVendorDocs.govIdDoc,
                         inspectingVendorDocs.tradeLicenseDoc,
-                        inspectingVendorDocs.vetAffiliationDoc,
                         inspectingVendorDocs.bankDetailsDoc,
                       ].filter(Boolean).length}{' '}
-                      of 5 Documents Uploaded
+                      of 4 Mandatory Documents Uploaded
                     </span>
                     {[
                       inspectingVendorDocs.kennelRegDoc,
                       inspectingVendorDocs.govIdDoc,
                       inspectingVendorDocs.tradeLicenseDoc,
-                      inspectingVendorDocs.vetAffiliationDoc,
                       inspectingVendorDocs.bankDetailsDoc,
                     ].every(Boolean) ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Fully Compliant
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Mandatory Docs Verified
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
@@ -1993,6 +2070,31 @@ function VendorsContent() {
                       Kennel Registration #: <strong className="text-slate-800">{inspectingVendorDocs.kennelRegNumber}</strong>
                     </p>
                   )}
+                  {inspectingVendorDocs.kennelRegExpiry && (() => {
+                    const exp = new Date(inspectingVendorDocs.kennelRegExpiry);
+                    const now = new Date();
+                    const isExp = exp < now;
+                    const diffDays = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                    const formattedDate = exp.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                    return (
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        AWBI Expiry:{' '}
+                        {isExp ? (
+                          <strong className="text-rose-700 font-bold bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">
+                            ⚠️ Expired {formattedDate}
+                          </strong>
+                        ) : diffDays <= 30 ? (
+                          <strong className="text-amber-800 font-bold bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                            ⏰ Expiring in {diffDays} days ({formattedDate})
+                          </strong>
+                        ) : (
+                          <strong className="text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                            ✓ Valid until {formattedDate}
+                          </strong>
+                        )}
+                      </p>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -2003,7 +2105,7 @@ function VendorsContent() {
                       setInspectingVendorDocs(null);
                       openReviewModal(target);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs active:scale-95"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs active:scale-95 cursor-pointer"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
                     <span>Verification & Review Flow</span>
@@ -2037,18 +2139,18 @@ function VendorsContent() {
                     desc: 'Municipal establishment license and local authority pet breeding/retail permit.',
                   },
                   {
-                    title: '4. Registered Vet Clinic Tie-up / Healthcare MoU',
-                    shortTitle: 'Veterinary Hospital Tie-up / MoU',
-                    badge: 'Veterinary MoU',
-                    url: inspectingVendorDocs.vetAffiliationDoc,
-                    desc: 'Formal contract guaranteeing regular veterinary medical checkups and vaccination protocol.',
-                  },
-                  {
-                    title: '5. Bank Account Proof / Canceled Cheque',
+                    title: '4. Bank Account Proof / Canceled Cheque',
                     shortTitle: 'Bank Account Payout Proof',
                     badge: 'Bank Settlement',
                     url: inspectingVendorDocs.bankDetailsDoc,
                     desc: 'Bank account verification or canceled cheque for settlement of order payouts.',
+                  },
+                  {
+                    title: '5. Registered Vet Clinic Tie-up / Healthcare MoU (Optional)',
+                    shortTitle: 'Veterinary Hospital Tie-up / MoU',
+                    badge: 'Optional MoU',
+                    url: inspectingVendorDocs.vetAffiliationDoc,
+                    desc: '(Optional) Written agreement or proof of regular veterinary health checks.',
                   },
                 ].map((doc, idx) => {
                   const hasDoc = Boolean(doc.url);
@@ -2108,7 +2210,7 @@ function VendorsContent() {
                         ) : (
                           <span className="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 text-amber-700 rounded-xl text-xs font-semibold border border-amber-200">
                             <AlertTriangle className="w-3 h-3 text-amber-600" />
-                            <span>Not Uploaded Yet</span>
+                            <span>Not Uploaded</span>
                           </span>
                         )}
                       </div>
@@ -2116,6 +2218,83 @@ function VendorsContent() {
                   );
                 })}
               </div>
+
+              {/* Other Supporting Documents Section */}
+              {(() => {
+                let otherDocsList: Array<{ name: string; url: string; uploadedAt?: string }> = [];
+                try {
+                  if (inspectingVendorDocs.otherDocs) {
+                    otherDocsList =
+                      typeof inspectingVendorDocs.otherDocs === 'string'
+                        ? JSON.parse(inspectingVendorDocs.otherDocs)
+                        : inspectingVendorDocs.otherDocs;
+                  }
+                } catch {
+                  otherDocsList = [];
+                }
+
+                return (
+                  <div className="pt-4 border-t border-slate-100 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-bold text-slate-900 text-xs">
+                          Other Supporting Documents ({otherDocsList.length})
+                        </h4>
+                        <p className="text-[11px] text-slate-500">
+                          Pedigree certificates, show championships, clinic agreements, and extra certifications.
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-semibold bg-slate-100 px-2 py-0.5 rounded-full text-slate-600">
+                        Optional
+                      </span>
+                    </div>
+
+                    {otherDocsList.length === 0 ? (
+                      <div className="p-3 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                        No additional supporting documents uploaded yet.
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {otherDocsList.map((doc, dIdx) => (
+                          <div
+                            key={dIdx}
+                            className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3 text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileText className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                              <div className="truncate">
+                                <span className="font-bold text-slate-800">{doc.name}</span>
+                                {doc.uploadedAt && (
+                                  <span className="text-[10px] text-slate-400 ml-2">
+                                    Uploaded {new Date(doc.uploadedAt).toLocaleDateString()}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => setViewingDocument({ title: doc.name, url: doc.url })}
+                                className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                              >
+                                Inspect
+                              </button>
+                              <a
+                                href={doc.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Footer */}

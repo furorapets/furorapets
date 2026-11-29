@@ -19,6 +19,7 @@ import {
   Activity,
   LogOut,
   Key,
+  Stethoscope,
 } from 'lucide-react';
 
 interface DashboardSidebarProps {
@@ -100,6 +101,7 @@ export default function DashboardSidebar({
       { label: 'Orders & Dispatch', href: '/admin/orders', icon: ClipboardList },
       { label: 'Customers', href: '/admin/customers', icon: UserCheck },
       { label: 'Vendors & Breeders', href: '/admin/vendors', icon: Store },
+      { label: 'Vet Clinics & Hubs', href: '/admin/clinics', icon: Stethoscope, badge: 'Vet' },
       { label: 'Staff & Accounts', href: '/admin/users', icon: Users },
     ];
   };

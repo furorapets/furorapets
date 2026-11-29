@@ -33,6 +33,7 @@ import {
   FileText,
   Printer,
   Mail,
+  RotateCcw,
   Check,
   DollarSign,
   CreditCard,
@@ -79,8 +80,12 @@ function OrdersContent() {
 
   // Assign / Edit Vet Clinic Modal
   const [assigningClinicOrder, setAssigningClinicOrder] = useState<any | null>(null);
+  const [availableClinics, setAvailableClinics] = useState<any[]>([]);
+  const [selectedClinicPresetId, setSelectedClinicPresetId] = useState('');
   const [clinicNameInput, setClinicNameInput] = useState('');
   const [doctorNameInput, setDoctorNameInput] = useState('');
+  const [clinicAddressInput, setClinicAddressInput] = useState('');
+  const [clinicMapUrlInput, setClinicMapUrlInput] = useState('');
   const [clinicSubmitting, setClinicSubmitting] = useState(false);
   const [clinicError, setClinicError] = useState('');
 
@@ -144,20 +149,26 @@ function OrdersContent() {
       setIsRefreshing(true);
     }
     try {
-      const [ordersRes, catRes, agentsRes, vendorsRes] = await Promise.all([
+      const [ordersRes, catRes, agentsRes, vendorsRes, clinicsRes] = await Promise.all([
         fetch('/api/orders'),
         fetch('/api/categories'),
         fetch('/api/users?role=DELIVERY_AGENT'),
         fetch('/api/users?role=VENDOR'),
+        fetch('/api/clinics'),
       ]);
 
       const ordersData = await ordersRes.json();
       const catData = await catRes.json();
       const agentsData = await agentsRes.json();
       const vendorsData = await vendorsRes.json();
+      const clinicsData = await clinicsRes.json();
 
       if (ordersData.success) {
         setOrders(ordersData.data);
+      }
+
+      if (clinicsData.success && clinicsData.data) {
+        setAvailableClinics(clinicsData.data);
       }
 
       if (agentsData.success && agentsData.data) {
@@ -333,9 +344,24 @@ function OrdersContent() {
 
   const openClinicModal = (order: any) => {
     setAssigningClinicOrder(order);
+    setSelectedClinicPresetId(order.clinicId || '');
     setClinicNameInput(order.vetClinicName || '');
     setDoctorNameInput(order.vetDoctorName || '');
+    setClinicAddressInput(order.clinicAddress || '');
+    setClinicMapUrlInput(order.clinicMapUrl || '');
     setClinicError('');
+  };
+
+  const handleSelectClinicPreset = (presetId: string) => {
+    setSelectedClinicPresetId(presetId);
+    if (!presetId) return;
+    const found = availableClinics.find((c) => c.id === presetId);
+    if (found) {
+      setClinicNameInput(found.name);
+      setDoctorNameInput(found.doctorName || '');
+      setClinicAddressInput(found.address || '');
+      setClinicMapUrlInput(found.googleMapsUrl || '');
+    }
   };
 
   const handleAssignClinic = async (e: React.FormEvent) => {
@@ -350,8 +376,11 @@ function OrdersContent() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          clinicId: selectedClinicPresetId || null,
           vetClinicName: clinicNameInput.trim(),
-          vetDoctorName: doctorNameInput.trim(),
+          vetDoctorName: doctorNameInput.trim() || null,
+          clinicAddress: clinicAddressInput.trim() || null,
+          clinicMapUrl: clinicMapUrlInput.trim() || null,
         }),
       });
 
@@ -364,6 +393,31 @@ function OrdersContent() {
       setClinicError(err.message);
     } finally {
       setClinicSubmitting(false);
+    }
+  };
+
+  const handleRevertAssignment = async (orderId: string) => {
+    if (
+      !confirm(
+        'Are you sure you want to revert this order assignment? This will unlink the assigned breeder and delivery agent, release any allocated pet, and return the order to the ORDER_RECEIVED pool.'
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'REVERT_ASSIGNMENT' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to revert assignment');
+      }
+      setInspectingOrderDossier(null);
+      await loadData();
+    } catch (e: any) {
+      alert(e.message || 'Failed to revert assignment');
     }
   };
 
@@ -840,6 +894,25 @@ function OrdersContent() {
                       <div className="text-[11px] text-slate-400 font-mono tracking-tight mt-0.5">
                         {o.customerContact}
                       </div>
+                      {(o.preferredGender || o.preferredColour) && (
+                        <div className="flex items-center gap-1 mt-1">
+                          {o.preferredGender && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
+                              {o.preferredGender}
+                            </span>
+                          )}
+                          {o.preferredColour && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
+                              {o.preferredColour}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {o.internalNotes && (
+                        <div className="mt-1 text-[9px] text-slate-500 font-medium truncate max-w-[150px]" title={o.internalNotes}>
+                          📝 {o.internalNotes}
+                        </div>
+                      )}
                     </td>
 
                     {/* Requested Breed - Link to Category & Inventory */}
@@ -1014,10 +1087,21 @@ function OrdersContent() {
 
                         {/* 2. VENDOR_ASSIGNED: Awaiting Kennel Confirmation */}
                         {o.status === 'VENDOR_ASSIGNED' && (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            <Clock className="w-3 h-3 mr-1 text-amber-600 animate-spin" />
-                            Awaiting Kennel
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              <Clock className="w-3 h-3 mr-1 text-amber-600 animate-spin" />
+                              Awaiting Kennel
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRevertAssignment(o.id)}
+                              className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-rose-700 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition flex items-center gap-1 cursor-pointer"
+                              title="Revert kennel assignment"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Revert</span>
+                            </button>
+                          </div>
                         )}
 
                         {/* 3. VENDOR_REJECTED: Reassign Kennel */}
@@ -1755,89 +1839,128 @@ function OrdersContent() {
 
             <form onSubmit={handleAssignClinic} className="space-y-4 text-xs">
               <div className="p-3 rounded-2xl bg-teal-50/70 border border-teal-100 space-y-1 text-teal-900 text-xs">
-                <div className="font-bold flex items-center gap-1.5">
-                  <Info className="w-3.5 h-3.5 text-teal-600" /> Mandatory 30-Point Medical Protocol
+                <div className="font-bold flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-teal-600" /> Mandatory 30-Point Medical Protocol
+                  </span>
+                  <Link
+                    href="/admin/clinics"
+                    target="_blank"
+                    className="text-[10px] text-teal-700 hover:text-teal-900 font-bold underline inline-flex items-center gap-1"
+                  >
+                    Manage Clinics Tab ↗
+                  </Link>
                 </div>
                 <p className="text-[11px] text-teal-700 leading-relaxed">
-                  Designate the authorized veterinary hospital and examining doctor. Delivery agents transport the pet here after kennel pickup for Parvovirus, Distemper, and physical health screening before customer delivery.
+                  Designate the authorized veterinary hospital and examining doctor. Delivery agents transport the pet here after kennel pickup for physical inspection, viral screening, and fitness certification before customer handover.
                 </p>
               </div>
 
+              {/* 1. Preset Selector Dropdown */}
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Designated Vet Hospital / Clinic *
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-teal-700 mb-1.5 flex items-center justify-between">
+                  <span>Select From Certified Veterinary Clinics (Presets)</span>
+                  {availableClinics.length > 0 && (
+                    <span className="text-[10px] font-normal text-slate-400">({availableClinics.length} hubs available)</span>
+                  )}
                 </label>
-                <input
-                  type="text"
-                  value={clinicNameInput}
-                  onChange={(e) => setClinicNameInput(e.target.value)}
-                  placeholder="e.g. Cessna Lifeline Veterinary Hospital, Bangalore"
-                  required
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                />
-                {/* Quick Presets */}
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  <span className="text-[10px] text-slate-400 font-semibold py-0.5">Quick Presets:</span>
-                  {[
-                    'Cessna Lifeline Veterinary Hospital',
-                    'Crown Vet Super Speciality Clinic',
-                    'Max Vets Hospital',
-                    'Dr. Pawz Animal Hospital',
-                  ].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setClinicNameInput(preset)}
-                      className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition"
-                    >
-                      {preset}
-                    </button>
+                <select
+                  value={selectedClinicPresetId}
+                  onChange={(e) => handleSelectClinicPreset(e.target.value)}
+                  className="w-full border border-teal-200 rounded-xl p-2.5 text-xs bg-teal-50/30 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                >
+                  <option value="">-- Choose Clinic Preset (or enter manually below) --</option>
+                  {availableClinics.map((clinic) => (
+                    <option key={clinic.id} value={clinic.id}>
+                      {clinic.name} — {clinic.address} {clinic.certificateNum ? `[${clinic.certificateNum}]` : ''}
+                    </option>
                   ))}
+                </select>
+              </div>
+
+              {/* 2. Clinic Name & Chief Doctor */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Clinic / Hospital Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={clinicNameInput}
+                    onChange={(e) => setClinicNameInput(e.target.value)}
+                    placeholder="e.g. Cessna Lifeline Veterinary Hospital"
+                    required
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Chief Examining Doctor
+                  </label>
+                  <input
+                    type="text"
+                    value={doctorNameInput}
+                    onChange={(e) => setDoctorNameInput(e.target.value)}
+                    placeholder="e.g. Dr. R. K. Sharma (Reg #KVC-8821)"
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
                 </div>
               </div>
 
+              {/* 3. Physical Address */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Examining Veterinarian
+                  Clinic Physical Address
                 </label>
-                <input
-                  type="text"
-                  value={doctorNameInput}
-                  onChange={(e) => setDoctorNameInput(e.target.value)}
-                  placeholder="e.g. Dr. R. K. Sharma (Reg #KVC-8821)"
+                <textarea
+                  value={clinicAddressInput}
+                  onChange={(e) => setClinicAddressInput(e.target.value)}
+                  placeholder="Street, Landmark, City, State, Pincode"
+                  rows={2}
                   className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                 />
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  <span className="text-[10px] text-slate-400 font-semibold py-0.5">Quick Presets:</span>
-                  {[
-                    'Dr. R. K. Sharma (Reg #KVC-8821)',
-                    'Dr. Ananya Roy (Reg #MVC-4402)',
-                    'Dr. Vikram Patel (Reg #DVC-1994)',
-                  ].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setDoctorNameInput(preset)}
-                      className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition"
+              </div>
+
+              {/* 4. Google Maps Location URL */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between">
+                  <span>Google Maps Live Location URL</span>
+                  {clinicMapUrlInput && (
+                    <a
+                      href={clinicMapUrlInput}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[10px] text-blue-600 hover:underline font-bold inline-flex items-center gap-0.5"
                     >
-                      {preset}
-                    </button>
-                  ))}
-                </div>
+                      <MapPin className="w-3 h-3 text-blue-500" /> Test Directions ↗
+                    </a>
+                  )}
+                </label>
+                <input
+                  type="url"
+                  value={clinicMapUrlInput}
+                  onChange={(e) => setClinicMapUrlInput(e.target.value)}
+                  placeholder="https://maps.app.goo.gl/..."
+                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Allows delivery agents to navigate directly to the medical facility during Stage 3.
+                </p>
               </div>
 
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setAssigningClinicOrder(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={clinicSubmitting || !clinicNameInput.trim()}
-                  className="px-5 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold hover:bg-teal-700 transition disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
+                  className="px-5 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold hover:bg-teal-700 transition disabled:opacity-50 flex items-center gap-1.5 shadow-sm cursor-pointer"
                 >
                   {clinicSubmitting ? (
                     <>
@@ -2218,6 +2341,29 @@ function OrdersContent() {
                         {inspectingOrderDossier.customerContact}
                       </a>
                     </div>
+                    {inspectingOrderDossier.customerEmail && (
+                      <div className="flex justify-between items-start gap-2">
+                        <span className="text-slate-400 font-semibold">Email:</span>
+                        <span className="text-slate-800 font-medium">{inspectingOrderDossier.customerEmail}</span>
+                      </div>
+                    )}
+                    {(inspectingOrderDossier.preferredGender || inspectingOrderDossier.preferredColour) && (
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-slate-400 font-semibold">Preferences:</span>
+                        <div className="flex items-center gap-1">
+                          {inspectingOrderDossier.preferredGender && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
+                              {inspectingOrderDossier.preferredGender}
+                            </span>
+                          )}
+                          {inspectingOrderDossier.preferredColour && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
+                              {inspectingOrderDossier.preferredColour}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <div className="flex justify-between items-start gap-2">
                       <span className="text-slate-400 font-semibold">Address:</span>
                       <span className="text-right text-slate-800 max-w-[220px]">{inspectingOrderDossier.deliveryAddress}</span>
@@ -2232,6 +2378,12 @@ function OrdersContent() {
                         {inspectingOrderDossier.paymentMode || 'FULL_PREPAID'} • {inspectingOrderDossier.orderSource || 'WEBSITE'}
                       </span>
                     </div>
+                    {inspectingOrderDossier.internalNotes && (
+                      <div className="mt-2 p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-amber-950 text-xs">
+                        <strong className="block font-bold text-amber-900 mb-0.5">Admin HQ Internal Notes:</strong>
+                        <p className="text-[11px] leading-relaxed">{inspectingOrderDossier.internalNotes}</p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Proof of Delivery Card */}
@@ -2285,6 +2437,18 @@ function OrdersContent() {
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print A4 Certificate</span>
                 </Link>
+                {(inspectingOrderDossier.vendorId || inspectingOrderDossier.agentId || inspectingOrderDossier.petId) &&
+                  inspectingOrderDossier.status !== 'DELIVERY_COMPLETED' && (
+                    <button
+                      type="button"
+                      onClick={() => handleRevertAssignment(inspectingOrderDossier.id)}
+                      className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      title="Unlink vendor and agent, release pet, reset to ORDER_RECEIVED"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Revert Assignment</span>
+                    </button>
+                  )}
               </div>
 
               <button

@@ -34,6 +34,11 @@ import {
   Award,
   RotateCw,
   KeyRound,
+  Eye,
+  EyeOff,
+  Trash2,
+  Calendar,
+  Plus,
 } from 'lucide-react';
 import FileUploadField from '@/components/FileUploadField';
 
@@ -45,6 +50,9 @@ export default function PartnerOnboardPage() {
   const [regForm, setRegForm] = useState({
     kennelName: '',
     contactName: '',
+    username: '',
+    password: '',
+    confirmPassword: '',
     email: '',
     phone: '',
     city: '',
@@ -54,6 +62,7 @@ export default function PartnerOnboardPage() {
     secondaryAddress: '',
     secondaryMapUrl: '',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState('');
 
@@ -79,10 +88,12 @@ export default function PartnerOnboardPage() {
   // Compliance Documents & Bank Form State
   const [formData, setFormData] = useState({
     kennelRegNumber: '',
+    kennelRegExpiry: '',
     kennelRegDoc: '',
     govIdDoc: '',
     tradeLicenseDoc: '',
     vetAffiliationDoc: '',
+    otherDocs: [] as Array<{ name: string; url: string; uploadedAt: string }>,
     bankDetailsDoc: '',
     bankAccountName: '',
     bankName: '',
@@ -95,6 +106,10 @@ export default function PartnerOnboardPage() {
     secondaryAddress: '',
     secondaryMapUrl: '',
   });
+
+  // State for adding optional other docs
+  const [newDocName, setNewDocName] = useState('');
+  const [newDocUrl, setNewDocUrl] = useState('');
 
   const [wizardSubmitting, setWizardSubmitting] = useState(false);
   const [wizardError, setWizardError] = useState('');
@@ -114,11 +129,14 @@ export default function PartnerOnboardPage() {
       const params = new URLSearchParams(window.location.search);
       const emailParam = params.get('email');
       const tabParam = params.get('tab');
+      const resumeParam = params.get('resume');
       if (emailParam) {
         setTrackEmail(emailParam);
-        handleLookupStatus(emailParam);
+        handleLookupStatus(emailParam, resumeParam === 'true');
         if (tabParam === 'track') {
           setPageMode('TRACK');
+        } else if (resumeParam === 'true') {
+          setPageMode('WIZARD');
         }
       }
     }
@@ -175,9 +193,23 @@ export default function PartnerOnboardPage() {
       setRegError('Please enter your Kennel city/location');
       return;
     }
-    if (!captchaInput.trim()) {
-      setRegError('Please enter the security verification captcha code');
-      return;
+    if (!registeredVendor) {
+      if (regForm.username && regForm.username.trim().length < 3) {
+        setRegError('Desired username must be at least 3 characters');
+        return;
+      }
+      if (regForm.password && regForm.password.length < 6) {
+        setRegError('Password must be at least 6 characters');
+        return;
+      }
+      if (regForm.password && regForm.password !== regForm.confirmPassword) {
+        setRegError('Passwords do not match. Please verify your password.');
+        return;
+      }
+      if (!captchaInput.trim()) {
+        setRegError('Please enter the security verification captcha code');
+        return;
+      }
     }
 
     setRegLoading(true);
@@ -187,6 +219,7 @@ export default function PartnerOnboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: regForm.email.trim(),
+          phone: regForm.phone.trim(),
           kennelName: regForm.kennelName.trim(),
           captchaToken,
           captchaInput: captchaInput.trim(),
@@ -271,6 +304,8 @@ export default function PartnerOnboardPage() {
             phone: regForm.phone.trim(),
             city: regForm.city.trim(),
             address: formattedAddress,
+            username: regForm.username ? regForm.username.trim().toLowerCase() : undefined,
+            password: regForm.password ? regForm.password.trim() : undefined,
             mapUrl: regForm.mapUrl.trim(),
             secondaryAddress: regForm.hasSecondaryLocation ? regForm.secondaryAddress.trim() : '',
             secondaryMapUrl: regForm.hasSecondaryLocation ? regForm.secondaryMapUrl.trim() : '',
@@ -287,13 +322,24 @@ export default function PartnerOnboardPage() {
       setTrackResult(data.data);
 
       if (data.data) {
+        let parsedOtherDocs = [];
+        try {
+          if (data.data.otherDocs) {
+            parsedOtherDocs = typeof data.data.otherDocs === 'string' ? JSON.parse(data.data.otherDocs) : data.data.otherDocs;
+          }
+        } catch {
+          parsedOtherDocs = [];
+        }
+
         setFormData((prev) => ({
           ...prev,
           kennelRegNumber: data.data.kennelRegNumber || '',
+          kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
           kennelRegDoc: data.data.kennelRegDoc || '',
           govIdDoc: data.data.govIdDoc || '',
           tradeLicenseDoc: data.data.tradeLicenseDoc || '',
           vetAffiliationDoc: data.data.vetAffiliationDoc || '',
+          otherDocs: Array.isArray(parsedOtherDocs) ? parsedOtherDocs : [],
           bankDetailsDoc: data.data.bankDetailsDoc || '',
           bankAccountName: data.data.bankAccountName || prev.bankAccountName || '',
           bankName: data.data.bankName || prev.bankName || '',
@@ -318,7 +364,7 @@ export default function PartnerOnboardPage() {
   };
 
   // 2. Lookup Existing Application (Resume / Track)
-  const handleLookupStatus = async (emailToSearch?: string) => {
+  const handleLookupStatus = async (emailToSearch?: string, forceWizard: boolean = false) => {
     const email = emailToSearch || trackEmail;
     if (!email || !email.trim()) {
       setTrackError('Please enter your registered mobile or email');
@@ -335,15 +381,25 @@ export default function PartnerOnboardPage() {
       setTrackResult(data.data);
       setRegisteredVendor(data.data);
 
+      let parsedOtherDocs = [];
+      try {
+        if (data.data.otherDocs) {
+          parsedOtherDocs = typeof data.data.otherDocs === 'string' ? JSON.parse(data.data.otherDocs) : data.data.otherDocs;
+        }
+      } catch {
+        parsedOtherDocs = [];
+      }
+
       // Pre-fill form state
       setFormData((prev) => ({
         ...prev,
         kennelRegNumber: data.data.kennelRegNumber || '',
+        kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
         kennelRegDoc: data.data.kennelRegDoc || '',
         govIdDoc: data.data.govIdDoc || '',
         tradeLicenseDoc: data.data.tradeLicenseDoc || '',
         vetAffiliationDoc: data.data.vetAffiliationDoc || '',
-        bankDetailsDoc: data.data.bankDetailsDoc || '',
+        otherDocs: Array.isArray(parsedOtherDocs) ? parsedOtherDocs : [],
         bankAccountName: data.data.bankAccountName || data.data.name || '',
         bankName: data.data.bankName || '',
         accountNumber: data.data.bankAccountNumber || '',
@@ -355,8 +411,8 @@ export default function PartnerOnboardPage() {
         secondaryMapUrl: data.data.secondaryMapUrl || '',
       }));
 
-      // If changes are requested or draft, allow immediate transition into wizard!
-      if (data.data.onboardingStatus === 'CHANGES_REQUESTED' || data.data.onboardingStatus === 'DRAFT') {
+      // If changes are requested or draft, or forceWizard is true, allow immediate transition into wizard!
+      if (forceWizard || data.data.onboardingStatus === 'CHANGES_REQUESTED' || data.data.onboardingStatus === 'DRAFT') {
         setPageMode('WIZARD');
         setWizardStep(1);
       } else {
@@ -405,10 +461,10 @@ export default function PartnerOnboardPage() {
   // Wizard Step Validations
   const validateStep1 = () => {
     if (!formData.kennelRegNumber.trim()) return 'Kennel Club / AWBI registration number is required';
+    if (!formData.kennelRegExpiry) return 'AWBI / Kennel registration expiry date is required';
     if (!formData.kennelRegDoc) return 'Please upload your Kennel Registration Certificate';
     if (!formData.govIdDoc) return 'Please upload your Breeder Government Photo ID';
     if (!formData.tradeLicenseDoc) return 'Please upload your Municipal / AWBI Pet Shop Trade License';
-    if (!formData.vetAffiliationDoc) return 'Please upload your Registered Vet Clinic Affiliation MoU';
     return null;
   };
 
@@ -464,16 +520,20 @@ export default function PartnerOnboardPage() {
           name: registeredVendor?.name || regForm.kennelName,
           email: registeredVendor?.email || regForm.email,
           phone: registeredVendor?.phone || regForm.phone,
+          username: registeredVendor?.username || regForm.username || undefined,
+          password: regForm.password || undefined,
           address: formData.address || registeredVendor?.address || regForm.city,
           city: regForm.city,
           mapUrl: formData.mapUrl || registeredVendor?.mapUrl || '',
           secondaryAddress: formData.hasSecondaryLocation ? (formData.secondaryAddress || registeredVendor?.secondaryAddress || '') : '',
           secondaryMapUrl: formData.hasSecondaryLocation ? (formData.secondaryMapUrl || registeredVendor?.secondaryMapUrl || '') : '',
           kennelRegNumber: formData.kennelRegNumber,
+          kennelRegExpiry: formData.kennelRegExpiry,
           kennelRegDoc: formData.kennelRegDoc,
           govIdDoc: formData.govIdDoc,
           tradeLicenseDoc: formData.tradeLicenseDoc,
-          vetAffiliationDoc: formData.vetAffiliationDoc,
+          vetAffiliationDoc: formData.vetAffiliationDoc || null,
+          otherDocs: formData.otherDocs,
           bankDetailsDoc: formData.bankDetailsDoc,
           bankAccountName: formData.bankAccountName || registeredVendor?.name || regForm.kennelName,
           bankAccountNumber: formData.accountNumber,
@@ -758,6 +818,77 @@ export default function PartnerOnboardPage() {
                               />
                             </div>
                           </div>
+
+                          {/* Vendor Login Credentials Creation */}
+                          {!registeredVendor && (
+                            <div className="pt-2 border-t border-slate-100 space-y-3">
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  Desired Login Username <span className="text-rose-500">*</span>
+                                </label>
+                                <div className="relative">
+                                  <span className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold">@</span>
+                                  <input
+                                    type="text"
+                                    required
+                                    placeholder="e.g. royalpaws"
+                                    value={regForm.username}
+                                    onChange={(e) => setRegForm({ ...regForm, username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
+                                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs font-mono transition"
+                                  />
+                                </div>
+                                <p className="text-[10px] text-slate-400 mt-1">Lowercase letters, numbers, and underscores only.</p>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Create Password <span className="text-rose-500">*</span>
+                                  </label>
+                                  <div className="relative">
+                                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                    <input
+                                      type={showPassword ? 'text' : 'password'}
+                                      required
+                                      minLength={6}
+                                      placeholder="Min. 6 chars"
+                                      value={regForm.password}
+                                      onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                                      className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowPassword(!showPassword)}
+                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                    >
+                                      {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Confirm Password <span className="text-rose-500">*</span>
+                                  </label>
+                                  <div className="relative">
+                                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                    <input
+                                      type={showPassword ? 'text' : 'password'}
+                                      required
+                                      minLength={6}
+                                      placeholder="Repeat password"
+                                      value={regForm.confirmPassword}
+                                      onChange={(e) => setRegForm({ ...regForm, confirmPassword: e.target.value })}
+                                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                              <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 leading-relaxed">
+                                ℹ️ Note: You will be able to log in with these credentials once your kennel is verified and approved by Furora Admin HQ.
+                              </p>
+                            </div>
+                          )}
 
                           {/* Security Verification Captcha (Only on initial registration) */}
                           {!registeredVendor && (
@@ -1292,18 +1423,39 @@ export default function PartnerOnboardPage() {
               </div>
 
               <div className="space-y-4 text-left">
-                <div>
-                  <label className="block text-xs font-bold text-slate-800 mb-1">
-                    Kennel Club of India / AWBI Registration Number <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. KCI-KEN-2024-8841"
-                    value={formData.kennelRegNumber}
-                    onChange={(e) => setFormData({ ...formData, kennelRegNumber: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-800 mb-1">
+                      Kennel Club / AWBI Registration Number <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. KCI-KEN-2024-8841"
+                      value={formData.kennelRegNumber}
+                      onChange={(e) => setFormData({ ...formData, kennelRegNumber: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-800 mb-1">
+                      AWBI / Kennel Registration Expiry Date <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="date"
+                        required
+                        value={formData.kennelRegExpiry}
+                        onChange={(e) => setFormData({ ...formData, kennelRegExpiry: e.target.value })}
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                      />
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-1">
+                      Furora Admin HQ monitors expiration dates and alerts you before renewal is due.
+                    </p>
+                  </div>
                 </div>
 
                 {/* Kennel Facility Address & Google Maps Dispatch Pin */}
@@ -1438,17 +1590,94 @@ export default function PartnerOnboardPage() {
                   complianceFeedback={getDocCompliance('tradeLicenseDoc').feedback}
                 />
 
-                <FileUploadField
-                  label="4. Registered Vet Clinic Tie-up / Healthcare MoU"
-                  badge="Veterinary Clearance"
-                  badgeColor="bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  description="Certificate or written agreement confirming routine health checkups with a licensed veterinary doctor."
-                  value={formData.vetAffiliationDoc}
-                  folder="vet-affiliations"
-                  onChange={(url) => setFormData({ ...formData, vetAffiliationDoc: url })}
-                  complianceStatus={getDocCompliance('vetAffiliationDoc').status}
-                  complianceFeedback={getDocCompliance('vetAffiliationDoc').feedback}
-                />
+                {/* Other Supporting Documents (Optional) */}
+                <div className="pt-4 border-t border-slate-100 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-xs font-bold text-slate-900">Other Supporting Documents (Optional)</h3>
+                      <p className="text-[11px] text-slate-500">
+                        Upload pedigree certificates, vaccination records, bloodline proofs, awards, or clinic affiliation agreements.
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-slate-500 font-semibold bg-slate-100 px-2.5 py-0.5 rounded-full">
+                      Optional &bull; Add Anytime
+                    </span>
+                  </div>
+
+                  {formData.otherDocs && formData.otherDocs.length > 0 && (
+                    <div className="space-y-2">
+                      {formData.otherDocs.map((doc, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                            <div className="truncate">
+                              <span className="font-semibold text-slate-800">{doc.name}</span>
+                              <a
+                                href={doc.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="ml-2 text-[10px] text-amber-700 hover:underline font-bold"
+                              >
+                                View File &rarr;
+                              </a>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFormData({
+                                ...formData,
+                                otherDocs: formData.otherDocs.filter((_, i) => i !== idx),
+                              });
+                            }}
+                            className="text-slate-400 hover:text-rose-600 p-1 rounded transition cursor-pointer"
+                            title="Remove Document"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="p-3.5 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 space-y-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Add New Supporting Document
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Document Title (e.g. Champion Bloodline Certificate, Clinic MoU)"
+                        value={newDocName}
+                        onChange={(e) => setNewDocName(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                      />
+                    </div>
+                    <FileUploadField
+                      label="Upload Document File"
+                      badge="Optional Document"
+                      badgeColor="bg-slate-100 text-slate-600"
+                      description="Supported formats: PDF, JPG, PNG (Max 15MB)"
+                      value={newDocUrl}
+                      folder="other-docs"
+                      onChange={(url) => {
+                        setNewDocUrl(url);
+                        if (url) {
+                          const docTitle = newDocName.trim() || 'Supporting Document';
+                          setFormData((prev: any) => ({
+                            ...prev,
+                            otherDocs: [
+                              ...(prev.otherDocs || []),
+                              { name: docTitle, url, uploadedAt: new Date().toISOString() },
+                            ],
+                          }));
+                          setNewDocName('');
+                          setNewDocUrl('');
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="flex items-center justify-between pt-4 border-t border-slate-100">

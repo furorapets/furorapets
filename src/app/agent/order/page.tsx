@@ -596,6 +596,12 @@ function AgentOrderWorkflowContent() {
   const [antigenPhotoUrl, setAntigenPhotoUrl] = useState('');
   const [medicalNotes, setMedicalNotes] = useState('');
 
+  // 2-Step Medical Check Failure Confirmation Modal
+  const [isMedicalFailModalOpen, setIsMedicalFailModalOpen] = useState(false);
+  const [medicalFailReason, setMedicalFailReason] = useState('Canine Parvovirus (CPV) Positive');
+  const [medicalFailNotes, setMedicalFailNotes] = useState('');
+  const [medicalFailConfirmed, setMedicalFailConfirmed] = useState(false);
+
   // Stage 4: Customer Delivery Handover Form State - CLEAN BY DEFAULT
   const [deliveryCustId, setDeliveryCustId] = useState('');
   const [deliveryOtp, setDeliveryOtp] = useState('');
@@ -846,29 +852,39 @@ function AgentOrderWorkflowContent() {
       return;
     }
 
+    if (result === 'ACCEPT' && !pickupPhotoUrl) {
+      alert('Pet pickup photo is mandatory. Please snap or upload a photo of the pet at kennel pickup.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      // Build documents payload for backend linking
-      const documentsPayload = [
-        {
+      // Build documents payload for backend linking (only include uploaded documents)
+      const documentsPayload: any[] = [];
+      if (vaccinationCardUrl) {
+        documentsPayload.push({
           type: 'KENNEL_VACCINATION_CARD',
           visibility: 'CUSTOMER_VISIBLE',
           fileUrl: vaccinationCardUrl,
           fileName: vaccinationCardName || `Breeder Kennel Vaccination Card - ${selectedOrder.breed?.name || 'Pet'}.pdf`,
-        },
-        {
+        });
+      }
+      if (dewormingRecordUrl) {
+        documentsPayload.push({
           type: 'KENNEL_DEWORMING_RECORD',
           visibility: 'CUSTOMER_VISIBLE',
           fileUrl: dewormingRecordUrl,
           fileName: dewormingRecordName || `Deworming Certification Record - ${selectedOrder.breed?.name || 'Pet'}.pdf`,
-        },
-        {
+        });
+      }
+      if (pedigreeDocUrl) {
+        documentsPayload.push({
           type: 'KENNEL_PEDIGREE_CERTIFICATE',
           visibility: 'CUSTOMER_VISIBLE',
           fileUrl: pedigreeDocUrl,
           fileName: pedigreeDocName || `Official Pedigree & Lineage Document - ${selectedOrder.breed?.name || 'Pet'}.pdf`,
-        },
-      ];
+        });
+      }
 
       const res = await fetch('/api/inspection', {
         method: 'POST',
@@ -876,8 +892,8 @@ function AgentOrderWorkflowContent() {
         body: JSON.stringify({
           orderId: selectedOrder.id,
           result,
-          physicalCondition,
-          notes: pickupNotes,
+          physicalCondition: physicalCondition.trim() || 'Normal / Sound',
+          notes: pickupNotes.trim() || 'Pickup verified at breeder kennel',
           photos: [pickupPhotoUrl],
           failureReason: result === 'FAIL' ? pickupFailureReason : null,
           microchipVerified,
@@ -905,10 +921,13 @@ function AgentOrderWorkflowContent() {
   };
 
   // Stage 3 Action: Complete Medical Examination & Clearance
-  const handleMedicalClearance = async (result: 'APPROVED' | 'FAILED') => {
+  const handleMedicalClearance = async (result: 'APPROVED' | 'FAILED', customReason?: string) => {
     if (!selectedOrder) return;
     setSubmitting(true);
     try {
+      const failReason = customReason || medicalFailReason || 'Veterinary medical examination failed';
+      const proofDocs = [medicalCertUrl, antigenPhotoUrl].filter(Boolean);
+
       const res = await fetch('/api/medical', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -916,23 +935,31 @@ function AgentOrderWorkflowContent() {
           orderId: selectedOrder.id,
           petId: selectedOrder.petId,
           result,
-          reason: result === 'FAILED' ? 'Veterinary medical examination failed' : null,
-          proofDocs: [medicalCertUrl, antigenPhotoUrl],
+          reason: result === 'FAILED' ? failReason : null,
+          proofDocs,
           vetClinicName,
           vetDoctorName,
           documents: [
-            {
-              type: 'VET_MEDICAL_CERTIFICATE',
-              visibility: 'CUSTOMER_VISIBLE',
-              fileUrl: medicalCertUrl,
-              fileName: medicalCertName || `Veterinary Fitness Certificate - ${vetClinicName}.pdf`,
-            },
-            {
-              type: 'VET_VIRAL_TEST_REPORT',
-              visibility: 'CUSTOMER_VISIBLE',
-              fileUrl: antigenPhotoUrl,
-              fileName: `Rapid Viral Antigen Screening (Parvo: ${parvoTestResult}, Corona: ${coronaTestResult}, Distemper: ${distemperTestResult}) - ${vetClinicName}.pdf`,
-            },
+            ...(medicalCertUrl
+              ? [
+                  {
+                    type: 'VET_MEDICAL_CERTIFICATE',
+                    visibility: 'CUSTOMER_VISIBLE',
+                    fileUrl: medicalCertUrl,
+                    fileName: medicalCertName || `Veterinary Fitness Certificate - ${vetClinicName}.pdf`,
+                  },
+                ]
+              : []),
+            ...(antigenPhotoUrl
+              ? [
+                  {
+                    type: 'VET_VIRAL_TEST_REPORT',
+                    visibility: 'CUSTOMER_VISIBLE',
+                    fileUrl: antigenPhotoUrl,
+                    fileName: `Rapid Viral Antigen Screening (Parvo: ${parvoTestResult}, Corona: ${coronaTestResult}, Distemper: ${distemperTestResult}) - ${vetClinicName}.pdf`,
+                  },
+                ]
+              : []),
           ],
         }),
       });
@@ -940,6 +967,7 @@ function AgentOrderWorkflowContent() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to submit medical examination');
 
+      setIsMedicalFailModalOpen(false);
       alert(
         `Medical examination: ${
           result === 'APPROVED'
@@ -1037,9 +1065,9 @@ function AgentOrderWorkflowContent() {
     ? 0
     : ['PICKUP_ASSIGNED', 'AGENT_ASSIGNED', 'PET_ASSIGNED'].includes(selectedOrder.status)
     ? 1
-    : selectedOrder.status === 'PICKUP_INSPECTION'
+    : ['PICKUP_INSPECTION', 'INSPECTION_FAILED'].includes(selectedOrder.status)
     ? 2
-    : ['PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(selectedOrder.status)
+    : ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_FAILED'].includes(selectedOrder.status)
     ? 3
     : ['READY_FOR_DELIVERY', 'MEDICAL_APPROVED'].includes(selectedOrder.status)
     ? 4
@@ -1810,8 +1838,7 @@ function AgentOrderWorkflowContent() {
                     {/* 2. Vaccination Card */}
                     <div className="bg-white p-3.5 rounded-xl border border-slate-200">
                       <AgentDocumentUpload
-                        label="2. Kennel Vaccination Card Document"
-                        required
+                        label="2. Kennel Vaccination Card Document (Optional)"
                         value={vaccinationCardUrl}
                         fileName={vaccinationCardName}
                         onChange={(url, name) => {
@@ -1819,15 +1846,14 @@ function AgentOrderWorkflowContent() {
                           if (name) setVaccinationCardName(name);
                         }}
                         folder="orders/documents"
-                        description="Physical vaccination card with breeder/vet stamp"
+                        description="Physical vaccination card with breeder/vet stamp (Optional)"
                       />
                     </div>
 
                     {/* 3. Deworming Record */}
                     <div className="bg-white p-3.5 rounded-xl border border-slate-200">
                       <AgentDocumentUpload
-                        label="3. Deworming Proof Document"
-                        required
+                        label="3. Deworming Proof Document (Optional)"
                         value={dewormingRecordUrl}
                         fileName={dewormingRecordName}
                         onChange={(url, name) => {
@@ -1835,14 +1861,14 @@ function AgentOrderWorkflowContent() {
                           if (name) setDewormingRecordName(name);
                         }}
                         folder="orders/documents"
-                        description="Kennel deworming certification schedule record"
+                        description="Kennel deworming certification schedule record (Optional)"
                       />
                     </div>
 
                     {/* 4. Pedigree Certificate */}
                     <div className="bg-white p-3.5 rounded-xl border border-slate-200">
                       <AgentDocumentUpload
-                        label="4. KCI / Pedigree Certificate Document"
+                        label="4. KCI / Pedigree Certificate Document (Optional)"
                         value={pedigreeDocUrl}
                         fileName={pedigreeDocName}
                         onChange={(url, name) => {
@@ -1850,37 +1876,37 @@ function AgentOrderWorkflowContent() {
                           if (name) setPedigreeDocName(name);
                         }}
                         folder="orders/documents"
-                        description="Official Kennel Club of India / pedigree certificate"
+                        description="Official Kennel Club of India / pedigree certificate (Optional)"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Field Notes & Observations */}
+                {/* Field Notes & Observations (Optional) */}
                 <div className="space-y-3.5 text-xs">
                   <div>
                     <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                      Physical Condition Assessment
+                      Physical Condition Assessment (Optional)
                     </label>
                     <input
                       type="text"
+                      placeholder="e.g. Normal, healthy, energetic posture"
                       value={physicalCondition}
                       onChange={(e) => setPhysicalCondition(e.target.value)}
                       className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                      required
                     />
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                      Pickup Agent Notes & Observations
+                      Pickup Agent Notes & Observations (Optional)
                     </label>
                     <textarea
                       rows={2}
+                      placeholder="Optional notes regarding kennel handover, temperament, or transport preparation..."
                       value={pickupNotes}
                       onChange={(e) => setPickupNotes(e.target.value)}
                       className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                      required
                     />
                   </div>
 
@@ -1970,6 +1996,57 @@ function AgentOrderWorkflowContent() {
                     Pet has arrived at authorized partner hospital. Licensed veterinarians must verify vital signs, administer mandatory viral screening tests, and issue an official Fit-to-Travel certificate.
                   </p>
                 </div>
+
+                {/* Designated Veterinary Clinic Details & Navigation */}
+                <div className="p-4 bg-teal-50/70 rounded-2xl border border-teal-200/80 space-y-2.5 text-xs text-teal-950">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 block">
+                        Assigned Veterinary Hospital & Medical Hub
+                      </span>
+                      <strong className="text-slate-900 text-sm block">
+                        {selectedOrder.vetClinicName || selectedOrder.clinic?.name || vetClinicName}
+                      </strong>
+                      <div className="text-slate-600 text-[11px] mt-0.5">
+                        {selectedOrder.clinicAddress || selectedOrder.clinic?.address || 'Veterinary Facility on file'}
+                      </div>
+                      <div className="text-slate-500 text-[11px] mt-0.5">
+                        Doctor: <strong>{selectedOrder.vetDoctorName || selectedOrder.clinic?.doctorName || vetDoctorName}</strong>
+                      </div>
+                    </div>
+
+                    {(selectedOrder.clinicMapUrl || selectedOrder.clinic?.googleMapsUrl || selectedOrder.clinicAddress) && (
+                      <a
+                        href={
+                          selectedOrder.clinicMapUrl ||
+                          selectedOrder.clinic?.googleMapsUrl ||
+                          `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                            selectedOrder.clinicAddress || selectedOrder.vetClinicName || ''
+                          )}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition shadow-sm shrink-0 self-start sm:self-auto cursor-pointer"
+                      >
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span>Navigate in Google Maps 📍</span>
+                        <ExternalLink className="w-3 h-3 ml-0.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {selectedOrder.status === 'MEDICAL_FAILED' && (
+                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 text-xs space-y-1">
+                    <span className="font-extrabold text-rose-900 block flex items-center gap-1.5 text-sm">
+                      <AlertTriangle className="w-4 h-4 text-rose-600" />
+                      Medical Examination Failed • Pet Quarantined
+                    </span>
+                    <p className="text-[11px] text-rose-800 leading-relaxed">
+                      This pet has been evaluated by the veterinary hospital and declared unfit for doorstep handover. The pet is quarantined and scheduled for care or return.
+                    </p>
+                  </div>
+                )}
 
                 {/* Clinical Form Fields */}
                 <div className="space-y-4 text-xs">
@@ -2090,15 +2167,19 @@ function AgentOrderWorkflowContent() {
                 </div>
 
                 <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-2.5">
-                  <button
-                    onClick={() => handleMedicalClearance('FAILED')}
-                    disabled={submitting}
-                    className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition disabled:opacity-50 cursor-pointer"
-                  >
-                    <XCircle className="w-3.5 h-3.5 mr-1.5" /> Fail Medical Check (Quarantine)
-                  </button>
+                  {selectedOrder.status !== 'MEDICAL_FAILED' && (
+                    <button
+                      type="button"
+                      onClick={() => setIsMedicalFailModalOpen(true)}
+                      disabled={submitting}
+                      className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition disabled:opacity-50 cursor-pointer"
+                    >
+                      <XCircle className="w-3.5 h-3.5 mr-1.5" /> Fail Medical Check (Quarantine)
+                    </button>
+                  )}
 
                   <button
+                    type="button"
                     onClick={() => handleMedicalClearance('APPROVED')}
                     disabled={submitting}
                     className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition disabled:opacity-50 cursor-pointer"
@@ -2355,6 +2436,108 @@ function AgentOrderWorkflowContent() {
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* 2-Step Confirmation Modal: Medical Check Failure & Quarantine */}
+      {isMedicalFailModalOpen && (
+        <div
+          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn"
+          onClick={() => setIsMedicalFailModalOpen(false)}
+        >
+          <div
+            className="card-clean max-w-md w-full p-6 shadow-2xl space-y-4 rounded-3xl bg-white border border-rose-200 animate-scaleUp"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 pb-3 border-b border-rose-100">
+              <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-rose-600" />
+              </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  Confirm Medical Failure & Quarantine
+                </h3>
+                <p className="text-[11px] text-rose-600 font-semibold">
+                  Step 2 of 2: High-Severity Protocol Action
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-rose-50 rounded-xl border border-rose-200 text-xs text-rose-950 space-y-1">
+              <span className="font-bold block text-rose-900">⚠️ Important Operational Notice:</span>
+              <p className="text-[11px] text-rose-800 leading-relaxed">
+                Confirming medical failure immediately aborts customer delivery, halts vendor escrow payout, isolates the companion animal in medical quarantine, and flags the incident to Furora HQ Compliance.
+              </p>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Primary Failure Diagnostic Reason *
+                </label>
+                <select
+                  value={medicalFailReason}
+                  onChange={(e) => setMedicalFailReason(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
+                >
+                  <option value="Canine Parvovirus (CPV) Positive">Canine Parvovirus (CPV) Positive</option>
+                  <option value="Canine Distemper (CDV) Positive">Canine Distemper (CDV) Positive</option>
+                  <option value="Canine Coronavirus (CCV) Positive">Canine Coronavirus (CCV) Positive</option>
+                  <option value="Severe Respiratory Infection / Pneumonia">Severe Respiratory Infection / Pneumonia</option>
+                  <option value="Severe Physical Deformity / Microchip Mismatch">Severe Physical Deformity / Microchip Mismatch</option>
+                  <option value="Clinical Unfitness for Doorstep Delivery">Clinical Unfitness for Doorstep Delivery</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Examining Veterinarian Diagnostic Notes *
+                </label>
+                <textarea
+                  rows={2}
+                  value={medicalFailNotes}
+                  onChange={(e) => setMedicalFailNotes(e.target.value)}
+                  placeholder="Enter clinical examination notes, antigen test readings, and vet advice..."
+                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  required
+                />
+              </div>
+
+              <div className="pt-1 flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  id="confirmMedFail"
+                  checked={medicalFailConfirmed}
+                  onChange={(e) => setMedicalFailConfirmed(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300 cursor-pointer"
+                />
+                <label htmlFor="confirmMedFail" className="text-[11px] font-semibold text-slate-700 cursor-pointer leading-snug">
+                  I confirm that the examining veterinarian has physically evaluated this pet and verified it is unfit for delivery.
+                </label>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMedicalFailModalOpen(false);
+                  setMedicalFailConfirmed(false);
+                }}
+                className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+              >
+                Cancel (Return)
+              </button>
+              <button
+                type="button"
+                disabled={submitting || !medicalFailConfirmed || !medicalFailNotes.trim()}
+                onClick={() => handleMedicalClearance('FAILED', `${medicalFailReason}: ${medicalFailNotes}`)}
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition disabled:opacity-50 cursor-pointer shadow-soft flex items-center gap-1.5"
+              >
+                {submitting ? 'Recording Quarantine...' : 'Confirm Quarantine & Fail Check'}
+              </button>
+            </div>
           </div>
         </div>
       )}

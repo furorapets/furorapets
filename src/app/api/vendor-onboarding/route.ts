@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendVendorWelcomeEmail } from '@/lib/email';
+import { hashPassword } from '@/lib/password';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest) {
       select: {
         id: true,
         name: true,
+        username: true,
         email: true,
         phone: true,
         address: true,
@@ -39,10 +41,12 @@ export async function GET(req: NextRequest) {
         secondaryMapUrl: true,
         role: true,
         kennelRegNumber: true,
+        kennelRegExpiry: true,
         kennelRegDoc: true,
         govIdDoc: true,
         tradeLicenseDoc: true,
         vetAffiliationDoc: true,
+        otherDocs: true,
         bankDetailsDoc: true,
         bankAccountName: true,
         bankAccountNumber: true,
@@ -69,7 +73,7 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/vendor-onboarding
-// 1. Initial quick registration with mobile & email
+// 1. Initial quick registration with mobile, email, username & password
 // 2. Full compliance submission & re-submission
 export async function POST(req: NextRequest) {
   try {
@@ -77,6 +81,8 @@ export async function POST(req: NextRequest) {
     const {
       action = 'SUBMIT_APPLICATION',
       name,
+      username,
+      password,
       email,
       phone,
       address,
@@ -85,10 +91,12 @@ export async function POST(req: NextRequest) {
       secondaryAddress,
       secondaryMapUrl,
       kennelRegNumber,
+      kennelRegExpiry,
       kennelRegDoc,
       govIdDoc,
       tradeLicenseDoc,
       vetAffiliationDoc,
+      otherDocs,
       bankDetailsDoc,
       bankAccountName,
       bankAccountNumber,
@@ -105,16 +113,66 @@ export async function POST(req: NextRequest) {
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = phone.trim();
+    const cleanUsername = username ? username.trim().toLowerCase() : null;
     const formattedAddress = city ? `${address || ''}, ${city}`.replace(/^,\s*/, '') : (address || '').trim();
 
-    const existing = await prisma.user.findUnique({
+    // Check unique email
+    const existingEmailUser = await prisma.user.findFirst({
       where: { email: cleanEmail },
     });
+
+    // Check unique phone (1 account per mobile number)
+    const existingPhoneUser = await prisma.user.findFirst({
+      where: { phone: cleanPhone },
+    });
+
+    if (existingPhoneUser && existingEmailUser && existingPhoneUser.id !== existingEmailUser.id) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'An account with this phone number already exists under a different email. Each partner account must have a unique phone and email.',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (existingPhoneUser && !existingEmailUser) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'An account with this phone number already exists. Each partner must register with a unique mobile number.',
+        },
+        { status: 400 }
+      );
+    }
+
+    // Check unique username if provided
+    if (cleanUsername) {
+      const existingUsernameUser = await prisma.user.findFirst({
+        where: {
+          username: cleanUsername,
+          ...(existingEmailUser ? { NOT: { id: existingEmailUser.id } } : {}),
+        },
+      });
+      if (existingUsernameUser) {
+        return NextResponse.json(
+          { success: false, error: 'This username is already taken. Please choose another username.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const existing = existingEmailUser;
 
     // --- CASE A: QUICK REGISTRATION (Step 1 on Landing Page) ---
     if (action === 'QUICK_REGISTER') {
       if (!name || !name.trim()) {
         return NextResponse.json({ success: false, error: 'Kennel / Breeder name is required' }, { status: 400 });
+      }
+
+      let hashedPassword: string | null = null;
+      if (password && password.trim()) {
+        hashedPassword = await hashPassword(password.trim());
       }
 
       if (existing) {
@@ -134,11 +192,25 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        // Return existing partner to resume filling details
+        // Update existing draft with username/password if provided
+        const updatedDraft = await prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            name: name.trim(),
+            phone: cleanPhone,
+            ...(cleanUsername ? { username: cleanUsername } : {}),
+            ...(hashedPassword ? { password: hashedPassword, tempPassword: password.trim() } : {}),
+            address: formattedAddress || existing.address,
+            mapUrl: mapUrl ? mapUrl.trim() : existing.mapUrl,
+            secondaryAddress: secondaryAddress ? secondaryAddress.trim() : existing.secondaryAddress,
+            secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : existing.secondaryMapUrl,
+          },
+        });
+
         return NextResponse.json({
           success: true,
           isExisting: true,
-          data: existing,
+          data: updatedDraft,
           message: 'Welcome back! Please continue filling your kennel onboarding details.',
         });
       }
@@ -151,6 +223,9 @@ export async function POST(req: NextRequest) {
           name: name.trim(),
           email: cleanEmail,
           phone: cleanPhone,
+          username: cleanUsername,
+          password: hashedPassword,
+          tempPassword: password ? password.trim() : undefined,
           address: formattedAddress || null,
           mapUrl: mapUrl ? mapUrl.trim() : null,
           secondaryAddress: secondaryAddress ? secondaryAddress.trim() : null,
@@ -170,6 +245,7 @@ export async function POST(req: NextRequest) {
             name: newPartner.name,
             email: newPartner.email,
             phone: newPartner.phone,
+            username: newPartner.username,
           }),
         },
       });
@@ -197,11 +273,22 @@ export async function POST(req: NextRequest) {
     if (!kennelRegNumber || !kennelRegNumber.trim()) {
       return NextResponse.json({ success: false, error: 'Kennel Club / AWBI registration number is required' }, { status: 400 });
     }
-    if (!kennelRegDoc || !govIdDoc || !tradeLicenseDoc || !vetAffiliationDoc || !bankDetailsDoc) {
+    // Mandatory documents check: vetAffiliationDoc is now optional!
+    if (!kennelRegDoc || !govIdDoc || !tradeLicenseDoc || !bankDetailsDoc) {
       return NextResponse.json(
-        { success: false, error: 'All 5 compliance documents are mandatory to complete partner onboarding' },
+        { success: false, error: 'Kennel registration, government ID, trade license, and bank proof documents are mandatory.' },
         { status: 400 }
       );
+    }
+
+    const parsedExpiry = kennelRegExpiry ? new Date(kennelRegExpiry) : null;
+    const stringifiedOtherDocs = otherDocs
+      ? (typeof otherDocs === 'string' ? otherDocs : JSON.stringify(otherDocs))
+      : null;
+
+    let hashedPassword: string | null = null;
+    if (password && password.trim()) {
+      hashedPassword = await hashPassword(password.trim());
     }
 
     if (existing) {
@@ -229,15 +316,19 @@ export async function POST(req: NextRequest) {
         data: {
           name: name.trim(),
           phone: cleanPhone,
+          ...(cleanUsername ? { username: cleanUsername } : {}),
+          ...(hashedPassword ? { password: hashedPassword, tempPassword: password.trim() } : {}),
           address: formattedAddress,
           mapUrl: mapUrl ? mapUrl.trim() : (existing.mapUrl || null),
           secondaryAddress: secondaryAddress ? secondaryAddress.trim() : (existing.secondaryAddress || null),
           secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : (existing.secondaryMapUrl || null),
           kennelRegNumber: kennelRegNumber.trim(),
+          kennelRegExpiry: parsedExpiry,
           kennelRegDoc: kennelRegDoc.trim(),
           govIdDoc: govIdDoc.trim(),
           tradeLicenseDoc: tradeLicenseDoc.trim(),
-          vetAffiliationDoc: vetAffiliationDoc.trim(),
+          vetAffiliationDoc: vetAffiliationDoc ? vetAffiliationDoc.trim() : (existing.vetAffiliationDoc || null),
+          otherDocs: stringifiedOtherDocs || existing.otherDocs || '[]',
           bankDetailsDoc: bankDetailsDoc.trim(),
           bankAccountName: bankAccountName ? bankAccountName.trim() : (existing.bankAccountName || name.trim()),
           bankAccountNumber: bankAccountNumber ? bankAccountNumber.trim() : (existing.bankAccountNumber || null),
@@ -255,7 +346,7 @@ export async function POST(req: NextRequest) {
         { type: 'KENNEL_REGISTRATION_CERTIFICATE', fileName: `Kennel-Reg-${name.trim()}.pdf`, fileUrl: kennelRegDoc },
         { type: 'BREEDER_GOVT_ID', fileName: `Govt-ID-${name.trim()}.pdf`, fileUrl: govIdDoc },
         { type: 'BREEDER_TRADE_LICENSE', fileName: `Trade-License-${name.trim()}.pdf`, fileUrl: tradeLicenseDoc },
-        { type: 'VET_AFFILIATION_MOU', fileName: `Vet-Affiliation-${name.trim()}.pdf`, fileUrl: vetAffiliationDoc },
+        ...(vetAffiliationDoc ? [{ type: 'VET_AFFILIATION_MOU', fileName: `Vet-Affiliation-${name.trim()}.pdf`, fileUrl: vetAffiliationDoc }] : []),
         { type: 'BANK_ACCOUNT_PROOF', fileName: `Bank-Proof-${name.trim()}.pdf`, fileUrl: bankDetailsDoc },
       ];
 
@@ -300,15 +391,20 @@ export async function POST(req: NextRequest) {
         email: cleanEmail,
         role: 'VENDOR',
         phone: cleanPhone,
+        username: cleanUsername,
+        password: hashedPassword,
+        tempPassword: password ? password.trim() : undefined,
         address: formattedAddress,
         mapUrl: mapUrl ? mapUrl.trim() : null,
         secondaryAddress: secondaryAddress ? secondaryAddress.trim() : null,
         secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : null,
         kennelRegNumber: kennelRegNumber.trim(),
+        kennelRegExpiry: parsedExpiry,
         kennelRegDoc: kennelRegDoc.trim(),
         govIdDoc: govIdDoc.trim(),
         tradeLicenseDoc: tradeLicenseDoc.trim(),
-        vetAffiliationDoc: vetAffiliationDoc.trim(),
+        vetAffiliationDoc: vetAffiliationDoc ? vetAffiliationDoc.trim() : null,
+        otherDocs: stringifiedOtherDocs || '[]',
         bankDetailsDoc: bankDetailsDoc.trim(),
         bankAccountName: bankAccountName ? bankAccountName.trim() : name.trim(),
         bankAccountNumber: bankAccountNumber ? bankAccountNumber.trim() : null,
@@ -323,7 +419,7 @@ export async function POST(req: NextRequest) {
       { type: 'KENNEL_REGISTRATION_CERTIFICATE', fileName: `Kennel-Reg-${name.trim()}.pdf`, fileUrl: kennelRegDoc },
       { type: 'BREEDER_GOVT_ID', fileName: `Govt-ID-${name.trim()}.pdf`, fileUrl: govIdDoc },
       { type: 'BREEDER_TRADE_LICENSE', fileName: `Trade-License-${name.trim()}.pdf`, fileUrl: tradeLicenseDoc },
-      { type: 'VET_AFFILIATION_MOU', fileName: `Vet-Affiliation-${name.trim()}.pdf`, fileUrl: vetAffiliationDoc },
+      ...(vetAffiliationDoc ? [{ type: 'VET_AFFILIATION_MOU', fileName: `Vet-Affiliation-${name.trim()}.pdf`, fileUrl: vetAffiliationDoc }] : []),
       { type: 'BANK_ACCOUNT_PROOF', fileName: `Bank-Proof-${name.trim()}.pdf`, fileUrl: bankDetailsDoc },
     ];
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyOtp } from '@/lib/otp';
 import prisma from '@/lib/prisma';
 import { sendVendorWelcomeEmail } from '@/lib/email';
+import { hashPassword } from '@/lib/password';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +49,30 @@ export async function POST(req: NextRequest) {
     const secondaryAddress = registrationData?.secondaryAddress ? registrationData.secondaryAddress.trim() : null;
     const secondaryMapUrl = registrationData?.secondaryMapUrl ? registrationData.secondaryMapUrl.trim() : null;
 
+    // Credentials provided during registration
+    let desiredUsername = registrationData?.username ? registrationData.username.trim().toLowerCase() : null;
+    const rawPassword = registrationData?.password ? registrationData.password.trim() : null;
+    let hashedPassword: string | null = null;
+    if (rawPassword) {
+      hashedPassword = await hashPassword(rawPassword);
+    }
+
+    // Check if desired username is taken by another user
+    if (desiredUsername) {
+      const existingUserWithUsername = await prisma.user.findFirst({
+        where: {
+          username: desiredUsername,
+          ...(existing ? { NOT: { id: existing.id } } : {}),
+        },
+      });
+      if (existingUserWithUsername) {
+        return NextResponse.json(
+          { success: false, error: 'This username is already taken. Please choose another username.' },
+          { status: 400 }
+        );
+      }
+    }
+
     let partner = existing;
 
     if (!partner) {
@@ -58,6 +83,9 @@ export async function POST(req: NextRequest) {
           name: fullName,
           email: cleanEmail,
           phone,
+          username: desiredUsername,
+          password: hashedPassword,
+          tempPassword: rawPassword || undefined,
           address: formattedAddress,
           mapUrl,
           secondaryAddress,
@@ -73,13 +101,15 @@ export async function POST(req: NextRequest) {
         console.error('Failed to dispatch welcome email:', err.message)
       );
     } else {
-      // Update phone/name/address/mapUrl if provided
+      // Update phone/name/address/mapUrl/credentials if provided
       partner = await prisma.user.update({
         where: { id: partner.id },
         data: {
           name: fullName || partner.name,
           phone: phone || partner.phone,
           address: formattedAddress || partner.address,
+          ...(desiredUsername ? { username: desiredUsername } : {}),
+          ...(hashedPassword ? { password: hashedPassword, tempPassword: rawPassword || undefined } : {}),
           ...(mapUrl ? { mapUrl } : {}),
           ...(secondaryAddress ? { secondaryAddress } : {}),
           ...(secondaryMapUrl ? { secondaryMapUrl } : {}),

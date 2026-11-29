@@ -70,7 +70,20 @@ export async function PUT(
 
     const { id } = await params;
     const body = await req.json();
-    const { action, onboardingNotes, name, phone, address, mapUrl, secondaryAddress, secondaryMapUrl, kennelRegNumber, assignedCategories } = body;
+    const {
+      action,
+      onboardingNotes,
+      name,
+      phone,
+      address,
+      mapUrl,
+      secondaryAddress,
+      secondaryMapUrl,
+      kennelRegNumber,
+      kennelRegExpiry,
+      otherDocs,
+      assignedCategories,
+    } = body;
 
     const vendor = await prisma.user.findUnique({
       where: { id },
@@ -127,6 +140,14 @@ export async function PUT(
           : String(assignedCategories)
         : undefined;
 
+    const parsedExpiry = kennelRegExpiry !== undefined ? (kennelRegExpiry ? new Date(kennelRegExpiry) : null) : undefined;
+    const stringifiedOtherDocs =
+      otherDocs !== undefined
+        ? typeof otherDocs === 'string'
+          ? otherDocs
+          : JSON.stringify(otherDocs)
+        : undefined;
+
     const updated = await prisma.user.update({
       where: { id },
       data: {
@@ -146,6 +167,8 @@ export async function PUT(
         ...(secondaryAddress !== undefined ? { secondaryAddress: secondaryAddress ? secondaryAddress.trim() : null } : {}),
         ...(secondaryMapUrl !== undefined ? { secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : null } : {}),
         ...(kennelRegNumber ? { kennelRegNumber: kennelRegNumber.trim() } : {}),
+        ...(parsedExpiry !== undefined ? { kennelRegExpiry: parsedExpiry } : {}),
+        ...(stringifiedOtherDocs !== undefined ? { otherDocs: stringifiedOtherDocs } : {}),
         ...(assignedCategoriesData !== undefined ? { assignedCategories: assignedCategoriesData } : {}),
       },
     });
@@ -164,16 +187,17 @@ export async function PUT(
       },
     });
 
-    // Send email notification via Hostinger SMTP
+    // Send email notification via Hostinger SMTP (properly awaited to prevent serverless drop)
     if (action === 'APPROVE') {
       const finalUsername = updated.username || candidateUsername;
       const finalPassword = updated.tempPassword || candidateTempPassword;
       const cleanPhone = (updated.phone || '').replace(/[^0-9]/g, '').slice(-10) || '1234567890';
       const pdfPassword = cleanPhone;
 
-      (async () => {
+      try {
+        let pdfBuffer: Buffer | undefined;
         try {
-          const pdfBuffer = await generatePasswordProtectedVendorPdf({
+          pdfBuffer = await generatePasswordProtectedVendorPdf({
             vendorName: updated.name,
             email: updated.email,
             phone: updated.phone || cleanPhone,
@@ -184,26 +208,31 @@ export async function PUT(
             loginUrl: 'https://breeder.furora.in/vendor',
             pdfPassword,
           });
-
-          await sendVendorApprovalEmail({
-            vendorEmail: updated.email,
-            vendorName: updated.name,
-            phone: updated.phone,
-            username: finalUsername,
-            tempPassword: finalPassword,
-            loginUrl: 'https://breeder.furora.in/vendor',
-            attachmentBuffer: pdfBuffer,
-            pdfPassword,
-          });
-          console.log(`[APPROVAL] Dispatched password-protected credentials PDF to ${updated.email}`);
-        } catch (err: any) {
-          console.error('Failed to dispatch vendor approval email with credential PDF:', err.message);
+        } catch (pdfErr: any) {
+          console.warn('[APPROVAL] PDF generation skipped/fallback:', pdfErr.message);
         }
-      })();
+
+        await sendVendorApprovalEmail({
+          vendorEmail: updated.email,
+          vendorName: updated.name,
+          phone: updated.phone,
+          username: finalUsername,
+          tempPassword: finalPassword,
+          loginUrl: 'https://breeder.furora.in/vendor',
+          attachmentBuffer: pdfBuffer,
+          pdfPassword,
+        });
+        console.log(`[APPROVAL] Dispatched approval email with credentials to ${updated.email}`);
+      } catch (err: any) {
+        console.error('Failed to dispatch vendor approval email:', err.message);
+      }
     } else if (action === 'REQUEST_CHANGES') {
-      sendVendorDocumentUpdateEmail(vendor.email, vendor.name, updatedNotes || '').catch((err) =>
-        console.error('Failed to dispatch vendor document update email:', err.message)
-      );
+      try {
+        await sendVendorDocumentUpdateEmail(vendor.email, vendor.name, updatedNotes || '');
+        console.log(`[REQUEST_CHANGES] Dispatched update email to ${vendor.email}`);
+      } catch (err: any) {
+        console.error('Failed to dispatch vendor document update email:', err.message);
+      }
     }
 
     return NextResponse.json({

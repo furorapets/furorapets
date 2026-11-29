@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { email, kennelName, captchaToken, captchaInput } = body;
+    const { email, phone, kennelName, captchaToken, captchaInput } = body;
 
     // 1. Basic validation
     if (!email || !email.trim() || !email.includes('@')) {
@@ -35,6 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = phone ? phone.trim() : null;
 
     // 3. Check if user already exists with an approved status or different role
     const existingUser = await prisma.user.findUnique({
@@ -57,6 +58,26 @@ export async function POST(req: NextRequest) {
         },
         { status: 400 }
       );
+    }
+
+    // 3.5 Check phone uniqueness (1 account per mobile number)
+    if (cleanPhone) {
+      const existingPhone = await prisma.user.findFirst({
+        where: {
+          phone: cleanPhone,
+          ...(existingUser ? { NOT: { id: existingUser.id } } : {}),
+        },
+      });
+
+      if (existingPhone) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'An account with this mobile number already exists. Each partner must have a unique mobile and email.',
+          },
+          { status: 400 }
+        );
+      }
     }
 
     // 4. Generate 6-digit OTP & signed token

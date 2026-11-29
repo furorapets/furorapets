@@ -6,6 +6,7 @@ import { linkPetToOrder } from '@/lib/order-service';
 import { validateOrderTransition, validatePetTransition } from '@/lib/state-machine';
 import { logAudit } from '@/lib/audit';
 import { OrderStatus, PetStatus } from '@/types';
+import { sendVendorOrderAssignedEmail } from '@/lib/email';
 
 // GET /api/orders/[id]
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -107,15 +108,123 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     const { id } = params;
     const body = await req.json();
-    const { status, vendorId, agentId, petId, isMedicalReassignment, vetClinicName, vetDoctorName } = body;
+    const {
+      status,
+      vendorId,
+      agentId,
+      petId,
+      isMedicalReassignment,
+      vetClinicName,
+      vetDoctorName,
+      clinicId,
+      clinicAddress,
+      clinicMapUrl,
+      action,
+      vendorAccepted,
+      vendorDeclineReason,
+    } = body;
 
     const existingOrder = await prisma.order.findFirst({
       where: { OR: [{ id }, { orderId: id }] },
-      include: { pet: true },
+      include: { pet: true, breed: true, vendor: true },
     });
 
     if (!existingOrder) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    // 0. Manual Vendor Acceptance / Decline Actions
+    if (action === 'VENDOR_ACCEPT' || vendorAccepted === true) {
+      if (user.role === 'VENDOR' && existingOrder.vendorId !== user.id) {
+        return NextResponse.json({ error: 'Vendor unauthorized to accept order assigned to another kennel' }, { status: 403 });
+      }
+      const updated = await prisma.order.update({
+        where: { id: existingOrder.id },
+        data: {
+          vendorAccepted: true,
+          vendorDeclineReason: null,
+          status: 'VENDOR_ACCEPTED',
+        },
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
+
+      await logAudit({
+        orderId: existingOrder.id,
+        userId: user.id,
+        action: 'VENDOR_ORDER_ACCEPTED',
+        fromState: existingOrder.status,
+        toState: 'VENDOR_ACCEPTED',
+        metadata: { vendorId: user.id },
+      });
+
+      return NextResponse.json({ success: true, data: updated, message: 'Order successfully accepted by vendor' });
+    }
+
+    if (action === 'VENDOR_DECLINE' || vendorAccepted === false) {
+      if (user.role === 'VENDOR' && existingOrder.vendorId !== user.id) {
+        return NextResponse.json({ error: 'Vendor unauthorized to decline order assigned to another kennel' }, { status: 403 });
+      }
+      const declineMsg = vendorDeclineReason || body.reason || 'Vendor unable to fulfill requested pet order';
+      const updated = await prisma.order.update({
+        where: { id: existingOrder.id },
+        data: {
+          vendorAccepted: false,
+          vendorDeclineReason: declineMsg,
+          vendorId: null,
+          status: 'ORDER_RECEIVED',
+        },
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
+
+      await logAudit({
+        orderId: existingOrder.id,
+        userId: user.id,
+        action: 'VENDOR_ORDER_DECLINED',
+        fromState: existingOrder.status,
+        toState: 'ORDER_RECEIVED',
+        metadata: { vendorId: user.id, reason: declineMsg },
+      });
+
+      return NextResponse.json({ success: true, data: updated, message: 'Order declined by vendor and reset to pool' });
+    }
+
+    // 0.1 Admin Revert Assignment Action
+    if (action === 'REVERT_ASSIGNMENT') {
+      if (user.role !== 'ADMIN') {
+        return NextResponse.json({ error: 'Only Admin can revert order assignments' }, { status: 403 });
+      }
+
+      // If pet was linked, reset pet status to AVAILABLE
+      if (existingOrder.petId) {
+        await prisma.pet.update({
+          where: { id: existingOrder.petId },
+          data: { status: 'AVAILABLE' },
+        });
+      }
+
+      const updated = await prisma.order.update({
+        where: { id: existingOrder.id },
+        data: {
+          vendorId: null,
+          agentId: null,
+          petId: null,
+          vendorAccepted: null,
+          vendorDeclineReason: null,
+          status: 'ORDER_RECEIVED',
+        },
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
+
+      await logAudit({
+        orderId: existingOrder.id,
+        userId: user.id,
+        action: 'ORDER_ASSIGNMENT_REVERTED',
+        fromState: existingOrder.status,
+        toState: 'ORDER_RECEIVED',
+        metadata: { previousVendorId: existingOrder.vendorId, previousAgentId: existingOrder.agentId },
+      });
+
+      return NextResponse.json({ success: true, data: updated, message: 'Order assignments reverted back to pool' });
     }
 
     // 1. Pet Linking request (delegates to permanent linking service)
@@ -138,6 +247,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         return NextResponse.json({ error: 'Only Admin can assign vendor to order' }, { status: 403 });
       }
       updateData.vendorId = vendorId;
+      updateData.vendorAccepted = null; // reset acceptance for new vendor
+      updateData.vendorDeclineReason = null;
       if (existingOrder.status === 'ORDER_RECEIVED' || existingOrder.status === 'VENDOR_REJECTED') {
         updateData.status = 'VENDOR_ASSIGNED';
       }
@@ -171,7 +282,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         return NextResponse.json({ error: 'Only Admin can assign delivery agent' }, { status: 403 });
       }
       updateData.agentId = agentId;
-      if (existingOrder.status === 'PET_ASSIGNED') {
+      if (existingOrder.status === 'PET_ASSIGNED' || existingOrder.status === 'VENDOR_ACCEPTED') {
         updateData.status = 'PICKUP_ASSIGNED';
         // Also update pet to PICKUP_PENDING
         if (existingOrder.petId) {
@@ -184,7 +295,13 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     }
 
     // Vet Clinic & Doctor Assignment (Admin only)
-    if (vetClinicName !== undefined || vetDoctorName !== undefined) {
+    if (
+      vetClinicName !== undefined ||
+      vetDoctorName !== undefined ||
+      clinicId !== undefined ||
+      clinicAddress !== undefined ||
+      clinicMapUrl !== undefined
+    ) {
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can assign vet clinic details' }, { status: 403 });
       }
@@ -193,6 +310,15 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
       if (vetDoctorName !== undefined) {
         updateData.vetDoctorName = typeof vetDoctorName === 'string' ? vetDoctorName.trim() || null : vetDoctorName;
+      }
+      if (clinicId !== undefined) {
+        updateData.clinicId = clinicId || null;
+      }
+      if (clinicAddress !== undefined) {
+        updateData.clinicAddress = typeof clinicAddress === 'string' ? clinicAddress.trim() || null : clinicAddress;
+      }
+      if (clinicMapUrl !== undefined) {
+        updateData.clinicMapUrl = typeof clinicMapUrl === 'string' ? clinicMapUrl.trim() || null : clinicMapUrl;
       }
     }
 
@@ -221,6 +347,29 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       data: updateData,
       include: { pet: true, vendor: true, agent: true },
     });
+
+    // Notify vendor via email when order is assigned
+    if (updateData.vendorId && updateData.vendorId !== existingOrder.vendorId) {
+      const assignedVendor = await prisma.user.findUnique({
+        where: { id: updateData.vendorId },
+        select: { id: true, name: true, email: true },
+      });
+      if (assignedVendor?.email) {
+        try {
+          await sendVendorOrderAssignedEmail({
+            vendorEmail: assignedVendor.email,
+            vendorName: assignedVendor.name,
+            orderId: existingOrder.orderId,
+            breedName: existingOrder.breed?.name || 'Companion Animal',
+            procurementCost: updateData.procurementCost ?? existingOrder.procurementCost,
+            preferredGender: existingOrder.preferredGender,
+            preferredColour: existingOrder.preferredColour,
+          });
+        } catch (mailErr) {
+          console.warn('Vendor assignment notification email failed:', mailErr);
+        }
+      }
+    }
 
     // Log audit trail
     await logAudit({

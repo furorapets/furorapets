@@ -97,6 +97,43 @@ function createPrismaClient(): PrismaClient {
         .execute(`ALTER TABLE "User" ADD COLUMN "secondaryMapUrl" TEXT`)
         .catch(() => {});
 
+      // Phase 2 Workflow Migrations
+      libsql.execute(`ALTER TABLE "User" ADD COLUMN "kennelRegExpiry" DATETIME`).catch(() => {});
+      libsql.execute(`ALTER TABLE "User" ADD COLUMN "otherDocs" TEXT DEFAULT '[]'`).catch(() => {});
+
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "preferredGender" TEXT`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "preferredColour" TEXT`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "internalNotes" TEXT`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "vendorAccepted" BOOLEAN DEFAULT 0`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "vendorDeclineReason" TEXT`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "clinicId" TEXT`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "clinicAddress" TEXT`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "clinicMapUrl" TEXT`).catch(() => {});
+
+      // Ensure Clinic table exists and is seeded
+      libsql
+        .execute(`CREATE TABLE IF NOT EXISTS "Clinic" (
+          "id" TEXT NOT NULL PRIMARY KEY,
+          "name" TEXT NOT NULL,
+          "address" TEXT NOT NULL,
+          "mapUrl" TEXT,
+          "licenseNumber" TEXT,
+          "doctorName" TEXT,
+          "phone" TEXT,
+          "active" BOOLEAN NOT NULL DEFAULT 1,
+          "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`)
+        .then(() => {
+          libsql.execute(`INSERT OR IGNORE INTO "Clinic" ("id", "name", "address", "mapUrl", "licenseNumber", "doctorName", "phone", "active")
+            VALUES
+            ('cln_crown_vet', 'Crown Vet Super Speciality Clinic', '11/2, Vittal Mallya Rd, Shanthala Nagar, Ashok Nagar, Bengaluru, Karnataka 560001', 'https://maps.google.com/?q=Crown+Vet+Bangalore', 'KA-VET-HOSP-2024-001', 'Dr. Aditi Mukherjee, BVSc & AH', '+91 80 4123 4567', 1),
+            ('cln_cessna', 'Cessna Lifeline Veterinary Hospital', 'HB Samaj Road, Basavanagudi, Bengaluru, Karnataka 560004', 'https://maps.google.com/?q=Cessna+Lifeline+Veterinary+Hospital', 'KA-VET-HOSP-2024-002', 'Dr. Pawan Kumar, MVSc', '+91 80 2656 7890', 1),
+            ('cln_dr_dog', 'Dr. Dog Veterinary Healthcare Center', 'Anna Nagar East, Chennai, Tamil Nadu 600102', 'https://maps.google.com/?q=Dr+Dog+Veterinary+Chennai', 'TN-VET-HOSP-2024-089', 'Dr. K. Vigneshwaran, BVSc', '+91 44 2626 1234', 1)
+          `).catch(() => {});
+        })
+        .catch(() => {});
+
       const adapter = new PrismaLibSQL(libsql);
       return new PrismaClient({
         adapter: adapter as any,

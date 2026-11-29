@@ -132,6 +132,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     const existingPet = await prisma.pet.findFirst({
       where: { OR: [{ id }, { petId: id }] },
+      include: { order: true },
     });
 
     if (!existingPet) {
@@ -141,6 +142,14 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     // Vendor can only update own pets
     if (user.role === 'VENDOR' && existingPet.vendorId !== user.id) {
       return NextResponse.json({ error: 'Vendor unauthorized to modify this pet' }, { status: 403 });
+    }
+
+    // Guard: Pets assigned to an order cannot be edited by vendor
+    if (user.role === 'VENDOR' && (existingPet.order || existingPet.status !== 'AVAILABLE')) {
+      return NextResponse.json(
+        { error: 'Cannot edit pet: This pet is assigned to an active order and is locked against modifications.' },
+        { status: 403 }
+      );
     }
 
     const {

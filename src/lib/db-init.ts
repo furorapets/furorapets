@@ -19,6 +19,8 @@ export const SCHEMA_DDL: string[] = [
     "govIdDoc" TEXT,
     "tradeLicenseDoc" TEXT,
     "vetAffiliationDoc" TEXT,
+    "kennelRegExpiry" DATETIME,
+    "otherDocs" TEXT DEFAULT '[]',
     "bankDetailsDoc" TEXT,
     "onboardingStatus" TEXT DEFAULT 'APPROVED',
     "onboardingNotes" TEXT,
@@ -97,6 +99,14 @@ export const SCHEMA_DDL: string[] = [
     "procurementCost" REAL,
     "vendorPayoutStatus" TEXT DEFAULT 'UNASSIGNED',
     "vendorPayoutRef" TEXT,
+    "preferredGender" TEXT,
+    "preferredColour" TEXT,
+    "internalNotes" TEXT,
+    "vendorAccepted" BOOLEAN DEFAULT 0,
+    "vendorDeclineReason" TEXT,
+    "clinicId" TEXT,
+    "clinicAddress" TEXT,
+    "clinicMapUrl" TEXT,
     "status" TEXT NOT NULL DEFAULT 'ORDER_RECEIVED',
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
@@ -194,6 +204,18 @@ export const SCHEMA_DDL: string[] = [
     "id" TEXT NOT NULL PRIMARY KEY,
     "currentValue" INTEGER NOT NULL DEFAULT 0
   )`,
+  `CREATE TABLE IF NOT EXISTS "Clinic" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "address" TEXT NOT NULL,
+    "mapUrl" TEXT,
+    "licenseNumber" TEXT,
+    "doctorName" TEXT,
+    "phone" TEXT,
+    "active" BOOLEAN NOT NULL DEFAULT 1,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "User_email_key" ON "User"("email")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "User_username_key" ON "User"("username")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "Category_name_key" ON "Category"("name")`,
@@ -230,6 +252,27 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   } catch (err: any) {
     // Column already exists or table freshly created
   }
+
+  // Phase 2 Workflow Enhancements Self-Healing Migrations
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "kennelRegExpiry" DATETIME`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "otherDocs" TEXT DEFAULT '[]'`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "preferredGender" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "preferredColour" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "internalNotes" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "vendorAccepted" BOOLEAN DEFAULT 0`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "vendorDeclineReason" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "clinicId" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "clinicAddress" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "clinicMapUrl" TEXT`); } catch {}
+
+  // Seed default clinics if not present
+  try {
+    await libsqlClient.execute(`INSERT OR IGNORE INTO "Clinic" ("id", "name", "address", "mapUrl", "licenseNumber", "doctorName", "phone", "active")
+      VALUES
+      ('cln_crown_vet', 'Crown Vet Super Speciality Clinic', '11/2, Vittal Mallya Rd, Shanthala Nagar, Ashok Nagar, Bengaluru, Karnataka 560001', 'https://maps.google.com/?q=Crown+Vet+Bangalore', 'KA-VET-HOSP-2024-001', 'Dr. Aditi Mukherjee, BVSc & AH', '+91 80 4123 4567', 1),
+      ('cln_cessna', 'Cessna Lifeline Veterinary Hospital', 'HB Samaj Road, Basavanagudi, Bengaluru, Karnataka 560004', 'https://maps.google.com/?q=Cessna+Lifeline+Veterinary+Hospital', 'KA-VET-HOSP-2024-002', 'Dr. Pawan Kumar, MVSc', '+91 80 2656 7890', 1),
+      ('cln_dr_dog', 'Dr. Dog Veterinary Healthcare Center', 'Anna Nagar East, Chennai, Tamil Nadu 600102', 'https://maps.google.com/?q=Dr+Dog+Veterinary+Chennai', 'TN-VET-HOSP-2024-089', 'Dr. K. Vigneshwaran, BVSc', '+91 44 2626 1234', 1)`);
+  } catch {}
 
   // Seed default admin and categories if not present
   try {

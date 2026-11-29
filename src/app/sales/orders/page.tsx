@@ -49,7 +49,11 @@ function SalesOrdersContent() {
   const [createBreedId, setCreateBreedId] = useState('');
   const [createCustomerName, setCreateCustomerName] = useState('');
   const [createCustomerContact, setCreateCustomerContact] = useState('');
+  const [createCustomerEmail, setCreateCustomerEmail] = useState('');
   const [createDeliveryAddress, setCreateDeliveryAddress] = useState('');
+  const [createPreferredGender, setCreatePreferredGender] = useState('Any');
+  const [createPreferredColour, setCreatePreferredColour] = useState('');
+  const [createInternalNotes, setCreateInternalNotes] = useState('');
   const [createPackage, setCreatePackage] = useState('Standard Verified Pet Delivery Package');
   const [createPaymentStatus, setCreatePaymentStatus] = useState('PAID');
   const [createPaymentMode, setCreatePaymentMode] = useState('ADVANCE_COD');
@@ -139,12 +143,16 @@ function SalesOrdersContent() {
         breedId: createBreedId,
         customerName: createCustomerName.trim(),
         customerContact: createCustomerContact.trim(),
+        customerEmail: createCustomerEmail.trim() || undefined,
         deliveryAddress: createDeliveryAddress.trim(),
         productOrPackage: createPackage,
         paymentStatus: createPaymentStatus,
         paymentMode: createPaymentMode,
         advancePaid: createAdvancePaid ? Number(createAdvancePaid) : 0,
         orderSource: createOrderSource,
+        preferredGender: createPreferredGender,
+        preferredColour: createPreferredColour.trim() || undefined,
+        internalNotes: createInternalNotes.trim() || undefined,
       };
 
       if (createSelectedPetId) {
@@ -168,7 +176,11 @@ function SalesOrdersContent() {
       // Reset form
       setCreateCustomerName('');
       setCreateCustomerContact('');
+      setCreateCustomerEmail('');
       setCreateDeliveryAddress('');
+      setCreatePreferredGender('Any');
+      setCreatePreferredColour('');
+      setCreateInternalNotes('');
       setCreateSelectedPetId('');
       setIsCreateModalOpen(false);
 
@@ -498,10 +510,10 @@ function SalesOrdersContent() {
                     </div>
                   </div>
 
-                  {/* Column 2: Customer Information */}
+                  {/* Column 2: Customer Information & Preferences */}
                   <div className="space-y-1.5 border-l border-slate-100 pl-4">
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                      Customer & Contact
+                      Customer & Preferences
                     </span>
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
                       <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -510,11 +522,35 @@ function SalesOrdersContent() {
                     <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
                       <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{order.customerContact}</span>
+                      {order.customerEmail && (
+                        <span className="text-[10px] text-slate-400 font-normal">({order.customerEmail})</span>
+                      )}
                     </div>
                     <div className="flex items-start gap-1.5 text-[11px] text-slate-500">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                       <span className="line-clamp-2">{order.deliveryAddress}</span>
                     </div>
+
+                    {(order.preferredGender || order.preferredColour) && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        {order.preferredGender && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
+                            Gender: {order.preferredGender}
+                          </span>
+                        )}
+                        {order.preferredColour && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-100">
+                            Colour: {order.preferredColour}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {order.internalNotes && (
+                      <div className="mt-1 p-1.5 bg-slate-50 border border-slate-200/60 rounded-lg text-[10px] text-slate-600 font-medium">
+                        <strong className="text-slate-800">Note:</strong> {order.internalNotes}
+                      </div>
+                    )}
                   </div>
 
                   {/* Column 3: Package & Fulfillment Status */}
@@ -661,15 +697,40 @@ function SalesOrdersContent() {
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
                     <span>{inspectingOrder.customerContact}</span>
                   </div>
+                  {inspectingOrder.customerEmail && (
+                    <div className="text-slate-500 text-xs">
+                      Email: <strong className="text-slate-700">{inspectingOrder.customerEmail}</strong>
+                    </div>
+                  )}
+                  {(inspectingOrder.preferredGender || inspectingOrder.preferredColour) && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+                      {inspectingOrder.preferredGender && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
+                          Gender: {inspectingOrder.preferredGender}
+                        </span>
+                      )}
+                      {inspectingOrder.preferredColour && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
+                          Colour: {inspectingOrder.preferredColour}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Delivery Destination
+                    Delivery Destination & Notes
                   </span>
                   <div className="text-slate-700 font-medium leading-relaxed">
                     {inspectingOrder.deliveryAddress}
                   </div>
+                  {inspectingOrder.internalNotes && (
+                    <div className="mt-2 p-2 bg-white rounded-xl border border-slate-200 text-slate-700 text-xs">
+                      <strong className="text-slate-900 block font-bold mb-0.5">Admin HQ Notes:</strong>
+                      {inspectingOrder.internalNotes}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -811,8 +872,8 @@ function SalesOrdersContent() {
                 </select>
               </div>
 
-              {/* Customer Name & Phone */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Customer Name, Phone & Email */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                     Customer Full Name *
@@ -840,6 +901,50 @@ function SalesOrdersContent() {
                     required
                   />
                 </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Customer Email (For Tracking)
+                  </label>
+                  <input
+                    type="email"
+                    value={createCustomerEmail}
+                    onChange={(e) => setCreateCustomerEmail(e.target.value)}
+                    placeholder="customer@gmail.com"
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Pet Gender & Colour Preference */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Preferred Gender
+                  </label>
+                  <select
+                    value={createPreferredGender}
+                    onChange={(e) => setCreatePreferredGender(e.target.value)}
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  >
+                    <option value="Any">Any Gender</option>
+                    <option value="Male">Male Only</option>
+                    <option value="Female">Female Only</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Specific Colour Preference
+                  </label>
+                  <input
+                    type="text"
+                    value={createPreferredColour}
+                    onChange={(e) => setCreatePreferredColour(e.target.value)}
+                    placeholder="e.g. Golden, Cream, Black, Tricolor"
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
               </div>
 
               {/* Delivery Address */}
@@ -854,6 +959,20 @@ function SalesOrdersContent() {
                   rows={2}
                   className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   required
+                />
+              </div>
+
+              {/* Internal Notes */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Internal Notes (Visible to Admin HQ Only)
+                </label>
+                <textarea
+                  value={createInternalNotes}
+                  onChange={(e) => setCreateInternalNotes(e.target.value)}
+                  placeholder="e.g. Customer requested active pup, urgently needed by weekend, delivery flight booked..."
+                  rows={2}
+                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                 />
               </div>
 

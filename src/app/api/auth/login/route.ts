@@ -186,6 +186,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Vendor approval gate: Vendors can only login after Admin approval
+    if (user.role === 'VENDOR' && user.onboardingStatus !== 'APPROVED') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Your vendor account is pending review by Furora Admin HQ. You will receive an approval email once your account is activated.',
+          onboardingStatus: user.onboardingStatus,
+        },
+        { status: 403 }
+      );
+    }
+
     // 5. Zero-downtime password upgrade: migrate plaintext password to scrypt hash
     if (needsUpgrade) {
       try {

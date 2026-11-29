@@ -42,9 +42,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     // REJECT FLOW
     if (action === 'REJECT') {
+      const declineMsg = rejectionReason || 'Vendor declined assignment';
       const updated = await prisma.order.update({
         where: { id: order.id },
-        data: { status: 'VENDOR_REJECTED' },
+        data: {
+          status: 'VENDOR_REJECTED',
+          vendorAccepted: false,
+          vendorDeclineReason: declineMsg,
+        },
       });
 
       await logAudit({
@@ -55,7 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         toState: 'VENDOR_REJECTED',
         metadata: {
           vendorId: vendor.id,
-          reason: rejectionReason || 'Vendor declined assignment',
+          reason: declineMsg,
         },
       });
 
@@ -103,6 +108,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
       // Establish permanent link and transition to PET_ASSIGNED
       const updatedOrder = await linkPetToOrder(order.id, pet.id, vendor.id);
+
+      await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          vendorAccepted: true,
+          vendorDeclineReason: null,
+        },
+      });
 
       // Register Kennel Origin Documents if provided
       const docsToCreate = [];

@@ -25,9 +25,11 @@ model User {
   // Vendor Onboarding Compliance Fields
   kennelRegNumber    String?   // e.g. KCI-KEN-2024-8891
   kennelRegDoc       String?   // URL to Kennel Club / AWBI registration
+  kennelRegExpiry    DateTime? // AWBI / Kennel Registration Expiration Date
   govIdDoc           String?   // URL to Breeder Government ID (Aadhaar / PAN)
   tradeLicenseDoc    String?   // URL to Municipal / AWBI Breeder License
-  vetAffiliationDoc  String?   // URL to Registered Vet Doctor Affiliation Certificate
+  vetAffiliationDoc  String?   // URL to Registered Vet Doctor Affiliation Certificate (Optional)
+  otherDocs          String?   @default("[]") // Optional extra compliance or facility documents
   bankDetailsDoc     String?   // URL to Bank Passbook / Canceled Cheque
   bankAccountName    String?   // Bank Beneficiary / Account Holder Name
   bankAccountNumber  String?   // Bank Account Number
@@ -163,6 +165,20 @@ model Order {
   vendorPayoutStatus      String?   @default("UNASSIGNED") // UNASSIGNED, PENDING_PICKUP, HELD_IN_ESCROW, APPROVED_FOR_PAYOUT, SETTLED, REFUNDED
   vendorPayoutRef         String?   // Bank Transfer UTR / Transaction ID
 
+  // Customer Preferences & Staff Internal Notes
+  preferredGender         String?   // MALE, FEMALE, ANY
+  preferredColour         String?   // e.g. Cream, Golden, Fawn
+  internalNotes           String?   // Staff / Sales Internal Notes for Admin
+
+  // Vendor Manual Acceptance
+  vendorAccepted          Boolean?  @default(false)
+  vendorDeclineReason     String?   // Reason provided if vendor declines
+
+  // Clinic Preset Linking
+  clinicId                String?   // Link to selected Clinic preset
+  clinicAddress           String?   // Cached physical clinic address
+  clinicMapUrl            String?   // Google Maps live navigation link
+
   status             String       @default("ORDER_RECEIVED")
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -267,4 +283,17 @@ model AuditLog {
 model SequenceCounter {
   id           String @id
   currentValue Int    @default(0)
+}
+
+model Clinic {
+  id            String   @id @default(cuid())
+  name          String
+  address       String
+  mapUrl        String?  // Google Maps pin / live directions link
+  licenseNumber String?  // Veterinary hospital / clinical establishment license
+  doctorName    String?  // Primary certified veterinary practitioner
+  phone         String?  // Direct contact phone
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }

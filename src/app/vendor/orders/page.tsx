@@ -910,10 +910,24 @@ function VendorOrdersContent() {
                       {o.orderId}
                     </td>
 
-                    {/* Requested Breed */}
+                    {/* Requested Breed & Preferences */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="font-bold text-slate-900">{o.breed?.name}</div>
                       <div className="text-[11px] text-slate-400">{o.category?.name}</div>
+                      {(o.preferredGender || o.preferredColour) && (
+                        <div className="flex flex-wrap items-center gap-1 mt-1">
+                          {o.preferredGender && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
+                              {o.preferredGender}
+                            </span>
+                          )}
+                          {o.preferredColour && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
+                              {o.preferredColour}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
 
                     {/* Package & Quoted Payout */}
@@ -1072,6 +1086,23 @@ function VendorOrdersContent() {
                 <span className="text-slate-400 font-semibold">Breed & Package:</span>
                 <span className="text-slate-700">{acceptingOrder.breed?.name} • {acceptingOrder.productOrPackage}</span>
               </div>
+              {(acceptingOrder.preferredGender || acceptingOrder.preferredColour) && (
+                <div className="flex justify-between items-center pt-1 border-t border-slate-200/50">
+                  <span className="text-slate-400 font-semibold">Customer Preferences:</span>
+                  <div className="flex items-center gap-1">
+                    {acceptingOrder.preferredGender && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        {acceptingOrder.preferredGender}
+                      </span>
+                    )}
+                    {acceptingOrder.preferredColour && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
+                        {acceptingOrder.preferredColour}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <form onSubmit={handleAccept} className="space-y-4 text-xs">
