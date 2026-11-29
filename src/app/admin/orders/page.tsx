@@ -93,6 +93,7 @@ function OrdersContent() {
   const [inspectingOrderDossier, setInspectingOrderDossier] = useState<any | null>(null);
 
   // Vendor Quoted Payout & Settlement Modal (Non-Automatic Razorpay / UTR)
+  const [payoutFilter, setPayoutFilter] = useState<'ALL' | 'SETTLED' | 'READY' | 'ESCROW'>('ALL');
   const [quotedPriceInput, setQuotedPriceInput] = useState<string>('');
   const [settlingPayoutOrder, setSettlingPayoutOrder] = useState<any | null>(null);
   const [payoutAmountInput, setPayoutAmountInput] = useState<string>('');
@@ -517,6 +518,7 @@ function OrdersContent() {
           procurementCost: payoutAmountInput ? Number(payoutAmountInput) : undefined,
           vendorPayoutStatus: 'SETTLED',
           vendorPayoutRef: finalRef,
+          vendorPayoutNotes: payoutNotesInput.trim() || undefined,
         }),
       });
 
@@ -608,12 +610,72 @@ function OrdersContent() {
     );
   };
 
+  // Financial Payouts Summary
+  const financialSummary = useMemo(() => {
+    let totalProcurement = 0;
+    let settledPayout = 0;
+    let settledCount = 0;
+    let readyPayout = 0;
+    let readyCount = 0;
+    let escrowHold = 0;
+    let escrowCount = 0;
+    let assignedCount = 0;
+
+    orders.forEach((o) => {
+      const cost = o.procurementCost ? Number(o.procurementCost) : 0;
+      if (o.vendorId) assignedCount += 1;
+      if (cost > 0) {
+        totalProcurement += cost;
+        if (o.vendorPayoutStatus === 'SETTLED') {
+          settledPayout += cost;
+          settledCount += 1;
+        } else if (
+          ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
+          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
+        ) {
+          readyPayout += cost;
+          readyCount += 1;
+        } else {
+          escrowHold += cost;
+          escrowCount += 1;
+        }
+      }
+    });
+
+    return {
+      totalProcurement,
+      settledPayout,
+      settledCount,
+      readyPayout,
+      readyCount,
+      escrowHold,
+      escrowCount,
+      assignedCount,
+    };
+  }, [orders]);
+
   // Filtered orders calculation
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
       if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
       if (vendorFilter === 'UNASSIGNED' && o.vendorId) return false;
       if (vendorFilter !== 'ALL' && vendorFilter !== 'UNASSIGNED' && o.vendorId !== vendorFilter) return false;
+
+      // Payout Filter
+      if (payoutFilter === 'SETTLED' && o.vendorPayoutStatus !== 'SETTLED') return false;
+      if (payoutFilter === 'READY') {
+        const isReady = o.vendorPayoutStatus !== 'SETTLED' && (
+          ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
+          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
+        );
+        if (!isReady) return false;
+      }
+      if (payoutFilter === 'ESCROW') {
+        const isEscrow = o.procurementCost && o.vendorPayoutStatus !== 'SETTLED' && !(
+          ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status)
+        );
+        if (!isEscrow) return false;
+      }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -630,12 +692,12 @@ function OrdersContent() {
 
       return true;
     });
-  }, [orders, statusFilter, vendorFilter, searchQuery]);
+  }, [orders, statusFilter, vendorFilter, payoutFilter, searchQuery]);
 
   // Reset visibleCount on filter or search changes
   useEffect(() => {
     setVisibleCount(25);
-  }, [statusFilter, vendorFilter, searchQuery]);
+  }, [statusFilter, vendorFilter, payoutFilter, searchQuery]);
 
   // Slice orders for infinite scrolling
   const displayedOrders = useMemo(() => {
@@ -733,6 +795,53 @@ function OrdersContent() {
         </div>
       </div>
 
+      {/* Financial Payouts & Settlement Executive Ribbon */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="p-3.5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Procurement</span>
+            <DollarSign className="w-3.5 h-3.5 text-slate-400" />
+          </div>
+          <div className="text-xl font-black text-slate-900 mt-1">
+            ₹{financialSummary.totalProcurement.toLocaleString('en-IN')}
+          </div>
+          <span className="text-[10px] text-slate-500 font-medium">{financialSummary.assignedCount} breeder orders assigned</span>
+        </div>
+
+        <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Settled to Breeders</span>
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          </div>
+          <div className="text-xl font-black text-emerald-700 mt-1">
+            ₹{financialSummary.settledPayout.toLocaleString('en-IN')}
+          </div>
+          <span className="text-[10px] text-emerald-700 font-semibold">{financialSummary.settledCount} orders paid with Bank UTR</span>
+        </div>
+
+        <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-2xl shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Ready for Disbursal</span>
+            <Clock className="w-3.5 h-3.5 text-amber-600" />
+          </div>
+          <div className="text-xl font-black text-amber-800 mt-1">
+            ₹{financialSummary.readyPayout.toLocaleString('en-IN')}
+          </div>
+          <span className="text-[10px] text-amber-700 font-semibold">{financialSummary.readyCount} orders at clinic / ready</span>
+        </div>
+
+        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">In Escrow Hold</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
+          </div>
+          <div className="text-xl font-black text-slate-700 mt-1">
+            ₹{financialSummary.escrowHold.toLocaleString('en-IN')}
+          </div>
+          <span className="text-[10px] text-slate-500 font-medium">{financialSummary.escrowCount} orders awaiting pickup</span>
+        </div>
+      </div>
+
       {/* Clean Filter Toolbar */}
       <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
@@ -785,6 +894,21 @@ function OrdersContent() {
             </select>
           </div>
 
+          {/* Payout Filter */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Payout:</span>
+            <select
+              value={payoutFilter}
+              onChange={(e: any) => setPayoutFilter(e.target.value)}
+              className="border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-slate-900"
+            >
+              <option value="ALL">All Payouts</option>
+              <option value="SETTLED">Settled / Paid (₹)</option>
+              <option value="READY">Ready for Payout</option>
+              <option value="ESCROW">In Escrow Hold</option>
+            </select>
+          </div>
+
           {/* Vendor Filter */}
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Vendor:</span>
@@ -794,20 +918,22 @@ function OrdersContent() {
               className="border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-slate-900"
             >
               <option value="ALL">All Vendors</option>
-              <option value="usr_vendor_1">Pet World Breeders (Pune)</option>
-              <option value="usr_vendor_2">Furry Friends Kennel (Bangalore)</option>
+              {availableVendors.map((v) => (
+                <option key={v.id} value={v.id}>{v.name}</option>
+              ))}
               <option value="UNASSIGNED">Unassigned Only</option>
             </select>
           </div>
 
-          {(statusFilter !== 'ALL' || vendorFilter !== 'ALL' || searchQuery) && (
+          {(statusFilter !== 'ALL' || vendorFilter !== 'ALL' || payoutFilter !== 'ALL' || searchQuery) && (
             <button
               onClick={() => {
                 setStatusFilter('ALL');
                 setVendorFilter('ALL');
+                setPayoutFilter('ALL');
                 setSearchQuery('');
               }}
-              className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 underline px-1"
+              className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 underline px-1 cursor-pointer"
             >
               Reset filters
             </button>
@@ -2412,6 +2538,130 @@ function OrdersContent() {
                           />
                         </a>
                       )}
+                    </div>
+                  )}
+                </div>
+
+                {/* 5. Vendor Procurement Financials & Settlement Record */}
+                <div className="col-span-1 md:col-span-2 p-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/20 space-y-3">
+                  <div className="flex items-center justify-between border-b border-emerald-100 pb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+                      <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+                      5. Vendor Financial Settlement & Payout Audit
+                    </span>
+                    <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                      inspectingOrderDossier.vendorPayoutStatus === 'SETTLED'
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                        : ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(inspectingOrderDossier.status) || inspectingOrderDossier.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
+                        ? 'bg-amber-100 text-amber-900 border border-amber-200'
+                        : 'bg-slate-100 text-slate-600 border border-slate-200'
+                    }`}>
+                      {inspectingOrderDossier.vendorPayoutStatus === 'SETTLED'
+                        ? 'SETTLED (Verified Transfer)'
+                        : ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(inspectingOrderDossier.status) || inspectingOrderDossier.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
+                        ? 'READY FOR PAYOUT'
+                        : 'HELD IN ESCROW'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-slate-700 text-xs">
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-500 font-semibold">Agreed Procurement Cost:</span>
+                        <span className="font-extrabold text-slate-900 text-sm">
+                          {inspectingOrderDossier.procurementCost
+                            ? `₹${inspectingOrderDossier.procurementCost.toLocaleString('en-IN')}`
+                            : 'Pending Admin Quote'}
+                        </span>
+                      </div>
+
+                      {inspectingOrderDossier.vendorPayoutRef && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500 font-semibold">Bank UTR / Transaction Ref:</span>
+                          <div className="flex items-center gap-1.5">
+                            <code className="font-mono font-bold text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded text-[11px]">
+                              {inspectingOrderDossier.vendorPayoutRef}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyBankDetail(inspectingOrderDossier.vendorPayoutRef, 'dossierUtr')}
+                              className="p-1 rounded hover:bg-emerald-100 text-emerald-700 cursor-pointer"
+                              title="Copy UTR Reference"
+                            >
+                              {copiedBankField === 'dossierUtr' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-slate-500" />}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {inspectingOrderDossier.vendorPayoutAt && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500 font-semibold">Disbursal Timestamp:</span>
+                          <span className="font-medium text-slate-800 font-mono text-[11px]">
+                            {new Date(inspectingOrderDossier.vendorPayoutAt).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      )}
+
+                      {inspectingOrderDossier.vendorPayoutNotes && (
+                        <div className="flex justify-between items-start gap-2">
+                          <span className="text-slate-500 font-semibold">Settlement Notes:</span>
+                          <span className="text-slate-800 italic text-right max-w-[240px] text-[11px]">{inspectingOrderDossier.vendorPayoutNotes}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5 p-3 rounded-xl bg-white border border-emerald-100 text-[11px]">
+                      <div className="font-bold text-slate-900 text-xs mb-1">Breeder Payout Account Details</div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Beneficiary:</span>
+                        <span className="font-semibold text-slate-800">{inspectingOrderDossier.vendor?.bankAccountName || inspectingOrderDossier.vendor?.name || 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Bank Name:</span>
+                        <span className="text-slate-800">{inspectingOrderDossier.vendor?.bankName || 'Direct Netbanking'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Account #:</span>
+                        <span className="font-mono text-slate-800">{inspectingOrderDossier.vendor?.bankAccountNumber ? `••••${inspectingOrderDossier.vendor.bankAccountNumber.slice(-4)}` : 'On File'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">IFSC:</span>
+                        <span className="font-mono font-bold text-slate-800">{inspectingOrderDossier.vendor?.bankIfsc || 'N/A'}</span>
+                      </div>
+                      {inspectingOrderDossier.vendor?.bankDetailsDoc && (
+                        <div className="pt-1.5 border-t border-slate-100 flex justify-end">
+                          <a
+                            href={inspectingOrderDossier.vendor.bankDetailsDoc}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-emerald-700 hover:text-emerald-900 font-bold hover:underline inline-flex items-center gap-1 text-[10px]"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>View Passbook / Cheque PDF ↗</span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Action button in dossier if eligible but not settled yet */}
+                  {inspectingOrderDossier.vendorId && inspectingOrderDossier.vendorPayoutStatus !== 'SETTLED' && (
+                    <div className="pt-2 border-t border-emerald-100 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSettlingPayoutOrder(inspectingOrderDossier);
+                          setPayoutAmountInput(inspectingOrderDossier.procurementCost ? String(inspectingOrderDossier.procurementCost) : '');
+                          setPayoutRefInput('');
+                          setPayoutNotesInput('');
+                          setPayoutError('');
+                        }}
+                        className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                      >
+                        <DollarSign className="w-3.5 h-3.5" />
+                        <span>Disburse & Record Payout Now</span>
+                      </button>
                     </div>
                   )}
                 </div>

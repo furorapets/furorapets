@@ -6,7 +6,7 @@ import { linkPetToOrder } from '@/lib/order-service';
 import { validateOrderTransition, validatePetTransition } from '@/lib/state-machine';
 import { logAudit } from '@/lib/audit';
 import { OrderStatus, PetStatus } from '@/types';
-import { sendVendorOrderAssignedEmail } from '@/lib/email';
+import { sendVendorOrderAssignedEmail, sendVendorPayoutSettledEmail } from '@/lib/email';
 
 // GET /api/orders/[id]
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -274,6 +274,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (body.vendorPayoutRef !== undefined) {
         updateData.vendorPayoutRef = body.vendorPayoutRef;
       }
+      if (body.vendorPayoutStatus === 'SETTLED') {
+        updateData.vendorPayoutAt = new Date();
+      }
+      if (body.vendorPayoutNotes !== undefined) {
+        updateData.vendorPayoutNotes = body.vendorPayoutNotes;
+      }
     }
 
     // Delivery Agent assignment (Admin only)
@@ -369,6 +375,49 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
           console.warn('Vendor assignment notification email failed:', mailErr);
         }
       }
+    }
+
+    // Notify vendor via email when payout is settled
+    if (body.vendorPayoutStatus === 'SETTLED' && existingOrder.vendorId) {
+      const vendorUser = await prisma.user.findUnique({
+        where: { id: existingOrder.vendorId },
+        select: { id: true, name: true, email: true, bankName: true, bankAccountNumber: true },
+      });
+      if (vendorUser?.email) {
+        const maskedAccount = vendorUser.bankAccountNumber
+          ? `••••${vendorUser.bankAccountNumber.slice(-4)}`
+          : null;
+        try {
+          await sendVendorPayoutSettledEmail({
+            vendorEmail: vendorUser.email,
+            vendorName: vendorUser.name,
+            orderId: existingOrder.orderId,
+            petId: updated.pet?.petId || null,
+            breedName: existingOrder.breed?.name || 'Companion Animal',
+            payoutAmount: updateData.procurementCost ?? existingOrder.procurementCost ?? 0,
+            paymentRef: updateData.vendorPayoutRef || existingOrder.vendorPayoutRef || 'Verified',
+            settledAt: updateData.vendorPayoutAt || new Date(),
+            bankAccountMasked: maskedAccount,
+            bankName: vendorUser.bankName,
+          });
+        } catch (mailErr) {
+          console.warn('Vendor payout settlement email notification failed:', mailErr);
+        }
+      }
+
+      await logAudit({
+        orderId: existingOrder.id,
+        userId: user.id,
+        action: 'VENDOR_PAYOUT_SETTLED',
+        fromState: existingOrder.vendorPayoutStatus,
+        toState: 'SETTLED',
+        metadata: {
+          amount: updateData.procurementCost ?? existingOrder.procurementCost,
+          ref: updateData.vendorPayoutRef,
+          notes: updateData.vendorPayoutNotes,
+          vendorId: existingOrder.vendorId,
+        },
+      });
     }
 
     // Log audit trail

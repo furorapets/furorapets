@@ -21,6 +21,9 @@ import {
   Upload,
   Loader2,
   ExternalLink,
+  DollarSign,
+  Copy,
+  Printer,
 } from 'lucide-react';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
 import { useSession } from '@/context/session-context';
@@ -326,6 +329,10 @@ function VendorOrdersContent() {
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [isSubmittingReject, setIsSubmittingReject] = useState(false);
 
+  // Payment Settlement Voucher Modal
+  const [viewingSettlementVoucher, setViewingSettlementVoucher] = useState<any | null>(null);
+  const [copiedVoucherRef, setCopiedVoucherRef] = useState(false);
+
   // Infinite Scroll Pagination
   const [visibleCount, setVisibleCount] = useState(25);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -402,6 +409,8 @@ function VendorOrdersContent() {
         if (o.status !== 'VENDOR_REJECTED') return false;
       } else if (statusFilter === 'DELIVERY_COMPLETED') {
         if (o.status !== 'DELIVERY_COMPLETED') return false;
+      } else if (statusFilter === 'SETTLED' || statusFilter === 'PAID') {
+        if (o.vendorPayoutStatus !== 'SETTLED') return false;
       }
 
       // Search Query
@@ -426,12 +435,31 @@ function VendorOrdersContent() {
     return filteredOrders.slice(0, visibleCount);
   }, [filteredOrders, visibleCount]);
 
-  // Metrics counts
+  // Metrics counts & financial payout tracking
   const metrics = useMemo(() => {
     const actionRequired = orders.filter((o) => o.status === 'VENDOR_ASSIGNED').length;
     const acceptedStaged = orders.filter((o) => ['PET_ASSIGNED', 'VENDOR_ACCEPTED'].includes(o.status)).length;
     const dispatched = orders.filter((o) => ['PICKUP_ASSIGNED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status)).length;
-    return { actionRequired, acceptedStaged, dispatched };
+
+    let totalSettled = 0;
+    let settledCount = 0;
+    let totalEscrow = 0;
+    let escrowCount = 0;
+
+    orders.forEach((o) => {
+      const cost = o.procurementCost ? Number(o.procurementCost) : 0;
+      if (cost > 0) {
+        if (o.vendorPayoutStatus === 'SETTLED') {
+          totalSettled += cost;
+          settledCount += 1;
+        } else {
+          totalEscrow += cost;
+          escrowCount += 1;
+        }
+      }
+    });
+
+    return { actionRequired, acceptedStaged, dispatched, totalSettled, settledCount, totalEscrow, escrowCount };
   }, [orders]);
 
   // Matching pets for current accepting order
@@ -758,12 +786,12 @@ function VendorOrdersContent() {
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         <div
           onClick={() => setStatusFilter(statusFilter === 'ACTION_REQUIRED' ? 'ALL' : 'ACTION_REQUIRED')}
           className={`card-clean p-4 rounded-2xl cursor-pointer transition border ${
             statusFilter === 'ACTION_REQUIRED'
-              ? 'border-purple-500 bg-purple-50/30'
+              ? 'border-purple-500 bg-purple-50/30 ring-1 ring-purple-500'
               : 'border-slate-100 hover:border-slate-200'
           }`}
         >
@@ -779,7 +807,7 @@ function VendorOrdersContent() {
           onClick={() => setStatusFilter(statusFilter === 'PET_ASSIGNED' ? 'ALL' : 'PET_ASSIGNED')}
           className={`card-clean p-4 rounded-2xl cursor-pointer transition border ${
             statusFilter === 'PET_ASSIGNED'
-              ? 'border-teal-500 bg-teal-50/30'
+              ? 'border-teal-500 bg-teal-50/30 ring-1 ring-teal-500'
               : 'border-slate-100 hover:border-slate-200'
           }`}
         >
@@ -795,7 +823,7 @@ function VendorOrdersContent() {
           onClick={() => setStatusFilter(statusFilter === 'IN_TRANSIT' ? 'ALL' : 'IN_TRANSIT')}
           className={`card-clean p-4 rounded-2xl cursor-pointer transition border ${
             statusFilter === 'IN_TRANSIT'
-              ? 'border-amber-500 bg-amber-50/30'
+              ? 'border-amber-500 bg-amber-50/30 ring-1 ring-amber-500'
               : 'border-slate-100 hover:border-slate-200'
           }`}
         >
@@ -814,6 +842,24 @@ function VendorOrdersContent() {
           </div>
           <div className="text-2xl font-black text-slate-900">{availablePets.length}</div>
           <div className="text-[10px] text-blue-600 font-bold mt-1">Ready for Allocation</div>
+        </div>
+
+        <div
+          onClick={() => setStatusFilter(statusFilter === 'SETTLED' ? 'ALL' : 'SETTLED')}
+          className={`card-clean p-4 rounded-2xl cursor-pointer transition border ${
+            statusFilter === 'SETTLED'
+              ? 'border-emerald-500 bg-emerald-50/40 shadow-xs ring-1 ring-emerald-500'
+              : 'border-slate-100 hover:border-emerald-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
+            <span>Settled Payouts</span>
+            <DollarSign className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-xl font-black text-emerald-700">₹{metrics.totalSettled.toLocaleString('en-IN')}</div>
+          <div className="text-[10px] text-emerald-600 font-bold mt-1">
+            {metrics.settledCount} Paid • ₹{metrics.totalEscrow.toLocaleString('en-IN')} Escrow
+          </div>
         </div>
       </div>
 
@@ -870,6 +916,7 @@ function VendorOrdersContent() {
               <option value="INSPECTION_FAILED">✕ Inspection Failed</option>
               <option value="VENDOR_REJECTED">✕ Declined</option>
               <option value="DELIVERY_COMPLETED">✓ Delivered</option>
+              <option value="SETTLED">💰 Settled / Paid Orders (₹)</option>
             </select>
           </div>
 
@@ -938,9 +985,16 @@ function VendorOrdersContent() {
                           {o.procurementCost ? `₹${o.procurementCost.toLocaleString('en-IN')}` : 'Quoted on Assignment'}
                         </span>
                         {o.vendorPayoutStatus === 'SETTLED' ? (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                            Paid ({o.vendorPayoutRef?.slice(0, 10) || 'Verified'})
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setViewingSettlementVoucher(o)}
+                            className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 transition cursor-pointer flex items-center gap-1 shadow-2xs group"
+                            title="Click to view & print official Furora Payment Settlement Voucher"
+                          >
+                            <Check className="w-2.5 h-2.5 text-emerald-600" />
+                            <span>Paid ({o.vendorPayoutRef?.slice(0, 10) || 'Verified'})</span>
+                            <ExternalLink className="w-2.5 h-2.5 opacity-60 group-hover:opacity-100" />
+                          </button>
                         ) : ['HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ? (
                           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-sans">
                             Released to Settlement
@@ -1283,6 +1337,149 @@ function VendorOrdersContent() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* VENDOR PAYMENT SETTLEMENT VOUCHER MODAL */}
+      {viewingSettlementVoucher && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto modal-backdrop"
+          onClick={() => setViewingSettlementVoucher(null)}
+        >
+          <div
+            className="card-clean max-w-lg w-full p-6 shadow-2xl rounded-3xl bg-white space-y-5 my-auto border border-emerald-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Voucher Header with Watermark & Logo */}
+            <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-extrabold text-slate-900">Payment Settlement Advice</h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      SETTLED
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 font-medium">Official Furora Partner Procurement Voucher</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingSettlementVoucher(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-700 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Prominent Amount Box */}
+            <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 text-white shadow-md text-center space-y-1 relative overflow-hidden">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Disbursed Procurement Amount</div>
+              <div className="text-3xl font-black tracking-tight">
+                ₹{viewingSettlementVoucher.procurementCost ? Number(viewingSettlementVoucher.procurementCost).toLocaleString('en-IN') : '0'}
+              </div>
+              <div className="text-[11px] text-emerald-100 font-medium flex items-center justify-center gap-1.5 pt-1">
+                <span>Bank UTR:</span>
+                <span className="font-mono font-bold text-white bg-black/20 px-2 py-0.5 rounded">
+                  {viewingSettlementVoucher.vendorPayoutRef || 'Verified Transfer'}
+                </span>
+              </div>
+            </div>
+
+            {/* Voucher Data Table */}
+            <div className="space-y-2.5 text-xs text-slate-600 bg-slate-50/70 p-4 rounded-2xl border border-slate-100">
+              <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                <span className="text-slate-400 font-medium">Order ID:</span>
+                <strong className="text-slate-900 font-mono text-xs">{viewingSettlementVoucher.orderId}</strong>
+              </div>
+
+              {viewingSettlementVoucher.pet && (
+                <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                  <span className="text-slate-400 font-medium">Delivered Pet ID:</span>
+                  <div className="text-right">
+                    <span className="font-mono font-bold text-blue-700">{viewingSettlementVoucher.pet.petId}</span>
+                    <span className="text-[10px] text-slate-400 block font-normal">
+                      {viewingSettlementVoucher.pet.colour} • {viewingSettlementVoucher.pet.sex}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                <span className="text-slate-400 font-medium">Breed / Category:</span>
+                <span className="font-semibold text-slate-800">
+                  {viewingSettlementVoucher.breed?.name || viewingSettlementVoucher.category?.name || 'Companion Animal'}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                <span className="text-slate-400 font-medium">Settlement Date:</span>
+                <span className="font-medium text-slate-800 font-mono text-[11px]">
+                  {viewingSettlementVoucher.vendorPayoutAt
+                    ? new Date(viewingSettlementVoucher.vendorPayoutAt).toLocaleString('en-IN')
+                    : new Date(viewingSettlementVoucher.updatedAt || viewingSettlementVoucher.createdAt).toLocaleString('en-IN')}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                <span className="text-slate-400 font-medium">Bank UTR / Transaction Ref:</span>
+                <div className="flex items-center gap-1.5">
+                  <code className="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
+                    {viewingSettlementVoucher.vendorPayoutRef || 'Verified'}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (viewingSettlementVoucher.vendorPayoutRef) {
+                        navigator.clipboard.writeText(viewingSettlementVoucher.vendorPayoutRef);
+                        setCopiedVoucherRef(true);
+                        setTimeout(() => setCopiedVoucherRef(false), 2000);
+                      }
+                    }}
+                    className="p-1 rounded hover:bg-slate-200 text-slate-600 transition cursor-pointer"
+                    title="Copy UTR Reference"
+                  >
+                    {copiedVoucherRef ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              {viewingSettlementVoucher.vendorPayoutNotes && (
+                <div className="flex justify-between items-start gap-2 py-1">
+                  <span className="text-slate-400 font-medium">Admin Settlement Notes:</span>
+                  <span className="text-slate-800 italic text-right max-w-[240px] text-[11px]">
+                    {viewingSettlementVoucher.vendorPayoutNotes}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Note & Actions */}
+            <div className="p-3 bg-slate-50 border border-slate-200/70 rounded-xl text-[11px] text-slate-500 leading-relaxed">
+              This digital settlement advice is generated by Furora Admin HQ upon successful electronic funds transfer (NEFT/IMPS/RTGS/Razorpay) to your registered bank account on file.
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer flex items-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print / Save Voucher</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewingSettlementVoucher(null)}
+                className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

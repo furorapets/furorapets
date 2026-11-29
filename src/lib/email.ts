@@ -522,3 +522,117 @@ export async function sendVendorOrderAssignedEmail(options: VendorOrderAssignedE
 
   return sendEmail({ to: vendorEmail, subject, html });
 }
+
+export interface VendorPayoutSettledEmailOptions {
+  vendorEmail: string;
+  vendorName: string;
+  orderId: string;
+  petId?: string | null;
+  breedName?: string;
+  payoutAmount: number;
+  paymentRef: string;
+  settledAt?: Date | string;
+  bankAccountMasked?: string | null;
+  bankName?: string | null;
+}
+
+export async function sendVendorPayoutSettledEmail(options: VendorPayoutSettledEmailOptions) {
+  const {
+    vendorEmail,
+    vendorName,
+    orderId,
+    petId,
+    breedName = 'Companion Animal',
+    payoutAmount,
+    paymentRef,
+    settledAt = new Date(),
+    bankAccountMasked,
+    bankName,
+  } = options;
+
+  const subject = `Payment Settled: ₹${payoutAmount.toLocaleString('en-IN')} Disbursed for Order ${orderId} [Ref: ${paymentRef}]`;
+  const appUrl = (process.env.NEXTAUTH_URL || 'https://breeder.furora.in').replace(/\/+$/, '');
+  const portalUrl = `${appUrl}/vendor/orders?q=${encodeURIComponent(orderId)}`;
+  const dateFormatted = new Date(settledAt).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
+      <div style="background: linear-gradient(135deg, #064e3b 0%, #047857 100%); padding: 32px 24px; text-align: center;">
+        <span style="display: inline-block; background: rgba(255,255,255,0.2); color: #ecfdf5; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 9999px; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 12px;">
+          ✓ Official Disbursal Advice
+        </span>
+        <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 0 0 6px 0;">Procurement Payout Settled</h1>
+        <p style="color: #a7f3d0; font-size: 14px; margin: 0;">Furora Breeder Partner Financial Settlement</p>
+      </div>
+
+      <div style="padding: 32px 24px;">
+        <p style="font-size: 15px; color: #334155; margin-top: 0;">
+          Dear <strong>${vendorName}</strong>,
+        </p>
+        <p style="font-size: 14px; color: #475569; line-height: 1.6;">
+          We are pleased to confirm that the procurement payout for order <strong>${orderId}</strong> has been successfully processed and transferred to your registered bank account.
+        </p>
+
+        <!-- Payout Highlight Card -->
+        <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 14px; padding: 20px; text-align: center; margin: 24px 0;">
+          <span style="color: #166534; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Total Amount Disbursed</span>
+          <div style="font-size: 32px; font-weight: 900; color: #15803d; margin: 6px 0;">₹${payoutAmount.toLocaleString('en-IN')}</div>
+          <span style="display: inline-block; background: #dcfce7; color: #14532d; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 6px;">
+            Bank UTR: ${paymentRef}
+          </span>
+        </div>
+
+        <!-- Transaction Details Table -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin: 20px 0;">
+          <h3 style="font-size: 13px; font-weight: 800; color: #0f172a; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 0.04em;">Settlement Summary</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <tr>
+              <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Order ID:</td>
+              <td style="padding: 6px 0; font-weight: bold; color: #0f172a;">${orderId}</td>
+            </tr>
+            ${petId ? `
+            <tr>
+              <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Delivered Pet ID:</td>
+              <td style="padding: 6px 0; font-weight: bold; color: #0f172a;">${petId}</td>
+            </tr>
+            ` : ''}
+            <tr>
+              <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Breed / Package:</td>
+              <td style="padding: 6px 0; font-weight: bold; color: #0f172a;">${breedName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Settlement Date:</td>
+              <td style="padding: 6px 0; font-weight: bold; color: #0f172a;">${dateFormatted}</td>
+            </tr>
+            ${bankName || bankAccountMasked ? `
+            <tr>
+              <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Deposited Account:</td>
+              <td style="padding: 6px 0; font-weight: bold; color: #0f172a;">${bankName || 'Bank'} (${bankAccountMasked || 'Registered A/C'})</td>
+            </tr>
+            ` : ''}
+          </table>
+        </div>
+
+        <div style="text-align: center; margin: 28px 0;">
+          <a href="${portalUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 13px 28px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block;">
+            View Settlement Voucher in Vendor Portal &rarr;
+          </a>
+        </div>
+      </div>
+
+      <div style="background: #f8fafc; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
+        <p style="color: #94a3b8; font-size: 11px; margin: 0;">
+          Furora Partner Financial Services &bull; breeder@furora.in
+        </p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to: vendorEmail, subject, html });
+}

@@ -99,6 +99,8 @@ export const SCHEMA_DDL: string[] = [
     "procurementCost" REAL,
     "vendorPayoutStatus" TEXT DEFAULT 'UNASSIGNED',
     "vendorPayoutRef" TEXT,
+    "vendorPayoutAt" DATETIME,
+    "vendorPayoutNotes" TEXT,
     "preferredGender" TEXT,
     "preferredColour" TEXT,
     "internalNotes" TEXT,
@@ -264,6 +266,8 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "clinicId" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "clinicAddress" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "clinicMapUrl" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "vendorPayoutAt" DATETIME`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "vendorPayoutNotes" TEXT`); } catch {}
 
   // Seed default clinics if not present
   try {

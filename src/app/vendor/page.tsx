@@ -22,6 +22,7 @@ import {
   Phone,
   Calendar,
   ChevronRight,
+  DollarSign,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 
@@ -88,6 +89,22 @@ export default function VendorDashboardPage() {
   const activeOrders = orders.filter(
     (o) => o.status !== 'DELIVERY_COMPLETED' && o.status !== 'CANCELLED_REFUNDED'
   );
+
+  // Financial earnings & settlement tracking
+  let settledEarnings = 0;
+  let settledOrdersCount = 0;
+  let escrowAmount = 0;
+  orders.forEach((o) => {
+    const cost = o.procurementCost ? Number(o.procurementCost) : 0;
+    if (cost > 0) {
+      if (o.vendorPayoutStatus === 'SETTLED') {
+        settledEarnings += cost;
+        settledOrdersCount += 1;
+      } else {
+        escrowAmount += cost;
+      }
+    }
+  });
 
   // Parse authorized categories
   let authorizedCategoryNames: string[] = [];
@@ -186,90 +203,114 @@ export default function VendorDashboardPage() {
       </div>
 
       {/* KPI Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
         {/* Total Kennel Pets */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
+        <div className="card-clean p-4 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               Total Kennel Pets
             </span>
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <Layers className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Layers className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
+          <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-slate-900">
               {loading ? '...' : totalPets}
             </span>
-            <span className="text-xs text-slate-400 font-medium">registered</span>
+            <span className="text-[10px] text-slate-400 font-medium">registered</span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Across your authorized categories
+          <p className="mt-0.5 text-[10px] text-slate-500 truncate">
+            Across authorized species
           </p>
         </div>
 
         {/* Available for Clients */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
+        <div className="card-clean p-4 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               Available For Sale
             </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
+          <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-emerald-600">
               {loading ? '...' : availablePets}
             </span>
-            <span className="text-xs text-slate-400 font-medium">live on catalog</span>
+            <span className="text-[10px] text-slate-400 font-medium">live on catalog</span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Ready for customer reservations
+          <p className="mt-0.5 text-[10px] text-slate-500 truncate">
+            Ready for client booking
           </p>
         </div>
 
         {/* Pending Dispatch Orders */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
+        <div className="card-clean p-4 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               Pending Orders
             </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Clock className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <Clock className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
+          <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-amber-600">
               {loading ? '...' : pendingOrders.length}
             </span>
-            <span className="text-xs text-slate-400 font-medium">action needed</span>
+            <span className="text-[10px] text-slate-400 font-medium">action needed</span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Awaiting pet allocation & health docs
+          <p className="mt-0.5 text-[10px] text-slate-500 truncate">
+            Awaiting response & docs
           </p>
         </div>
 
         {/* Transferred to Care */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
+        <div className="card-clean p-4 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Transferred to Care
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              In Care / Transit
             </span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Truck className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <Truck className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
+          <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-blue-600">
               {loading ? '...' : inTransitOrDelivered}
             </span>
-            <span className="text-xs text-slate-400 font-medium">handed over</span>
+            <span className="text-[10px] text-slate-400 font-medium">handed over</span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Handed over to Furora medical care center
+          <p className="mt-0.5 text-[10px] text-slate-500 truncate">
+            At Furora medical care
           </p>
         </div>
+
+        {/* Settled Payouts */}
+        <Link
+          href="/vendor/orders?payoutStatus=SETTLED"
+          className="card-clean p-4 bg-gradient-to-br from-emerald-50/60 to-teal-50/40 border border-emerald-200/80 rounded-2xl shadow-sm hover:shadow-md transition cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
+              Settled Payouts
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition">
+              <DollarSign className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-1.5">
+            <span className="text-2xl font-black text-emerald-700">
+              ₹{settledEarnings.toLocaleString('en-IN')}
+            </span>
+            <span className="text-[10px] text-emerald-600 font-medium">received</span>
+          </div>
+          <p className="mt-0.5 text-[10px] text-emerald-700 font-semibold truncate">
+            {settledOrdersCount} Paid with UTR &bull; ₹{escrowAmount.toLocaleString('en-IN')} Escrow
+          </p>
+        </Link>
       </div>
 
       {/* Core Workflow Bridges */}

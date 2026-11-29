@@ -164,6 +164,8 @@ model Order {
   procurementCost         Float?    // Amount payable to vendor kennel
   vendorPayoutStatus      String?   @default("UNASSIGNED") // UNASSIGNED, PENDING_PICKUP, HELD_IN_ESCROW, APPROVED_FOR_PAYOUT, SETTLED, REFUNDED
   vendorPayoutRef         String?   // Bank Transfer UTR / Transaction ID
+  vendorPayoutAt          DateTime? // Exact timestamp when admin disbursed the payout
+  vendorPayoutNotes       String?   // Optional admin settlement notes / bank memo
 
   // Customer Preferences & Staff Internal Notes
   preferredGender         String?   // MALE, FEMALE, ANY
