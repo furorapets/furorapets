@@ -176,6 +176,67 @@ export default function LoginPage() {
                 </>
               )}
             </button>
+
+            {/* Quick 1-Click Access for Testing & Staff */}
+            <div className="pt-3 border-t border-slate-100 space-y-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center">
+                1-Click Quick Access
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => {
+                    setIdentifier('admin');
+                    setPassword('admin123');
+                    handleLogin(undefined, 'admin', 'admin123');
+                  }}
+                  className="px-3 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                >
+                  <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                  <span className="truncate">HQ Admin</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => {
+                    setIdentifier('vendor');
+                    setPassword('vendor123');
+                    handleLogin(undefined, 'vendor', 'vendor123');
+                  }}
+                  className="px-3 py-2 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                  <span className="truncate">Breeder / Vendor</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => {
+                    setIdentifier('sales');
+                    setPassword('sales123');
+                    handleLogin(undefined, 'sales', 'sales123');
+                  }}
+                  className="px-3 py-2 text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                >
+                  <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+                  <span className="truncate">Sales Team</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => {
+                    setIdentifier('delivery');
+                    setPassword('delivery123');
+                    handleLogin(undefined, 'delivery', 'delivery123');
+                  }}
+                  className="px-3 py-2 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                >
+                  <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                  <span className="truncate">Delivery Agent</span>
+                </button>
+              </div>
+            </div>
           </form>
         </div>
 
