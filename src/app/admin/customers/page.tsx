@@ -36,6 +36,7 @@ import {
   Upload,
   CreditCard,
   AlertCircle,
+  Edit2,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import Link from 'next/link';
@@ -259,8 +260,12 @@ function CustomersContent() {
     if (queryParam) setSearchQuery(queryParam);
   }, [queryParam]);
 
-  // Customer Details Modal
+  // Customer Details & Overwrite Modal
   const [inspectingCustomer, setInspectingCustomer] = useState<any | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
+  const [editCustomerForm, setEditCustomerForm] = useState({ name: '', email: '', phone: '', address: '' });
+  const [editCustSubmitting, setEditCustSubmitting] = useState(false);
+  const [editCustError, setEditCustError] = useState('');
 
   // Register Customer Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -968,6 +973,26 @@ function CustomersContent() {
                       {/* Actions */}
                       <td className="py-3 px-4 whitespace-nowrap text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
+                          {/* Edit / Overwrite Customer Details */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCustomer(c);
+                              setEditCustomerForm({
+                                name: c.name || '',
+                                email: c.email || '',
+                                phone: c.phone || '',
+                                address: c.address || '',
+                              });
+                              setEditCustError('');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition shadow-2xs cursor-pointer"
+                            title="Edit / Overwrite customer profile"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            Edit
+                          </button>
+
                           {/* Quick Add Order for Customer */}
                           <button
                             onClick={() => openManualOrderModal(c)}
@@ -1865,6 +1890,115 @@ function CustomersContent() {
                   className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
                 >
                   {submitting ? 'Registering...' : 'Register Customer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit / Overwrite Customer Modal */}
+      {editingCustomer && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+          onClick={() => setEditingCustomer(null)}
+        >
+          <div
+            className="card-clean max-w-md w-full p-6 shadow-2xl space-y-4 rounded-3xl bg-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-sm font-extrabold text-slate-900">Edit / Overwrite Customer Details</h3>
+              <button
+                type="button"
+                onClick={() => setEditingCustomer(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {editCustError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {editCustError}
+              </div>
+            )}
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setEditCustSubmitting(true);
+                setEditCustError('');
+                try {
+                  const res = await fetch(`/api/users/${editingCustomer.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(editCustomerForm),
+                  });
+                  const data = await res.json();
+                  if (!res.ok || !data.success) throw new Error(data.error || 'Failed to overwrite customer');
+                  setEditingCustomer(null);
+                  window.location.reload();
+                } catch (err: any) {
+                  setEditCustError(err.message);
+                } finally {
+                  setEditCustSubmitting(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editCustomerForm.name}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, name: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={editCustomerForm.email}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, email: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Phone</label>
+                <input
+                  type="text"
+                  value={editCustomerForm.phone}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, phone: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Shipping Address</label>
+                <textarea
+                  rows={2}
+                  value={editCustomerForm.address}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, address: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingCustomer(null)}
+                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editCustSubmitting}
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {editCustSubmitting ? 'Saving...' : 'Overwrite Customer'}
                 </button>
               </div>
             </form>

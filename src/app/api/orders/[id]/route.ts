@@ -42,8 +42,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           },
         },
         agent: { select: { id: true, name: true, email: true, phone: true } },
-        inspections: true,
-        medicalRecords: true,
+        inspections: { orderBy: { timestamp: 'desc' } },
+        medicalRecords: { orderBy: { timestamp: 'desc' } },
+        documents: { orderBy: { uploadedAt: 'desc' } },
         deliveryRecord: true,
         certificate: true,
       },
@@ -238,18 +239,75 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ success: true, data: updated });
     }
 
-    // 2. Status Transition or Assignment
+    // 2. Status Transition, Assignments & Admin Universal Overwrite
     const updateData: any = {};
 
-    // Vendor assignment (Admin only)
+    // Admin Overwrite: Core Customer, Preference, Payment & Media Fields
+    if (user.role === 'ADMIN') {
+      if (body.customerName !== undefined) updateData.customerName = String(body.customerName).trim();
+      if (body.customerContact !== undefined) updateData.customerContact = String(body.customerContact).trim();
+      if (body.deliveryAddress !== undefined) updateData.deliveryAddress = String(body.deliveryAddress).trim();
+      if (body.categoryId !== undefined && body.categoryId) updateData.categoryId = body.categoryId;
+      if (body.breedId !== undefined && body.breedId) updateData.breedId = body.breedId;
+      if (body.productOrPackage !== undefined) updateData.productOrPackage = String(body.productOrPackage).trim();
+      if (body.paymentStatus !== undefined) updateData.paymentStatus = body.paymentStatus;
+      if (body.paymentMode !== undefined) updateData.paymentMode = body.paymentMode;
+      if (body.advancePaid !== undefined) {
+        updateData.advancePaid = body.advancePaid === '' || body.advancePaid === null ? null : Number(body.advancePaid);
+      }
+      if (body.orderSource !== undefined) updateData.orderSource = body.orderSource;
+      if (body.adCampaign !== undefined) updateData.adCampaign = body.adCampaign ? String(body.adCampaign).trim() : null;
+      if (body.preferredGender !== undefined) updateData.preferredGender = body.preferredGender || null;
+      if (body.preferredColour !== undefined) updateData.preferredColour = body.preferredColour ? String(body.preferredColour).trim() : null;
+      if (body.internalNotes !== undefined) updateData.internalNotes = body.internalNotes ? String(body.internalNotes).trim() : null;
+      if (body.estimatedDeliveryTime !== undefined) {
+        updateData.estimatedDeliveryTime = body.estimatedDeliveryTime ? String(body.estimatedDeliveryTime).trim() : null;
+      }
+      if (body.petPhotoAtPickup !== undefined) updateData.petPhotoAtPickup = body.petPhotoAtPickup || null;
+      if (body.medicalCertUrl !== undefined) updateData.medicalCertUrl = body.medicalCertUrl || null;
+      if (body.vendorDeclineReason !== undefined) updateData.vendorDeclineReason = body.vendorDeclineReason || null;
+      if (typeof body.vendorAcceptedOverride === 'boolean' || body.vendorAcceptedOverride === null) {
+        updateData.vendorAccepted = body.vendorAcceptedOverride;
+      }
+
+      // Admin Overwrite Pet Link (swap or unlink pet cleanly without immutable block)
+      if (body.overwritePetId !== undefined) {
+        const nextPetTarget = body.overwritePetId ? String(body.overwritePetId).trim() : null;
+        if (existingOrder.petId && existingOrder.petId !== nextPetTarget) {
+          await prisma.pet.update({
+            where: { id: existingOrder.petId },
+            data: { status: 'AVAILABLE' },
+          });
+        }
+        if (nextPetTarget) {
+          const targetPet = await prisma.pet.findFirst({
+            where: { OR: [{ id: nextPetTarget }, { petId: nextPetTarget }] },
+          });
+          if (!targetPet) {
+            return NextResponse.json({ error: `Pet '${nextPetTarget}' not found` }, { status: 404 });
+          }
+          await prisma.pet.update({
+            where: { id: targetPet.id },
+            data: { status: 'ASSIGNED_TO_ORDER' },
+          });
+          updateData.petId = targetPet.id;
+        } else {
+          updateData.petId = null;
+        }
+      }
+    }
+
+    // Vendor assignment (Admin only - supports reassigning or setting null)
     if (vendorId !== undefined) {
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can assign vendor to order' }, { status: 403 });
       }
-      updateData.vendorId = vendorId;
-      updateData.vendorAccepted = null; // reset acceptance for new vendor
-      updateData.vendorDeclineReason = null;
-      if (existingOrder.status === 'ORDER_RECEIVED' || existingOrder.status === 'VENDOR_REJECTED') {
+      updateData.vendorId = vendorId || null;
+      if (vendorId !== existingOrder.vendorId && body.vendorAcceptedOverride === undefined) {
+        updateData.vendorAccepted = null;
+        updateData.vendorDeclineReason = null;
+      }
+      if (!status && vendorId && (existingOrder.status === 'ORDER_RECEIVED' || existingOrder.status === 'VENDOR_REJECTED')) {
         updateData.status = 'VENDOR_ASSIGNED';
       }
     }
@@ -259,38 +317,47 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can set quoted vendor price' }, { status: 403 });
       }
-      updateData.procurementCost = body.procurementCost ? Number(body.procurementCost) : null;
-      if (!existingOrder.vendorPayoutStatus || existingOrder.vendorPayoutStatus === 'UNASSIGNED') {
+      updateData.procurementCost =
+        body.procurementCost === '' || body.procurementCost === null ? null : Number(body.procurementCost);
+      if (body.vendorPayoutStatus === undefined && (!existingOrder.vendorPayoutStatus || existingOrder.vendorPayoutStatus === 'UNASSIGNED')) {
         updateData.vendorPayoutStatus = 'PENDING_PICKUP';
       }
     }
 
-    // Vendor Payout Settlement (Admin only)
+    // Vendor Payout Settlement / Overwrite (Admin only)
     if (body.vendorPayoutStatus !== undefined) {
       if (user.role !== 'ADMIN') {
-        return NextResponse.json({ error: 'Only Admin can settle vendor payouts' }, { status: 403 });
+        return NextResponse.json({ error: 'Only Admin can settle or overwrite vendor payouts' }, { status: 403 });
       }
       updateData.vendorPayoutStatus = body.vendorPayoutStatus;
       if (body.vendorPayoutRef !== undefined) {
-        updateData.vendorPayoutRef = body.vendorPayoutRef;
+        updateData.vendorPayoutRef = body.vendorPayoutRef ? String(body.vendorPayoutRef).trim() : null;
       }
       if (body.vendorPayoutStatus === 'SETTLED') {
-        updateData.vendorPayoutAt = new Date();
+        updateData.vendorPayoutAt = body.vendorPayoutAt ? new Date(body.vendorPayoutAt) : (existingOrder.vendorPayoutAt || new Date());
+      } else if (body.clearPayoutTimestamp) {
+        updateData.vendorPayoutAt = null;
       }
       if (body.vendorPayoutNotes !== undefined) {
-        updateData.vendorPayoutNotes = body.vendorPayoutNotes;
+        updateData.vendorPayoutNotes = body.vendorPayoutNotes ? String(body.vendorPayoutNotes).trim() : null;
+      }
+    } else if (user.role === 'ADMIN') {
+      if (body.vendorPayoutRef !== undefined) {
+        updateData.vendorPayoutRef = body.vendorPayoutRef ? String(body.vendorPayoutRef).trim() : null;
+      }
+      if (body.vendorPayoutNotes !== undefined) {
+        updateData.vendorPayoutNotes = body.vendorPayoutNotes ? String(body.vendorPayoutNotes).trim() : null;
       }
     }
 
-    // Delivery Agent assignment (Admin only)
+    // Delivery Agent assignment (Admin only - supports reassigning or setting null)
     if (agentId !== undefined) {
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can assign delivery agent' }, { status: 403 });
       }
-      updateData.agentId = agentId;
-      if (existingOrder.status === 'PET_ASSIGNED' || existingOrder.status === 'VENDOR_ACCEPTED') {
+      updateData.agentId = agentId || null;
+      if (!status && agentId && (existingOrder.status === 'PET_ASSIGNED' || existingOrder.status === 'VENDOR_ACCEPTED')) {
         updateData.status = 'PICKUP_ASSIGNED';
-        // Also update pet to PICKUP_PENDING
         if (existingOrder.petId) {
           await prisma.pet.update({
             where: { id: existingOrder.petId },
@@ -351,7 +418,17 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     const updated = await prisma.order.update({
       where: { id: existingOrder.id },
       data: updateData,
-      include: { pet: true, vendor: true, agent: true },
+      include: {
+        category: true,
+        breed: true,
+        pet: true,
+        vendor: true,
+        agent: true,
+        documents: true,
+        inspections: true,
+        medicalRecords: true,
+        deliveryRecord: true,
+      },
     });
 
     // Notify vendor via email when order is assigned
@@ -377,10 +454,15 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
     }
 
-    // Notify vendor via email when payout is settled
-    if (body.vendorPayoutStatus === 'SETTLED' && existingOrder.vendorId) {
+    // Notify vendor via email when payout is newly settled (or resend requested)
+    const targetPayoutVendorId = updated.vendorId || existingOrder.vendorId;
+    if (
+      body.vendorPayoutStatus === 'SETTLED' &&
+      (existingOrder.vendorPayoutStatus !== 'SETTLED' || body.resendPayoutEmail) &&
+      targetPayoutVendorId
+    ) {
       const vendorUser = await prisma.user.findUnique({
-        where: { id: existingOrder.vendorId },
+        where: { id: targetPayoutVendorId },
         select: { id: true, name: true, email: true, bankName: true, bankAccountNumber: true },
       });
       if (vendorUser?.email) {

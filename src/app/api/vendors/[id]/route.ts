@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { sendVendorApprovalEmail, sendVendorDocumentUpdateEmail } from '@/lib/email';
 import { generatePasswordProtectedVendorPdf } from '@/lib/vendor-credential-pdf';
+import { hashPassword } from '@/lib/password';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,8 +73,12 @@ export async function PUT(
     const body = await req.json();
     const {
       action,
+      onboardingStatus,
       onboardingNotes,
       name,
+      email,
+      username,
+      password,
       phone,
       address,
       mapUrl,
@@ -81,6 +86,15 @@ export async function PUT(
       secondaryMapUrl,
       kennelRegNumber,
       kennelRegExpiry,
+      kennelRegDoc,
+      govIdDoc,
+      tradeLicenseDoc,
+      vetAffiliationDoc,
+      bankDetailsDoc,
+      bankAccountName,
+      bankAccountNumber,
+      bankIfsc,
+      bankName,
       otherDocs,
       assignedCategories,
     } = body;
@@ -93,8 +107,36 @@ export async function PUT(
       return NextResponse.json({ success: false, error: 'Vendor not found' }, { status: 404 });
     }
 
+    // Check email / username uniqueness if Admin is overwriting them
+    let cleanEmail: string | undefined;
+    if (email !== undefined && email.trim().toLowerCase() !== vendor.email.toLowerCase()) {
+      cleanEmail = email.trim().toLowerCase();
+      const takenEmail = await prisma.user.findUnique({ where: { email: cleanEmail } });
+      if (takenEmail && takenEmail.id !== id) {
+        return NextResponse.json(
+          { success: false, error: `Email "${cleanEmail}" is already in use by another account.` },
+          { status: 400 }
+        );
+      }
+    }
+
+    let cleanUsername: string | undefined;
+    if (username !== undefined && username.trim()) {
+      const formattedUsername = username.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      if (formattedUsername && formattedUsername !== vendor.username) {
+        const takenUsername = await prisma.user.findUnique({ where: { username: formattedUsername } });
+        if (takenUsername && takenUsername.id !== id) {
+          return NextResponse.json(
+            { success: false, error: `Username "${formattedUsername}" is already taken.` },
+            { status: 400 }
+          );
+        }
+      }
+      cleanUsername = formattedUsername;
+    }
+
     let newStatus = vendor.onboardingStatus;
-    let updatedNotes = vendor.onboardingNotes;
+    let updatedNotes = onboardingNotes !== undefined ? onboardingNotes : vendor.onboardingNotes;
 
     // Prepare credentials if approving
     const baseUsername = (vendor.name || name || 'breeder')
@@ -104,7 +146,7 @@ export async function PUT(
       .replace(/^_|_$/g, '');
     const phoneDigits = (vendor.phone || phone || '').replace(/[^0-9]/g, '');
     const phoneSuffix = phoneDigits.slice(-4) || '2026';
-    let candidateUsername = vendor.username;
+    let candidateUsername = cleanUsername || vendor.username;
     if (!candidateUsername) {
       const randTag = Date.now().toString(36).slice(-3);
       candidateUsername = `${baseUsername.slice(0, 10)}_${phoneSuffix}_${randTag}`;
@@ -114,7 +156,7 @@ export async function PUT(
       }
     }
     const randDigits = Math.floor(1000 + Math.random() * 9000);
-    const candidateTempPassword = vendor.tempPassword || vendor.password || `Furora@${randDigits}`;
+    const candidateTempPassword = password?.trim() || vendor.tempPassword || vendor.password || `Furora@${randDigits}`;
 
     if (action === 'APPROVE') {
       newStatus = 'APPROVED';
@@ -131,6 +173,8 @@ export async function PUT(
     } else if (action === 'REJECT') {
       newStatus = 'REJECTED';
       updatedNotes = onboardingNotes?.trim() || 'Application does not meet Furora ethical breeder compliance guidelines';
+    } else if (onboardingStatus) {
+      newStatus = onboardingStatus;
     }
 
     const assignedCategoriesData =
@@ -148,26 +192,50 @@ export async function PUT(
           : JSON.stringify(otherDocs)
         : undefined;
 
+    const passwordHashUpdate =
+      password && password.trim()
+        ? {
+            password: await hashPassword(password.trim()),
+            tempPassword: password.trim(),
+          }
+        : {};
+
     const updated = await prisma.user.update({
       where: { id },
       data: {
-        ...(action && ['APPROVE', 'REQUEST_CHANGES', 'REJECT'].includes(action) ? { onboardingStatus: newStatus } : {}),
+        ...(action && ['APPROVE', 'REQUEST_CHANGES', 'REJECT'].includes(action)
+          ? { onboardingStatus: newStatus }
+          : onboardingStatus
+          ? { onboardingStatus: newStatus }
+          : {}),
         ...(action === 'APPROVE'
           ? {
               username: candidateUsername,
-              password: candidateTempPassword,
+              password: await hashPassword(candidateTempPassword),
               tempPassword: candidateTempPassword,
             }
           : {}),
-        ...(updatedNotes !== undefined ? { onboardingNotes: updatedNotes } : {}),
-        ...(name ? { name: name.trim() } : {}),
-        ...(phone ? { phone: phone.trim() } : {}),
-        ...(address ? { address: address.trim() } : {}),
+        ...(!action && cleanUsername ? { username: cleanUsername } : {}),
+        ...(!action ? passwordHashUpdate : {}),
+        ...(cleanEmail ? { email: cleanEmail } : {}),
+        ...(updatedNotes !== undefined ? { onboardingNotes: updatedNotes || null } : {}),
+        ...(name !== undefined && name.trim() ? { name: name.trim() } : {}),
+        ...(phone !== undefined ? { phone: phone ? phone.trim() : null } : {}),
+        ...(address !== undefined ? { address: address ? address.trim() : null } : {}),
         ...(mapUrl !== undefined ? { mapUrl: mapUrl ? mapUrl.trim() : null } : {}),
         ...(secondaryAddress !== undefined ? { secondaryAddress: secondaryAddress ? secondaryAddress.trim() : null } : {}),
         ...(secondaryMapUrl !== undefined ? { secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : null } : {}),
-        ...(kennelRegNumber ? { kennelRegNumber: kennelRegNumber.trim() } : {}),
+        ...(kennelRegNumber !== undefined ? { kennelRegNumber: kennelRegNumber ? kennelRegNumber.trim() : null } : {}),
         ...(parsedExpiry !== undefined ? { kennelRegExpiry: parsedExpiry } : {}),
+        ...(kennelRegDoc !== undefined ? { kennelRegDoc: kennelRegDoc ? kennelRegDoc.trim() : null } : {}),
+        ...(govIdDoc !== undefined ? { govIdDoc: govIdDoc ? govIdDoc.trim() : null } : {}),
+        ...(tradeLicenseDoc !== undefined ? { tradeLicenseDoc: tradeLicenseDoc ? tradeLicenseDoc.trim() : null } : {}),
+        ...(vetAffiliationDoc !== undefined ? { vetAffiliationDoc: vetAffiliationDoc ? vetAffiliationDoc.trim() : null } : {}),
+        ...(bankDetailsDoc !== undefined ? { bankDetailsDoc: bankDetailsDoc ? bankDetailsDoc.trim() : null } : {}),
+        ...(bankAccountName !== undefined ? { bankAccountName: bankAccountName ? bankAccountName.trim() : null } : {}),
+        ...(bankAccountNumber !== undefined ? { bankAccountNumber: bankAccountNumber ? bankAccountNumber.trim() : null } : {}),
+        ...(bankIfsc !== undefined ? { bankIfsc: bankIfsc ? bankIfsc.trim().toUpperCase() : null } : {}),
+        ...(bankName !== undefined ? { bankName: bankName ? bankName.trim() : null } : {}),
         ...(stringifiedOtherDocs !== undefined ? { otherDocs: stringifiedOtherDocs } : {}),
         ...(assignedCategoriesData !== undefined ? { assignedCategories: assignedCategoriesData } : {}),
       },

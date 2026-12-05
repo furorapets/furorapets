@@ -97,8 +97,11 @@ export async function POST(req: NextRequest) {
     if (!kennelRegNumber || !kennelRegNumber.trim()) {
       return NextResponse.json({ success: false, error: 'Kennel Club / AWBI registration number is required' }, { status: 400 });
     }
-    if (!kennelRegDoc || !govIdDoc || !tradeLicenseDoc || !vetAffiliationDoc || !bankDetailsDoc) {
-      return NextResponse.json({ success: false, error: 'All 5 compliance documents are mandatory before vendor onboarding' }, { status: 400 });
+    if (!kennelRegDoc || !govIdDoc || !tradeLicenseDoc || !bankDetailsDoc) {
+      return NextResponse.json(
+        { success: false, error: 'Kennel registration, government ID, trade license, and bank proof documents are mandatory before vendor onboarding' },
+        { status: 400 }
+      );
     }
 
     const existing = await prisma.user.findUnique({
@@ -139,7 +142,7 @@ export async function POST(req: NextRequest) {
         kennelRegDoc: kennelRegDoc.trim(),
         govIdDoc: govIdDoc.trim(),
         tradeLicenseDoc: tradeLicenseDoc.trim(),
-        vetAffiliationDoc: vetAffiliationDoc.trim(),
+        vetAffiliationDoc: vetAffiliationDoc ? vetAffiliationDoc.trim() : null,
         bankDetailsDoc: bankDetailsDoc.trim(),
         onboardingStatus,
         onboardingNotes: onboardingNotes || null,
@@ -147,12 +150,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Insert 5 compliance documents into Document table with ADMIN_ONLY visibility
+    // Insert compliance documents into Document table with ADMIN_ONLY visibility
     const docsToInsert = [
       { type: 'KENNEL_REGISTRATION_CERTIFICATE', fileName: `Kennel-Reg-${name.trim()}.pdf`, fileUrl: kennelRegDoc },
       { type: 'BREEDER_GOVT_ID', fileName: `Govt-ID-${name.trim()}.pdf`, fileUrl: govIdDoc },
       { type: 'BREEDER_TRADE_LICENSE', fileName: `Trade-License-${name.trim()}.pdf`, fileUrl: tradeLicenseDoc },
-      { type: 'VET_AFFILIATION_MOU', fileName: `Vet-Affiliation-${name.trim()}.pdf`, fileUrl: vetAffiliationDoc },
+      ...(vetAffiliationDoc ? [{ type: 'VET_AFFILIATION_MOU', fileName: `Vet-Affiliation-${name.trim()}.pdf`, fileUrl: vetAffiliationDoc }] : []),
       { type: 'BANK_ACCOUNT_PROOF', fileName: `Bank-Proof-${name.trim()}.pdf`, fileUrl: bankDetailsDoc },
     ];
 

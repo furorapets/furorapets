@@ -171,3 +171,163 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
 
   return inspection;
 }
+
+export interface OverwriteInspectionInput {
+  orderId: string;
+  inspectionId?: string;
+  actorId: string;
+  photos?: string[];
+  video?: string | null;
+  notes?: string;
+  physicalCondition?: string;
+  result: 'ACCEPT' | 'FAIL';
+  failureReason?: string | null;
+  microchipNumber?: string | null;
+  targetOrderStatus?: string;
+  documents?: Array<{
+    type: string;
+    visibility?: string;
+    fileUrl: string;
+    fileName: string;
+  }>;
+}
+
+/**
+ * Admin Overwrite for Kennel Pickup Inspection Record & Supporting Documents
+ */
+export async function overwritePickupInspection(input: OverwriteInspectionInput) {
+  const order = await prisma.order.findFirst({
+    where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
+    include: { pet: true, inspections: { orderBy: { timestamp: 'desc' } } },
+  });
+
+  if (!order) throw new Error('Order not found');
+  if (input.result === 'FAIL' && !input.failureReason?.trim()) {
+    throw new Error('Failure reason is required when marking pickup inspection as FAIL');
+  }
+
+  const inspection = await prisma.$transaction(async (tx) => {
+    const existingInsp = input.inspectionId
+      ? order.inspections.find((i) => i.id === input.inspectionId)
+      : order.inspections[0];
+
+    const photosJson = input.photos !== undefined ? JSON.stringify(input.photos) : undefined;
+    let rec: any = null;
+
+    if (existingInsp) {
+      rec = await tx.inspectionRecord.update({
+        where: { id: existingInsp.id },
+        data: {
+          ...(photosJson !== undefined && { photos: photosJson }),
+          ...(input.video !== undefined && { video: input.video || null }),
+          ...(input.notes !== undefined && { notes: input.notes.trim() || 'Updated by Admin' }),
+          ...(input.physicalCondition !== undefined && {
+            physicalCondition: input.physicalCondition.trim() || 'Normal / Sound',
+          }),
+          result: input.result,
+          failureReason: input.result === 'FAIL' ? input.failureReason?.trim() || null : null,
+          timestamp: new Date(),
+        },
+      });
+    } else if (order.petId) {
+      rec = await tx.inspectionRecord.create({
+        data: {
+          orderId: order.id,
+          petId: order.petId,
+          agentId: order.agentId || input.actorId,
+          photos: photosJson || '[]',
+          video: input.video || null,
+          notes: input.notes?.trim() || 'Pickup inspection logged by Admin',
+          physicalCondition: input.physicalCondition?.trim() || 'Normal / Sound',
+          result: input.result,
+          failureReason: input.result === 'FAIL' ? input.failureReason?.trim() || null : null,
+        },
+      });
+    }
+
+    // Update pickup photo document if photos supplied
+    if (input.photos && input.photos.length > 0 && order.petId) {
+      await tx.document.deleteMany({
+        where: { orderId: order.id, type: 'PET_PICKUP_PHOTO' },
+      });
+      await tx.document.create({
+        data: {
+          orderId: order.id,
+          petId: order.petId,
+          type: 'PET_PICKUP_PHOTO',
+          visibility: 'CUSTOMER_VISIBLE',
+          fileUrl: input.photos[0],
+          fileName: 'Breeder Kennel Physical Pickup Photo.jpg',
+          uploadedById: input.actorId,
+        },
+      });
+    }
+
+    // Update additional pickup docs (vaccination, deworming, pedigree)
+    if (input.documents && input.documents.length > 0 && order.petId) {
+      const typesToReplace = input.documents.map((d) => d.type).filter(Boolean);
+      if (typesToReplace.length > 0) {
+        await tx.document.deleteMany({
+          where: { orderId: order.id, type: { in: typesToReplace } },
+        });
+      }
+      for (const doc of input.documents) {
+        if (!doc.fileUrl) continue;
+        await tx.document.create({
+          data: {
+            orderId: order.id,
+            petId: order.petId,
+            type: doc.type,
+            visibility: doc.visibility || 'CUSTOMER_VISIBLE',
+            fileUrl: doc.fileUrl,
+            fileName: doc.fileName || `${doc.type}.pdf`,
+            uploadedById: input.actorId,
+          },
+        });
+      }
+    }
+
+    // Update microchip on Pet
+    if (input.microchipNumber !== undefined && order.petId) {
+      await tx.pet.update({
+        where: { id: order.petId },
+        data: { microchipNumber: input.microchipNumber ? input.microchipNumber.trim().toUpperCase() : null },
+      });
+    }
+
+    const orderUpdate: any = {};
+    if (input.photos !== undefined) {
+      orderUpdate.petPhotoAtPickup = input.photos[0] || null;
+    }
+    if (input.targetOrderStatus) {
+      orderUpdate.status = input.targetOrderStatus;
+    } else if (input.result === 'FAIL') {
+      orderUpdate.status = 'INSPECTION_FAILED';
+    } else if (['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'INSPECTION_FAILED'].includes(order.status)) {
+      orderUpdate.status = 'MEDICAL_CHECK';
+    }
+
+    if (Object.keys(orderUpdate).length > 0) {
+      await tx.order.update({
+        where: { id: order.id },
+        data: orderUpdate,
+      });
+    }
+
+    return rec;
+  });
+
+  await logAudit({
+    orderId: order.id,
+    userId: input.actorId,
+    action: 'INSPECTION_OVERWRITTEN',
+    fromState: order.status,
+    toState: input.targetOrderStatus || order.status,
+    metadata: {
+      result: input.result,
+      reason: input.failureReason,
+    },
+  });
+
+  return inspection;
+}

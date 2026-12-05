@@ -40,12 +40,14 @@ import {
   Building2,
   Copy,
   ShieldCheck,
+  Edit2,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import PetPicker from '@/components/PetPicker';
 import VendorPicker from '@/components/VendorPicker';
 import AgentPicker from '@/components/AgentPicker';
 import { useBodyScrollLock } from '@/hooks/use-scroll-lock';
+import AdminOrderOverwriteModal from '@/components/admin/AdminOrderOverwriteModal';
 
 function OrdersContent() {
   const searchParams = useSearchParams();
@@ -91,6 +93,7 @@ function OrdersContent() {
 
   // Complete Order Dossier Inspection Modal
   const [inspectingOrderDossier, setInspectingOrderDossier] = useState<any | null>(null);
+  const [overwritingOrderId, setOverwritingOrderId] = useState<string | null>(null);
 
   // Vendor Quoted Payout & Settlement Modal (Non-Automatic Razorpay / UTR)
   const [payoutFilter, setPayoutFilter] = useState<'ALL' | 'SETTLED' | 'READY' | 'ESCROW'>('ALL');
@@ -141,7 +144,7 @@ function OrdersContent() {
   // Lock background scrolling whenever any modal popup is open
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  useBodyScrollLock(Boolean(allocatingOrder || isCreateModalOpen || assigningVendorOrder || assigningAgentOrder || assigningClinicOrder || inspectingOrderDossier || settlingPayoutOrder));
+  useBodyScrollLock(Boolean(allocatingOrder || isCreateModalOpen || assigningVendorOrder || assigningAgentOrder || assigningClinicOrder || inspectingOrderDossier || settlingPayoutOrder || overwritingOrderId));
 
   const loadData = async (isInitial = false) => {
     if (isInitial) {
@@ -1377,6 +1380,16 @@ function OrdersContent() {
                             </span>
                           ) : null
                         )}
+
+                        <button
+                          type="button"
+                          onClick={() => setOverwritingOrderId(o.id)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer shrink-0"
+                          title="Admin Overwrite: Edit customer info, status, pet, inspection, medical checks, POD, docs, or payout"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                          <span>Overwrite</span>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -2129,6 +2142,19 @@ function OrdersContent() {
               </div>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = inspectingOrderDossier.id;
+                    setInspectingOrderDossier(null);
+                    setOverwritingOrderId(id);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+                  title="Admin Overwrite: Modify or re-submit any detail on this order"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Overwrite Anything</span>
+                </button>
                 <Link
                   href={`/records/${inspectingOrderDossier.orderId}`}
                   target="_blank"
@@ -2671,6 +2697,19 @@ function OrdersContent() {
             {/* Modal Footer */}
             <div className="p-4 md:p-5 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = inspectingOrderDossier.id;
+                    setInspectingOrderDossier(null);
+                    setOverwritingOrderId(id);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+                  title="Admin Overwrite: Modify or re-submit any detail on this order"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Overwrite Anything</span>
+                </button>
                 <Link
                   href={`/records/${inspectingOrderDossier.orderId}`}
                   target="_blank"
@@ -2946,6 +2985,23 @@ function OrdersContent() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* ========================================================
+          ADMIN UNIVERSAL OVERWRITE STUDIO MODAL
+      ======================================================== */}
+      {overwritingOrderId && (
+        <AdminOrderOverwriteModal
+          orderId={overwritingOrderId}
+          categories={categories}
+          vendors={availableVendors}
+          agents={availableAgents}
+          clinics={availableClinics}
+          onClose={() => setOverwritingOrderId(null)}
+          onSuccess={async () => {
+            await loadData(false);
+          }}
+        />
       )}
     </div>
   );

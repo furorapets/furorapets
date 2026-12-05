@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { assertRole, rbacErrorResponse } from '@/lib/rbac';
-import { submitPickupInspection } from '@/lib/inspection-service';
+import { submitPickupInspection, overwritePickupInspection } from '@/lib/inspection-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,5 +58,60 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, data: inspection }, { status: 201 });
   } catch (error: any) {
     return rbacErrorResponse(error);
+  }
+}
+
+// PUT /api/inspection - Admin Overwrite pickup inspection record, photos, microchip, and notes
+export async function PUT(req: NextRequest) {
+  try {
+    const admin = await assertRole(req, ['ADMIN']);
+    const body = await req.json();
+
+    const {
+      orderId,
+      inspectionId,
+      photos,
+      video,
+      notes,
+      physicalCondition,
+      result,
+      failureReason,
+      documents,
+      microchipNumber,
+      targetOrderStatus,
+    } = body;
+
+    if (!orderId || !result) {
+      return NextResponse.json(
+        { success: false, error: 'orderId and result are required' },
+        { status: 400 }
+      );
+    }
+
+    const inspection = await overwritePickupInspection({
+      orderId,
+      inspectionId,
+      actorId: admin.id,
+      photos,
+      video,
+      notes,
+      physicalCondition,
+      result,
+      failureReason,
+      documents,
+      microchipNumber,
+      targetOrderStatus,
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: inspection,
+      message: 'Pickup inspection record overwritten by Admin',
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to overwrite pickup inspection' },
+      { status: 400 }
+    );
   }
 }

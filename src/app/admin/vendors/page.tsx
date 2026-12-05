@@ -33,9 +33,11 @@ import {
   ZoomOut,
   RotateCcw,
   FileWarning,
+  Edit2,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import FileUploadField from '@/components/FileUploadField';
+import AdminVendorOverwriteModal from '@/components/admin/AdminVendorOverwriteModal';
 
 function VendorsContent() {
   const searchParams = useSearchParams();
@@ -145,6 +147,7 @@ function VendorsContent() {
   const [reviewSuccess, setReviewSuccess] = useState('');
 
   // Direct Onboarding Form State
+  const [overwritingVendor, setOverwritingVendor] = useState<any | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -970,6 +973,15 @@ function VendorsContent() {
                       {/* Actions */}
                       <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setOverwritingVendor(v)}
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                            title="Admin Overwrite: Edit vendor details, bank info, expiry date, or replace compliance docs"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            <span>Edit / Overwrite</span>
+                          </button>
                           <button
                             onClick={() => openAssignCategoriesModal(v)}
                             className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold transition"
@@ -1811,13 +1823,13 @@ function VendorsContent() {
                 />
 
                 <FileUploadField
-                  label="4. Registered Vet Clinic Tie-up / MoU"
-                  description="Signed medical affiliation letter or retainer MOU with a licensed vet"
+                  label="4. Registered Vet Clinic Tie-up / MoU (Optional)"
+                  description="(Optional) Signed medical affiliation letter or retainer MOU with a licensed vet"
                   value={formData.vetAffiliationDoc}
                   onChange={(url) => setFormData((prev) => ({ ...prev, vetAffiliationDoc: url }))}
                   folder="compliance/vet"
-                  required={true}
-                  badge="Veterinary"
+                  required={false}
+                  badge="Optional"
                 />
 
                 <FileUploadField
@@ -2098,6 +2110,18 @@ function VendorsContent() {
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = inspectingVendorDocs;
+                      setInspectingVendorDocs(null);
+                      setOverwritingVendor(target);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow-xs active:scale-95 cursor-pointer"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Overwrite / Replace Docs</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -2574,6 +2598,16 @@ function VendorsContent() {
           </div>
         );
       })()}
+
+      {/* ADMIN OVERWRITE VENDOR MODAL */}
+      {overwritingVendor && (
+        <AdminVendorOverwriteModal
+          vendor={overwritingVendor}
+          categories={allCategories}
+          onClose={() => setOverwritingVendor(null)}
+          onSuccess={loadVendors}
+        />
+      )}
     </div>
   );
 }

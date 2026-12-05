@@ -295,6 +295,8 @@ model Clinic {
   licenseNumber String?  // Veterinary hospital / clinical establishment license
   doctorName    String?  // Primary certified veterinary practitioner
   phone         String?  // Direct contact phone
+  documents     String   @default("[]") // JSON array of multiple clinic compliance/accreditation documents
+  notes         String?  // Internal admin notes & remarks about this clinic
   active        Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

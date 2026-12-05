@@ -66,7 +66,7 @@ export function validatePetTransition(current: PetStatus, target: PetStatus, isA
  */
 export function validateOrderTransition(current: OrderStatus, target: OrderStatus, isAdmin = false): boolean {
   if (current === target) return true;
-  if (isAdmin && target === 'CANCELLED_REFUNDED') return true; // Admin can cancel at any non-terminal state
+  if (isAdmin) return true; // Admin has full manual overwrite & correction authority
 
   const allowed = VALID_ORDER_TRANSITIONS[current] || [];
   if (!allowed.includes(target)) {

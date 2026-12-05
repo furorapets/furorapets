@@ -214,6 +214,8 @@ export const SCHEMA_DDL: string[] = [
     "licenseNumber" TEXT,
     "doctorName" TEXT,
     "phone" TEXT,
+    "documents" TEXT DEFAULT '[]',
+    "notes" TEXT,
     "active" BOOLEAN NOT NULL DEFAULT 1,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -268,6 +270,8 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "clinicMapUrl" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "vendorPayoutAt" DATETIME`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "vendorPayoutNotes" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Clinic" ADD COLUMN "documents" TEXT DEFAULT '[]'`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Clinic" ADD COLUMN "notes" TEXT`); } catch {}
 
   // Seed default clinics if not present
   try {

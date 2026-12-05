@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { hashPassword } from '@/lib/password';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +68,7 @@ export async function PUT(
 
     const { id } = await params;
     const body = await req.json();
-    const { name, phone, address, role, username, password, assignedHub } = body;
+    const { name, email, phone, address, role, username, password, assignedHub } = body;
 
     const existing = await prisma.user.findUnique({ where: { id } });
     if (!existing) {
@@ -75,6 +76,19 @@ export async function PUT(
         { success: false, error: 'User not found' },
         { status: 404 }
       );
+    }
+
+    // Check email uniqueness if changed
+    let cleanEmail: string | undefined;
+    if (email !== undefined && email.trim() && email.trim().toLowerCase() !== existing.email.toLowerCase()) {
+      cleanEmail = email.trim().toLowerCase();
+      const emailTaken = await prisma.user.findUnique({ where: { email: cleanEmail } });
+      if (emailTaken && emailTaken.id !== id) {
+        return NextResponse.json(
+          { success: false, error: `Email "${cleanEmail}" is already taken.` },
+          { status: 400 }
+        );
+      }
     }
 
     // Check username uniqueness if changed
@@ -89,20 +103,25 @@ export async function PUT(
       }
     }
 
+    const passwordData =
+      password && password.trim()
+        ? {
+            password: await hashPassword(password.trim()),
+            tempPassword: password.trim(),
+          }
+        : {};
+
     const updated = await prisma.user.update({
       where: { id },
       data: {
         ...(name && { name: name.trim() }),
+        ...(cleanEmail && { email: cleanEmail }),
         ...(phone !== undefined && { phone: phone ? phone.trim() : null }),
         ...(address !== undefined && { address: address ? address.trim() : null }),
         ...(role && { role }),
         ...(username && { username: username.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') }),
         ...(assignedHub !== undefined && { assignedHub: assignedHub ? assignedHub.trim() : null }),
-        // Password updates: Strictly admin controlled
-        ...(password && {
-          password: password.trim(),
-          tempPassword: password.trim(),
-        }),
+        ...passwordData,
       },
     });
 

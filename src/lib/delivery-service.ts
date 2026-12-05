@@ -112,3 +112,141 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
 
   return deliveryRecord;
 }
+
+export interface OverwriteDeliveryInput {
+  orderId: string;
+  actorId: string;
+  photo?: string;
+  video?: string | null;
+  photoWithCustomer?: string | null;
+  customerIdCaptured?: string;
+  signedDeliveryReport?: string;
+  customerAcknowledgement?: string;
+  dateTime?: string;
+  targetOrderStatus?: string;
+}
+
+/**
+ * Admin Overwrite for Proof of Delivery (POD) & Handover Record
+ * Can replace wrongly uploaded POD photos, customer IDs, signed reports, or timestamps even after completion.
+ */
+export async function overwriteDeliveryCompletion(input: OverwriteDeliveryInput) {
+  const order = await prisma.order.findFirst({
+    where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
+    include: { pet: true, deliveryRecord: true },
+  });
+
+  if (!order) throw new Error('Order not found');
+  if (!order.petId || !order.pet) throw new Error('Order has no linked pet to record delivery against');
+
+  const existing = order.deliveryRecord;
+  const finalPhoto = input.photo ?? existing?.photo ?? '';
+  const finalCustomerId = input.customerIdCaptured ?? existing?.customerIdCaptured ?? 'Verified by Admin';
+  const finalSignedReport = input.signedDeliveryReport ?? existing?.signedDeliveryReport ?? '';
+  const finalAck = input.customerAcknowledgement ?? existing?.customerAcknowledgement ?? 'Confirmed by Admin';
+
+  if (!finalPhoto) {
+    throw new Error('At least a delivery handover photo is required for Delivery Record');
+  }
+
+  const res = await prisma.$transaction(async (tx) => {
+    let record: any;
+    const deliveryDate = input.dateTime ? new Date(input.dateTime) : existing?.dateTime || new Date();
+
+    if (existing) {
+      record = await tx.deliveryRecord.update({
+        where: { id: existing.id },
+        data: {
+          photo: finalPhoto,
+          ...(input.video !== undefined && { video: input.video || null }),
+          ...(input.photoWithCustomer !== undefined && { photoWithCustomer: input.photoWithCustomer || null }),
+          customerIdCaptured: finalCustomerId,
+          signedDeliveryReport: finalSignedReport || finalPhoto,
+          customerAcknowledgement: finalAck,
+          dateTime: deliveryDate,
+          status: 'DELIVERY COMPLETED',
+        },
+      });
+    } else {
+      record = await tx.deliveryRecord.create({
+        data: {
+          orderId: order.id,
+          petId: order.petId!,
+          agentId: order.agentId || input.actorId,
+          photo: finalPhoto,
+          video: input.video || null,
+          photoWithCustomer: input.photoWithCustomer || null,
+          customerIdCaptured: finalCustomerId,
+          signedDeliveryReport: finalSignedReport || finalPhoto,
+          customerAcknowledgement: finalAck,
+          dateTime: deliveryDate,
+          status: 'DELIVERY COMPLETED',
+        },
+      });
+    }
+
+    // Replace Delivery Documents cleanly
+    await tx.document.deleteMany({
+      where: {
+        orderId: order.id,
+        type: { in: ['DELIVERY_HANDOVER_PHOTO', 'DELIVERY_SIGNED_REPORT'] },
+      },
+    });
+
+    await tx.document.create({
+      data: {
+        orderId: order.id,
+        petId: order.petId!,
+        type: 'DELIVERY_HANDOVER_PHOTO',
+        visibility: 'CUSTOMER_VISIBLE',
+        fileName: 'Customer Doorstep Handover Photo.jpg',
+        fileUrl: input.photoWithCustomer || finalPhoto,
+        uploadedById: input.actorId,
+      },
+    });
+
+    if (finalSignedReport) {
+      await tx.document.create({
+        data: {
+          orderId: order.id,
+          petId: order.petId!,
+          type: 'DELIVERY_SIGNED_REPORT',
+          visibility: 'CUSTOMER_VISIBLE',
+          fileName: 'Signed Recipient Delivery Handover Receipt.pdf',
+          fileUrl: finalSignedReport,
+          uploadedById: input.actorId,
+        },
+      });
+    }
+
+    const nextStatus = input.targetOrderStatus || 'DELIVERY_COMPLETED';
+    const updatedOrder = await tx.order.update({
+      where: { id: order.id },
+      data: { status: nextStatus },
+      include: { pet: true, deliveryRecord: true },
+    });
+
+    if (nextStatus === 'DELIVERY_COMPLETED') {
+      await tx.pet.update({
+        where: { id: order.petId! },
+        data: { status: 'DELIVERED' },
+      });
+    }
+
+    return { record, order: updatedOrder };
+  });
+
+  await logAudit({
+    orderId: order.id,
+    userId: input.actorId,
+    action: 'DELIVERY_POD_OVERWRITTEN',
+    fromState: order.status,
+    toState: res.order.status,
+    metadata: {
+      orderId: order.orderId,
+      customerIdCaptured: finalCustomerId,
+    },
+  });
+
+  return res;
+}

@@ -120,11 +120,15 @@ function createPrismaClient(): PrismaClient {
           "licenseNumber" TEXT,
           "doctorName" TEXT,
           "phone" TEXT,
+          "documents" TEXT DEFAULT '[]',
+          "notes" TEXT,
           "active" BOOLEAN NOT NULL DEFAULT 1,
           "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
           "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         )`)
         .then(() => {
+          libsql.execute(`ALTER TABLE "Clinic" ADD COLUMN "documents" TEXT DEFAULT '[]'`).catch(() => {});
+          libsql.execute(`ALTER TABLE "Clinic" ADD COLUMN "notes" TEXT`).catch(() => {});
           libsql.execute(`INSERT OR IGNORE INTO "Clinic" ("id", "name", "address", "mapUrl", "licenseNumber", "doctorName", "phone", "active")
             VALUES
             ('cln_crown_vet', 'Crown Vet Super Speciality Clinic', '11/2, Vittal Mallya Rd, Shanthala Nagar, Ashok Nagar, Bengaluru, Karnataka 560001', 'https://maps.google.com/?q=Crown+Vet+Bangalore', 'KA-VET-HOSP-2024-001', 'Dr. Aditi Mukherjee, BVSc & AH', '+91 80 4123 4567', 1),
