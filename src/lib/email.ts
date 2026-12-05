@@ -197,9 +197,9 @@ export async function sendVendorApprovalEmail(
               </td>
             </tr>
             <tr>
-              <td style="padding: 6px 0; color: #166534; font-weight: 600;">Username:</td>
+              <td style="padding: 6px 0; color: #166534; font-weight: 600;">Login Email:</td>
               <td style="padding: 6px 0; font-family: monospace; font-size: 15px; font-weight: 800; color: #0f172a;">
-                ${username || 'breeder'}
+                ${vendorEmail}
               </td>
             </tr>
             <tr>
@@ -635,4 +635,182 @@ export async function sendVendorPayoutSettledEmail(options: VendorPayoutSettledE
   `;
 
   return sendEmail({ to: vendorEmail, subject, html });
+}
+
+export interface StaffAccountEmailParams {
+  email: string;
+  name: string;
+  role: string;
+  password?: string;
+  assignedHub?: string | null;
+  twoFactorEnabled?: boolean;
+  isPasswordReset?: boolean;
+}
+
+/**
+ * Send welcome or credential-reset email using Email & Password for Staff, Vendors, Delivery Agents, or Customers.
+ */
+export async function sendStaffAccountCreatedEmail({
+  email,
+  name,
+  role,
+  password,
+  assignedHub,
+  twoFactorEnabled,
+  isPasswordReset,
+}: StaffAccountEmailParams) {
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.APP_URL ||
+    'https://breeder.furora.in';
+  const loginUrl = `${baseUrl}/login`;
+  const settingsUrl = `${baseUrl}/settings`;
+
+  const roleLabels: Record<string, string> = {
+    ADMIN: 'Root Administrator',
+    SALES: 'Sales Team Executive',
+    DELIVERY_AGENT: 'Delivery & Logistics Agent',
+    VENDOR: 'Partner Breeder / Kennel',
+    CUSTOMER: 'Customer Account',
+  };
+  const roleLabel = roleLabels[role] || role;
+
+  const subject = isPasswordReset
+    ? `Furora Portal — Your Password Has Been Updated`
+    : `Welcome to Furora — Your ${roleLabel} Account Credentials`;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: linear-gradient(135deg, #0f172a, #334155); padding: 28px 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 22px;">Furora Operations Portal</h1>
+        <p style="color: #cbd5e1; margin: 8px 0 0; font-size: 13px;">
+          ${isPasswordReset ? 'Account Security & Credential Update' : 'Your Account Has Been Provisioned'}
+        </p>
+      </div>
+
+      <div style="padding: 28px 24px; color: #334155; line-height: 1.6;">
+        <p style="font-size: 15px; margin-top: 0;">Hello <strong>${name}</strong>,</p>
+        <p style="font-size: 14px;">
+          ${
+            isPasswordReset
+              ? `An administrator has reset your Furora login password for your <strong>${roleLabel}</strong> account.`
+              : `Your <strong>${roleLabel}</strong> account on Furora has been created. Always sign in using your <strong>Email Address</strong> and Password below.`
+          }
+        </p>
+
+        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin: 20px 0;">
+          <p style="margin: 0 0 10px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; font-weight: bold;">
+            Encrypted Access Details
+          </p>
+          <p style="margin: 6px 0; font-size: 14px;">
+            <span style="color: #64748b;">Login Email:</span>
+            <strong style="color: #0f172a; font-family: monospace;">${email}</strong>
+          </p>
+          ${
+            password
+              ? `<p style="margin: 6px 0; font-size: 14px;">
+                  <span style="color: #64748b;">Password:</span>
+                  <strong style="color: #b45309; background: #fef3c7; padding: 3px 8px; border-radius: 6px; font-family: monospace;">${password}</strong>
+                </p>`
+              : ''
+          }
+          <p style="margin: 6px 0; font-size: 13px;">
+            <span style="color: #64748b;">Assigned Role:</span>
+            <strong style="color: #0f172a;">${roleLabel}</strong>
+          </p>
+          ${
+            assignedHub
+              ? `<p style="margin: 6px 0; font-size: 13px;">
+                  <span style="color: #64748b;">Assigned Hub / Zone:</span>
+                  <strong style="color: #0f172a;">${assignedHub}</strong>
+                </p>`
+              : ''
+          }
+          <p style="margin: 6px 0; font-size: 13px;">
+            <span style="color: #64748b;">2-Factor Verification:</span>
+            <strong style="color: ${twoFactorEnabled ? '#15803d' : '#475569'};">
+              ${twoFactorEnabled ? 'Enabled (Email OTP required on login)' : 'Optional (Enable anytime in Settings)'}
+            </strong>
+          </p>
+        </div>
+
+        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 14px; margin: 18px 0; font-size: 12.5px; color: #065f46;">
+          <strong>Security Recommendation:</strong> Your password is encrypted in our database using salted cryptographic hashing. Please log in and update your password anytime from the <strong>Settings</strong> tab at the bottom of your dashboard sidebar (<a href="${settingsUrl}" style="color: #047857;">${settingsUrl}</a>).
+        </div>
+
+        <div style="text-align: center; margin: 28px 0;">
+          <a href="${loginUrl}" style="background: #2563eb; color: #ffffff; text-decoration: none; padding: 13px 28px; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block;">
+            Sign In to Furora Portal &rarr;
+          </a>
+        </div>
+      </div>
+
+      <div style="background: #f8fafc; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
+        <p style="color: #94a3b8; font-size: 11px; margin: 0;">
+          Furora Security &amp; Access Control &bull; breeder@furora.in
+        </p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to: email, subject, html });
+}
+
+/**
+ * Send 6-digit Email OTP verification code for 2-Factor Login.
+ */
+export async function sendLoginTwoFactorOtpEmail(
+  email: string,
+  name: string,
+  otpCode: string
+) {
+  const subject = `${otpCode} is your Furora 2-Factor Verification Code`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: #0f172a; padding: 24px; text-align: center;">
+        <h2 style="color: #ffffff; margin: 0; font-size: 20px;">2-Factor Security Verification</h2>
+        <p style="color: #94a3b8; margin: 6px 0 0; font-size: 12px;">Furora Encrypted Login Protection</p>
+      </div>
+      <div style="padding: 28px 24px; color: #334155;">
+        <p style="margin-top: 0; font-size: 14px;">Hello <strong>${name || email}</strong>,</p>
+        <p style="font-size: 14px;">A sign-in attempt with your email and password requires 2-factor verification. Enter the 6-digit code below:</p>
+        <div style="background: #f1f5f9; border: 2px dashed #94a3b8; border-radius: 12px; padding: 20px; text-align: center; margin: 22px 0;">
+          <span style="font-size: 34px; font-weight: 900; letter-spacing: 8px; color: #0f172a; font-family: monospace;">${otpCode}</span>
+        </div>
+        <p style="font-size: 12px; color: #64748b;">
+          This verification code expires in <strong>10 minutes</strong>. If you did not attempt to log in, immediately change your password in Furora Settings.
+        </p>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to: email, subject, html });
+}
+
+/**
+ * Notify a user when their password or 2FA settings are changed.
+ */
+export async function sendPasswordUpdatedNotificationEmail(
+  email: string,
+  name: string,
+  actionSummary: string
+) {
+  const subject = `Furora Security Alert — ${actionSummary}`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #ffffff;">
+      <div style="background: #0f172a; padding: 20px 24px;">
+        <h2 style="color: #ffffff; margin: 0; font-size: 18px;">Furora Account Security Update</h2>
+      </div>
+      <div style="padding: 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Hello <strong>${name || email}</strong>,</p>
+        <p>This confirmation confirms that the following security action was completed on your Furora account (<strong>${email}</strong>):</p>
+        <div style="background: #f8fafc; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 6px; margin: 16px 0; font-weight: bold; color: #0f172a;">
+          ${actionSummary}
+        </div>
+        <p style="font-size: 12.5px; color: #64748b;">
+          Timestamp: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST. If this wasn't you, contact Root Admin immediately.
+        </p>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to: email, subject, html });
 }

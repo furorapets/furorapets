@@ -47,7 +47,8 @@ export async function GET(
       return NextResponse.json({ success: false, error: 'Vendor partner not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: vendor });
+    const { password: _pw, tempPassword: _tpw, ...safeVendor } = vendor as any;
+    return NextResponse.json({ success: true, data: safeVendor });
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to fetch vendor' },
@@ -156,7 +157,12 @@ export async function PUT(
       }
     }
     const randDigits = Math.floor(1000 + Math.random() * 9000);
-    const candidateTempPassword = password?.trim() || vendor.tempPassword || vendor.password || `Furora@${randDigits}`;
+    const hasExistingEncryptedPassword = Boolean(vendor.password && vendor.password.startsWith('scrypt$'));
+    const explicitPassword = password?.trim() || null;
+    const generatedTempPassword =
+      explicitPassword || (!hasExistingEncryptedPassword ? `Furora@${randDigits}` : null);
+    const emailPasswordDisplay =
+      generatedTempPassword || 'Your registered password (already set by you during onboarding)';
 
     if (action === 'APPROVE') {
       newStatus = 'APPROVED';
@@ -192,13 +198,12 @@ export async function PUT(
           : JSON.stringify(otherDocs)
         : undefined;
 
-    const passwordHashUpdate =
-      password && password.trim()
-        ? {
-            password: await hashPassword(password.trim()),
-            tempPassword: password.trim(),
-          }
-        : {};
+    const passwordHashUpdate = explicitPassword
+      ? {
+          password: await hashPassword(explicitPassword),
+          tempPassword: null,
+        }
+      : {};
 
     const updated = await prisma.user.update({
       where: { id },
@@ -208,12 +213,14 @@ export async function PUT(
           : onboardingStatus
           ? { onboardingStatus: newStatus }
           : {}),
-        ...(action === 'APPROVE'
+        ...(action === 'APPROVE' && generatedTempPassword
           ? {
               username: candidateUsername,
-              password: await hashPassword(candidateTempPassword),
-              tempPassword: candidateTempPassword,
+              password: await hashPassword(generatedTempPassword),
+              tempPassword: null,
             }
+          : action === 'APPROVE'
+          ? { username: candidateUsername, tempPassword: null }
           : {}),
         ...(!action && cleanUsername ? { username: cleanUsername } : {}),
         ...(!action ? passwordHashUpdate : {}),
@@ -257,8 +264,6 @@ export async function PUT(
 
     // Send email notification via Hostinger SMTP (properly awaited to prevent serverless drop)
     if (action === 'APPROVE') {
-      const finalUsername = updated.username || candidateUsername;
-      const finalPassword = updated.tempPassword || candidateTempPassword;
       const cleanPhone = (updated.phone || '').replace(/[^0-9]/g, '').slice(-10) || '1234567890';
       const pdfPassword = cleanPhone;
 
@@ -271,8 +276,8 @@ export async function PUT(
             phone: updated.phone || cleanPhone,
             kennelRegNumber: updated.kennelRegNumber,
             address: updated.address,
-            username: finalUsername,
-            tempPassword: finalPassword,
+            username: updated.email,
+            tempPassword: emailPasswordDisplay,
             loginUrl: 'https://breeder.furora.in/vendor',
             pdfPassword,
           });
@@ -284,8 +289,8 @@ export async function PUT(
           vendorEmail: updated.email,
           vendorName: updated.name,
           phone: updated.phone,
-          username: finalUsername,
-          tempPassword: finalPassword,
+          username: updated.email,
+          tempPassword: emailPasswordDisplay,
           loginUrl: 'https://breeder.furora.in/vendor',
           attachmentBuffer: pdfBuffer,
           pdfPassword,

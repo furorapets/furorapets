@@ -138,11 +138,11 @@ export async function generatePasswordProtectedVendorPdf(
         .font('Helvetica-Bold')
         .text(data.loginUrl, 55, currentY + 28);
 
-      // Username Box
+      // Login Email Box
       doc.rect(55, currentY + 50, 220, 50).fill('#ffffff');
       doc.rect(55, currentY + 50, 220, 50).stroke('#cbd5e1');
-      doc.fillColor('#64748b').fontSize(8).font('Helvetica').text('ASSIGNED USERNAME', 65, currentY + 58);
-      doc.fillColor('#0f172a').fontSize(13).font('Courier-Bold').text(data.username, 65, currentY + 74);
+      doc.fillColor('#64748b').fontSize(8).font('Helvetica').text('LOGIN EMAIL', 65, currentY + 58);
+      doc.fillColor('#0f172a').fontSize(10).font('Courier-Bold').text(data.username, 65, currentY + 74, { width: 200 });
 
       // Password Box
       doc.rect(295, currentY + 50, 245, 50).fill('#ffffff');
@@ -156,7 +156,7 @@ export async function generatePasswordProtectedVendorPdf(
         .fontSize(8.5)
         .font('Helvetica')
         .text(
-          'Security Mandate: Log in immediately and change this temporary password via your dashboard (Change Password -> Email OTP).',
+          'Security Mandate: Log in using your Login Email and change this temporary password immediately from the Settings tab at the bottom of your dashboard sidebar.',
           55,
           currentY + 114,
           { width: contentWidth - 30 }
@@ -177,7 +177,7 @@ export async function generatePasswordProtectedVendorPdf(
 
       const steps = [
         '1. Open https://breeder.furora.in/vendor in Google Chrome, Apple Safari, or Microsoft Edge.',
-        '2. Enter your assigned username and temporary password provided above.',
+        '2. Enter your Login Email and temporary password provided above.',
         '3. Navigate to "My Pets & Inventory" to add available puppies, kittens, and companion animals.',
         '4. Upload clear high-resolution photos, vaccination cards, and optional KCI certificates.',
         '5. Once customer orders are assigned to your kennel, receive real-time dispatch alerts.',

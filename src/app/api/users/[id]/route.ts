@@ -2,6 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { hashPassword } from '@/lib/password';
+import { sendStaffAccountCreatedEmail } from '@/lib/email';
+
+function parseDocs(raw: any) {
+  if (!raw) return [];
+  let arr = raw;
+  if (typeof raw === 'string') {
+    try {
+      arr = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(arr)) return [];
+  return arr.filter((d) => d && typeof d.url === 'string' && d.url.trim());
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -32,18 +47,16 @@ export async function GET(
       );
     }
 
-    const currentUser = await getCurrentUser(req);
-    const isAdmin = currentUser?.role === 'ADMIN';
-
-    // Protect credentials from non-admin users
-    if (!isAdmin) {
-      const { password, tempPassword, ...rest } = user as any;
-      return NextResponse.json({ success: true, data: rest });
-    }
-
+    // Never return raw password or tempPassword fields over API responses
+    const { password: storedPw, tempPassword: _tempPw, ...safeUser } = user as any;
     return NextResponse.json({
       success: true,
-      data: user,
+      data: {
+        ...safeUser,
+        hasPassword: Boolean(storedPw),
+        isPasswordEncrypted: Boolean(storedPw && String(storedPw).startsWith('scrypt$')),
+        parsedStaffDocs: parseDocs((user as any).staffDocs),
+      },
     });
   } catch (error: any) {
     return NextResponse.json(
@@ -68,13 +81,39 @@ export async function PUT(
 
     const { id } = await params;
     const body = await req.json();
-    const { name, email, phone, address, role, username, password, assignedHub } = body;
+    const {
+      name,
+      email,
+      phone,
+      address,
+      role,
+      username,
+      password,
+      assignedHub,
+      twoFactorEnabled,
+      staffDocs,
+      sendCredentialsEmail,
+    } = body;
 
     const existing = await prisma.user.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json(
         { success: false, error: 'User not found' },
         { status: 404 }
+      );
+    }
+
+    // Single-Admin Policy Enforcement
+    if (role === 'ADMIN' && existing.role !== 'ADMIN') {
+      return NextResponse.json(
+        { success: false, error: 'Single-Admin Policy: Cannot promote non-admin accounts to Administrator.' },
+        { status: 403 }
+      );
+    }
+    if (existing.role === 'ADMIN' && role && role !== 'ADMIN') {
+      return NextResponse.json(
+        { success: false, error: 'The Root Administrator role cannot be downgraded.' },
+        { status: 400 }
       );
     }
 
@@ -103,13 +142,15 @@ export async function PUT(
       }
     }
 
-    const passwordData =
-      password && password.trim()
-        ? {
-            password: await hashPassword(password.trim()),
-            tempPassword: password.trim(),
-          }
-        : {};
+    const cleanPassword = password && password.trim() ? password.trim() : null;
+    const passwordData = cleanPassword
+      ? {
+          password: await hashPassword(cleanPassword),
+          tempPassword: null,
+        }
+      : {};
+
+    const normalizedDocs = staffDocs !== undefined ? parseDocs(staffDocs) : undefined;
 
     const updated = await prisma.user.update({
       where: { id },
@@ -121,28 +162,87 @@ export async function PUT(
         ...(role && { role }),
         ...(username && { username: username.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') }),
         ...(assignedHub !== undefined && { assignedHub: assignedHub ? assignedHub.trim() : null }),
+        ...(typeof twoFactorEnabled === 'boolean' && { twoFactorEnabled }),
+        ...(normalizedDocs !== undefined && { staffDocs: JSON.stringify(normalizedDocs) }),
         ...passwordData,
       },
     });
 
+    // Record newly uploaded Admin staff docs into Document table
+    if (normalizedDocs && normalizedDocs.length > 0) {
+      const existingDocUrls = new Set(
+        (
+          await prisma.document.findMany({
+            where: { fileUrl: { in: normalizedDocs.map((d: any) => d.url) } },
+            select: { fileUrl: true },
+          })
+        ).map((d) => d.fileUrl)
+      );
+      for (const nd of normalizedDocs) {
+        if (!existingDocUrls.has(nd.url)) {
+          await prisma.document.create({
+            data: {
+              type: nd.category || 'STAFF_ACCOUNT_DOCUMENT',
+              visibility: 'ADMIN_ONLY',
+              fileName: nd.name || 'Staff Document',
+              fileUrl: nd.url,
+              uploadedById: currentUser.id,
+            },
+          });
+        }
+      }
+    }
+
     // Record audit log
     await prisma.auditLog.create({
       data: {
-        action: password ? 'RESET_STAFF_PASSWORD' : 'UPDATE_USER_ACCOUNT',
+        action: cleanPassword ? 'RESET_STAFF_PASSWORD' : 'UPDATE_USER_ACCOUNT',
         userId: currentUser.id,
         metadata: JSON.stringify({
           updatedUserId: updated.id,
           name: updated.name,
-          username: updated.username,
-          passwordChanged: !!password,
+          email: updated.email,
+          passwordChanged: Boolean(cleanPassword),
+          twoFactorEnabled: updated.twoFactorEnabled,
         }),
       },
     });
 
+    // Dispatch credential notification email whenever Admin resets password (or explicitly requests it)
+    let emailSent = false;
+    if (cleanPassword && sendCredentialsEmail !== false) {
+      try {
+        const res = await sendStaffAccountCreatedEmail({
+          email: updated.email,
+          name: updated.name,
+          role: updated.role,
+          password: cleanPassword,
+          assignedHub: updated.assignedHub,
+          twoFactorEnabled: updated.twoFactorEnabled,
+          isPasswordReset: true,
+        });
+        emailSent = Boolean((res as any)?.success);
+      } catch (emailErr: any) {
+        console.error('[UPDATE_USER_EMAIL_ERROR]:', emailErr?.message);
+      }
+    }
+
+    const { password: _pw, tempPassword: _tpw, ...safeUpdated } = updated as any;
+
     return NextResponse.json({
       success: true,
-      data: updated,
-      message: password ? 'Staff password successfully reset by Admin.' : 'User updated successfully.',
+      emailSent,
+      data: {
+        ...safeUpdated,
+        hasPassword: Boolean(updated.password),
+        isPasswordEncrypted: Boolean(updated.password?.startsWith('scrypt$')),
+        parsedStaffDocs: parseDocs((updated as any).staffDocs),
+      },
+      message: cleanPassword
+        ? emailSent
+          ? `Password updated, encrypted, and emailed to ${updated.email}.`
+          : 'Staff password encrypted & reset by Admin.'
+        : 'User updated successfully.',
     });
   } catch (error: any) {
     return NextResponse.json(

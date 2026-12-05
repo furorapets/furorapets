@@ -93,6 +93,15 @@ export function middleware(request: NextRequest) {
     }
   }
 
+  // 7. Account Settings Route Guard: '/settings/*' (Accessible by all authenticated roles)
+  if (pathname.startsWith('/settings')) {
+    if (!userId) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+
   return NextResponse.next();
 }
 

@@ -14,27 +14,37 @@ import {
   Store,
   Sparkles,
   Check,
+  Mail,
+  ArrowLeft,
 } from 'lucide-react';
 import Link from 'next/link';
 import ChangePasswordModal from '@/components/ChangePasswordModal';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
 
-  const handleLogin = async (e?: React.FormEvent, customUser?: string, customPass?: string) => {
+  // 2-Factor Verification Challenge State
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState<{
+    challengeToken: string;
+    maskedEmail: string;
+    message?: string;
+  } | null>(null);
+  const [twoFactorOtp, setTwoFactorOtp] = useState('');
+
+  const handleLogin = async (e?: React.FormEvent, customEmail?: string, customPass?: string) => {
     if (e) e.preventDefault();
 
-    const userInput = customUser || identifier;
+    const emailInput = customEmail || email;
     const passInput = customPass || password;
 
-    if (!userInput.trim()) {
-      setErrorMessage('Please enter your username or email address.');
+    if (!emailInput.trim()) {
+      setErrorMessage('Please enter your registered email address.');
       return;
     }
     if (!passInput) {
@@ -50,21 +60,63 @@ export default function LoginPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          identifier: userInput.trim(),
+          email: emailInput.trim(),
           password: passInput,
         }),
       });
 
       const data = await res.json();
 
+      if (data.success && data.requiresTwoFactor) {
+        setTwoFactorChallenge({
+          challengeToken: data.challengeToken,
+          maskedEmail: data.maskedEmail || emailInput.trim(),
+          message: data.message,
+        });
+        setTwoFactorOtp('');
+        return;
+      }
+
       if (data.success) {
         // Full navigation ensures all React session contexts, headers, and cookies re-initialize cleanly
         window.location.href = data.redirectTo || '/admin';
       } else {
-        setErrorMessage(data.error || 'Invalid credentials. Please try again.');
+        setErrorMessage(data.error || 'Invalid email or password. Please try again.');
       }
     } catch (err: any) {
       setErrorMessage('Failed to connect to authentication server. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyTwoFactor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!twoFactorChallenge) return;
+    if (!twoFactorOtp.trim()) {
+      setErrorMessage('Please enter the 6-digit verification code sent to your email.');
+      return;
+    }
+
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const res = await fetch('/api/auth/login/verify-2fa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeToken: twoFactorChallenge.challengeToken,
+          otp: twoFactorOtp.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = data.redirectTo || '/admin';
+      } else {
+        setErrorMessage(data.error || 'Verification code invalid or expired.');
+      }
+    } catch {
+      setErrorMessage('Network error during 2-Factor verification.');
     } finally {
       setIsLoading(false);
     }
@@ -84,29 +136,90 @@ export default function LoginPage() {
           Staff & Operations Portal
         </h2>
         <p className="text-xs text-slate-500">
-          Enter your staff username or email to access your workspace.
+          {twoFactorChallenge
+            ? `2-Factor Verification active — enter the OTP code sent to ${twoFactorChallenge.maskedEmail}`
+            : 'Sign in with your registered Email Address and encrypted Password.'}
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md space-y-6">
         <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-3xl shadow-xl space-y-5">
-          <form onSubmit={handleLogin} className="space-y-4">
-            {/* Username / Email */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Username or Login Email
-              </label>
-              <div className="relative">
-                <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          {twoFactorChallenge ? (
+            <form onSubmit={handleVerifyTwoFactor} className="space-y-4">
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+                <div className="font-bold flex items-center gap-1.5 text-emerald-800">
+                  <ShieldCheck className="w-4 h-4" /> 2-Factor Email OTP Verification
+                </div>
+                <p>
+                  {twoFactorChallenge.message ||
+                    `Enter the 6-digit verification code sent to ${twoFactorChallenge.maskedEmail}.`}
+                </p>
+              </div>
+
+              {errorMessage && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+                  {errorMessage}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  6-Digit Verification Code
+                </label>
                 <input
                   type="text"
-                  value={identifier}
+                  value={twoFactorOtp}
                   onChange={(e) => {
-                    setIdentifier(e.target.value);
+                    setTwoFactorOtp(e.target.value.replace(/[^0-9]/g, ''));
                     if (errorMessage) setErrorMessage('');
                   }}
-                  placeholder="e.g. ganesan or admin@furora.com"
-                  autoComplete="username"
+                  placeholder="123456"
+                  maxLength={6}
+                  required
+                  autoFocus
+                  className="w-full px-4 py-3 text-center text-lg font-mono font-bold tracking-[0.4em] bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                {isLoading ? 'Verifying...' : 'Verify & Complete Sign In'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setTwoFactorChallenge(null);
+                  setTwoFactorOtp('');
+                  setErrorMessage('');
+                }}
+                className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to Email &amp; Password
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="space-y-4">
+            {/* Login Email */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  placeholder="e.g. admin@furora.com"
+                  autoComplete="email"
                   required
                   className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-50/60 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"
                 />
@@ -187,9 +300,9 @@ export default function LoginPage() {
                   type="button"
                   disabled={isLoading}
                   onClick={() => {
-                    setIdentifier('admin');
+                    setEmail('admin@furora.com');
                     setPassword('admin123');
-                    handleLogin(undefined, 'admin', 'admin123');
+                    handleLogin(undefined, 'admin@furora.com', 'admin123');
                   }}
                   className="px-3 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
                 >
@@ -200,9 +313,9 @@ export default function LoginPage() {
                   type="button"
                   disabled={isLoading}
                   onClick={() => {
-                    setIdentifier('vendor');
+                    setEmail('vendor@furora.in');
                     setPassword('vendor123');
-                    handleLogin(undefined, 'vendor', 'vendor123');
+                    handleLogin(undefined, 'vendor@furora.in', 'vendor123');
                   }}
                   className="px-3 py-2 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
                 >
@@ -213,9 +326,9 @@ export default function LoginPage() {
                   type="button"
                   disabled={isLoading}
                   onClick={() => {
-                    setIdentifier('sales');
+                    setEmail('sales@furora.in');
                     setPassword('sales123');
-                    handleLogin(undefined, 'sales', 'sales123');
+                    handleLogin(undefined, 'sales@furora.in', 'sales123');
                   }}
                   className="px-3 py-2 text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
                 >
@@ -226,9 +339,9 @@ export default function LoginPage() {
                   type="button"
                   disabled={isLoading}
                   onClick={() => {
-                    setIdentifier('delivery');
+                    setEmail('delivery@furora.in');
                     setPassword('delivery123');
-                    handleLogin(undefined, 'delivery', 'delivery123');
+                    handleLogin(undefined, 'delivery@furora.in', 'delivery123');
                   }}
                   className="px-3 py-2 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
                 >
@@ -238,6 +351,7 @@ export default function LoginPage() {
               </div>
             </div>
           </form>
+          )}
         </div>
 
         {/* External / Public Links */}
@@ -260,7 +374,7 @@ export default function LoginPage() {
       <ChangePasswordModal
         isOpen={showPasswordResetModal}
         onClose={() => setShowPasswordResetModal(false)}
-        initialEmail={identifier.includes('@') ? identifier.trim() : ''}
+        initialEmail={email.includes('@') ? email.trim() : ''}
       />
     </div>
   );

@@ -46,7 +46,6 @@ export default function AdminVendorOverwriteModal({
   const [name, setName] = useState(vendor.name || '');
   const [email, setEmail] = useState(vendor.email || '');
   const [phone, setPhone] = useState(vendor.phone || '');
-  const [username, setUsername] = useState(vendor.username || '');
   const [password, setPassword] = useState('');
   const [onboardingStatus, setOnboardingStatus] = useState(vendor.onboardingStatus || 'APPROVED');
   const [onboardingNotes, setOnboardingNotes] = useState(vendor.onboardingNotes || '');
@@ -92,7 +91,6 @@ export default function AdminVendorOverwriteModal({
           name,
           email,
           phone,
-          username: username || undefined,
           ...(password.trim() ? { password: password.trim() } : {}),
           onboardingStatus,
           onboardingNotes,
@@ -230,15 +228,6 @@ export default function AdminVendorOverwriteModal({
                 <option value="APPROVED">APPROVED</option>
                 <option value="REJECTED">REJECTED</option>
               </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Login Username</label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-mono"
-              />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Reset Password (Optional)</label>

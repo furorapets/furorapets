@@ -50,7 +50,6 @@ export default function PartnerOnboardPage() {
   const [regForm, setRegForm] = useState({
     kennelName: '',
     contactName: '',
-    username: '',
     password: '',
     confirmPassword: '',
     email: '',
@@ -194,10 +193,6 @@ export default function PartnerOnboardPage() {
       return;
     }
     if (!registeredVendor) {
-      if (regForm.username && regForm.username.trim().length < 3) {
-        setRegError('Desired username must be at least 3 characters');
-        return;
-      }
       if (regForm.password && regForm.password.length < 6) {
         setRegError('Password must be at least 6 characters');
         return;
@@ -304,7 +299,6 @@ export default function PartnerOnboardPage() {
             phone: regForm.phone.trim(),
             city: regForm.city.trim(),
             address: formattedAddress,
-            username: regForm.username ? regForm.username.trim().toLowerCase() : undefined,
             password: regForm.password ? regForm.password.trim() : undefined,
             mapUrl: regForm.mapUrl.trim(),
             secondaryAddress: regForm.hasSecondaryLocation ? regForm.secondaryAddress.trim() : '',
@@ -520,7 +514,6 @@ export default function PartnerOnboardPage() {
           name: registeredVendor?.name || regForm.kennelName,
           email: registeredVendor?.email || regForm.email,
           phone: registeredVendor?.phone || regForm.phone,
-          username: registeredVendor?.username || regForm.username || undefined,
           password: regForm.password || undefined,
           address: formData.address || registeredVendor?.address || regForm.city,
           city: regForm.city,
@@ -822,22 +815,8 @@ export default function PartnerOnboardPage() {
                           {/* Vendor Login Credentials Creation */}
                           {!registeredVendor && (
                             <div className="pt-2 border-t border-slate-100 space-y-3">
-                              <div>
-                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                  Desired Login Username <span className="text-rose-500">*</span>
-                                </label>
-                                <div className="relative">
-                                  <span className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold">@</span>
-                                  <input
-                                    type="text"
-                                    required
-                                    placeholder="e.g. royalpaws"
-                                    value={regForm.username}
-                                    onChange={(e) => setRegForm({ ...regForm, username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
-                                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs font-mono transition"
-                                  />
-                                </div>
-                                <p className="text-[10px] text-slate-400 mt-1">Lowercase letters, numbers, and underscores only.</p>
+                              <div className="md:col-span-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[11px] text-amber-900">
+                                Your <strong>Registered Email Address</strong> and the <strong>Password</strong> below will serve as your login credentials once Furora Admin approves your kennel.
                               </div>
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

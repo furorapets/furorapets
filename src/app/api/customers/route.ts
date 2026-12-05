@@ -52,9 +52,14 @@ export async function GET(req: NextRequest) {
       },
     });
 
+    const safeCustomers = customers.map((c: any) => {
+      const { password: _pw, tempPassword: _tpw, ...rest } = c;
+      return rest;
+    });
+
     return NextResponse.json({
       success: true,
-      data: customers,
+      data: safeCustomers,
     });
   } catch (error: any) {
     return NextResponse.json(

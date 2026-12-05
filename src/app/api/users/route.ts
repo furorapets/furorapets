@@ -1,6 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { hashPassword } from '@/lib/password';
+import { sendStaffAccountCreatedEmail } from '@/lib/email';
+
+function normalizeStaffDocs(input: any): Array<{
+  id: string;
+  name: string;
+  category?: string;
+  url: string;
+  fileSize?: number;
+  uploadedAt?: string;
+}> {
+  if (!input) return [];
+  let arr = input;
+  if (typeof input === 'string') {
+    try {
+      arr = JSON.parse(input);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((item) => item && typeof item.url === 'string' && item.url.trim())
+    .map((item, idx) => ({
+      id: item.id || `sdoc_${Date.now()}_${idx}`,
+      name: String(item.name || `Staff Document ${idx + 1}`).trim(),
+      category: item.category ? String(item.category).trim() : 'Staff Document',
+      url: String(item.url).trim(),
+      fileSize: typeof item.fileSize === 'number' ? item.fileSize : undefined,
+      uploadedAt: item.uploadedAt || new Date().toISOString(),
+    }));
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -39,13 +71,15 @@ export async function GET(req: NextRequest) {
     const currentUser = await getCurrentUser(req);
     const isAdmin = currentUser?.role === 'ADMIN';
 
-    // Strictly protect passwords: only Admin can view staff credentials
+    // Never expose raw password hashes or tempPassword fields over API responses
     const sanitizedUsers = users.map((u) => {
-      if (!isAdmin) {
-        const { password, tempPassword, ...rest } = u as any;
-        return rest;
-      }
-      return u;
+      const { password: storedPw, tempPassword: _tempPw, ...rest } = u as any;
+      return {
+        ...rest,
+        hasPassword: Boolean(storedPw),
+        isPasswordEncrypted: Boolean(storedPw && String(storedPw).startsWith('scrypt$')),
+        parsedStaffDocs: normalizeStaffDocs((u as any).staffDocs),
+      };
     });
 
     return NextResponse.json({
@@ -87,6 +121,9 @@ export async function POST(req: NextRequest) {
       vetAffiliationDoc,
       bankDetailsDoc,
       onboardingStatus,
+      staffDocs,
+      twoFactorEnabled,
+      sendCredentialsEmail,
     } = body;
 
     if (!name || !name.trim()) {
@@ -103,7 +140,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const validRoles = ['ADMIN', 'SALES', 'DELIVERY_AGENT', 'VENDOR', 'CUSTOMER'];
+    if (role === 'ADMIN') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Single-Admin Policy: Creating additional Administrator accounts is disabled.',
+        },
+        { status: 403 }
+      );
+    }
+
+    const validRoles = ['SALES', 'DELIVERY_AGENT', 'VENDOR', 'CUSTOMER'];
     if (!role || !validRoles.includes(role)) {
       return NextResponse.json(
         { success: false, error: `Invalid role. Must be one of: ${validRoles.join(', ')}` },
@@ -134,12 +181,6 @@ export async function POST(req: NextRequest) {
       if (!tradeLicenseDoc || !tradeLicenseDoc.trim()) {
         return NextResponse.json(
           { success: false, error: 'Breeder municipal / AWBI trade license document is mandatory before onboarding.' },
-          { status: 400 }
-        );
-      }
-      if (!vetAffiliationDoc || !vetAffiliationDoc.trim()) {
-        return NextResponse.json(
-          { success: false, error: 'Veterinary clinic affiliation certificate is mandatory before onboarding.' },
           { status: 400 }
         );
       }
@@ -176,8 +217,13 @@ export async function POST(req: NextRequest) {
       finalUsername = email.trim().split('@')[0].toLowerCase().replace(/[^a-z0-9_-]/g, '');
     }
 
-    // Password for staff accounts (Admin controlled)
-    const initialPassword = password && password.trim() ? password.trim() : `Furora@${Math.floor(1000 + Math.random() * 9000)}`;
+    // Always hash password cleanly using salted scrypt; never persist plaintext passwords
+    const initialPassword =
+      password && password.trim()
+        ? password.trim()
+        : `Furora@${Math.floor(1000 + Math.random() * 9000)}`;
+    const hashedPassword = await hashPassword(initialPassword);
+    const normalizedStaffDocs = normalizeStaffDocs(staffDocs);
 
     // Auto-generate consistent ID prefix based on role
     const prefixMap: Record<string, string> = {
@@ -196,8 +242,10 @@ export async function POST(req: NextRequest) {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         username: finalUsername,
-        password: initialPassword,
-        tempPassword: initialPassword, // Stored strictly for Admin Credential Vault
+        password: hashedPassword,
+        tempPassword: null,
+        twoFactorEnabled: Boolean(twoFactorEnabled),
+        staffDocs: JSON.stringify(normalizedStaffDocs),
         assignedHub: assignedHub ? assignedHub.trim() : null,
         role,
         phone: phone ? phone.trim() : null,
@@ -211,6 +259,19 @@ export async function POST(req: NextRequest) {
         onboardingStatus: onboardingStatus || 'APPROVED',
       },
     });
+
+    // Save Admin-uploaded Staff/Account Compliance Documents into Document audit table
+    for (const sdoc of normalizedStaffDocs) {
+      await prisma.document.create({
+        data: {
+          type: sdoc.category || 'STAFF_ACCOUNT_DOCUMENT',
+          visibility: 'ADMIN_ONLY',
+          fileName: sdoc.name,
+          fileUrl: sdoc.url,
+          uploadedById: currentUser.id,
+        },
+      });
+    }
 
     // Automatically record onboarding documents in Document visibility engine (Admin Only)
     if (role === 'VENDOR') {
@@ -249,15 +310,46 @@ export async function POST(req: NextRequest) {
           role: newUser.role,
           phone: newUser.phone,
           address: newUser.address,
+          twoFactorEnabled: newUser.twoFactorEnabled,
+          staffDocsCount: normalizedStaffDocs.length,
         }),
       },
     });
 
+    // Dispatch credential welcome email using Email + Password
+    let emailSent = false;
+    if (sendCredentialsEmail !== false) {
+      try {
+        const emailResult = await sendStaffAccountCreatedEmail({
+          email: newUser.email,
+          name: newUser.name,
+          role: newUser.role,
+          password: initialPassword,
+          assignedHub: newUser.assignedHub,
+          twoFactorEnabled: newUser.twoFactorEnabled,
+          isPasswordReset: false,
+        });
+        emailSent = Boolean((emailResult as any)?.success);
+      } catch (emailErr: any) {
+        console.error('[CREATE_USER_EMAIL_ERROR]:', emailErr?.message);
+      }
+    }
+
+    const { password: _pw, tempPassword: _tpw, ...safeCreatedUser } = newUser as any;
+
     return NextResponse.json(
       {
         success: true,
-        data: newUser,
-        message: `Account for ${newUser.name} (${newUser.role}) successfully created.`,
+        emailSent,
+        data: {
+          ...safeCreatedUser,
+          hasPassword: true,
+          isPasswordEncrypted: true,
+          parsedStaffDocs: normalizedStaffDocs,
+        },
+        message: emailSent
+          ? `Account for ${newUser.name} created and credentials emailed to ${newUser.email}.`
+          : `Account for ${newUser.name} (${newUser.role}) successfully created.`,
       },
       { status: 201 }
     );

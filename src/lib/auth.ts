@@ -146,6 +146,8 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
       mapUrl: true,
       secondaryAddress: true,
       secondaryMapUrl: true,
+      twoFactorEnabled: true,
+      staffDocs: true,
     },
   });
 

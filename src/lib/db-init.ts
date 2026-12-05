@@ -7,6 +7,8 @@ export const SCHEMA_DDL: string[] = [
     "username" TEXT,
     "password" TEXT,
     "tempPassword" TEXT,
+    "twoFactorEnabled" BOOLEAN NOT NULL DEFAULT 0,
+    "staffDocs" TEXT DEFAULT '[]',
     "name" TEXT NOT NULL,
     "role" TEXT NOT NULL,
     "phone" TEXT,
@@ -272,6 +274,8 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "vendorPayoutNotes" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Clinic" ADD COLUMN "documents" TEXT DEFAULT '[]'`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Clinic" ADD COLUMN "notes" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "twoFactorEnabled" BOOLEAN DEFAULT 0`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "staffDocs" TEXT DEFAULT '[]'`); } catch {}
 
   // Seed default clinics if not present
   try {

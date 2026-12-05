@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { hashPassword } from '@/lib/password';
 import { sendVendorApprovalEmail } from '@/lib/email';
 import { generatePasswordProtectedVendorPdf } from '@/lib/vendor-credential-pdf';
 
@@ -45,9 +46,18 @@ export async function GET(req: NextRequest) {
       },
     });
 
+    const sanitizedVendors = vendors.map((v: any) => {
+      const { password: _pw, tempPassword: _tpw, ...rest } = v;
+      return {
+        ...rest,
+        hasPassword: Boolean(_pw),
+        isPasswordEncrypted: Boolean(_pw && String(_pw).startsWith('scrypt$')),
+      };
+    });
+
     return NextResponse.json({
       success: true,
-      data: vendors,
+      data: sanitizedVendors,
     });
   } catch (error: any) {
     return NextResponse.json(
@@ -123,6 +133,7 @@ export async function POST(req: NextRequest) {
     const vendorUsername = `${baseUsername.slice(0, 10)}_${phoneSuffix}_${randTag}`;
     const randDigits = Math.floor(1000 + Math.random() * 9000);
     const vendorTempPassword = `Furora@${randDigits}`;
+    const hashedVendorPassword = await hashPassword(vendorTempPassword);
 
     const newVendor = await prisma.user.create({
       data: {
@@ -130,8 +141,8 @@ export async function POST(req: NextRequest) {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         username: vendorUsername,
-        password: vendorTempPassword,
-        tempPassword: vendorTempPassword,
+        password: hashedVendorPassword,
+        tempPassword: null,
         role: 'VENDOR',
         phone: phone ? phone.trim() : null,
         address: address ? address.trim() : null,
@@ -196,7 +207,7 @@ export async function POST(req: NextRequest) {
             phone: newVendor.phone || cleanPhone,
             kennelRegNumber: newVendor.kennelRegNumber,
             address: newVendor.address,
-            username: vendorUsername,
+            username: newVendor.email,
             tempPassword: vendorTempPassword,
             loginUrl: 'https://breeder.furora.in/vendor',
             pdfPassword,
@@ -206,7 +217,7 @@ export async function POST(req: NextRequest) {
             vendorEmail: newVendor.email,
             vendorName: newVendor.name,
             phone: newVendor.phone,
-            username: vendorUsername,
+            username: newVendor.email,
             tempPassword: vendorTempPassword,
             loginUrl: 'https://breeder.furora.in/vendor',
             attachmentBuffer: pdfBuffer,
@@ -219,10 +230,16 @@ export async function POST(req: NextRequest) {
       })();
     }
 
+    const { password: _pw, tempPassword: _tpw, ...safeVendor } = newVendor as any;
+
     return NextResponse.json(
       {
         success: true,
-        data: newVendor,
+        data: {
+          ...safeVendor,
+          hasPassword: true,
+          isPasswordEncrypted: true,
+        },
         message: `Vendor ${newVendor.name} successfully onboarded.`,
       },
       { status: 201 }

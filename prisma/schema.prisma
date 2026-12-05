@@ -12,9 +12,11 @@ model User {
   id           String    @id @default(cuid())
   email        String    @unique
   username     String?   @unique
-  password     String?   // Staff credentials (encrypted)
-  tempPassword String?   // Plaintext copy strictly visible & changeable ONLY by ADMIN
-  name         String
+  password         String?   // Staff credentials (salted scrypt hash)
+  tempPassword     String?   // Legacy field (always cleared to null; plaintext passwords are never retained)
+  twoFactorEnabled Boolean   @default(false) // Email OTP 2-Factor Verification toggle
+  staffDocs        String?   @default("[]") // JSON array of Admin-uploaded staff/compliance documents
+  name             String
   role         String    // ADMIN, SALES, VENDOR, DELIVERY_AGENT, CUSTOMER
   phone        String?
   address      String?

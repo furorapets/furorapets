@@ -35,6 +35,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
+import MultiDocumentUpload, { UploadedDocItem } from '@/components/MultiDocumentUpload';
 
 function UsersContent() {
   const searchParams = useSearchParams();
@@ -53,31 +54,34 @@ function UsersContent() {
   }, [queryParam]);
 
   // Staff Credential & Overwrite Vault State
-  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingStaff, setEditingStaff] = useState<any | null>(null);
   const [editStaffName, setEditStaffName] = useState('');
   const [editStaffEmail, setEditStaffEmail] = useState('');
-  const [editStaffUsername, setEditStaffUsername] = useState('');
   const [editStaffPhone, setEditStaffPhone] = useState('');
   const [editStaffHub, setEditStaffHub] = useState('');
   const [editStaffRole, setEditStaffRole] = useState('SALES');
+  const [editStaff2FA, setEditStaff2FA] = useState(false);
+  const [editStaffDocs, setEditStaffDocs] = useState<UploadedDocItem[]>([]);
   const [resetPasswordText, setResetPasswordText] = useState('');
   const [resetSubmitting, setResetSubmitting] = useState(false);
   const [resetSuccess, setResetSuccess] = useState('');
   const [resetError, setResetError] = useState('');
+  const [viewingStaffDocsUser, setViewingStaffDocsUser] = useState<any | null>(null);
 
   // Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [createStaffDocs, setCreateStaffDocs] = useState<UploadedDocItem[]>([]);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    username: '',
     password: '',
     assignedHub: 'Delhi NCR Field Hub',
     role: 'SALES',
     phone: '',
     address: '',
+    twoFactorEnabled: false,
+    sendCredentialsEmail: true,
     kennelRegNumber: '',
     kennelRegDoc: '',
     govIdDoc: '',
@@ -128,22 +132,29 @@ function UsersContent() {
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          staffDocs: createStaffDocs,
+        }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to create account');
 
-      setSuccessMessage(`Account created successfully for ${data.data.name} (${data.data.role})`);
+      setSuccessMessage(
+        data.message || `Account created successfully for ${data.data.name} (${data.data.role})`
+      );
+      setCreateStaffDocs([]);
       setFormData({
         name: '',
         email: '',
-        username: '',
         password: '',
         assignedHub: 'Delhi NCR Field Hub',
         role: 'SALES',
         phone: '',
         address: '',
+        twoFactorEnabled: false,
+        sendCredentialsEmail: true,
         kennelRegNumber: '',
         kennelRegDoc: '',
         govIdDoc: '',
@@ -163,7 +174,7 @@ function UsersContent() {
 
   const handleCopyCredentials = (u: any) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://breeder.furora.in';
-    const credText = `🐾 FURORA STAFF CREDENTIALS\nName: ${u.name}\nRole: ${u.role}\nUsername: ${u.username || u.email.split('@')[0]}\nPassword: ${u.tempPassword || 'Furora@2026'}\nLogin URL: ${origin}${u.role === 'SALES' ? '/sales' : '/agent/order'}\nNote: Passwords can only be changed by Admin.`;
+    const credText = `FURORA PORTAL ACCESS\nName: ${u.name}\nRole: ${u.role}\nLogin Email: ${u.email}\n2-Factor Auth: ${u.twoFactorEnabled ? 'Enabled (Email OTP)' : 'Optional'}\nLogin URL: ${origin}/login\nNote: Passwords are encrypted & sent directly to ${u.email}. Manage anytime in Settings.`;
     navigator.clipboard.writeText(credText);
     setCopiedId(u.id);
     setTimeout(() => setCopiedId(null), 2500);
@@ -173,10 +184,11 @@ function UsersContent() {
     setEditingStaff(u);
     setEditStaffName(u.name || '');
     setEditStaffEmail(u.email || '');
-    setEditStaffUsername(u.username || u.email?.split('@')[0] || '');
     setEditStaffPhone(u.phone || '');
     setEditStaffHub(u.assignedHub || u.address || '');
     setEditStaffRole(u.role || 'SALES');
+    setEditStaff2FA(Boolean(u.twoFactorEnabled));
+    setEditStaffDocs(Array.isArray(u.parsedStaffDocs) ? u.parsedStaffDocs : []);
     setResetPasswordText('');
     setResetError('');
     setResetSuccess('');
@@ -193,14 +205,16 @@ function UsersContent() {
       const payload: any = {
         name: editStaffName.trim(),
         email: editStaffEmail.trim(),
-        username: editStaffUsername.trim(),
         phone: editStaffPhone.trim(),
         assignedHub: editStaffHub.trim(),
         address: editStaffHub.trim(),
         role: editStaffRole,
+        twoFactorEnabled: editStaff2FA,
+        staffDocs: editStaffDocs,
       };
       if (resetPasswordText.trim()) {
         payload.password = resetPasswordText.trim();
+        payload.sendCredentialsEmail = true;
       }
 
       const res = await fetch(`/api/users/${editingStaff.id}`, {
@@ -211,7 +225,7 @@ function UsersContent() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to update staff account');
 
-      setResetSuccess(`Account details for ${editStaffName} overwritten successfully.`);
+      setResetSuccess(data.message || `Account details for ${editStaffName} updated successfully.`);
       setTimeout(() => {
         setEditingStaff(null);
         setResetPasswordText('');
@@ -468,10 +482,10 @@ function UsersContent() {
               <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
                 <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Staff Member</th>
                 <th className="py-3 px-4 whitespace-nowrap min-w-[120px]">Role</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[140px]">Username</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[190px]">Password (Admin Vault)</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[190px]">Email & Contact</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Field Hub / City</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[200px]">Login Email &amp; Contact</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[210px]">Security &amp; 2FA</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[120px]">Documents</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[160px]">Field Hub / City</th>
                 <th className="py-3 px-4 whitespace-nowrap text-right min-w-[140px]">Actions</th>
               </tr>
             </thead>
@@ -484,9 +498,8 @@ function UsersContent() {
                 </tr>
               ) : (
                 filteredUsers.map((u) => {
-                  const isPasswordRevealed = !!revealedPasswords[u.id];
-                  const displayPassword = u.tempPassword || 'Furora@2026';
                   const isCopied = copiedId === u.id;
+                  const docsList = Array.isArray(u.parsedStaffDocs) ? u.parsedStaffDocs : [];
 
                   return (
                     <tr key={u.id} className="hover:bg-slate-50/70 transition-colors h-[58px]">
@@ -506,61 +519,10 @@ function UsersContent() {
                       {/* Role Badge */}
                       <td className="py-3 px-4 whitespace-nowrap">{getRoleBadge(u.role)}</td>
 
-                      {/* Username */}
+                      {/* Login Email & Contact */}
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-mono text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200/80">
-                          @{u.username || u.email.split('@')[0]}
-                        </span>
-                      </td>
-
-                      {/* Password (Admin Vault) */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-1 rounded-xl">
-                          <span className="font-mono text-xs font-semibold text-slate-800 select-all min-w-[70px]">
-                            {isPasswordRevealed ? displayPassword : '••••••••'}
-                          </span>
-
-                          {/* Reveal/Hide Button */}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRevealedPasswords((prev) => ({
-                                ...prev,
-                                [u.id]: !prev[u.id],
-                              }))
-                            }
-                            className="p-1 rounded text-slate-400 hover:text-slate-700 transition"
-                            title={isPasswordRevealed ? 'Hide Password' : 'Reveal Password'}
-                          >
-                            {isPasswordRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          </button>
-
-                          {/* Copy Credentials Card Button */}
-                          <button
-                            type="button"
-                            onClick={() => handleCopyCredentials(u)}
-                            className="p-1 rounded text-slate-400 hover:text-emerald-600 transition"
-                            title="Copy Staff Login Credentials Card (WhatsApp/Email)"
-                          >
-                            {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-
-                          {/* Reset Password Button (Admin Exclusive) */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenResetPassword(u)}
-                            className="p-1 rounded text-slate-400 hover:text-blue-600 transition"
-                            title="Reset Password (Admin Only)"
-                          >
-                            <Key className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* Contact */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 text-slate-700 font-medium">
-                          <Mail className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                        <div className="flex items-center gap-1.5 text-slate-800 font-semibold font-mono text-[11px]">
+                          <Mail className="w-3 h-3 text-blue-500 flex-shrink-0" />
                           <span>{u.email}</span>
                         </div>
                         {u.phone && (
@@ -569,6 +531,57 @@ function UsersContent() {
                             <span>{u.phone}</span>
                           </div>
                         )}
+                      </td>
+
+                      {/* Encryption & 2FA Status */}
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 flex-wrap">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                            <Lock className="w-2.5 h-2.5" /> Scrypt
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                              u.twoFactorEnabled
+                                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                : 'bg-slate-50 text-slate-500 border-slate-200'
+                            }`}
+                          >
+                            <ShieldCheck className="w-2.5 h-2.5" />
+                            {u.twoFactorEnabled ? '2FA On' : '2FA Off'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCredentials(u)}
+                            className="p-1 rounded text-slate-400 hover:text-emerald-600 transition"
+                            title="Copy Staff Login Email & Portal Link"
+                          >
+                            {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenResetPassword(u)}
+                            className="p-1 rounded text-slate-400 hover:text-blue-600 transition"
+                            title="Reset & Email New Password"
+                          >
+                            <Key className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+
+                      {/* Staff Compliance Documents */}
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setViewingStaffDocsUser(u)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                            docsList.length > 0
+                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                              : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          <FileText className="w-3 h-3" />
+                          <span>{docsList.length} Docs</span>
+                        </button>
                       </td>
 
                       {/* Field Hub / Location */}
@@ -624,16 +637,22 @@ function UsersContent() {
         <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
           <div className="flex items-center gap-2">
             <Lock className="w-3.5 h-3.5 text-slate-500" />
-            <span>Staff passwords are encrypted and can <strong>only be changed by Furora Admins</strong>.</span>
+            <span>Passwords are <strong>salted &amp; scrypt-encrypted</strong>. Staff can update passwords or enable 2FA in <strong>Settings</strong>.</span>
           </div>
-          <span className="text-slate-400">Admin Staff Credential Vault Active</span>
+          <span className="text-slate-400">Single Root Admin Mode Active</span>
         </div>
       </div>
 
       {/* Create Account Modal */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className={`card-clean ${formData.role === 'VENDOR' ? 'max-w-2xl max-h-[90vh]' : 'max-w-lg'} w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 overflow-y-auto`}>
+        <div
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto"
+          onClick={() => setIsCreateModalOpen(false)}
+        >
+          <div
+            className={`card-clean ${formData.role === 'VENDOR' ? 'max-w-2xl' : 'max-w-xl'} max-h-[90vh] w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 overflow-y-auto my-auto`}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Create Staff / Agent Account</h3>
@@ -659,17 +678,17 @@ function UsersContent() {
             )}
 
             <form onSubmit={handleCreateUser} className="space-y-3.5 text-xs">
-              {/* Role Picker */}
+              {/* Role Picker (Single Admin Policy: Admin creation removed) */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                   Account Role *
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   {[
                     {
                       id: 'SALES',
                       label: 'Sales Team',
-                      desc: 'Searches available stock, shows media & provenance, hides vendor cost/medical',
+                      desc: 'Searches available stock, shows media & provenance, creates customer orders',
                       icon: ShoppingBag,
                       color: 'border-sky-300 bg-sky-50/50 text-sky-900',
                     },
@@ -679,13 +698,6 @@ function UsersContent() {
                       desc: 'Pickup physical inspection, medical clearance, handover Proof of Delivery',
                       icon: Truck,
                       color: 'border-emerald-300 bg-emerald-50/50 text-emerald-900',
-                    },
-                    {
-                      id: 'ADMIN',
-                      label: 'Administrator',
-                      desc: 'Full system master access across all categories, orders, and audits',
-                      icon: Shield,
-                      color: 'border-slate-300 bg-slate-100 text-slate-900',
                     },
                   ].map((r) => {
                     const Icon = r.icon;
@@ -710,10 +722,14 @@ function UsersContent() {
                     );
                   })}
                 </div>
+                <div className="mt-2 p-2.5 rounded-xl bg-slate-100 border border-slate-200 flex items-center gap-2 text-[11px] text-slate-700">
+                  <Shield className="w-3.5 h-3.5 text-slate-600 flex-shrink-0" />
+                  <span><strong>Single Root Admin Policy:</strong> Only 1 Administrator account exists system-wide.</span>
+                </div>
                 <div className="mt-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between text-[11px]">
                   <div className="flex items-center gap-1.5 text-amber-900">
                     <Store className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-                    <span>To onboard a <strong>Breeder / Vendor Kennel</strong> with 5-doc compliance, use the <strong>Vendors Tab</strong>.</span>
+                    <span>To onboard a <strong>Breeder / Vendor Kennel</strong> with compliance docs, use the <strong>Vendors Tab</strong>.</span>
                   </div>
                   <Link
                     href="/admin/vendors"
@@ -740,36 +756,21 @@ function UsersContent() {
                 />
               </div>
 
-              {/* Email Address */}
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="e.g. priya.sales@furora.com, amit.ops@furora.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                />
-              </div>
-
-              {/* Username & Initial Password (Staff Credential Vault) */}
+              {/* Login Email & Initial Password */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50/80 rounded-2xl border border-slate-200/80">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Username * (Login ID)
+                    Login Email Address *
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">@</span>
+                    <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="text"
+                      type="email"
                       required
-                      placeholder="e.g. rahul_ops, priya_sales"
-                      value={formData.username}
-                      onChange={(e) => setFormData({ ...formData, username: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '') })}
-                      className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs bg-white text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      placeholder="e.g. priya.sales@furora.in"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
                     />
                   </div>
                 </div>
@@ -777,7 +778,7 @@ function UsersContent() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                      Staff Password *
+                      Initial Password *
                     </label>
                     <button
                       type="button"
@@ -797,9 +798,30 @@ function UsersContent() {
                   />
                 </div>
 
+                <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.twoFactorEnabled}
+                      onChange={(e) => setFormData({ ...formData, twoFactorEnabled: e.target.checked })}
+                      className="rounded border-slate-300"
+                    />
+                    <span>Enable 2FA (Email OTP on Login)</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.sendCredentialsEmail}
+                      onChange={(e) => setFormData({ ...formData, sendCredentialsEmail: e.target.checked })}
+                      className="rounded border-slate-300"
+                    />
+                    <span>Email Login Details Automatically</span>
+                  </label>
+                </div>
+
                 <div className="sm:col-span-2 text-[10px] text-slate-500 font-medium flex items-center gap-1.5">
-                  <Lock className="w-3 h-3 text-slate-400" />
-                  <span>Passwords are stored securely in the Admin Vault and can only be modified by Admins.</span>
+                  <Lock className="w-3 h-3 text-emerald-600" />
+                  <span>Password is salted &amp; scrypt-encrypted at creation and emailed to the user.</span>
                 </div>
               </div>
 
@@ -833,6 +855,24 @@ function UsersContent() {
                 </div>
               </div>
 
+              {/* Staff Onboarding & Compliance Documents (Admin Side) */}
+              <div className="p-3 bg-slate-50/70 rounded-2xl border border-slate-200">
+                <MultiDocumentUpload
+                  label="Staff Compliance & Onboarding Documents (Optional)"
+                  description="Upload ID proof, appointment letter, background verification, or driver license for Admin records."
+                  folder="staff-docs"
+                  categories={[
+                    'Government ID (Aadhaar / PAN)',
+                    'Appointment / Offer Letter',
+                    'Police / Background Verification',
+                    'Driving License / Field Permit',
+                    'Other Staff Document',
+                  ]}
+                  documents={createStaffDocs}
+                  onChange={setCreateStaffDocs}
+                />
+              </div>
+
               {/* Footer */}
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
@@ -862,7 +902,7 @@ function UsersContent() {
           onClick={() => setEditingStaff(null)}
         >
           <div
-            className="card-clean max-w-md w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 my-auto modal-content-scroll"
+            className="card-clean max-w-xl max-h-[90vh] overflow-y-auto w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 my-auto modal-content-scroll"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -873,7 +913,7 @@ function UsersContent() {
                 <div>
                   <h3 className="text-sm font-extrabold text-slate-900">Edit / Overwrite Staff Account</h3>
                   <p className="text-[11px] text-slate-400">
-                    Modify profile details, role, username, hub, or password for <strong className="text-slate-800">{editingStaff.name}</strong>
+                    Modify profile details, login email, hub, 2FA, documents, or password for <strong className="text-slate-800">{editingStaff.name}</strong>
                   </p>
                 </div>
               </div>
@@ -914,31 +954,23 @@ function UsersContent() {
                   <select
                     value={editStaffRole}
                     onChange={(e) => setEditStaffRole(e.target.value)}
-                    disabled={editingStaff.id === 'usr_admin'}
+                    disabled={editingStaff.role === 'ADMIN' || editingStaff.id === 'usr_admin'}
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white font-semibold text-slate-900 disabled:opacity-60"
                   >
                     <option value="SALES">SALES</option>
                     <option value="DELIVERY_AGENT">DELIVERY_AGENT</option>
-                    <option value="ADMIN">ADMIN</option>
+                    {(editingStaff.role === 'ADMIN' || editingStaff.id === 'usr_admin') && (
+                      <option value="ADMIN">ADMIN (Root Admin)</option>
+                    )}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Email Address *</label>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Login Email Address *</label>
                   <input
                     type="email"
                     required
                     value={editStaffEmail}
                     onChange={(e) => setEditStaffEmail(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Login Username *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editStaffUsername}
-                    onChange={(e) => setEditStaffUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white font-mono text-slate-900"
                   />
                 </div>
@@ -962,10 +994,23 @@ function UsersContent() {
                 </div>
               </div>
 
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                <div>
+                  <div className="font-bold text-slate-900">2-Factor Verification (Email OTP on Login)</div>
+                  <div className="text-[10px] text-slate-500">Require a 6-digit OTP email verification when signing in</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={editStaff2FA}
+                  onChange={(e) => setEditStaff2FA(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300"
+                />
+              </label>
+
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                    Overwrite Password (Leave blank to keep existing)
+                    Reset &amp; Email New Password (Optional)
                   </label>
                   <button
                     type="button"
@@ -977,17 +1022,34 @@ function UsersContent() {
                 </div>
                 <input
                   type="text"
-                  placeholder="Enter new password only if changing..."
+                  placeholder="Enter new password only if resetting (will encrypt & email user)..."
                   value={resetPasswordText}
                   onChange={(e) => setResetPasswordText(e.target.value)}
                   className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-900 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-[11px] text-amber-900 flex items-start gap-2">
-                <Lock className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="p-3 bg-slate-50/70 rounded-2xl border border-slate-200">
+                <MultiDocumentUpload
+                  label="Staff Compliance & Onboarding Documents"
+                  description="Attach or update Admin-managed HR / compliance files for this staff member."
+                  folder="staff-docs"
+                  categories={[
+                    'Government ID (Aadhaar / PAN)',
+                    'Appointment / Offer Letter',
+                    'Police / Background Verification',
+                    'Driving License / Field Permit',
+                    'Other Staff Document',
+                  ]}
+                  documents={editStaffDocs}
+                  onChange={setEditStaffDocs}
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-[11px] text-emerald-900 flex items-start gap-2">
+                <Lock className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
                 <p>
-                  <strong>Admin Exclusive Control:</strong> Only authorized Furora Admins can edit credentials and overwrite operational staff accounts.
+                  <strong>Encrypted &amp; Emailed:</strong> Resetting a password hashes it with salted scrypt and emails the new login credentials to <span className="font-mono">{editStaffEmail}</span>.
                 </p>
               </div>
 
@@ -1205,6 +1267,85 @@ function UsersContent() {
                 className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
               >
                 Close Inspector
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Staff Compliance & HR Documents Modal */}
+      {viewingStaffDocsUser && (
+        <div
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+          onClick={() => setViewingStaffDocsUser(null)}
+        >
+          <div
+            className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">
+                  {viewingStaffDocsUser.name} — Documents
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 font-mono">{viewingStaffDocsUser.email}</p>
+              </div>
+              <button
+                onClick={() => setViewingStaffDocsUser(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {Array.isArray(viewingStaffDocsUser.parsedStaffDocs) && viewingStaffDocsUser.parsedStaffDocs.length > 0 ? (
+              <div className="space-y-2 max-h-[340px] overflow-y-auto">
+                {viewingStaffDocsUser.parsedStaffDocs.map((doc: any, idx: number) => (
+                  <div
+                    key={`${doc.url}-${idx}`}
+                    className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 truncate">{doc.name || `Document ${idx + 1}`}</p>
+                      <p className="text-[10px] font-semibold text-slate-500 uppercase">{doc.category || 'Staff Document'}</p>
+                    </div>
+                    <a
+                      href={doc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 shrink-0"
+                    >
+                      View <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-xs text-slate-500 space-y-2">
+                <FileText className="w-8 h-8 text-slate-300 mx-auto" />
+                <p>No documents uploaded yet for this account.</p>
+                <p className="text-[11px] text-slate-400">Click Edit on this row to upload HR/ID documents.</p>
+              </div>
+            )}
+
+            <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  const u = viewingStaffDocsUser;
+                  setViewingStaffDocsUser(null);
+                  handleOpenResetPassword(u);
+                }}
+                className="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+              >
+                Upload / Manage Docs
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewingStaffDocsUser(null)}
+                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+              >
+                Close
               </button>
             </div>
           </div>

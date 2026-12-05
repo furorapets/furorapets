@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyOtp } from '@/lib/otp';
 import { hashPassword } from '@/lib/password';
+import { sendPasswordUpdatedNotificationEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,9 +77,15 @@ export async function POST(req: NextRequest) {
       where: { id: user.id },
       data: {
         password: hashedPassword,
-        tempPassword: hashedPassword,
+        tempPassword: null,
       },
     });
+
+    await sendPasswordUpdatedNotificationEmail(
+      user.email,
+      user.name,
+      'Your account password was changed via Email OTP verification'
+    ).catch((e) => console.warn('[PASSWORD_CHANGE_EMAIL_WARN]:', e?.message));
 
     // 5. Audit Logging
     await prisma.auditLog.create({

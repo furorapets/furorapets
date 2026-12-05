@@ -75,4 +75,6 @@ export interface SessionUser {
   mapUrl?: string | null;
   secondaryAddress?: string | null;
   secondaryMapUrl?: string | null;
+  twoFactorEnabled?: boolean;
+  staffDocs?: string | null;
 }
