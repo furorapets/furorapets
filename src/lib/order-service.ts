@@ -11,6 +11,99 @@ export class OrderPetLinkImmutableError extends Error {
   }
 }
 
+export interface ResolveCustomerInput {
+  customerId?: string | null;
+  customerName: string;
+  customerEmail?: string | null;
+  customerContact: string;
+  deliveryAddress: string;
+}
+
+/**
+ * Resolves an existing CUSTOMER User record or creates one cleanly.
+ * Guarantees orders are NEVER attached to Admin/Sales/Staff IDs as the customer.
+ */
+export async function resolveOrCreateCustomerAccount(input: ResolveCustomerInput) {
+  const cleanName = (input.customerName || 'Customer').trim() || 'Customer';
+  const cleanContact = (input.customerContact || '').trim();
+  const explicitEmail = input.customerEmail?.trim().toLowerCase() || '';
+  const contactEmail = cleanContact.includes('@') ? cleanContact.toLowerCase() : '';
+  const targetEmail = explicitEmail || contactEmail;
+
+  // 1. Verify explicit customerId ONLY if that user actually has role === 'CUSTOMER'
+  if (input.customerId) {
+    const candidate = await prisma.user.findUnique({
+      where: { id: input.customerId },
+      select: { id: true, email: true, role: true },
+    });
+    if (candidate && candidate.role === 'CUSTOMER') {
+      return {
+        customerId: candidate.id,
+        customerEmail: targetEmail || candidate.email,
+      };
+    }
+  }
+
+  // 2. Match existing CUSTOMER account by email or phone
+  if (targetEmail) {
+    const byEmail = await prisma.user.findFirst({
+      where: { email: targetEmail, role: 'CUSTOMER' },
+      select: { id: true, email: true },
+    });
+    if (byEmail) {
+      return { customerId: byEmail.id, customerEmail: byEmail.email };
+    }
+  }
+
+  if (cleanContact) {
+    const byPhone = await prisma.user.findFirst({
+      where: { phone: cleanContact, role: 'CUSTOMER' },
+      select: { id: true, email: true },
+    });
+    if (byPhone) {
+      return {
+        customerId: byPhone.id,
+        customerEmail: targetEmail || byPhone.email,
+      };
+    }
+  }
+
+  // 3. Create new dedicated CUSTOMER user record
+  const customId = `usr_cust_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+  const digits = cleanContact.replace(/[^0-9]/g, '');
+  const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'client';
+
+  // Ensure email uniqueness even if an internal staff email shares the contact address
+  let finalEmail = targetEmail || `${slug}.${digits.slice(-6) || customId.slice(-5)}@customer.furora.in`;
+  const existingEmailOwner = await prisma.user.findUnique({
+    where: { email: finalEmail },
+    select: { id: true, role: true },
+  });
+  if (existingEmailOwner) {
+    if (existingEmailOwner.role === 'CUSTOMER') {
+      return { customerId: existingEmailOwner.id, customerEmail: finalEmail };
+    }
+    finalEmail = `${slug}.${digits.slice(-6) || customId.slice(-5)}@customer.furora.in`;
+  }
+
+  const createdCustomer = await prisma.user.create({
+    data: {
+      id: customId,
+      name: cleanName,
+      email: finalEmail,
+      role: 'CUSTOMER',
+      phone: cleanContact || null,
+      address: input.deliveryAddress ? input.deliveryAddress.trim() : null,
+    },
+    select: { id: true, email: true },
+  });
+
+  return {
+    customerId: createdCustomer.id,
+    customerEmail: targetEmail || createdCustomer.email,
+  };
+}
+
 export interface CreateOrderInput {
   customerId: string;
   customerName: string;
@@ -25,6 +118,10 @@ export interface CreateOrderInput {
   advancePaid?: number;
   paymentMode?: string;
   petId?: string;
+  createdById?: string | null;
+  createdByName?: string | null;
+  createdByRole?: string | null;
+  customerEmail?: string | null;
 }
 
 export async function createOrder(input: CreateOrderInput) {
@@ -76,6 +173,10 @@ export async function createOrder(input: CreateOrderInput) {
           status: 'PET_ASSIGNED',
           petId: pet.id,
           vendorId: pet.vendorId || null,
+          createdById: input.createdById || null,
+          createdByName: input.createdByName || null,
+          createdByRole: input.createdByRole || null,
+          customerEmail: input.customerEmail || null,
         },
         include: {
           category: true,
@@ -91,11 +192,17 @@ export async function createOrder(input: CreateOrderInput) {
 
     await logAudit({
       orderId: order.id,
-      userId: input.customerId,
+      userId: input.createdById || input.customerId,
       action: 'ORDER_CREATED',
       fromState: null,
       toState: 'PET_ASSIGNED',
-      metadata: { orderId: order.orderId, package: input.productOrPackage, petId: input.petId },
+      metadata: {
+        orderId: order.orderId,
+        package: input.productOrPackage,
+        petId: input.petId,
+        createdByRole: input.createdByRole,
+        createdByName: input.createdByName,
+      },
     });
 
     return order;
@@ -116,6 +223,10 @@ export async function createOrder(input: CreateOrderInput) {
       adCampaign: input.adCampaign || null,
       advancePaid: input.advancePaid !== undefined ? input.advancePaid : null,
       paymentMode: input.paymentMode || 'FULL_PREPAID',
+      createdById: input.createdById || null,
+      createdByName: input.createdByName || null,
+      createdByRole: input.createdByRole || null,
+      customerEmail: input.customerEmail || null,
       status: 'ORDER_RECEIVED',
     },
     include: {
@@ -127,11 +238,16 @@ export async function createOrder(input: CreateOrderInput) {
 
   await logAudit({
     orderId: order.id,
-    userId: input.customerId,
+    userId: input.createdById || input.customerId,
     action: 'ORDER_CREATED',
     fromState: null,
     toState: 'ORDER_RECEIVED',
-    metadata: { orderId: order.orderId, package: input.productOrPackage },
+    metadata: {
+      orderId: order.orderId,
+      package: input.productOrPackage,
+      createdByRole: input.createdByRole,
+      createdByName: input.createdByName,
+    },
   });
 
   return order;

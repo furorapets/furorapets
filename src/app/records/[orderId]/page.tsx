@@ -494,6 +494,11 @@ export default function VerifiedCustomerRecordPage() {
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   {record.liveTracking.checkpoints.medical.doctorName}
                 </p>
+                {record.liveTracking.checkpoints.medical.clinicAddress && (
+                  <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                    {record.liveTracking.checkpoints.medical.clinicAddress}
+                  </p>
+                )}
                 <div className="mt-2 text-[10px] font-semibold text-teal-700 flex items-center gap-1">
                   <ShieldCheck className="w-3 h-3 text-teal-600" />
                   Health & Viral Tests Passed
@@ -713,7 +718,7 @@ export default function VerifiedCustomerRecordPage() {
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Location 1: Furora Certified Network</span>
                     <h4 className="text-xs font-bold text-slate-900">
-                      Furora Certified Partner Breeding Facility
+                      Furora Certified Companion Care Facility
                     </h4>
                   </div>
                 </div>
@@ -755,11 +760,11 @@ export default function VerifiedCustomerRecordPage() {
                 </div>
               )}
 
-              {/* Breeder Origin Documents */}
+              {/* Furora Origin Documents */}
               {kennelDocs.length > 0 && (
                 <div className="space-y-1.5 pt-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Breeder Kennel Origin Documents ({kennelDocs.length})
+                    Furora Origin &amp; Pedigree Documents ({kennelDocs.length})
                   </span>
                   {kennelDocs.map((doc: any) => (
                     <div
@@ -795,10 +800,25 @@ export default function VerifiedCustomerRecordPage() {
                     <Stethoscope className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700">Location 2: Veterinary Medical Center</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700">Location 2: Veterinary Medical Clinic</span>
                     <h4 className="text-xs font-bold text-slate-900">
-                      Furora Certified Clinical Healthcare Screening
+                      {record.liveTracking.checkpoints.medical.clinicName || 'Furora Partner Veterinary Clinic'}
                     </h4>
+                    {record.liveTracking.checkpoints.medical.clinicAddress && (
+                      <p className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
+                        <span>{record.liveTracking.checkpoints.medical.clinicAddress}</span>
+                        {record.liveTracking.checkpoints.medical.clinicMapUrl && (
+                          <a
+                            href={record.liveTracking.checkpoints.medical.clinicMapUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-teal-700 font-bold hover:underline inline-flex items-center gap-0.5 ml-1"
+                          >
+                            Map <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        )}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">

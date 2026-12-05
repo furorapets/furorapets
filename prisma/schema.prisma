@@ -183,6 +183,19 @@ model Order {
   clinicAddress           String?   // Cached physical clinic address
   clinicMapUrl            String?   // Google Maps live navigation link
 
+  // Order Creator & Provenance Metadata
+  createdById             String?   // Admin / Sales / Staff / Customer ID who created order
+  createdByName           String?   // Display name of creator (e.g. Sales Executive, HQ Admin, WooCommerce)
+  createdByRole           String?   // ADMIN, SALES, WOOCOMMERCE, CUSTOMER, WEBSITE
+  customerEmail           String?   // Customer billing/contact email for order & refund notifications
+
+  // Customer Refund Tracking (Medical / Inspection Failed or Cancellation)
+  refundAmount            Float?    // Amount refunded to customer
+  refundRef               String?   // Bank UTR / Gateway Refund Reference
+  refundReason            String?   // Reason for refund
+  refundProofUrl          String?   // Refund receipt / proof URL
+  refundedAt              DateTime? // Exact timestamp when customer refund completed
+
   status             String       @default("ORDER_RECEIVED")
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt

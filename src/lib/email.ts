@@ -814,3 +814,87 @@ export async function sendPasswordUpdatedNotificationEmail(
   `;
   return sendEmail({ to: email, subject, html });
 }
+
+/**
+ * Furora-branded customer email when a refund is issued after inspection/medical failure or cancellation.
+ * Strictly white-label (never discloses vendor/kennel identity).
+ */
+export async function sendCustomerOrderRefundEmail(params: {
+  customerEmail: string;
+  customerName: string;
+  orderId: string;
+  breedName: string;
+  refundAmount: number;
+  refundRef?: string | null;
+  refundReason?: string | null;
+}) {
+  const { customerEmail, customerName, orderId, breedName, refundAmount, refundRef, refundReason } = params;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in';
+  const trackUrl = `${baseUrl}/records/${orderId}`;
+
+  const subject = `Furora Order ${orderId} — Refund Confirmation`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: #0f172a; padding: 26px 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 22px;">Furora Companion Care</h1>
+        <p style="color: #cbd5e1; margin: 6px 0 0; font-size: 13px;">Customer Refund Processed</p>
+      </div>
+      <div style="padding: 28px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Hello <strong>${customerName}</strong>,</p>
+        <p>Your refund for order <strong style="font-family: monospace;">${orderId}</strong> (${breedName}) has been processed by our Furora Support team.</p>
+        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin: 18px 0;">
+          <p style="margin: 4px 0;"><strong>Refund Amount:</strong> ₹${Number(refundAmount || 0).toLocaleString('en-IN')}</p>
+          ${refundRef ? `<p style="margin: 4px 0;"><strong>Reference / UTR:</strong> <span style="font-family: monospace;">${refundRef}</span></p>` : ''}
+          ${refundReason ? `<p style="margin: 4px 0;"><strong>Reason:</strong> ${refundReason}</p>` : ''}
+          <p style="margin: 4px 0;"><strong>Status:</strong> REFUNDED</p>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="${trackUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block;">
+            View Order Record &rarr;
+          </a>
+        </div>
+      </div>
+      <div style="background: #f8fafc; padding: 14px 24px; text-align: center; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 11px;">
+        Furora Care &amp; Customer Experience &bull; breeder@furora.in
+      </div>
+    </div>
+  `;
+  return sendEmail({ to: customerEmail, subject, html });
+}
+
+/**
+ * Furora-branded customer email when a replacement pet is allocated to their order.
+ * Strictly white-label (never discloses vendor/kennel details).
+ */
+export async function sendCustomerPetReassignedEmail(params: {
+  customerEmail: string;
+  customerName: string;
+  orderId: string;
+  breedName: string;
+  petIdLabel?: string | null;
+}) {
+  const { customerEmail, customerName, orderId, breedName, petIdLabel } = params;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in';
+  const trackUrl = `${baseUrl}/records/${orderId}`;
+
+  const subject = `Furora Order ${orderId} — New Companion Match Updated`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: linear-gradient(135deg, #065f46, #047857); padding: 26px 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 22px;">Furora Companion Care</h1>
+        <p style="color: #d1fae5; margin: 6px 0 0; font-size: 13px;">Fresh Quality-Verified Companion Allocation</p>
+      </div>
+      <div style="padding: 28px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Hello <strong>${customerName}</strong>,</p>
+        <p>To uphold Furora&rsquo;s 100% veterinary &amp; physical health guarantee for order <strong style="font-family: monospace;">${orderId}</strong> (${breedName}), our team has allocated a fresh verified companion match${petIdLabel ? ` (Ref: <strong style="font-family: monospace;">${petIdLabel}</strong>)` : ''}.</p>
+        <p>Your order is moving smoothly through our certified clinical check and transit pipeline. Track real-time photos, clinic screening, and delivery specialist details anytime:</p>
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="${trackUrl}" style="background: #047857; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block;">
+            Track Live Pet Journey &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to: customerEmail, subject, html });
+}

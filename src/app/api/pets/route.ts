@@ -122,7 +122,7 @@ export async function GET(req: NextRequest) {
           status: p.status,
           kciRegistered: p.kciRegistered,
           inventoryOwner: p.inventoryOwner,
-          vendor: p.vendor ? { id: p.vendor.id, name: p.vendor.name } : null,
+          vendor: role === 'CUSTOMER' ? null : (p.vendor ? { id: p.vendor.id, name: p.vendor.name } : null),
           verificationUrl: `/pets/${p.petId}`,
         };
       }

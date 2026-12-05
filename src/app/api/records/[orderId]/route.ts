@@ -29,13 +29,6 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
             },
           },
         },
-        vendor: {
-          select: {
-            name: true,
-            address: true,
-            kennelRegNumber: true,
-          },
-        },
         agent: {
           select: {
             name: true,
@@ -94,6 +87,21 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       return NextResponse.json({ error: 'Order record not found' }, { status: 404 });
     }
 
+    const clinicDetails = order.clinicId
+      ? await prisma.clinic.findUnique({
+          where: { id: order.clinicId },
+          select: {
+            id: true,
+            name: true,
+            address: true,
+            mapUrl: true,
+            licenseNumber: true,
+            doctorName: true,
+            phone: true,
+          },
+        })
+      : null;
+
     const hasPet = !!order.pet;
     const ageInfo = hasPet && order.pet?.dob ? calculateAge(order.pet.dob) : { formatted: 'Age Pending Allocation', days: 0, months: 0 };
 
@@ -104,10 +112,40 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       try { videos = JSON.parse(order.pet.videos || '[]'); } catch (e) {}
     }
 
-    // Combine documents from both order and pet
+    // Combine customer-safe documents from order, pet, and clinic medical proofDocs
+    const medicalProofDocs: Array<{ id: string; type: string; fileName: string; fileUrl: string; uploadedAt: any }> = [];
+    for (const mr of order.medicalRecords || []) {
+      try {
+        const urls = JSON.parse(mr.proofDocs || '[]');
+        if (Array.isArray(urls)) {
+          urls.forEach((u: string, i: number) => {
+            if (u && typeof u === 'string') {
+              medicalProofDocs.push({
+                id: `med_proof_${mr.timestamp?.toString() || i}_${i}`,
+                type: 'VET_MEDICAL_CERTIFICATE',
+                fileName: `Veterinary Clinic Report ${i + 1}`,
+                fileUrl: u,
+                uploadedAt: mr.timestamp,
+              });
+            }
+          });
+        }
+      } catch {}
+    }
+    if (order.medicalCertUrl) {
+      medicalProofDocs.push({
+        id: `med_cert_${order.orderId}`,
+        type: 'VET_HEALTH_CLEARANCE',
+        fileName: 'Signed Veterinary Clearance Certificate',
+        fileUrl: order.medicalCertUrl,
+        uploadedAt: order.updatedAt,
+      });
+    }
+
     const allCustomerDocs = [
       ...(order.documents || []),
       ...(order.pet?.documents || []),
+      ...medicalProofDocs,
     ];
 
     // Deduplicate documents by fileUrl
@@ -167,73 +205,90 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
     const status = order.status;
     if (['VENDOR_ASSIGNED', 'VENDOR_ACCEPTED'].includes(status)) {
       currentMilestone = 1;
-      statusHeadline = 'Breeder Kennel Confirmed';
-      statusSubtext = `Sourcing from certified partner kennel: ${order.vendor?.name || 'Verified Partner Facility'}`;
-      etaText = 'Delivery partner preparing for pickup';
+      statusHeadline = 'Furora Companion Sourcing Confirmed';
+      statusSubtext = 'Your companion has been matched within the Furora Certified Companion Network.';
+      etaText = 'Furora care team preparing physical verification';
     } else if (['PET_ASSIGNED', 'PICKUP_ASSIGNED'].includes(status)) {
       currentMilestone = 1;
-      statusHeadline = 'Delivery Partner En Route to Kennel';
-      statusSubtext = `${order.agent?.name || 'Ops Specialist'} is heading to the kennel for pet verification and pickup.`;
-      etaText = 'Pickup expected within 2 hours';
+      statusHeadline = 'Furora Care Specialist Dispatched';
+      statusSubtext = `${order.agent?.name || 'Our Delivery Specialist'} is en route to complete physical identity and health onboarding.`;
+      etaText = 'Verification expected within 2 hours';
     } else if (status === 'PICKUP_INSPECTION') {
       currentMilestone = 1;
-      statusHeadline = 'Agent at Kennel — Document & Health Verification';
-      statusSubtext = `${order.agent?.name || 'Delivery Agent'} is at ${order.vendor?.name || 'Breeder Kennel'} verifying 15-digit microchip, physical health, and collecting pedigree records.`;
+      statusHeadline = 'Physical & Document Verification Underway';
+      statusSubtext = `${order.agent?.name || 'Delivery Agent'} is conducting 10-point physical verification and collecting Furora compliance records.`;
       etaText = 'Inspection & document collection underway';
     } else if (['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'PICKUP_INSPECTION_PENDING', 'INSPECTION_PASSED'].includes(status)) {
       currentMilestone = 2;
-      statusHeadline = 'Pet Collected & Verified — Arrived at Medical Center';
-      statusSubtext = `Pet safely onboarded with physical health passed (10/10). Arrived at partner medical clinic for viral antigen tests and vet clearance.`;
+      statusHeadline = 'Verified & Arrived at Partner Veterinary Clinic';
+      statusSubtext = `Companion passed 10/10 physical check and arrived at ${order.vetClinicName || clinicDetails?.name || 'our Partner Veterinary Clinic'} for health clearance.`;
       etaText = 'Veterinary examination in progress';
     } else if (['MEDICAL_PENDING', 'MEDICAL_APPROVED'].includes(status)) {
       currentMilestone = 3;
       statusHeadline = 'Medical Examination & Health Clearance Passed';
-      statusSubtext = `Examined at ${order.vetClinicName || 'Furora Certified Veterinary Clinic'}. Viral antigen tests Negative.`;
+      statusSubtext = `Examined at ${order.vetClinicName || clinicDetails?.name || 'Furora Certified Veterinary Clinic'}. Health screening approved.`;
       etaText = 'Preparing for customer doorstep transit';
     } else if (status === 'READY_FOR_DELIVERY') {
       currentMilestone = 3;
       statusHeadline = 'Out for Delivery — In Transit to Your Doorstep!';
-      statusSubtext = `Your companion animal is travelling with ${order.agent?.name || 'our verified pet delivery specialist'}.`;
-      etaText = order.estimatedDeliveryTime || 'Arriving in ~25-35 mins';
+      statusSubtext = `Your companion is travelling with ${order.agent?.name || 'our verified Furora delivery specialist'}.`;
+      etaText = order.estimatedDeliveryTime || 'Arriving soon';
     } else if (status === 'DELIVERY_COMPLETED') {
       currentMilestone = 4;
-      statusHeadline = 'Delivered Safely — Welcome Home! 🐾';
-      statusSubtext = 'Doorstep handover complete. Proof of delivery captured and lifetime digital passport activated.';
+      statusHeadline = 'Delivered Safely — Welcome Home!';
+      statusSubtext = 'Doorstep handover complete. Proof of delivery captured and lifetime Furora digital passport activated.';
       etaText = 'Completed Handover';
+    } else if (status === 'CANCELLED_REFUNDED') {
+      currentMilestone = 0;
+      statusHeadline = 'Order Cancelled & Refund Processed';
+      statusSubtext = 'Your Furora order refund has been initiated/completed cleanly.';
+      etaText = 'Refunded';
     }
 
     const pickupPhoto = order.petPhotoAtPickup || (processedInspections[0]?.photos?.[0]) || (photos[0] || '');
+    const mergedPetPhotos = Array.from(
+      new Set(
+        [
+          ...photos,
+          ...(order.petPhotoAtPickup ? [order.petPhotoAtPickup] : []),
+          ...(processedInspections[0]?.photos || []),
+        ].filter(Boolean)
+      )
+    );
 
     const liveTracking = {
-      currentMilestone, // 0 = Order Confirmed, 1 = Kennel Pickup, 2 = Medical Check, 3 = Out for Delivery, 4 = Delivered
+      currentMilestone, // 0 = Order Confirmed, 1 = Furora Intake, 2 = Clinic Check, 3 = Out for Delivery, 4 = Delivered
       statusHeadline,
       statusSubtext,
       etaText,
       progressPercentage: currentMilestone === 0 ? 15 : currentMilestone === 1 ? 40 : currentMilestone === 2 ? 65 : currentMilestone === 3 ? 88 : 100,
       deliveryPartner: {
-        name: order.agent?.name || 'Sunil Kumar (Field Ops)',
+        name: order.agent?.name || 'Furora Delivery Specialist',
         phone: order.agent?.phone || '+91 99887 76655',
         role: 'Certified Pet Care Specialist',
-        rating: '4.95 ★ (140+ Safe Deliveries)',
+        rating: '4.95 ★ (Safe Deliveries)',
         vehicle: 'Climate-Controlled Sanitized Pet Transit Van',
-        vehicleNumber: 'DL-04-AB-1234',
+        vehicleNumber: 'FURORA-TRANSIT',
         avatar: '',
         safetyBadges: ['GPS Live Tracked', 'Certified Pet First Responder', 'Hydration Regulated'],
       },
       checkpoints: {
         kennel: {
-          title: 'Location 1: Furora Certified Partner Network',
-          facilityName: 'Furora Certified Companion Care Facility',
-          address: 'Furora Network Hub • Certified Care Facility',
-          regNumber: 'FURORA-VERIFIED-PARTNER',
+          title: 'Location 1: Furora Care & Verification Center',
+          facilityName: 'Furora Certified Companion Network',
+          address: 'Furora Partner Care Network • Quality Verified',
+          regNumber: 'FURORA-VERIFIED',
           completed: currentMilestone >= 2,
           petPhotoUrl: pickupPhoto,
           inspectionPassed: currentMilestone >= 2,
         },
         medical: {
-          title: 'Location 2: Veterinary Medical Center',
-          clinicName: order.vetClinicName || 'Crown Vet Specialty Animal Hospital & Diagnostics',
-          doctorName: order.vetDoctorName || 'Dr. Aditi Mukherjee, BVSc & AH (Reg #VCI-2018-9941)',
+          title: 'Location 2: Partner Veterinary Clinic',
+          clinicName: order.vetClinicName || clinicDetails?.name || 'Furora Partner Veterinary Clinic',
+          clinicAddress: order.clinicAddress || clinicDetails?.address || null,
+          clinicMapUrl: order.clinicMapUrl || clinicDetails?.mapUrl || null,
+          certificateNumber: clinicDetails?.licenseNumber || null,
+          doctorName: order.vetDoctorName || clinicDetails?.doctorName || 'Licensed Veterinary Surgeon',
           completed: currentMilestone >= 3,
           medicalCertUrl: order.medicalCertUrl || '',
           tests: [
@@ -264,12 +319,18 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       productOrPackage: order.productOrPackage,
       paymentStatus: order.paymentStatus,
       createdAt: order.createdAt,
-      // Redact vendor details for customer-facing white-label privacy (Furora direct branding)
+      // Redact vendor details completely for customer-facing Furora branding
       vendor: {
-        name: 'Furora Certified Partner Network',
-        address: 'Furora Verified Breeding & Care Facility',
-        kennelRegNumber: 'FURORA-ACCREDITED',
+        name: 'Furora Certified Companion Network',
+        address: 'Furora Care Hub',
+        kennelRegNumber: 'FURORA-VERIFIED',
       },
+      clinic: clinicDetails || (order.vetClinicName ? {
+        name: order.vetClinicName,
+        address: order.clinicAddress || null,
+        mapUrl: order.clinicMapUrl || null,
+        doctorName: order.vetDoctorName || null,
+      } : null),
       agent: order.agent,
       pet: hasPet && order.pet ? {
         id: order.pet.id,
@@ -280,7 +341,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
         age: ageInfo.formatted,
         sex: order.pet.sex,
         colour: order.pet.colour,
-        photos,
+        photos: mergedPetPhotos,
         videos,
         fatherName: order.pet.fatherName,
         motherName: order.pet.motherName,

@@ -131,9 +131,9 @@ function CustomerOrderContent() {
   const getOrderStatusBadge = (status: string) => {
     const config: Record<string, { dot: string; text: string; bg: string; label: string }> = {
       ORDER_RECEIVED: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50/70 border-blue-200', label: 'ORDER RECEIVED' },
-      VENDOR_ASSIGNED: { dot: 'bg-purple-500', text: 'text-purple-700', bg: 'bg-purple-50/70 border-purple-200', label: 'VENDOR ASSIGNED' },
-      VENDOR_ACCEPTED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50/70 border-indigo-200', label: 'VENDOR ACCEPTED' },
-      VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'VENDOR REJECTED' },
+      VENDOR_ASSIGNED: { dot: 'bg-purple-500', text: 'text-purple-700', bg: 'bg-purple-50/70 border-purple-200', label: 'FURORA SOURCING ASSIGNED' },
+      VENDOR_ACCEPTED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50/70 border-indigo-200', label: 'COMPANION ALLOCATED' },
+      VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'REALLOCATING CARE HUB' },
       PET_ASSIGNED: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50/70 border-teal-200', label: 'PET ASSIGNED' },
       PICKUP_ASSIGNED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50/70 border-amber-200', label: 'PICKUP ASSIGNED' },
       READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50/70 border-sky-200', label: 'READY FOR DELIVERY' },
@@ -235,7 +235,7 @@ function CustomerOrderContent() {
             </div>
             <div>
               <span className="block text-[10px] uppercase font-bold tracking-wider text-emerald-600">Order-to-Pet Lock</span>
-              <span className="font-semibold text-emerald-700">Awaiting Kennel Allocation</span>
+              <span className="font-semibold text-emerald-700">Awaiting Furora Allocation</span>
             </div>
           </div>
         </div>

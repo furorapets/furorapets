@@ -37,6 +37,10 @@ import {
   CreditCard,
   AlertCircle,
   Edit2,
+  Repeat,
+  DollarSign,
+  AlertTriangle,
+  Shield,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import Link from 'next/link';
@@ -46,6 +50,7 @@ import PetPicker from '@/components/PetPicker';
 import VendorPicker from '@/components/VendorPicker';
 import AgentPicker from '@/components/AgentPicker';
 import FileUploadField from '@/components/FileUploadField';
+import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
 
 function DeliveryPhotoUpload({
@@ -253,15 +258,16 @@ function CustomersContent() {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState(queryParam);
-  const [orderFilter, setOrderFilter] = useState<'ALL' | 'WITH_ORDERS' | 'DELIVERED'>('ALL');
-  const [sourceFilter, setSourceFilter] = useState<'ALL' | 'WEBSITE' | 'AD_CAMPAIGN'>('ALL');
+  const [orderFilter, setOrderFilter] = useState<'ALL' | 'ACTIVE_BUYERS' | 'WITH_ORDERS' | 'DELIVERED' | 'FAILED_OR_REFUNDED'>('ALL');
+  const [sourceFilter, setSourceFilter] = useState<'ALL' | 'WEBSITE' | 'SALES' | 'ADMIN'>('ALL');
 
   useEffect(() => {
     if (queryParam) setSearchQuery(queryParam);
   }, [queryParam]);
 
-  // Customer Details & Overwrite Modal
+  // Customer Details, Audit & Resolution Consoles
   const [inspectingCustomer, setInspectingCustomer] = useState<any | null>(null);
+  const [resolvingOrder, setResolvingOrder] = useState<any | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
   const [editCustomerForm, setEditCustomerForm] = useState({ name: '', email: '', phone: '', address: '' });
   const [editCustSubmitting, setEditCustSubmitting] = useState(false);
@@ -337,7 +343,11 @@ function CustomersContent() {
       const res = await fetch('/api/customers');
       const data = await res.json();
       if (data.success) {
-        setCustomers(data.data);
+        const list = data.data || [];
+        setCustomers(list);
+        setInspectingCustomer((prev: any) =>
+          prev ? list.find((item: any) => item.id === prev.id) || null : null
+        );
       }
     } catch (e) {
       console.error(e);
@@ -421,8 +431,8 @@ function CustomersContent() {
         paymentMode: 'ADVANCE_COD',
         advancePaid: 15000,
         petId: '',
-        vendorId: vendorsData.data?.[0]?.id || '',
-        agentId: agentsData.data?.[0]?.id || '',
+        vendorId: '',
+        agentId: '',
       });
 
       if (firstBreed?.id) {
@@ -667,35 +677,82 @@ function CustomersContent() {
   // Metrics
   const metrics = useMemo(() => {
     const total = customers.length;
-    const withOrders = customers.filter((c) => (c.customerOrders?.length || 0) > 0).length;
+    const activeBuyers = customers.filter(
+      (c) =>
+        c.summary?.isActiveBuyer ||
+        (c.customerOrders || []).some(
+          (o: any) => !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(o.status)
+        )
+    ).length;
     const totalOrders = customers.reduce((sum, c) => sum + (c.customerOrders?.length || 0), 0);
     const deliveredOrders = customers.reduce(
       (sum, c) =>
         sum + (c.customerOrders?.filter((o: any) => o.status === 'DELIVERY_COMPLETED')?.length || 0),
       0
     );
-    return { total, withOrders, totalOrders, deliveredOrders };
+    const failedOrders = customers.reduce(
+      (sum, c) =>
+        sum +
+        (c.customerOrders?.filter((o: any) =>
+          ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(o.status)
+        )?.length || 0),
+      0
+    );
+    const totalRevenue = customers.reduce(
+      (sum, c) =>
+        sum +
+        (c.customerOrders || []).reduce(
+          (oSum: number, o: any) =>
+            oSum + (o.paymentStatus !== 'REFUNDED' ? Number(o.advancePaid || 0) : 0),
+          0
+        ),
+      0
+    );
+    return { total, activeBuyers, totalOrders, deliveredOrders, failedOrders, totalRevenue };
   }, [customers]);
 
   // Filtered customers
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
-      const orderCount = c.customerOrders?.length || 0;
+      const orders = c.customerOrders || [];
+      const orderCount = orders.length;
+      const isActiveBuyer = orders.some(
+        (o: any) => !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(o.status)
+      );
+      const hasFailedOrRefunded = orders.some((o: any) =>
+        ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'CANCELLED_REFUNDED'].includes(o.status)
+      );
+
+      if (orderFilter === 'ACTIVE_BUYERS' && !isActiveBuyer) return false;
       if (orderFilter === 'WITH_ORDERS' && orderCount === 0) return false;
       if (
         orderFilter === 'DELIVERED' &&
-        !c.customerOrders?.some((o: any) => o.status === 'DELIVERY_COMPLETED')
-      )
+        !orders.some((o: any) => o.status === 'DELIVERY_COMPLETED')
+      ) {
         return false;
-
-      // Filter by Channel / Order Source
-      if (sourceFilter === 'WEBSITE') {
-        const hasWebOrder = c.customerOrders?.some((o: any) => !o.orderSource || o.orderSource === 'WEBSITE');
-        if (!hasWebOrder) return false;
       }
-      if (sourceFilter === 'AD_CAMPAIGN') {
-        const hasAdOrder = c.customerOrders?.some((o: any) => o.orderSource === 'AD_CAMPAIGN' || o.adCampaign);
-        if (!hasAdOrder) return false;
+      if (orderFilter === 'FAILED_OR_REFUNDED' && !hasFailedOrRefunded) return false;
+
+      // Filter by Order Creator / Source Channel
+      if (sourceFilter === 'WEBSITE') {
+        const hasWeb = orders.some(
+          (o: any) =>
+            o.orderSource === 'WOOCOMMERCE' ||
+            o.creatorInfo?.role === 'WOOCOMMERCE' ||
+            o.orderSource === 'WEBSITE' ||
+            o.creatorInfo?.role === 'WEBSITE'
+        );
+        if (!hasWeb) return false;
+      }
+      if (sourceFilter === 'SALES') {
+        const hasSales = orders.some(
+          (o: any) => o.creatorInfo?.role === 'SALES' || o.orderSource === 'DIRECT_SALES_ENQUIRY'
+        );
+        if (!hasSales) return false;
+      }
+      if (sourceFilter === 'ADMIN') {
+        const hasAdmin = orders.some((o: any) => o.creatorInfo?.role === 'ADMIN');
+        if (!hasAdmin) return false;
       }
 
       if (searchQuery.trim()) {
@@ -704,8 +761,13 @@ function CustomersContent() {
         const matchEmail = c.email?.toLowerCase().includes(q);
         const matchPhone = c.phone?.toLowerCase().includes(q);
         const matchAddress = c.address?.toLowerCase().includes(q);
-        const matchOrder = c.customerOrders?.some((o: any) =>
-          o.orderId?.toLowerCase().includes(q)
+        const matchOrder = orders.some(
+          (o: any) =>
+            o.orderId?.toLowerCase().includes(q) ||
+            o.vendor?.name?.toLowerCase().includes(q) ||
+            o.clinicInfo?.name?.toLowerCase().includes(q) ||
+            o.agent?.name?.toLowerCase().includes(q) ||
+            o.creatorInfo?.name?.toLowerCase().includes(q)
         );
         return matchName || matchEmail || matchPhone || matchAddress || matchOrder;
       }
@@ -779,7 +841,7 @@ function CustomersContent() {
       </div>
 
       {/* Metrics Banner */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="card-clean p-3.5 flex items-center justify-between">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Customers</p>
@@ -792,18 +854,20 @@ function CustomersContent() {
 
         <div className="card-clean p-3.5 flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Buyers</p>
-            <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.withOrders}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Active Buyers</p>
+            <p className="text-xl font-extrabold text-emerald-700 mt-0.5">{metrics.activeBuyers}</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+          <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700 border border-emerald-200">
             <ShoppingBag className="w-4 h-4" />
           </div>
         </div>
 
         <div className="card-clean p-3.5 flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Orders Placed</p>
-            <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.totalOrders}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Orders / Gross</p>
+            <p className="text-base font-extrabold text-slate-900 mt-0.5">
+              {metrics.totalOrders} <span className="text-xs text-slate-500 font-semibold">&bull; ₹{metrics.totalRevenue.toLocaleString('en-IN')}</span>
+            </p>
           </div>
           <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
             <Package className="w-4 h-4" />
@@ -819,17 +883,39 @@ function CustomersContent() {
             <CheckCircle2 className="w-4 h-4" />
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setOrderFilter('FAILED_OR_REFUNDED')}
+          className={`card-clean p-3.5 flex items-center justify-between text-left transition cursor-pointer ${
+            metrics.failedOrders > 0
+              ? 'border-rose-300 bg-rose-50/70 hover:bg-rose-50'
+              : 'hover:bg-slate-50'
+          }`}
+        >
+          <div>
+            <p className={`text-[10px] font-bold uppercase tracking-wider ${metrics.failedOrders > 0 ? 'text-rose-700' : 'text-slate-400'}`}>
+              Failed / Refund Action
+            </p>
+            <p className={`text-xl font-extrabold mt-0.5 ${metrics.failedOrders > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+              {metrics.failedOrders}
+            </p>
+          </div>
+          <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${metrics.failedOrders > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
+            <AlertTriangle className="w-4 h-4" />
+          </div>
+        </button>
       </div>
 
       {/* Filter Toolbar */}
-      <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
+      <div className="card-clean p-3 flex flex-col gap-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative flex-1 min-w-[240px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search by customer name, email, phone, or address..."
+              placeholder="Search customer, email, phone, order ID, vendor, clinic, or creator..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
@@ -844,17 +930,44 @@ function CustomersContent() {
             )}
           </div>
 
+          {/* Creator / Source Filter */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Created By:</span>
+            {[
+              { id: 'ALL', label: 'All Channels' },
+              { id: 'WEBSITE', label: 'WooCommerce / Web' },
+              { id: 'SALES', label: 'Sales Team' },
+              { id: 'ADMIN', label: 'Admin' },
+            ].map((src) => (
+              <button
+                key={src.id}
+                onClick={() => setSourceFilter(src.id as any)}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
+                  sourceFilter === src.id
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                }`}
+              >
+                {src.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Activity Filter Pills */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {[
               { id: 'ALL', label: 'All Customers' },
+              { id: 'ACTIVE_BUYERS', label: 'Active Buyers' },
               { id: 'WITH_ORDERS', label: 'With Orders' },
               { id: 'DELIVERED', label: 'Delivered Pets' },
+              { id: 'FAILED_OR_REFUNDED', label: 'Failed / Refunded' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setOrderFilter(tab.id as any)}
-                className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                   orderFilter === tab.id
                     ? 'bg-slate-900 text-white shadow-xs'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
@@ -864,10 +977,10 @@ function CustomersContent() {
               </button>
             ))}
           </div>
-        </div>
 
-        <div className="text-[11px] text-slate-400 font-medium">
-          Showing <strong className="text-slate-800">{filteredCustomers.length}</strong> customers
+          <div className="text-[11px] text-slate-400 font-medium">
+            Showing <strong className="text-slate-800">{filteredCustomers.length}</strong> customers
+          </div>
         </div>
       </div>
 
@@ -877,67 +990,84 @@ function CustomersContent() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
-                <th className="py-3 px-4 whitespace-nowrap min-w-[180px]">Customer Name</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[200px]">Email & Contact</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[220px]">Shipping Destination</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[220px]">Orders & QR Certificates</th>
-                <th className="py-3 px-4 whitespace-nowrap text-right min-w-[220px]">Actions</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[190px]">Customer</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[210px]">Contact &amp; Address</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[220px]">Orders &amp; Created By</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[250px]">Admin End-to-End Trace &amp; Docs</th>
+                <th className="py-3 px-4 whitespace-nowrap text-right min-w-[230px]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredCustomers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
-                    No customers match your search.
+                    No customers match your current filters.
                   </td>
                 </tr>
               ) : (
                 filteredCustomers.map((c) => {
                   const orders = c.customerOrders || [];
+                  const latestOrder = orders[0];
+                  const failedOrder = orders.find((o: any) =>
+                    ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(o.status)
+                  );
+                  const isActiveBuyer = orders.some(
+                    (o: any) => !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(o.status)
+                  );
+                  const totalDocs = orders.reduce(
+                    (sum: number, o: any) => sum + (o.allDocuments?.length || 0),
+                    0
+                  );
+
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50/70 transition-colors h-[64px]">
-                      {/* Name & Avatar */}
+                    <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
+                      {/* Customer Name & Status Pill */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-center flex-shrink-0 uppercase border border-slate-200">
+                          <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 uppercase">
                             {c.name?.[0] || 'C'}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900 leading-tight">{c.name}</div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-900 leading-tight">{c.name}</span>
+                              {failedOrder ? (
+                                <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold uppercase">
+                                  Action Needed
+                                </span>
+                              ) : isActiveBuyer ? (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-bold uppercase">
+                                  Active Buyer
+                                </span>
+                              ) : null}
+                            </div>
                             <div className="font-mono text-[10px] text-slate-400 tracking-tight">{c.id}</div>
                           </div>
                         </div>
                       </td>
 
-                      {/* Contact */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                      {/* Contact & Shipping Address */}
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-1.5 text-slate-700 font-medium whitespace-nowrap">
                           <Mail className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                          <span>{c.email}</span>
+                          <span className="truncate max-w-[190px]">{c.email}</span>
                         </div>
                         {c.phone && (
-                          <div className="flex items-center gap-1.5 text-slate-400 font-mono text-[11px] mt-0.5">
+                          <div className="flex items-center gap-1.5 text-slate-500 font-mono text-[11px] mt-0.5 whitespace-nowrap">
                             <Phone className="w-3 h-3 text-slate-400 flex-shrink-0" />
                             <span>{c.phone}</span>
                           </div>
                         )}
-                      </td>
-
-                      {/* Shipping Address */}
-                      <td className="py-3 px-4">
-                        {c.address ? (
-                          <div className="flex items-start gap-1.5 text-slate-600 font-medium text-[11px] max-w-[240px]">
-                            <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0 mt-0.5" />
-                            <span className="line-clamp-2" title={c.address}>
+                        {c.address && (
+                          <div className="flex items-start gap-1.5 text-slate-500 text-[10px] mt-1 max-w-[230px]">
+                            <MapPin className="w-3 h-3 text-slate-400 flex-shrink-0 mt-0.5" />
+                            <span className="line-clamp-1" title={c.address}>
                               {c.address}
                             </span>
                           </div>
-                        ) : (
-                          <span className="text-slate-400 italic text-[11px]">No address recorded</span>
                         )}
                       </td>
 
-                      {/* Orders & QR Code Preview */}
+                      {/* Orders & Created By Attribution */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         {orders.length === 0 ? (
                           <span className="text-[11px] text-slate-400 italic">No orders yet</span>
@@ -947,24 +1077,54 @@ function CustomersContent() {
                               <span className="px-2 py-0.5 bg-slate-100 text-slate-800 border border-slate-200 rounded-full font-bold text-[10px]">
                                 {orders.length} {orders.length === 1 ? 'Order' : 'Orders'}
                               </span>
+                              <button
+                                onClick={() => openQrPreview(latestOrder)}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-mono text-[10px] font-bold hover:bg-slate-200 transition cursor-pointer"
+                                title="Scan & View QR Certificate"
+                              >
+                                <QrCode className="w-3 h-3 text-slate-600" />
+                                <span>{latestOrder.orderId}</span>
+                              </button>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {orders.slice(0, 1).map((ord: any) => (
-                                <button
-                                  key={ord.id}
-                                  onClick={() => openQrPreview(ord)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-mono text-[10px] font-bold hover:bg-slate-200 transition shadow-2xs"
-                                  title="Scan & View QR Certificate with all complete documents"
-                                >
-                                  <QrCode className="w-3 h-3 text-slate-600" />
-                                  <span>{ord.orderId}</span>
-                                </button>
-                              ))}
-                              {orders.length > 1 && (
-                                <span className="text-[10px] text-slate-400 font-semibold self-center">
-                                  +{orders.length - 1} more
-                                </span>
-                              )}
+                            <div className="text-[10px] text-slate-600 font-medium flex items-center gap-1">
+                              <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/80 uppercase text-[9px]">
+                                {latestOrder.creatorInfo?.role || latestOrder.orderSource || 'WEB'}
+                              </span>
+                              <span className="truncate max-w-[120px]">{latestOrder.creatorInfo?.name || 'System'}</span>
+                              <span className="text-slate-400">
+                                &bull; {new Date(latestOrder.createdAt).toLocaleDateString('en-IN')}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Admin End-to-End Trace (Vendor, Clinic, Agent, Docs) */}
+                      <td className="py-3 px-4">
+                        {!latestOrder ? (
+                          <span className="text-[11px] text-slate-400 italic">Pending first booking</span>
+                        ) : (
+                          <div className="space-y-1 text-[10px]">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="px-2 py-0.5 rounded-full font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                {latestOrder.status.replace(/_/g, ' ')}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                {totalDocs} Docs
+                              </span>
+                            </div>
+                            <div className="text-slate-500 flex items-center gap-2 flex-wrap">
+                              <span>
+                                <strong>V:</strong> {latestOrder.vendor?.name || 'Unassigned'}
+                              </span>
+                              <span>&bull;</span>
+                              <span>
+                                <strong>C:</strong> {latestOrder.clinicInfo?.name || 'Pending'}
+                              </span>
+                              <span>&bull;</span>
+                              <span>
+                                <strong>A:</strong> {latestOrder.agent?.name || 'Unassigned'}
+                              </span>
                             </div>
                           </div>
                         )}
@@ -973,7 +1133,18 @@ function CustomersContent() {
                       {/* Actions */}
                       <td className="py-3 px-4 whitespace-nowrap text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          {/* Edit / Overwrite Customer Details */}
+                          {failedOrder && (
+                            <button
+                              type="button"
+                              onClick={() => setResolvingOrder(failedOrder)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition shadow-2xs cursor-pointer"
+                              title="Refund Customer OR Reassign Pet from Another Vendor"
+                            >
+                              <AlertTriangle className="w-3 h-3" />
+                              Refund / Reassign
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => {
@@ -986,31 +1157,28 @@ function CustomersContent() {
                               });
                               setEditCustError('');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition shadow-2xs cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer"
                             title="Edit / Overwrite customer profile"
                           >
                             <Edit2 className="w-3 h-3" />
-                            Edit
                           </button>
 
-                          {/* Quick Add Order for Customer */}
                           <button
                             onClick={() => openManualOrderModal(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
                             title={`Create new order for ${c.name}`}
                           >
                             <Plus className="w-3 h-3" />
                             Order
                           </button>
 
-                          {/* Inspect Orders Modal */}
                           <button
                             onClick={() => setInspectingCustomer(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition shadow-2xs"
-                            title="Inspect order history & pet details"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer"
+                            title="Full Admin Audit Statement (Creator, Vendor, Clinic, Agent & End-to-End Docs)"
                           >
-                            <Eye className="w-3 h-3 text-slate-600" />
-                            View Orders
+                            <Eye className="w-3 h-3" />
+                            Audit Orders
                           </button>
                         </div>
                       </td>
@@ -1023,59 +1191,90 @@ function CustomersContent() {
         </div>
       </div>
 
-      {/* Inspect Customer Orders Modal */}
+      {/* Comprehensive Admin Customer Audit & Order Fulfillment Modal */}
       {inspectingCustomer && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-2xl w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto"
+          onClick={() => setInspectingCustomer(null)}
+        >
+          <div
+            className="card-clean max-w-4xl w-full p-6 shadow-2xl space-y-5 rounded-3xl animate-in fade-in-50 zoom-in-95 max-h-[92vh] overflow-y-auto bg-white my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-700 font-extrabold text-sm flex items-center justify-center border border-purple-200 uppercase">
+                <div className="w-11 h-11 rounded-full bg-slate-900 text-white font-extrabold text-sm flex items-center justify-center uppercase">
                   {inspectingCustomer.name?.[0] || 'C'}
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">
-                    {inspectingCustomer.name}
-                  </h3>
-                  <p className="text-xs text-slate-400 font-mono">
-                    {inspectingCustomer.id} &bull; {inspectingCustomer.email}
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      {inspectingCustomer.name}
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      ADMIN END-TO-END AUDIT VIEW
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 font-mono mt-0.5">
+                    {inspectingCustomer.id} &bull; {inspectingCustomer.email} &bull; {inspectingCustomer.phone || 'No Phone'}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setInspectingCustomer(null)}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Customer Details Card */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-100 text-xs">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Phone</p>
-                <p className="font-semibold text-slate-800 mt-0.5">{inspectingCustomer.phone || 'Not provided'}</p>
+            {/* Customer Metrics & White-Label Reminder */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Orders</span>
+                <strong className="text-base font-extrabold text-slate-900">{inspectingCustomer.customerOrders?.length || 0}</strong>
               </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Default Shipping Address</p>
-                <p className="font-semibold text-slate-800 mt-0.5">{inspectingCustomer.address || 'Not provided'}</p>
+              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+                <span className="text-[10px] font-bold uppercase text-emerald-700 block">Active Orders</span>
+                <strong className="text-base font-extrabold text-emerald-800">{inspectingCustomer.summary?.activeOrdersCount ?? 0}</strong>
+              </div>
+              <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80">
+                <span className="text-[10px] font-bold uppercase text-blue-700 block">Delivered</span>
+                <strong className="text-base font-extrabold text-blue-800">{inspectingCustomer.summary?.deliveredOrdersCount ?? 0}</strong>
+              </div>
+              <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+                <span className="text-[10px] font-bold uppercase text-amber-800 block">Customer Net Spend</span>
+                <strong className="text-base font-extrabold text-amber-900">
+                  ₹{Number(inspectingCustomer.summary?.totalSpend || 0).toLocaleString('en-IN')}
+                </strong>
               </div>
             </div>
 
-            {/* Orders Section */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Customer Orders ({inspectingCustomer.customerOrders?.length || 0})
+            <div className="p-3 rounded-xl bg-slate-900 text-slate-200 text-[11px] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Shield className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>
+                  <strong>White-Label Boundary:</strong> Customer tracking portals display only <strong>Furora</strong>, Vet Clinic details, Clinic docs, Pet photos &amp; Delivery Agent. Vendor/Kennel &amp; creator telemetry below is strictly <strong>Admin Only</strong>.
+                </span>
+              </div>
+            </div>
+
+            {/* Customer Orders Complete Audit List */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Complete Order &amp; Logistics Audit ({inspectingCustomer.customerOrders?.length || 0})
                 </h4>
                 <button
                   type="button"
                   onClick={() => {
+                    const target = inspectingCustomer;
                     setInspectingCustomer(null);
-                    openManualOrderModal(inspectingCustomer);
+                    openManualOrderModal(target);
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 hover:text-purple-900"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
                 >
-                  <Plus className="w-3 h-3" /> Place New Order for {inspectingCustomer.name}
+                  <Plus className="w-3.5 h-3.5" /> Place New Order for {inspectingCustomer.name}
                 </button>
               </div>
 
@@ -1084,82 +1283,288 @@ function CustomersContent() {
                   This customer has not placed any orders yet.
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  {inspectingCustomer.customerOrders.map((ord: any) => (
+                inspectingCustomer.customerOrders.map((ord: any) => {
+                  const isFailed = ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(ord.status);
+                  const isTerminal = ['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(ord.status);
+                  const allDocs = ord.allDocuments || [];
+
+                  return (
                     <div
                       key={ord.id}
-                      className="p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition space-y-2"
+                      className={`p-4 rounded-2xl border space-y-3.5 ${
+                        isFailed
+                          ? 'border-rose-300 bg-rose-50/30'
+                          : ord.status === 'CANCELLED_REFUNDED'
+                          ? 'border-amber-300 bg-amber-50/20'
+                          : 'border-slate-200 bg-white'
+                      }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
+                      {/* Order Header & Creator Provenance */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <Link
                             href={`/admin/orders?q=${ord.orderId}`}
-                            className="font-mono text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded border border-slate-200 transition inline-flex items-center gap-1 group"
-                            title="Manage this order in Orders & Dispatch"
+                            className="font-mono text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 transition inline-flex items-center gap-1"
                           >
                             <span>{ord.orderId}</span>
-                            <ExternalLink className="w-2.5 h-2.5 opacity-60 group-hover:opacity-100 text-slate-500" />
+                            <ExternalLink className="w-3 h-3 text-slate-500" />
                           </Link>
-                          <span className="text-xs font-semibold text-slate-700">
+                          <span className="text-xs font-bold text-slate-800">
                             {ord.category?.name} &bull; {ord.breed?.name}
                           </span>
+                          <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold">
+                            Created By: {ord.creatorInfo?.name || 'Unknown'} ({ord.creatorInfo?.role || 'WEB'})
+                          </span>
+                          <span className="text-[10px] text-slate-400 flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {new Date(ord.createdAt).toLocaleString('en-IN')}
+                          </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                          {ord.status.replace(/_/g, ' ')}
-                        </span>
-                      </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                        <div>
-                          <span className="text-slate-400">Linked Pet:</span>{' '}
-                          {ord.pet?.petId ? (
-                            <Link
-                              href={`/admin/categories?q=${ord.pet.petId}`}
-                              className="font-mono text-xs font-bold text-slate-900 hover:underline inline-flex items-center gap-1"
-                              title="View pet profile in Category & Pet Inventory"
-                            >
-                              <span>{ord.pet.petId}</span>
-                              <ExternalLink className="w-2.5 h-2.5 text-slate-400" />
-                            </Link>
-                          ) : (
-                            <strong className="text-slate-400 font-mono text-xs">Awaiting Pet</strong>
-                          )}
-                        </div>
-                        <div>
-                          <span className="text-slate-400">Payment:</span>{' '}
-                          <strong className="text-emerald-700 font-bold">{ord.paymentStatus}</strong>
-                        </div>
-                        <div>
-                          <span className="text-slate-400">Delivery Address:</span>{' '}
-                          <span className="text-slate-800 font-medium truncate block" title={ord.deliveryAddress}>
-                            {ord.deliveryAddress}
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                              isFailed
+                                ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                : ord.status === 'CANCELLED_REFUNDED'
+                                ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                : ord.status === 'DELIVERY_COMPLETED'
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                : 'bg-sky-50 text-sky-700 border-sky-200'
+                            }`}
+                          >
+                            {ord.status.replace(/_/g, ' ')}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                            {ord.paymentStatus} {ord.advancePaid ? `• ₹${Number(ord.advancePaid).toLocaleString('en-IN')}` : ''}
                           </span>
                         </div>
                       </div>
 
-                      {/* Action buttons: Progressive documents + QR Certificate */}
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                        <button
-                          type="button"
-                          onClick={() => openProgressiveModal(ord)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-                        >
-                          <Upload className="w-3 h-3 text-slate-600" />
-                          Update Documents (Vendor / Vet / Delivery)
-                        </button>
+                      {/* Refund Banner if Refunded */}
+                      {ord.status === 'CANCELLED_REFUNDED' && (
+                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <strong>Refund Issued:</strong> ₹{Number(ord.refundAmount || 0).toLocaleString('en-IN')}{' '}
+                            {ord.refundRef && <span className="font-mono">({ord.refundRef})</span>} &bull;{' '}
+                            {ord.refundReason || 'Refund processed cleanly'}
+                          </div>
+                          {ord.refundedAt && (
+                            <span className="text-[10px] font-semibold">
+                              Refunded on {new Date(ord.refundedAt).toLocaleString('en-IN')}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Medical / Pickup Failure Action Callout */}
+                      {isFailed && (
+                        <div className="p-3 rounded-xl bg-rose-100/80 border border-rose-300 flex flex-wrap items-center justify-between gap-3">
+                          <div className="text-xs text-rose-950">
+                            <strong className="flex items-center gap-1">
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-700" />
+                              Inspection / Health Check Failed!
+                            </strong>
+                            <p className="text-[11px] text-rose-800 mt-0.5">
+                              Reason: {ord.medicalRecords?.[0]?.reason || ord.inspections?.[0]?.failureReason || 'Verification criteria failed'}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setResolvingOrder(ord)}
+                            className="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                          >
+                            Refund Customer or Reassign Pet / Vendor
+                          </button>
+                        </div>
+                      )}
+
+                      {/* 4-Party Admin Trace Cards */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
+                        {/* 1. Vendor / Breeder */}
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                          <div className="font-bold text-slate-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+                            <Store className="w-3 h-3 text-amber-600" /> Vendor / Breeder
+                          </div>
+                          {ord.vendor ? (
+                            <>
+                              <p className="font-bold text-slate-800">{ord.vendor.name}</p>
+                              <p className="text-slate-500 font-mono text-[10px]">{ord.vendor.phone || ord.vendor.email}</p>
+                              {ord.vendor.address && (
+                                <p className="text-slate-500 line-clamp-2 text-[10px]">{ord.vendor.address}</p>
+                              )}
+                              <p className="text-[10px] font-semibold text-emerald-700">
+                                Payout: ₹{Number(ord.procurementCost || 0).toLocaleString('en-IN')} ({ord.vendorPayoutStatus || 'PENDING'})
+                              </p>
+                            </>
+                          ) : (
+                            <p className="text-slate-400 italic">No vendor assigned yet</p>
+                          )}
+                        </div>
+
+                        {/* 2. Vet Clinic */}
+                        <div className="p-2.5 rounded-xl bg-teal-50/40 border border-teal-200/80 space-y-1">
+                          <div className="font-bold text-teal-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+                            <Stethoscope className="w-3 h-3 text-teal-600" /> Vet Clinic
+                          </div>
+                          {ord.clinicInfo ? (
+                            <>
+                              <p className="font-bold text-slate-800">{ord.clinicInfo.name}</p>
+                              {ord.clinicInfo.doctorName && (
+                                <p className="text-slate-600 text-[10px]">{ord.clinicInfo.doctorName}</p>
+                              )}
+                              {ord.clinicInfo.address && (
+                                <p className="text-slate-500 line-clamp-2 text-[10px]">{ord.clinicInfo.address}</p>
+                              )}
+                              <div className="flex items-center gap-2">
+                                {ord.clinicInfo.mapUrl && (
+                                  <a
+                                    href={ord.clinicInfo.mapUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-[10px] font-bold text-teal-700 hover:underline inline-flex items-center gap-0.5"
+                                  >
+                                    Map <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
+                                {ord.medicalRecords?.[0] && (
+                                  <span className="text-[10px] font-bold text-slate-700">
+                                    Check: {ord.medicalRecords[0].result}
+                                  </span>
+                                )}
+                              </div>
+                            </>
+                          ) : (
+                            <p className="text-slate-400 italic">No clinic assigned yet</p>
+                          )}
+                        </div>
+
+                        {/* 3. Delivery Agent */}
+                        <div className="p-2.5 rounded-xl bg-purple-50/40 border border-purple-200/80 space-y-1">
+                          <div className="font-bold text-purple-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+                            <Truck className="w-3 h-3 text-purple-600" /> Delivery Agent
+                          </div>
+                          {ord.agent ? (
+                            <>
+                              <p className="font-bold text-slate-800">{ord.agent.name}</p>
+                              <p className="text-slate-500 font-mono text-[10px]">{ord.agent.phone || ord.agent.email}</p>
+                              {ord.agent.assignedHub && (
+                                <p className="text-slate-500 text-[10px]">{ord.agent.assignedHub}</p>
+                              )}
+                              {ord.deliveryRecord?.dateTime && (
+                                <p className="text-[10px] font-semibold text-purple-700">
+                                  Delivered: {new Date(ord.deliveryRecord.dateTime).toLocaleDateString('en-IN')}
+                                </p>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-slate-400 italic">No delivery agent assigned</p>
+                          )}
+                        </div>
+
+                        {/* 4. Linked Pet & Shipping */}
+                        <div className="p-2.5 rounded-xl bg-blue-50/40 border border-blue-200/80 space-y-1">
+                          <div className="font-bold text-blue-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+                            <Layers className="w-3 h-3 text-blue-600" /> Pet &amp; Delivery
+                          </div>
+                          {ord.pet ? (
+                            <>
+                              <Link
+                                href={`/admin/categories?q=${ord.pet.petId}`}
+                                className="font-mono font-bold text-slate-900 hover:underline inline-flex items-center gap-1"
+                              >
+                                {ord.pet.petId} <ExternalLink className="w-2.5 h-2.5 text-slate-400" />
+                              </Link>
+                              <p className="text-slate-600 text-[10px]">
+                                {ord.pet.sex} &bull; {ord.pet.colour}
+                              </p>
+                              {ord.pet.microchipNumber && (
+                                <p className="font-mono text-[10px] text-slate-500">Chip: {ord.pet.microchipNumber}</p>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-slate-400 italic">Awaiting pet allocation</p>
+                          )}
+                          <p className="text-[10px] text-slate-500 line-clamp-1" title={ord.deliveryAddress}>
+                            To: {ord.deliveryAddress}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Start-to-End Documents Repository */}
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1">
+                            <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                            All Collected Documents Start-to-End ({allDocs.length})
+                          </span>
+                          {ord.internalNotes && (
+                            <span className="text-[10px] text-amber-800 font-semibold">
+                              Staff Note: {ord.internalNotes}
+                            </span>
+                          )}
+                        </div>
+                        {allDocs.length === 0 ? (
+                          <p className="text-[11px] text-slate-400 italic">
+                            No media or documents collected yet for this order.
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {allDocs.map((doc: any, dIdx: number) => (
+                              <a
+                                key={`${doc.url}-${dIdx}`}
+                                href={doc.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-[10px] font-semibold text-slate-800 transition"
+                              >
+                                <span className="px-1 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[9px]">
+                                  {doc.stage.replace('_', ' ')}
+                                </span>
+                                <span className="max-w-[160px] truncate">{doc.label}</span>
+                                <ExternalLink className="w-2.5 h-2.5 text-slate-400" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Order Footer Actions */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => openProgressiveModal(ord)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
+                          >
+                            <Upload className="w-3 h-3 text-slate-600" />
+                            Update Docs (Vendor / Vet / POD)
+                          </button>
+
+                          {!isTerminal && (
+                            <button
+                              type="button"
+                              onClick={() => setResolvingOrder(ord)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer"
+                            >
+                              <Repeat className="w-3 h-3" />
+                              Reassign Pet/Vendor or Refund
+                            </button>
+                          )}
+                        </div>
 
                         <button
                           type="button"
                           onClick={() => openQrPreview(ord)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-600 text-white rounded-lg text-[11px] font-bold hover:bg-emerald-700 transition shadow-2xs"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[11px] font-bold hover:bg-emerald-700 transition shadow-2xs cursor-pointer"
                         >
                           <QrCode className="w-3 h-3" />
                           Scan / View QR Certificate
                         </button>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  );
+                })
               )}
             </div>
 
@@ -1167,9 +1572,9 @@ function CustomersContent() {
               <button
                 type="button"
                 onClick={() => setInspectingCustomer(null)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
               >
-                Close
+                Close Audit View
               </button>
             </div>
           </div>
@@ -1249,7 +1654,7 @@ function CustomersContent() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
                     <label className="block text-[10px] font-bold uppercase tracking-wider text-purple-900 mb-1">
                       Contact Phone *
@@ -1260,6 +1665,19 @@ function CustomersContent() {
                       value={orderFormData.customerContact}
                       onChange={(e) => setOrderFormData({ ...orderFormData, customerContact: e.target.value })}
                       placeholder="+91 9876543210"
+                      className="w-full border border-purple-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-purple-900 mb-1">
+                      Customer Email (For Confirmation &amp; Refund Alerts)
+                    </label>
+                    <input
+                      type="email"
+                      value={orderFormData.customerEmail}
+                      onChange={(e) => setOrderFormData({ ...orderFormData, customerEmail: e.target.value })}
+                      placeholder="customer@example.com"
                       className="w-full border border-purple-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
                     />
                   </div>
@@ -1938,7 +2356,7 @@ function CustomersContent() {
                   const data = await res.json();
                   if (!res.ok || !data.success) throw new Error(data.error || 'Failed to overwrite customer');
                   setEditingCustomer(null);
-                  window.location.reload();
+                  await loadCustomers();
                 } catch (err: any) {
                   setEditCustError(err.message);
                 } finally {
@@ -2004,6 +2422,16 @@ function CustomersContent() {
             </form>
           </div>
         </div>
+      )}
+      {/* Order Recovery Console (Refund Customer OR Reassign Pet / Another Vendor) */}
+      {resolvingOrder && (
+        <AdminOrderResolveModal
+          order={resolvingOrder}
+          onClose={() => setResolvingOrder(null)}
+          onSuccess={async () => {
+            await loadCustomers();
+          }}
+        />
       )}
     </div>
   );

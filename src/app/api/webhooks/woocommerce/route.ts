@@ -253,7 +253,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 8. Create New Furora Order
+    // 8. Create New Furora Order with WooCommerce Provenance & Customer Email
     const newOrder = await createOrder({
       customerId: customer.id,
       customerName,
@@ -267,6 +267,10 @@ export async function POST(req: NextRequest) {
       adCampaign: externalRef,
       advancePaid: totalAmount,
       paymentMode,
+      createdById: null,
+      createdByName: 'WooCommerce Web Store',
+      createdByRole: 'WOOCOMMERCE',
+      customerEmail: customerEmail || customer.email,
     });
 
     await logAudit({

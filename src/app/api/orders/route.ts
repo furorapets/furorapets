@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { assertRole, rbacErrorResponse } from '@/lib/rbac';
 import { getCurrentUser } from '@/lib/auth';
-import { createOrder, linkPetToOrder } from '@/lib/order-service';
+import { createOrder, linkPetToOrder, resolveOrCreateCustomerAccount } from '@/lib/order-service';
 import { sendCustomerOrderConfirmationEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
@@ -166,6 +166,30 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, data: sanitizedOrders });
     }
 
+    // Enforce white-label Furora privacy for CUSTOMER role (hide vendor identity & wholesale payouts; keep clinic, agent & customer-visible docs)
+    if (user.role === 'CUSTOMER') {
+      const sanitizedOrders = orders.map((o: any) => {
+        const {
+          vendor: _v,
+          vendorId: _vid,
+          procurementCost: _pc,
+          vendorPayoutStatus: _vps,
+          vendorPayoutRef: _vpr,
+          vendorPayoutAt: _vpa,
+          vendorPayoutNotes: _vpn,
+          internalNotes: _in,
+          ...rest
+        } = o;
+        return {
+          ...rest,
+          documents: Array.isArray(o.documents)
+            ? o.documents.filter((d: any) => d.visibility === 'CUSTOMER_VISIBLE')
+            : [],
+        };
+      });
+      return NextResponse.json({ success: true, data: sanitizedOrders });
+    }
+
     return NextResponse.json({ success: true, data: orders });
   } catch (error) {
     return rbacErrorResponse(error);
@@ -221,11 +245,22 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Determine customer ID (Supports manual order creation for existing or new customer)
-    const customerId = body.customerId || user?.id || 'usr_admin';
+    // Determine / auto-create dedicated CUSTOMER User record so every order appears in Admin Customers tab
+    const resolvedCustomer = await resolveOrCreateCustomerAccount({
+      customerId: body.customerId,
+      customerName,
+      customerEmail,
+      customerContact,
+      deliveryAddress,
+    });
+
+    const resolvedCreatorRole =
+      user?.role || (orderSource === 'WOOCOMMERCE' ? 'WOOCOMMERCE' : 'WEBSITE');
+    const resolvedCreatorName =
+      user?.name || (orderSource === 'WOOCOMMERCE' ? 'WooCommerce Web Store' : 'Website / Direct Customer');
 
     const order = await createOrder({
-      customerId,
+      customerId: resolvedCustomer.customerId,
       customerName,
       customerContact,
       deliveryAddress,
@@ -238,6 +273,10 @@ export async function POST(req: NextRequest) {
       advancePaid: advancePaid ? Number(advancePaid) : undefined,
       paymentMode,
       petId: body.petId,
+      createdById: user?.id || null,
+      createdByName: resolvedCreatorName,
+      createdByRole: resolvedCreatorRole,
+      customerEmail: resolvedCustomer.customerEmail,
     });
 
     let finalOrder: any = order;
@@ -271,7 +310,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (body.petId && !order.petId) {
-      finalOrder = await linkPetToOrder(order.id, body.petId, user?.id || customerId);
+      finalOrder = await linkPetToOrder(order.id, body.petId, user?.id || resolvedCustomer.customerId);
     }
 
     // Refetch complete order record with relations

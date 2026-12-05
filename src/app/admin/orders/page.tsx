@@ -48,6 +48,7 @@ import VendorPicker from '@/components/VendorPicker';
 import AgentPicker from '@/components/AgentPicker';
 import { useBodyScrollLock } from '@/hooks/use-scroll-lock';
 import AdminOrderOverwriteModal from '@/components/admin/AdminOrderOverwriteModal';
+import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
 
 function OrdersContent() {
   const searchParams = useSearchParams();
@@ -91,8 +92,9 @@ function OrdersContent() {
   const [clinicSubmitting, setClinicSubmitting] = useState(false);
   const [clinicError, setClinicError] = useState('');
 
-  // Complete Order Dossier Inspection Modal
+  // Complete Order Dossier Inspection Modal & Recovery Modal
   const [inspectingOrderDossier, setInspectingOrderDossier] = useState<any | null>(null);
+  const [resolvingOrder, setResolvingOrder] = useState<any | null>(null);
   const [overwritingOrderId, setOverwritingOrderId] = useState<string | null>(null);
 
   // Vendor Quoted Payout & Settlement Modal (Non-Automatic Razorpay / UTR)
@@ -1008,6 +1010,14 @@ function OrdersContent() {
                           </span>
                         )}
                       </div>
+                      {(o.createdByRole || o.createdByName) && (
+                        <div className="text-[9.5px] text-slate-500 mt-1 flex items-center gap-1">
+                          <span className="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-bold uppercase text-[8.5px]">
+                            {o.createdByRole || o.orderSource}
+                          </span>
+                          <span className="truncate max-w-[115px]">{o.createdByName || 'Staff'}</span>
+                        </div>
+                      )}
                     </td>
 
                     {/* Customer - Link to Customers Tab */}
@@ -1320,9 +1330,14 @@ function OrdersContent() {
                         )}
 
                         {(o.status === 'INSPECTION_FAILED' || o.status === 'MEDICAL_FAILED') && (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
-                            <AlertCircle className="w-3 h-3 mr-1 text-rose-600" /> Failed Checks
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setResolvingOrder(o)}
+                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition cursor-pointer"
+                            title="Refund customer or reassign another pet / vendor"
+                          >
+                            <AlertCircle className="w-3 h-3 mr-1 text-white" /> Refund / Reassign Pet
+                          </button>
                         )}
 
                         {o.status === 'CANCELLED_REFUNDED' && (
@@ -2998,6 +3013,16 @@ function OrdersContent() {
           agents={availableAgents}
           clinics={availableClinics}
           onClose={() => setOverwritingOrderId(null)}
+          onSuccess={async () => {
+            await loadData(false);
+          }}
+        />
+      )}
+
+      {resolvingOrder && (
+        <AdminOrderResolveModal
+          order={resolvingOrder}
+          onClose={() => setResolvingOrder(null)}
           onSuccess={async () => {
             await loadData(false);
           }}

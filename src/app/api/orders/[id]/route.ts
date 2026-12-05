@@ -93,6 +93,29 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ success: true, data: sanitizedOrder });
     }
 
+    if (user.role === 'CUSTOMER') {
+      const {
+        vendor: _v,
+        vendorId: _vid,
+        procurementCost: _pc,
+        vendorPayoutStatus: _vps,
+        vendorPayoutRef: _vpr,
+        vendorPayoutAt: _vpa,
+        vendorPayoutNotes: _vpn,
+        internalNotes: _in,
+        ...rest
+      } = order as any;
+      return NextResponse.json({
+        success: true,
+        data: {
+          ...rest,
+          documents: Array.isArray(order.documents)
+            ? order.documents.filter((d: any) => d.visibility === 'CUSTOMER_VISIBLE')
+            : [],
+        },
+      });
+    }
+
     return NextResponse.json({ success: true, data: order });
   } catch (error) {
     return rbacErrorResponse(error);

@@ -77,7 +77,7 @@ export default function TrackOrderPage() {
             Where is my companion pet right now?
           </h1>
           <p className="text-sm text-slate-500 max-w-xl mx-auto leading-relaxed">
-            Track your companion puppy across every leg of transit: from breeder kennel pickup to veterinary medical check and final doorstep delivery.
+            Track your companion puppy across every leg of transit: from Furora care verification to veterinary clinic screening and final doorstep delivery.
           </p>
         </div>
 
@@ -148,10 +148,10 @@ export default function TrackOrderPage() {
                 <span className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px]">
                   1
                 </span>
-                <span>Breeder Kennel Pickup</span>
+                <span>Furora Care Verification</span>
               </div>
               <p className="text-[11px] text-slate-600 leading-relaxed">
-                Ops delivery partner visits the certified kennel, performs a 10-point physical check, uploads real-time photos, and takes custody.
+                Furora delivery partner performs a 10-point physical check, uploads real-time pet photos, and takes safe custody.
               </p>
             </div>
 

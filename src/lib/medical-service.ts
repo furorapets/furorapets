@@ -1,6 +1,11 @@
 import prisma from './prisma';
 import { logAudit } from './audit';
 import { linkPetToOrder } from './order-service';
+import {
+  sendCustomerOrderRefundEmail,
+  sendCustomerPetReassignedEmail,
+  sendVendorOrderAssignedEmail,
+} from './email';
 
 export interface SubmitMedicalInput {
   orderId: string;
@@ -133,51 +138,232 @@ export interface ResolveMedicalFailureInput {
   adminId: string;
   decision: 'REASSIGN' | 'CANCEL_REFUND';
   newPetId?: string;
+  newVendorId?: string;
+  newAgentId?: string | null;
+  procurementCost?: number | null;
+  refundAmount?: number | null;
+  refundRef?: string | null;
+  refundProofUrl?: string | null;
   notes?: string;
+  forceRecovery?: boolean;
 }
 
 /**
- * Admin-only Medical Failed Resolution Console (PRD §5 Module I & §7.2)
- * Admin chooses:
- * 1. Reassign to different pet
- * 2. Cancel & Refund
+ * Admin-only Failed Order Resolution Console (Medical Failed / Inspection Failed / Recovery)
+ * Supports:
+ * 1. Reassigning to another available Pet (from same or another Vendor) OR assigning directly to another Vendor
+ * 2. Cancelling & Issuing a documented Customer Refund + Furora Refund Email
  */
 export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
   const order = await prisma.order.findFirst({
     where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
-    include: { pet: true },
+    include: {
+      pet: true,
+      breed: true,
+      customer: { select: { id: true, name: true, email: true } },
+    },
   });
 
   if (!order) throw new Error('Order not found');
-  if (order.status !== 'MEDICAL_FAILED') {
-    throw new Error(`Cannot resolve medical failure for order in status '${order.status}'`);
+
+  const allowedStatuses = ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'];
+  if (!input.forceRecovery && !allowedStatuses.includes(order.status)) {
+    throw new Error(
+      `Cannot resolve order in status '${order.status}'. Only failed orders (${allowedStatuses.join(', ')}) or forced Admin recovery are permitted.`
+    );
   }
+
+  const targetCustomerEmail =
+    order.customerEmail ||
+    (order.customerContact?.includes('@') ? order.customerContact : null) ||
+    (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in')
+      ? order.customer.email
+      : null);
 
   if (input.decision === 'REASSIGN') {
-    if (!input.newPetId) throw new Error('newPetId is required when reassigning order');
-    // Call linkPetToOrder with isMedicalReassignment = true
-    const updated = await linkPetToOrder(order.id, input.newPetId, input.adminId, true);
-    return updated;
-  }
+    if (!input.newPetId && !input.newVendorId) {
+      throw new Error('Select a replacement Pet or a new Vendor when reassigning an order');
+    }
 
-  if (input.decision === 'CANCEL_REFUND') {
+    // Release previously linked failed pet cleanly
+    if (order.petId && order.petId !== input.newPetId) {
+      await prisma.pet.update({
+        where: { id: order.petId },
+        data: {
+          status: ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(order.status)
+            ? 'RETURNED'
+            : 'AVAILABLE',
+        },
+      });
+    }
+
+    // Mode A: Reassign to a specific replacement Pet (from another or same vendor)
+    if (input.newPetId) {
+      const updated = await linkPetToOrder(order.id, input.newPetId, input.adminId, true);
+      const reassignExtras: Record<string, any> = {
+        petPhotoAtPickup: null,
+        medicalCertUrl: null,
+        vendorAccepted: true,
+        vendorDeclineReason: null,
+        vendorPayoutStatus: 'PENDING_PICKUP',
+        vendorPayoutRef: null,
+        vendorPayoutAt: null,
+      };
+      if (input.newVendorId) reassignExtras.vendorId = input.newVendorId;
+      if (input.newAgentId !== undefined) reassignExtras.agentId = input.newAgentId || null;
+      if (input.procurementCost !== undefined && input.procurementCost !== null) {
+        reassignExtras.procurementCost = Number(input.procurementCost);
+      }
+
+      const finalReassigned = await prisma.order.update({
+        where: { id: order.id },
+        data: reassignExtras,
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
+
+      if (finalReassigned.vendor?.email) {
+        sendVendorOrderAssignedEmail({
+          vendorEmail: finalReassigned.vendor.email,
+          vendorName: finalReassigned.vendor.name,
+          orderId: order.orderId,
+          breedName: order.breed?.name || 'Companion Animal',
+          procurementCost: finalReassigned.procurementCost,
+          preferredGender: order.preferredGender,
+          preferredColour: order.preferredColour,
+        }).catch(() => {});
+      }
+
+      if (targetCustomerEmail) {
+        sendCustomerPetReassignedEmail({
+          customerEmail: targetCustomerEmail,
+          customerName: order.customerName,
+          orderId: order.orderId,
+          breedName: order.breed?.name || 'Companion Animal',
+          petIdLabel: finalReassigned.pet?.petId || null,
+        }).catch(() => {});
+      }
+
+      return finalReassigned;
+    }
+
+    // Mode B: Reassign order directly to another Vendor (awaiting new pet allocation & acceptance)
+    const vendorUpdateData: any = {
+      petId: null,
+      vendorId: input.newVendorId,
+      vendorAccepted: null,
+      vendorDeclineReason: null,
+      petPhotoAtPickup: null,
+      medicalCertUrl: null,
+      vendorPayoutStatus: 'PENDING_PICKUP',
+      vendorPayoutRef: null,
+      vendorPayoutAt: null,
+      status: 'VENDOR_ASSIGNED',
+    };
+    if (input.newAgentId !== undefined) vendorUpdateData.agentId = input.newAgentId || null;
+    if (input.procurementCost !== undefined && input.procurementCost !== null) {
+      vendorUpdateData.procurementCost = Number(input.procurementCost);
+    }
+
     const updated = await prisma.order.update({
       where: { id: order.id },
-      data: {
-        status: 'CANCELLED_REFUNDED',
-        paymentStatus: 'REFUNDED',
-      },
-      include: { pet: true },
+      data: vendorUpdateData,
+      include: { pet: true, vendor: true, agent: true, breed: true },
     });
 
     await logAudit({
       orderId: order.id,
       userId: input.adminId,
-      action: 'ORDER_CANCELLED_REFUNDED_POST_MEDICAL',
-      fromState: 'MEDICAL_FAILED',
-      toState: 'CANCELLED_REFUNDED',
-      metadata: { notes: input.notes || 'Admin approved cancel & refund' },
+      action: 'ORDER_VENDOR_REASSIGNED_POST_FAILURE',
+      fromState: order.status,
+      toState: 'VENDOR_ASSIGNED',
+      metadata: {
+        previousPetId: order.petId,
+        previousVendorId: order.vendorId,
+        newVendorId: input.newVendorId,
+        notes: input.notes || 'Reassigned to alternate Furora partner vendor',
+      },
     });
+
+    if (updated.vendor?.email) {
+      sendVendorOrderAssignedEmail({
+        vendorEmail: updated.vendor.email,
+        vendorName: updated.vendor.name,
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+        procurementCost: updated.procurementCost,
+        preferredGender: order.preferredGender,
+        preferredColour: order.preferredColour,
+      }).catch(() => {});
+    }
+
+    if (targetCustomerEmail) {
+      sendCustomerPetReassignedEmail({
+        customerEmail: targetCustomerEmail,
+        customerName: order.customerName,
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+      }).catch(() => {});
+    }
+
+    return updated;
+  }
+
+  if (input.decision === 'CANCEL_REFUND') {
+    if (order.petId) {
+      await prisma.pet.update({
+        where: { id: order.petId },
+        data: {
+          status: ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(order.status)
+            ? 'RETURNED'
+            : 'AVAILABLE',
+        },
+      });
+    }
+
+    const resolvedRefundAmount =
+      input.refundAmount !== undefined && input.refundAmount !== null
+        ? Number(input.refundAmount)
+        : Number(order.advancePaid || 0);
+
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        status: 'CANCELLED_REFUNDED',
+        paymentStatus: 'REFUNDED',
+        vendorPayoutStatus: order.vendorId ? 'REFUNDED' : order.vendorPayoutStatus,
+        refundAmount: resolvedRefundAmount,
+        refundRef: input.refundRef?.trim() || null,
+        refundReason: input.notes?.trim() || 'Admin cancelled & refunded post-inspection failure',
+        refundProofUrl: input.refundProofUrl?.trim() || null,
+        refundedAt: new Date(),
+      },
+      include: { pet: true, vendor: true, agent: true, breed: true },
+    });
+
+    await logAudit({
+      orderId: order.id,
+      userId: input.adminId,
+      action: 'ORDER_CANCELLED_REFUNDED_POST_FAILURE',
+      fromState: order.status,
+      toState: 'CANCELLED_REFUNDED',
+      metadata: {
+        refundAmount: resolvedRefundAmount,
+        refundRef: input.refundRef,
+        notes: input.notes || 'Admin approved cancel & refund',
+      },
+    });
+
+    if (targetCustomerEmail) {
+      await sendCustomerOrderRefundEmail({
+        customerEmail: targetCustomerEmail,
+        customerName: order.customerName,
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+        refundAmount: resolvedRefundAmount,
+        refundRef: input.refundRef,
+        refundReason: input.notes,
+      }).catch((e) => console.warn('[REFUND_EMAIL_WARN]:', e?.message));
+    }
 
     return updated;
   }

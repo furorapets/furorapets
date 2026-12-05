@@ -111,6 +111,15 @@ export const SCHEMA_DDL: string[] = [
     "clinicId" TEXT,
     "clinicAddress" TEXT,
     "clinicMapUrl" TEXT,
+    "createdById" TEXT,
+    "createdByName" TEXT,
+    "createdByRole" TEXT,
+    "customerEmail" TEXT,
+    "refundAmount" REAL,
+    "refundRef" TEXT,
+    "refundReason" TEXT,
+    "refundProofUrl" TEXT,
+    "refundedAt" DATETIME,
     "status" TEXT NOT NULL DEFAULT 'ORDER_RECEIVED',
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
@@ -276,6 +285,15 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   try { await libsqlClient.execute(`ALTER TABLE "Clinic" ADD COLUMN "notes" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "twoFactorEnabled" BOOLEAN DEFAULT 0`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "staffDocs" TEXT DEFAULT '[]'`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "createdById" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "createdByName" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "createdByRole" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "customerEmail" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundAmount" REAL`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundRef" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundReason" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundProofUrl" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundedAt" DATETIME`); } catch {}
 
   // Seed default clinics if not present
   try {

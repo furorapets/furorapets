@@ -10,7 +10,19 @@ export async function POST(req: NextRequest) {
     const admin = await assertRole(req, ['ADMIN']);
     const body = await req.json();
 
-    const { orderId, decision, newPetId, notes } = body;
+    const {
+      orderId,
+      decision,
+      newPetId,
+      newVendorId,
+      newAgentId,
+      procurementCost,
+      refundAmount,
+      refundRef,
+      refundProofUrl,
+      notes,
+      forceRecovery,
+    } = body;
 
     if (!orderId || !decision) {
       return NextResponse.json({ error: 'orderId and decision are required' }, { status: 400 });
@@ -21,7 +33,14 @@ export async function POST(req: NextRequest) {
       adminId: admin.id,
       decision,
       newPetId,
+      newVendorId,
+      newAgentId,
+      procurementCost: procurementCost !== undefined && procurementCost !== '' ? Number(procurementCost) : undefined,
+      refundAmount: refundAmount !== undefined && refundAmount !== '' ? Number(refundAmount) : undefined,
+      refundRef,
+      refundProofUrl,
       notes,
+      forceRecovery: Boolean(forceRecovery),
     });
 
     return NextResponse.json({ success: true, data: updatedOrder });
