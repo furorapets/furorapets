@@ -246,7 +246,12 @@ export default function CustomerPetVerificationPage() {
   useEffect(() => {
     const fetchPet = async () => {
       try {
-        const res = await fetch(`/api/pets/${petId}`);
+        const tokenFromUrl =
+          typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('t')
+            : null;
+        const querySuffix = tokenFromUrl ? `?t=${encodeURIComponent(tokenFromUrl)}` : '';
+        const res = await fetch(`/api/pets/${petId}${querySuffix}`);
         const data = await res.json();
         if (data.success && data.data) {
           setPet(data.data);

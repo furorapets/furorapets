@@ -7,12 +7,14 @@ import { validatePetTransition } from '@/lib/state-machine';
 import { logAudit } from '@/lib/audit';
 import { PetStatus } from '@/types';
 import { generatePetQr } from '@/lib/pet-qr';
+import { verifyQrAccessToken } from '@/lib/qr-auth';
 
-// GET /api/pets/[id] - Accessible by Admin, Vendor, Sales, Customer, and Public QR Scanners
+// GET /api/pets/[id] - Secured Pet Profile & QR Endpoint (requires role ownership or valid HMAC QR signature)
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const user = await getCurrentUser(req);
     const { id } = params;
+    const tokenParam = req.nextUrl?.searchParams?.get('t');
 
     const pet = await prisma.pet.findFirst({
       where: { OR: [{ id }, { petId: id }] },
@@ -25,6 +27,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
             id: true,
             orderId: true,
             status: true,
+            customerId: true,
+            agentId: true,
             customerName: true,
             customerContact: true,
             deliveryAddress: true,
@@ -38,13 +42,40 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ error: 'Pet not found' }, { status: 404 });
     }
 
-    // Role-based visibility check for authenticated users
+    const hasValidPetToken = verifyQrAccessToken(tokenParam, [pet.id, pet.petId], 'PET');
+    const hasValidOrderToken = pet.order
+      ? verifyQrAccessToken(tokenParam, [pet.order.id, pet.order.orderId], 'RECORD')
+      : false;
+    const hasValidQrToken = hasValidPetToken || hasValidOrderToken;
+
+    // Role-based visibility checks
     if (user?.role === 'VENDOR' && pet.vendorId !== user.id) {
       return NextResponse.json({ error: 'Vendor unauthorized to access this pet' }, { status: 403 });
     }
 
-    if (user?.role === 'SALES' && pet.status !== 'AVAILABLE') {
+    if (user?.role === 'SALES' && pet.status !== 'AVAILABLE' && !hasValidQrToken) {
       return NextResponse.json({ error: 'Sales team can only access available inventory' }, { status: 403 });
+    }
+
+    if (pet.status !== 'AVAILABLE') {
+      const isAuthorizedAssigned =
+        user?.role === 'ADMIN' ||
+        (user?.role === 'VENDOR' && pet.vendorId === user.id) ||
+        (user?.role === 'CUSTOMER' && pet.order?.customerId === user.id) ||
+        (user?.role === 'DELIVERY_AGENT' && pet.order?.agentId === user.id) ||
+        hasValidQrToken;
+
+      if (!isAuthorizedAssigned) {
+        return NextResponse.json(
+          { error: 'Access Restricted: This pet profile is locked to its authorized order/QR holder.' },
+          { status: user ? 403 : 401 }
+        );
+      }
+    } else if (!user && !hasValidQrToken) {
+      return NextResponse.json(
+        { error: 'Access Restricted: Valid Furora QR verification token or account sign-in is required.' },
+        { status: 401 }
+      );
     }
 
     const ageInfo = calculateAge(pet.dob);
@@ -66,8 +97,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const baseUrl = clientBase || (host ? `${proto}://${host}` : undefined);
     const { qrCodeUrl, verificationUrl } = await generatePetQr(pet.petId, baseUrl);
 
-    // Public / Customer / Sales verified view
-    if (!user || user.role === 'CUSTOMER' || user.role === 'SALES') {
+    // Verified Public QR / Customer / Sales / Delivery Agent view (never exposes vendor details or raw customer PII)
+    if (!user || user.role === 'CUSTOMER' || user.role === 'SALES' || user.role === 'DELIVERY_AGENT') {
       return NextResponse.json({
         success: true,
         data: {
@@ -94,8 +125,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           kciRegistered: pet.kciRegistered,
           kciDocuments: user?.role === 'SALES' ? [] : kciDocuments,
           status: pet.status,
-          qrCodeUrl,
-          verificationUrl,
+          qrCodeUrl: user?.role === 'DELIVERY_AGENT' ? null : qrCodeUrl,
+          verificationUrl: user?.role === 'DELIVERY_AGENT' ? null : verificationUrl,
           qrVerified: true,
           issuer: 'Furora Pet Health & Provenance Authority',
         },

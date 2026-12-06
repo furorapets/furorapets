@@ -9,6 +9,9 @@ import {
   assertBreederAssignable,
   notifyAdminAndBreederStage,
   notifyOrderAssignedDual,
+  notifyOrderReverted,
+  notifyAgentDispatchChange,
+  notifyAdminOrderOverwrite,
 } from './breeder-compliance';
 
 export interface SubmitMedicalInput {
@@ -241,14 +244,22 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       }
 
       const updated = await linkPetToOrder(order.id, input.newPetId, input.adminId, true);
+      const nextStatusForPetSwap =
+        input.newAgentId !== undefined && input.newAgentId ? 'PICKUP_ASSIGNED' : 'PET_ASSIGNED';
+
       const reassignExtras: Record<string, any> = {
         petPhotoAtPickup: null,
         medicalCertUrl: null,
+        estimatedDeliveryTime: null,
+        deliveryOtpHash: null,
+        deliveryOtpExpiresAt: null,
+        deliveryOtpVerifiedAt: null,
         vendorAccepted: true,
         vendorDeclineReason: null,
         vendorPayoutStatus: 'PENDING_PICKUP',
         vendorPayoutRef: null,
         vendorPayoutAt: null,
+        status: nextStatusForPetSwap,
       };
       if (input.newVendorId) reassignExtras.vendorId = input.newVendorId;
       if (input.newAgentId !== undefined) reassignExtras.agentId = input.newAgentId || null;
@@ -256,11 +267,31 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
         reassignExtras.procurementCost = Number(input.procurementCost);
       }
 
+      if (nextStatusForPetSwap === 'PICKUP_ASSIGNED' && updated.petId) {
+        await prisma.pet
+          .update({
+            where: { id: updated.petId },
+            data: { status: 'PICKUP_PENDING' },
+          })
+          .catch(() => {});
+      }
+
       const finalReassigned = await prisma.order.update({
         where: { id: order.id },
         data: reassignExtras,
         include: { pet: true, vendor: true, agent: true, breed: true },
       });
+
+      if (order.vendorId && finalReassigned.vendorId && order.vendorId !== finalReassigned.vendorId) {
+        notifyOrderReverted({
+          orderId: order.orderId,
+          breedName: order.breed?.name || 'Companion Animal',
+          revertTargetLabel: 'Reassigned Replacement Pet to Alternate Breeder',
+          previousVendorId: order.vendorId,
+          notifyVendor: true,
+          notifyAgent: false,
+        }).catch(() => {});
+      }
 
       if (finalReassigned.vendorId) {
         notifyOrderAssignedDual({
@@ -270,6 +301,22 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
           procurementCost: finalReassigned.procurementCost,
           preferredGender: order.preferredGender,
           preferredColour: order.preferredColour,
+        }).catch(() => {});
+      }
+
+      if (input.newAgentId !== undefined && finalReassigned.agentId !== order.agentId) {
+        notifyAgentDispatchChange({
+          orderId: order.orderId,
+          breedName: order.breed?.name || 'Companion Animal',
+          petIdLabel: finalReassigned.pet?.petId || null,
+          newAgentId: finalReassigned.agentId,
+          previousAgentId: order.agentId,
+          vendorName: finalReassigned.vendor?.name || null,
+          vendorAddress: finalReassigned.vendor?.address || null,
+          vendorMapUrl: finalReassigned.vendor?.mapUrl || null,
+          clinicName: finalReassigned.vetClinicName || null,
+          clinicAddress: finalReassigned.clinicAddress || null,
+          clinicMapUrl: finalReassigned.clinicMapUrl || null,
         }).catch(() => {});
       }
 
@@ -283,23 +330,37 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
         }).catch(() => {});
       }
 
+      notifyAdminOrderOverwrite({
+        orderId: order.orderId,
+        actorName: 'Admin HQ Recovery',
+        changesSummary: [
+          `Failed order resolved cleanly via replacement pet ${finalReassigned.pet?.petId || ''}`,
+          `Updated Order Status: ${order.status} -> ${finalReassigned.status}`,
+          input.notes ? `Resolution Note: ${input.notes}` : 'Previous failed pet returned to Breeder inventory (RETURNED).',
+        ],
+      }).catch(() => {});
+
       return finalReassigned;
     }
 
-    // Mode B: Reassign order directly to another Vendor (awaiting new pet allocation & acceptance)
+    // Mode B: Reassign order directly to Breeder (awaiting Breeder acceptance & new pet allocation before Agent dispatch)
     const vendorUpdateData: any = {
       petId: null,
       vendorId: input.newVendorId,
+      agentId: null, // Recall delivery agent until Breeder accepts replacement request
       vendorAccepted: null,
       vendorDeclineReason: null,
       petPhotoAtPickup: null,
       medicalCertUrl: null,
+      estimatedDeliveryTime: null,
+      deliveryOtpHash: null,
+      deliveryOtpExpiresAt: null,
+      deliveryOtpVerifiedAt: null,
       vendorPayoutStatus: 'PENDING_PICKUP',
       vendorPayoutRef: null,
       vendorPayoutAt: null,
       status: 'VENDOR_ASSIGNED',
     };
-    if (input.newAgentId !== undefined) vendorUpdateData.agentId = input.newAgentId || null;
     if (input.procurementCost !== undefined && input.procurementCost !== null) {
       vendorUpdateData.procurementCost = Number(input.procurementCost);
     }
@@ -319,10 +380,31 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       metadata: {
         previousPetId: order.petId,
         previousVendorId: order.vendorId,
+        previousAgentId: order.agentId,
         newVendorId: input.newVendorId,
-        notes: input.notes || 'Reassigned to alternate Furora partner vendor',
+        notes: input.notes || 'Reassigned to Furora partner breeder for replacement pet',
       },
     });
+
+    if (order.vendorId && order.vendorId !== updated.vendorId) {
+      notifyOrderReverted({
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+        revertTargetLabel: 'Reassigned to Another Breeder After Failed Check',
+        previousVendorId: order.vendorId,
+        notifyVendor: true,
+        notifyAgent: false,
+      }).catch(() => {});
+    }
+
+    if (order.agentId) {
+      notifyAgentDispatchChange({
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+        newAgentId: null,
+        previousAgentId: order.agentId,
+      }).catch(() => {});
+    }
 
     if (updated.vendorId) {
       notifyOrderAssignedDual({
@@ -343,6 +425,16 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
         breedName: order.breed?.name || 'Companion Animal',
       }).catch(() => {});
     }
+
+    notifyAdminOrderOverwrite({
+      orderId: order.orderId,
+      actorName: 'Admin HQ Recovery',
+      changesSummary: [
+        `Failed order returned to Breeder (${updated.vendor?.name || input.newVendorId}) for replacement pet`,
+        'Delivery Agent recalled until Breeder accepts the replacement order',
+        input.notes ? `Resolution Note: ${input.notes}` : 'Replacement request queued across all portals.',
+      ],
+    }).catch(() => {});
 
     return updated;
   }
@@ -370,6 +462,10 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
         status: 'CANCELLED_REFUNDED',
         paymentStatus: 'REFUNDED',
         vendorPayoutStatus: order.vendorId ? 'REFUNDED' : order.vendorPayoutStatus,
+        estimatedDeliveryTime: null,
+        deliveryOtpHash: null,
+        deliveryOtpExpiresAt: null,
+        deliveryOtpVerifiedAt: null,
         refundAmount: resolvedRefundAmount,
         refundRef: input.refundRef?.trim() || null,
         refundReason: input.notes?.trim() || 'Admin cancelled & refunded post-inspection failure',
@@ -378,6 +474,35 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       },
       include: { pet: true, vendor: true, agent: true, breed: true },
     });
+
+    if (order.vendorId) {
+      notifyOrderReverted({
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+        revertTargetLabel: 'Order Cancelled & Customer Refunded',
+        previousVendorId: order.vendorId,
+        notifyVendor: true,
+        notifyAgent: false,
+      }).catch(() => {});
+    }
+
+    if (order.agentId) {
+      notifyAgentDispatchChange({
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+        newAgentId: null,
+        previousAgentId: order.agentId,
+      }).catch(() => {});
+    }
+
+    notifyAdminOrderOverwrite({
+      orderId: order.orderId,
+      actorName: 'Admin HQ Recovery',
+      changesSummary: [
+        `Order CANCELLED & REFUNDED cleanly (₹${resolvedRefundAmount.toLocaleString('en-IN')})`,
+        input.refundRef ? `Refund Ref: ${input.refundRef}` : 'Synced across Customer, Sales, Breeder & Agent portals',
+      ],
+    }).catch(() => {});
 
     await logAudit({
       orderId: order.id,

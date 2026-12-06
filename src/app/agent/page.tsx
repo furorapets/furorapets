@@ -28,13 +28,21 @@ import { useSession } from '@/context/session-context';
 export default function AgentDashboardPage() {
   const { currentUser } = useSession();
   const [orders, setOrders] = useState<any[]>([]);
+  const [statementData, setStatementData] = useState<any | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<string>('ALL');
+  const [historyFilter, setHistoryFilter] = useState<'ALL' | 'ACTIVE' | 'DELIVERED' | 'FAILED' | 'REDELIVERED'>('ALL');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadAgentOrders(silent = false) {
       if (!silent) setLoading(true);
       try {
-        const res = await fetch('/api/orders');
+        const requests: Promise<Response>[] = [fetch('/api/orders')];
+        if (currentUser?.id && currentUser?.role === 'DELIVERY_AGENT') {
+          const monthQuery = selectedMonth !== 'ALL' ? `?month=${encodeURIComponent(selectedMonth)}` : '';
+          requests.push(fetch(`/api/agents/${encodeURIComponent(currentUser.id)}${monthQuery}`));
+        }
+        const [res, stmtRes] = await Promise.all(requests);
         if (res.ok) {
           const d = await res.json();
           if (Array.isArray(d)) {
@@ -42,6 +50,10 @@ export default function AgentDashboardPage() {
           } else if (d.success && Array.isArray(d.data)) {
             setOrders(d.data);
           }
+        }
+        if (stmtRes && stmtRes.ok) {
+          const sd = await stmtRes.json();
+          if (sd.success) setStatementData(sd.data);
         }
       } catch (err) {
         console.error('Error loading agent orders:', err);
@@ -60,7 +72,7 @@ export default function AgentDashboardPage() {
       window.removeEventListener('focus', onFocus);
       clearInterval(interval);
     };
-  }, [currentUser]);
+  }, [currentUser, selectedMonth]);
 
   // Derived metrics
   const activeOrders = orders.filter(
@@ -263,141 +275,270 @@ export default function AgentDashboardPage() {
         </div>
       </div>
 
-      {/* Active Trip Queue */}
+      {/* Active Trip Queue & Month-Wise Complete History */}
       <div className="card-clean bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Truck className="w-4 h-4 text-emerald-600" />
-              <span>Assigned Delivery Trips</span>
+              <span>Assigned Delivery Trips &amp; Monthly History</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Live orders assigned to your field route requiring inspection, vet clearance, or customer delivery
+              Complete log of active dispatches, completed deliveries, medical/pickup failures &amp; re-delivered trips
             </p>
           </div>
-          <Link
-            href="/agent/order"
-            className="text-xs font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1 transition"
-          >
-            <span>Open Field Inspection Portal</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-xs">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <input
+                type="month"
+                value={selectedMonth === 'ALL' ? '' : selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value || 'ALL')}
+                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
+                aria-label="Filter delivery history by month"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedMonth('ALL')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                selectedMonth === 'ALL'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              All Months
+            </button>
+            <Link
+              href="/agent/order"
+              className="text-xs font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1 transition ml-2"
+            >
+              <span>Open Field Inspection Portal</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Month Summary & Outcome Filter Pills */}
+        <div className="px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: 'ALL', label: `All (${statementData?.orders?.length ?? orders.length})` },
+              { id: 'ACTIVE', label: `Active (${activeOrders.length})` },
+              { id: 'DELIVERED', label: `Delivered (${statementData?.summary?.deliveredCount ?? completedDeliveries.length})` },
+              {
+                id: 'FAILED',
+                label: `Failed (${(statementData?.summary?.pickupFailedCount || 0) + (statementData?.summary?.medicalFailedCount || 0)})`,
+              },
+              {
+                id: 'REDELIVERED',
+                label: `Failed -> Re-delivered (${statementData?.summary?.failedThenRedeliveredCount || 0})`,
+              },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setHistoryFilter(tab.id as any)}
+                className={`px-3 py-1 rounded-xl font-bold transition ${
+                  historyFilter === tab.id
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {Array.isArray(statementData?.monthSummary) && statementData.monthSummary.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {statementData.monthSummary.slice(0, 6).map((m: any) => (
+                <button
+                  key={m.month}
+                  type="button"
+                  onClick={() => setSelectedMonth(selectedMonth === m.month ? 'ALL' : m.month)}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
+                    selectedMonth === m.month
+                      ? 'bg-sky-700 text-white border-sky-700'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {m.label}: {m.delivered}✓ / {m.pickupFailed + m.medicalFailed}✕
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {loading ? (
           <div className="p-8 text-center text-xs text-slate-400">Loading assigned trips...</div>
-        ) : orders.length === 0 ? (
-          <div className="p-8 text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mx-auto">
-              <Truck className="w-6 h-6" />
-            </div>
-            <p className="text-xs font-bold text-slate-700">No active delivery assignments</p>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              New orders scheduled for pickup in your hub territory will be automatically routed to your dispatch queue.
-            </p>
-          </div>
         ) : (
-          <div className="divide-y divide-slate-100">
-            {orders.map((order) => {
-              const isCompleted = order.status === 'DELIVERY_COMPLETED';
-              const isReadyForDelivery = order.status === 'READY_FOR_DELIVERY';
-              const isMedical = order.status === 'MEDICAL_CHECK' || order.status === 'PICKUP_ACCEPTED';
-              const isInspection = order.status === 'PICKUP_INSPECTION';
-              const isPickupAssigned = order.status === 'PICKUP_ASSIGNED';
+          (() => {
+            const sourceTrips = Array.isArray(statementData?.orders) ? statementData.orders : orders;
+            const visibleTrips = sourceTrips.filter((o: any) => {
+              if (historyFilter === 'ACTIVE') {
+                return !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED', 'MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(o.status);
+              }
+              if (historyFilter === 'DELIVERED') return o.status === 'DELIVERY_COMPLETED';
+              if (historyFilter === 'FAILED') {
+                return o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED' || o.wasPreviouslyFailed;
+              }
+              if (historyFilter === 'REDELIVERED') return Boolean(o.isFailedThenRedelivered);
+              return true;
+            });
 
+            if (visibleTrips.length === 0) {
               return (
-                <div
-                  key={order.id}
-                  className="p-5 hover:bg-slate-50/60 transition flex flex-col md:flex-row md:items-center justify-between gap-4"
-                >
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="font-mono font-bold text-xs text-slate-900">
-                        {order.orderId || order.orderNumber || order.id.slice(0, 8)}
-                      </span>
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          isCompleted
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : isReadyForDelivery
-                            ? 'bg-blue-100 text-blue-800'
-                            : isMedical
-                            ? 'bg-indigo-100 text-indigo-800'
-                            : isInspection
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {isCompleted
-                          ? 'Stage 4: Delivered'
-                          : isReadyForDelivery
-                          ? 'Stage 4: Out for Delivery'
-                          : isMedical
-                          ? 'Stage 3: Vet Medical Center'
-                          : isInspection
-                          ? 'Stage 2: Kennel Pickup & Docs'
-                          : 'Stage 1: Awaiting Acceptance'}
-                      </span>
-                      {order.pet?.microchipNumber && (
-                        <span className="font-mono text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                          Chip: {order.pet.microchipNumber}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
-                      <div>
-                        <span className="font-bold text-slate-800">Pet:</span>{' '}
-                        {order.category?.name || 'Pet'} • {order.breed?.name || 'Breed'}
-                      </div>
-                      {order.vendor && (
-                        <div className="flex items-center gap-1">
-                          <Store className="w-3.5 h-3.5 text-slate-400" />
-                          <span>Breeder: {order.vendor.name}</span>
-                        </div>
-                      )}
-                      {(order.deliveryAddress || order.deliveryCity) && (
-                        <div className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                          <span>Destination: {order.deliveryCity || order.deliveryAddress}</span>
-                        </div>
-                      )}
-                    </div>
+                <div className="p-8 text-center space-y-2">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mx-auto">
+                    <Truck className="w-6 h-6" />
                   </div>
-
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <Link
-                      href={`/agent/order?orderId=${order.id}`}
-                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm ${
-                        isCompleted
-                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                          : isReadyForDelivery
-                          ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                          : isMedical
-                          ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                          : isInspection
-                          ? 'bg-purple-600 hover:bg-purple-700 text-white'
-                          : 'bg-emerald-600 hover:bg-emerald-700 text-white animate-pulse'
-                      }`}
-                    >
-                      <CheckSquare className="w-3.5 h-3.5" />
-                      <span>
-                        {isCompleted
-                          ? 'View Verification Log'
-                          : isReadyForDelivery
-                          ? 'Show QR & Complete Handover'
-                          : isMedical
-                          ? 'Submit Vet Sign-Off'
-                          : isInspection
-                          ? 'Collect Pet & Documents'
-                          : 'Accept Delivery Assignment'}
-                      </span>
-                    </Link>
-                  </div>
+                  <p className="text-xs font-bold text-slate-700">No trips match this month or filter</p>
+                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                    Try selecting &ldquo;All Months&rdquo; or check new dispatches assigned to your hub territory.
+                  </p>
                 </div>
               );
-            })}
-          </div>
+            }
+
+            return (
+              <div className="divide-y divide-slate-100">
+                {visibleTrips.map((order: any) => {
+                  const isCompleted = order.status === 'DELIVERY_COMPLETED';
+                  const isReadyForDelivery = order.status === 'READY_FOR_DELIVERY';
+                  const isMedical = order.status === 'MEDICAL_CHECK' || order.status === 'PICKUP_ACCEPTED';
+                  const isInspection = order.status === 'PICKUP_INSPECTION';
+                  const isFailed = order.status === 'MEDICAL_FAILED' || order.status === 'INSPECTION_FAILED';
+                  const isCancelled = order.status === 'CANCELLED_REFUNDED';
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="p-5 hover:bg-slate-50/60 transition flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="font-mono font-bold text-xs text-slate-900">
+                            {order.orderId || order.orderNumber || order.id.slice(0, 8)}
+                          </span>
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              isCompleted
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : isFailed
+                                ? 'bg-rose-100 text-rose-800'
+                                : isCancelled
+                                ? 'bg-violet-100 text-violet-800'
+                                : isReadyForDelivery
+                                ? 'bg-blue-100 text-blue-800'
+                                : isMedical
+                                ? 'bg-indigo-100 text-indigo-800'
+                                : isInspection
+                                ? 'bg-purple-100 text-purple-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {isCompleted
+                              ? 'Stage 4: Delivered'
+                              : isFailed
+                              ? order.status.replace(/_/g, ' ')
+                              : isCancelled
+                              ? 'Refunded & Closed'
+                              : isReadyForDelivery
+                              ? 'Stage 4: Out for Delivery'
+                              : isMedical
+                              ? 'Stage 3: Vet Medical Center'
+                              : isInspection
+                              ? 'Stage 2: Kennel Pickup & Docs'
+                              : 'Stage 1: Awaiting Acceptance'}
+                          </span>
+                          {order.isFailedThenRedelivered && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                              Failed &rarr; Re-delivered
+                            </span>
+                          )}
+                          {order.pet?.microchipNumber && (
+                            <span className="font-mono text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                              Chip: {order.pet.microchipNumber}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(order.deliveryRecord?.dateTime || order.updatedAt || order.createdAt).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                          <div>
+                            <span className="font-bold text-slate-800">Pet:</span>{' '}
+                            {order.category?.name || 'Pet'} • {order.breed?.name || 'Breed'}
+                          </div>
+                          {order.vendor && (
+                            <div className="flex items-center gap-1">
+                              <Store className="w-3.5 h-3.5 text-slate-400" />
+                              <span>Breeder: {order.vendor.name}</span>
+                            </div>
+                          )}
+                          {(order.deliveryAddress || order.deliveryCity) && (
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                              <span>Destination: {order.deliveryCity || order.deliveryAddress}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {order.latestFailReason && (
+                          <div className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>Failure Note: {order.latestFailReason}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        {order.currentlyAssignedToMe !== false && !isCancelled && (
+                          <Link
+                            href={`/agent/order?orderId=${order.id}`}
+                            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm ${
+                              isCompleted
+                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                : isFailed
+                                ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                                : isReadyForDelivery
+                                ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                                : isMedical
+                                ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                                : isInspection
+                                ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white animate-pulse'
+                            }`}
+                          >
+                            <CheckSquare className="w-3.5 h-3.5" />
+                            <span>
+                              {isCompleted
+                                ? 'View Verification Log'
+                                : isFailed
+                                ? 'View Failed Status'
+                                : isReadyForDelivery
+                                ? 'Verify OTP & Handover'
+                                : isMedical
+                                ? 'Submit Vet Sign-Off'
+                                : isInspection
+                                ? 'Collect Pet & Documents'
+                                : 'Accept Delivery Assignment'}
+                            </span>
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()
         )}
       </div>
 

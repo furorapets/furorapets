@@ -204,6 +204,11 @@ model Order {
   refundProofUrl          String?   // Refund receipt / proof URL
   refundedAt              DateTime? // Exact timestamp when customer refund completed
 
+  // Delivery Handover Email OTP Verification (Customer + Admin fallback)
+  deliveryOtpHash         String?   // Scrypt-hashed 6-digit handover OTP
+  deliveryOtpExpiresAt    DateTime? // Handover OTP expiration timestamp
+  deliveryOtpVerifiedAt   DateTime? // Handover OTP verified timestamp
+
   status             String       @default("ORDER_RECEIVED")
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt

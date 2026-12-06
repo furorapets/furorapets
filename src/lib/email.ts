@@ -1,10 +1,13 @@
 import nodemailer from 'nodemailer';
+import QRCode from 'qrcode';
+import { appendQrToken } from './qr-auth';
 
 export interface EmailAttachment {
   filename: string;
   content: Buffer | string;
   contentType?: string;
   encoding?: string;
+  cid?: string;
 }
 
 export interface EmailPayload {
@@ -829,8 +832,8 @@ export async function sendCustomerOrderRefundEmail(params: {
   refundReason?: string | null;
 }) {
   const { customerEmail, customerName, orderId, breedName, refundAmount, refundRef, refundReason } = params;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in';
-  const trackUrl = `${baseUrl}/records/${orderId}`;
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in').replace(/\/+$/, '');
+  const trackUrl = appendQrToken(`${baseUrl}/records/${encodeURIComponent(orderId)}`, orderId, 'RECORD');
 
   const subject = `Furora Order ${orderId} — Refund Confirmation`;
   const html = `
@@ -874,8 +877,8 @@ export async function sendCustomerPetReassignedEmail(params: {
   petIdLabel?: string | null;
 }) {
   const { customerEmail, customerName, orderId, breedName, petIdLabel } = params;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in';
-  const trackUrl = `${baseUrl}/records/${orderId}`;
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in').replace(/\/+$/, '');
+  const trackUrl = appendQrToken(`${baseUrl}/records/${encodeURIComponent(orderId)}`, orderId, 'RECORD');
 
   const subject = `Furora Order ${orderId} — New Companion Match Updated`;
   const html = `
@@ -1348,7 +1351,7 @@ export async function sendCustomerPaymentUpdateEmail(params: {
           ${advancePaid !== undefined && advancePaid !== null ? `<p style="margin: 4px 0;"><strong>Recorded Amount:</strong> ₹${Number(advancePaid).toLocaleString('en-IN')}</p>` : ''}
         </div>
         <div style="text-align: center; margin: 22px 0;">
-          <a href="${baseUrl}/records/${encodeURIComponent(orderId)}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 11px 24px; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block;">
+          <a href="${appendQrToken(`${baseUrl}/records/${encodeURIComponent(orderId)}`, orderId, 'RECORD')}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 11px 24px; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block;">
             View Live Order Record &rarr;
           </a>
         </div>
@@ -1359,7 +1362,7 @@ export async function sendCustomerPaymentUpdateEmail(params: {
 }
 
 /**
- * White-label Furora email to Customer when delivery is completed with QR digital provenance link.
+ * White-label Furora email to Customer when delivery is completed with embedded QR pass (zero breeder info).
  */
 export async function sendCustomerDeliveryCompletedEmail(params: {
   customerEmail: string;
@@ -1367,30 +1370,164 @@ export async function sendCustomerDeliveryCompletedEmail(params: {
   orderId: string;
   breedName: string;
   petIdLabel?: string | null;
+  sex?: string | null;
+  colour?: string | null;
+  microchipNumber?: string | null;
+  clinicName?: string | null;
+  doctorName?: string | null;
+  agentName?: string | null;
+  deliveredAtLabel?: string | null;
 }) {
-  const { customerEmail, customerName, orderId, breedName, petIdLabel } = params;
+  const {
+    customerEmail,
+    customerName,
+    orderId,
+    breedName,
+    petIdLabel,
+    sex,
+    colour,
+    microchipNumber,
+    clinicName,
+    doctorName,
+    agentName,
+    deliveredAtLabel,
+  } = params;
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in').replace(/\/+$/, '');
-  const recordUrl = `${baseUrl}/records/${encodeURIComponent(orderId)}`;
-  const subject = `Delivered! Welcome Home Your ${breedName} — Order #${orderId} Digital Certificate`;
+  const recordUrl = appendQrToken(`${baseUrl}/records/${encodeURIComponent(orderId)}`, orderId, 'RECORD');
+  const subject = `Delivered! Welcome Home Your ${breedName} — Order #${orderId} Digital QR Pass`;
+
+  let qrAttachment: EmailAttachment | null = null;
+  try {
+    const qrBuffer = await QRCode.toBuffer(recordUrl, {
+      width: 260,
+      margin: 2,
+      color: { dark: '#0f172a', light: '#ffffff' },
+    });
+    qrAttachment = {
+      filename: `Furora-QR-Pass-${orderId}.png`,
+      content: qrBuffer,
+      contentType: 'image/png',
+      cid: 'furora-customer-qr',
+    };
+  } catch {
+    qrAttachment = null;
+  }
+
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
       <div style="background: linear-gradient(135deg, #065f46, #047857); padding: 26px 24px; text-align: center;">
         <h1 style="color: #ffffff; margin: 0; font-size: 22px;">Handover Completed!</h1>
-        <p style="color: #d1fae5; margin: 6px 0 0; font-size: 13px;">Furora Certified Digital Provenance &amp; Veterinary Dossier</p>
+        <p style="color: #d1fae5; margin: 6px 0 0; font-size: 13px;">Furora Certified Digital Provenance &amp; Veterinary QR Pass</p>
       </div>
       <div style="padding: 26px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
         <p style="margin-top: 0;">Dear <strong>${customerName}</strong>,</p>
         <p>Congratulations! Your companion handover for order <strong style="font-family: monospace;">${orderId}</strong>${petIdLabel ? ` (Pet Ref: <strong style="font-family: monospace;">${petIdLabel}</strong>)` : ''} has been verified and completed.</p>
-        <p>Your complete veterinary clearances, clinic details, pickup &amp; handover photos, and official Furora Digital Provenance QR Pass are ready below:</p>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px; margin: 18px 0; font-size: 13px;">
+          <p style="margin: 0 0 8px; font-weight: 800; color: #0f172a; text-transform: uppercase; font-size: 11px; letter-spacing: 0.6px;">Furora Companion &amp; Care Dossier</p>
+          <p style="margin: 4px 0;"><strong>Breed:</strong> ${breedName}</p>
+          ${petIdLabel ? `<p style="margin: 4px 0;"><strong>Furora Pet ID:</strong> <span style="font-family: monospace;">${petIdLabel}</span></p>` : ''}
+          ${sex || colour ? `<p style="margin: 4px 0;"><strong>Profile:</strong> ${[sex, colour].filter(Boolean).join(' • ')}</p>` : ''}
+          ${microchipNumber ? `<p style="margin: 4px 0;"><strong>Microchip No:</strong> <span style="font-family: monospace;">${microchipNumber}</span></p>` : ''}
+          ${clinicName ? `<p style="margin: 4px 0;"><strong>Vet Clearance Clinic:</strong> ${clinicName}${doctorName ? ` (${doctorName})` : ''}</p>` : ''}
+          ${agentName ? `<p style="margin: 4px 0;"><strong>Furora Delivery Executive:</strong> ${agentName}</p>` : ''}
+          ${deliveredAtLabel ? `<p style="margin: 4px 0;"><strong>Delivered On:</strong> ${deliveredAtLabel}</p>` : ''}
+        </div>
+
+        ${
+          qrAttachment
+            ? `
+        <div style="background: #ecfdf5; border: 2px solid #a7f3d0; border-radius: 14px; padding: 20px; text-align: center; margin: 20px 0;">
+          <p style="margin: 0 0 10px; font-weight: 800; color: #065f46; font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px;">Private Customer Provenance QR Pass</p>
+          <img src="cid:furora-customer-qr" alt="Furora Digital Pet QR Pass" width="190" height="190" style="display: block; margin: 0 auto 10px; border-radius: 10px; border: 4px solid #ffffff; background: #ffffff;" />
+          <p style="margin: 0; font-size: 12px; color: #047857;">Scan this secure QR code anytime to open your pet&apos;s verified medical certificates, clinic clearances, and signed handover photos.</p>
+        </div>`
+            : ''
+        }
+
         <div style="text-align: center; margin: 24px 0;">
           <a href="${recordUrl}" style="background: #047857; color: #ffffff; text-decoration: none; padding: 12px 26px; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block;">
             Open Digital Health Certificate &amp; Records &rarr;
           </a>
         </div>
+        <p style="font-size: 11px; color: #64748b; text-align: center; margin-bottom: 0;">
+          Security Notice: This QR pass link contains your unique verification signature. Share only with family members or veterinarians you trust.
+        </p>
       </div>
     </div>
   `;
-  return sendEmail({ to: customerEmail, subject, html });
+  return sendEmail({
+    to: customerEmail,
+    subject,
+    html,
+    ...(qrAttachment ? { attachments: [qrAttachment] } : {}),
+  });
+}
+
+/**
+ * Sends a 6-digit Doorstep Delivery Verification OTP to BOTH Customer Email AND HQ Admin Fallback Emails.
+ */
+export async function sendDeliveryHandoverOtpEmail(params: {
+  to: string;
+  recipientRole: 'CUSTOMER' | 'ADMIN';
+  customerName: string;
+  orderId: string;
+  breedName: string;
+  petIdLabel?: string | null;
+  otp: string;
+  agentName?: string | null;
+  deliveryAddress?: string | null;
+}) {
+  const {
+    to,
+    recipientRole,
+    customerName,
+    orderId,
+    breedName,
+    petIdLabel,
+    otp,
+    agentName,
+    deliveryAddress,
+  } = params;
+
+  const isCustomer = recipientRole === 'CUSTOMER';
+  const subject = isCustomer
+    ? `Furora Delivery OTP ${otp} — Confirm Companion Handover for Order #${orderId}`
+    : `[HQ ADMIN FALLBACK] Delivery Handover OTP ${otp} — Order #${orderId} (${customerName})`;
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 580px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: ${isCustomer ? '#0f172a' : '#7c2d12'}; padding: 22px 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 20px;">Furora Doorstep Handover OTP</h1>
+        <p style="color: ${isCustomer ? '#93c5fd' : '#fed7aa'}; margin: 5px 0 0; font-size: 12px;">
+          ${isCustomer ? 'Customer Verification Code for Pet Receipt' : 'Admin HQ Safety Copy — Customer Delivery Confirmation'}
+        </p>
+      </div>
+      <div style="padding: 26px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">${isCustomer ? `Hello <strong>${customerName}</strong>,` : '<strong>HQ Admin Safety Notification:</strong>'}</p>
+        <p>
+          ${
+            isCustomer
+              ? `Your Furora Delivery Executive${agentName ? ` (<strong>${agentName}</strong>)` : ''} has arrived with your <strong>${breedName}</strong> for order <strong style="font-family: monospace;">${orderId}</strong>.`
+              : `A doorstep handover OTP was triggered for customer <strong>${customerName}</strong> on order <strong style="font-family: monospace;">${orderId}</strong> (${breedName}${petIdLabel ? `, Pet Ref: ${petIdLabel}` : ''}). Use this fallback code if the customer does not have live email access during handover.`
+          }
+        </p>
+        <div style="background: #f8fafc; border: 2px dashed #0f172a; border-radius: 14px; padding: 18px; text-align: center; margin: 20px 0;">
+          <p style="margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #64748b; font-weight: 700;">6-Digit Handover Verification OTP (Valid 30 Mins)</p>
+          <p style="margin: 0; font-size: 34px; font-weight: 900; letter-spacing: 8px; color: #0f172a; font-family: monospace;">${otp}</p>
+        </div>
+        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #92400e;">
+          ${
+            isCustomer
+              ? '<strong>Safety Reminder:</strong> Only share this OTP with the Furora Delivery Agent after inspecting your companion and signing the handover document.'
+              : `<strong>Delivery Address:</strong> ${deliveryAddress || 'Recorded on order'}${agentName ? ` &bull; <strong>Agent:</strong> ${agentName}` : ''}`
+          }
+        </div>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to, subject, html });
 }
 
 /**

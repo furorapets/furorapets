@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { generatePetId } from '@/lib/id-generator';
 import { calculateAge } from '@/lib/age-calculator';
 import { logAudit } from '@/lib/audit';
+import { appendQrToken } from '@/lib/qr-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -123,7 +124,7 @@ export async function GET(req: NextRequest) {
           kciRegistered: p.kciRegistered,
           inventoryOwner: p.inventoryOwner,
           vendor: null,
-          verificationUrl: `/pets/${p.petId}`,
+          verificationUrl: appendQrToken(`/pets/${p.petId}`, p.petId, 'PET'),
         };
       }
 
@@ -147,7 +148,7 @@ export async function GET(req: NextRequest) {
         photos,
         videos,
         age: ageInfo.formatted,
-        verificationUrl: `/pets/${p.petId}`,
+        verificationUrl: appendQrToken(`/pets/${p.petId}`, p.petId, 'PET'),
       };
     });
 

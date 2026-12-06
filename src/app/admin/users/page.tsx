@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import MultiDocumentUpload, { UploadedDocItem } from '@/components/MultiDocumentUpload';
+import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStatementModal';
 
 function UsersContent() {
   const searchParams = useSearchParams();
@@ -68,6 +69,7 @@ function UsersContent() {
   const [resetSuccess, setResetSuccess] = useState('');
   const [resetError, setResetError] = useState('');
   const [viewingStaffDocsUser, setViewingStaffDocsUser] = useState<any | null>(null);
+  const [inspectingAgent, setInspectingAgent] = useState<any | null>(null);
 
   // Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -510,7 +512,18 @@ function UsersContent() {
                             {u.name?.[0] || 'U'}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900 leading-tight">{u.name}</div>
+                            {u.role === 'DELIVERY_AGENT' ? (
+                              <button
+                                type="button"
+                                onClick={() => setInspectingAgent(u)}
+                                className="font-bold text-slate-900 hover:text-sky-700 leading-tight text-left underline decoration-dotted underline-offset-2 cursor-pointer"
+                                title="Click to inspect full Delivery Agent history, Delivered/Failed stats & monthly breakdown"
+                              >
+                                {u.name}
+                              </button>
+                            ) : (
+                              <div className="font-bold text-slate-900 leading-tight">{u.name}</div>
+                            )}
                             <div className="font-mono text-[10px] text-slate-400 tracking-tight">{u.id}</div>
                           </div>
                         </div>
@@ -597,6 +610,17 @@ function UsersContent() {
                       {/* Actions */}
                       <td className="py-3 px-4 whitespace-nowrap text-right">
                         <div className="inline-flex items-center justify-end gap-2">
+                          {u.role === 'DELIVERY_AGENT' && (
+                            <button
+                              type="button"
+                              onClick={() => setInspectingAgent(u)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold transition cursor-pointer"
+                              title="View month-wise deliveries, failures & re-delivery history"
+                            >
+                              <Truck className="w-3 h-3" />
+                              <span>History</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleOpenResetPassword(u)}
@@ -1350,6 +1374,15 @@ function UsersContent() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Delivery Agent Complete History & Monthly Ledger Modal */}
+      {inspectingAgent && (
+        <DeliveryAgentStatementModal
+          agentId={inspectingAgent.id}
+          agentName={inspectingAgent.name}
+          onClose={() => setInspectingAgent(null)}
+        />
       )}
     </div>
   );

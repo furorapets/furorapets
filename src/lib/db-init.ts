@@ -126,6 +126,9 @@ export const SCHEMA_DDL: string[] = [
     "refundReason" TEXT,
     "refundProofUrl" TEXT,
     "refundedAt" DATETIME,
+    "deliveryOtpHash" TEXT,
+    "deliveryOtpExpiresAt" DATETIME,
+    "deliveryOtpVerifiedAt" DATETIME,
     "status" TEXT NOT NULL DEFAULT 'ORDER_RECEIVED',
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
@@ -303,6 +306,9 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundReason" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundProofUrl" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundedAt" DATETIME`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpHash" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpExpiresAt" DATETIME`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpVerifiedAt" DATETIME`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnConfirmedAt" DATETIME`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnConfirmedBy" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnNotes" TEXT`); } catch {}

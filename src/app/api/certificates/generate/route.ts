@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { generatePetCertificate } from '@/lib/certificate-service';
+import { verifyQrAccessToken } from '@/lib/qr-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,10 +17,33 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { orderId } = body;
+    const { orderId, token: bodyToken } = body;
 
     if (!orderId) {
       return NextResponse.json({ error: 'orderId is required' }, { status: 400 });
+    }
+
+    const order = await prisma.order.findFirst({
+      where: { OR: [{ orderId }, { id: orderId }] },
+      select: { id: true, orderId: true, customerId: true, agentId: true },
+    });
+
+    if (!order) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    const urlToken = req.nextUrl.searchParams.get('t') || bodyToken;
+    const hasValidQrToken = verifyQrAccessToken(urlToken, [order.orderId, order.id], 'RECORD');
+    const isAuthorizedActor =
+      actor?.role === 'ADMIN' ||
+      (actor?.role === 'CUSTOMER' && order.customerId === actor.id) ||
+      (actor?.role === 'DELIVERY_AGENT' && order.agentId === actor.id);
+
+    if (!isAuthorizedActor && !hasValidQrToken) {
+      return NextResponse.json(
+        { error: 'Access Restricted: Valid Furora QR verification signature or owner login required.' },
+        { status: actor ? 403 : 401 }
+      );
     }
 
     const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || 'breeder.furora.in';

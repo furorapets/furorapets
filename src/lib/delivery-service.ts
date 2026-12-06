@@ -3,6 +3,7 @@ import { logAudit } from './audit';
 import { assertAgentOrderAccess } from './rbac';
 import { sendCustomerDeliveryCompletedEmail } from './email';
 import { notifyAdminOrderOverwrite } from './breeder-compliance';
+import { verifyPassword } from './password';
 
 export interface SubmitDeliveryInput {
   orderId: string;
@@ -13,6 +14,7 @@ export interface SubmitDeliveryInput {
   customerIdCaptured: string;
   signedDeliveryReport: string;
   customerAcknowledgement: string;
+  deliveryOtp: string;
 }
 
 export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
@@ -21,6 +23,7 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
     include: {
       pet: true,
       breed: true,
+      agent: { select: { name: true } },
       customer: { select: { email: true } },
     },
   });
@@ -37,11 +40,27 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
     );
   }
 
-  // Mandatory fields per PRD §4.8 & §5 Module L
+  // Mandatory fields including doorstep handover photo & uploaded/captured signed customer document
   if (!input.photo || !input.customerIdCaptured || !input.signedDeliveryReport || !input.customerAcknowledgement) {
     throw new Error(
-      'Mandatory delivery fields required: delivery photo, customer ID captured, signed delivery report, and customer acknowledgement'
+      'Mandatory delivery fields required: customer handover photo, customer ID captured, signed customer handover document, and customer acknowledgement'
     );
+  }
+
+  // Enforce verified Email OTP (sent to both Customer and Admin fallback)
+  const cleanOtp = String(input.deliveryOtp || '').trim();
+  if (!cleanOtp) {
+    throw new Error('Customer/Admin 6-digit Delivery Email OTP is required before completing delivery.');
+  }
+  if (!order.deliveryOtpHash || !order.deliveryOtpExpiresAt) {
+    throw new Error('No active Delivery Email OTP found. Click "Send Delivery OTP" to email the customer & admin first.');
+  }
+  if (new Date(order.deliveryOtpExpiresAt).getTime() < Date.now()) {
+    throw new Error('The Delivery Verification OTP has expired (valid 30 mins). Please send a fresh OTP.');
+  }
+  const otpCheck = await verifyPassword(cleanOtp, order.deliveryOtpHash);
+  if (!otpCheck.valid) {
+    throw new Error('Invalid 6-digit Delivery OTP. Please verify the code from the Customer or HQ Admin email.');
   }
 
   const deliveryRecord = await prisma.$transaction(async (tx) => {
@@ -61,7 +80,7 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
       },
     });
 
-    // 2. Register Delivery Documents for public customer verification
+    // 2. Register Delivery Documents for verified Customer & Admin viewing
     await tx.document.create({
       data: {
         orderId: order.id,
@@ -74,13 +93,14 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
       },
     });
 
+    const signedExt = String(input.signedDeliveryReport || '').toLowerCase().includes('.pdf') ? 'pdf' : 'jpg';
     await tx.document.create({
       data: {
         orderId: order.id,
         petId: order.petId!,
         type: 'DELIVERY_SIGNED_REPORT',
         visibility: 'CUSTOMER_VISIBLE',
-        fileName: 'Signed Recipient Delivery Handover Receipt.pdf',
+        fileName: `Customer Signed Handover Document.${signedExt}`,
         fileUrl: input.signedDeliveryReport,
         uploadedById: input.agentId,
       },
@@ -92,10 +112,15 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
       data: { status: 'DELIVERED' },
     });
 
-    // 3. Transition Order to DELIVERY_COMPLETED
+    // 4. Transition Order to DELIVERY_COMPLETED and consume OTP cleanly
     const updatedOrder = await tx.order.update({
       where: { id: order.id },
-      data: { status: 'DELIVERY_COMPLETED' },
+      data: {
+        status: 'DELIVERY_COMPLETED',
+        deliveryOtpVerifiedAt: new Date(),
+        deliveryOtpHash: null,
+        deliveryOtpExpiresAt: null,
+      },
       include: { pet: true },
     });
 
@@ -131,6 +156,20 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
       orderId: order.orderId,
       breedName: order.breed?.name || 'Companion Animal',
       petIdLabel: order.pet.petId,
+      sex: order.pet.sex,
+      colour: order.pet.colour,
+      microchipNumber: order.pet.microchipNumber,
+      clinicName: order.vetClinicName,
+      doctorName: order.vetDoctorName,
+      agentName: order.agent?.name || null,
+      deliveredAtLabel: new Date().toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Kolkata',
+      }),
     }).catch(() => {});
   }
 
@@ -169,6 +208,7 @@ export async function overwriteDeliveryCompletion(input: OverwriteDeliveryInput)
     include: {
       pet: true,
       breed: true,
+      agent: { select: { name: true } },
       customer: { select: { email: true } },
       deliveryRecord: true,
     },
@@ -309,6 +349,20 @@ export async function overwriteDeliveryCompletion(input: OverwriteDeliveryInput)
         orderId: order.orderId,
         breedName: order.breed?.name || 'Companion Animal',
         petIdLabel: order.pet.petId,
+        sex: order.pet.sex,
+        colour: order.pet.colour,
+        microchipNumber: order.pet.microchipNumber,
+        clinicName: order.vetClinicName,
+        doctorName: order.vetDoctorName,
+        agentName: order.agent?.name || null,
+        deliveredAtLabel: new Date(res.record?.dateTime || input.dateTime || Date.now()).toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'Asia/Kolkata',
+        }),
       }).catch(() => {});
     }
   }

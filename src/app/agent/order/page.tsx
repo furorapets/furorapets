@@ -32,6 +32,7 @@ import {
   RefreshCw,
   Copy,
   RotateCcw,
+  Mail,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import { useSearchParams } from 'next/navigation';
@@ -607,7 +608,11 @@ function AgentOrderWorkflowContent() {
   const [deliveryOtp, setDeliveryOtp] = useState('');
   const [deliveryPhoto, setDeliveryPhoto] = useState('');
   const [deliverySignature, setDeliverySignature] = useState('');
-  const [deliveryAck, setDeliveryAck] = useState('');
+  const [deliverySignatureName, setDeliverySignatureName] = useState('');
+  const [deliveryAck, setDeliveryAck] = useState('Customer verified pet health and accepted companion handover safely.');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpStatusMsg, setOtpStatusMsg] = useState('');
+  const [stageQrData, setStageQrData] = useState<{ qrCodeUrl: string; verificationUrl: string } | null>(null);
 
   // Load agent orders (auto-clears stale selectedOrder when reverted/reassigned by Admin)
   const loadData = async (silent = false) => {
@@ -722,6 +727,31 @@ function AgentOrderWorkflowContent() {
       setAntigenPhotoUrl('');
     }
 
+    setDeliveryOtp('');
+    setOtpStatusMsg('');
+    setDeliveryPhoto(order?.deliveryRecord?.photo || '');
+    setDeliverySignature(order?.deliveryRecord?.signedDeliveryReport || '');
+    setDeliverySignatureName(order?.deliveryRecord?.signedDeliveryReport ? 'Signed Handover Document' : '');
+    setDeliveryCustId(order?.deliveryRecord?.customerIdCaptured || '');
+    setStageQrData(null);
+
+    if (
+      order?.orderId &&
+      ['READY_FOR_DELIVERY', 'MEDICAL_APPROVED', 'DELIVERY_COMPLETED'].includes(order.status)
+    ) {
+      fetch(`/api/records/${encodeURIComponent(order.orderId)}`)
+        .then((r) => r.json())
+        .then((resData) => {
+          if (resData?.success && resData?.data?.certificate) {
+            setStageQrData({
+              qrCodeUrl: resData.data.certificate.qrCodeUrl || '',
+              verificationUrl: resData.data.certificate.verificationUrl || '',
+            });
+          }
+        })
+        .catch(() => {});
+    }
+
     if (Array.isArray(order?.inspections) && order.inspections.length > 0) {
       const latestInsp = order.inspections[order.inspections.length - 1];
       if (latestInsp.physicalCondition) setPhysicalCondition(latestInsp.physicalCondition);
@@ -795,7 +825,7 @@ function AgentOrderWorkflowContent() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          status: 'PICKUP_ASSIGNED',
+          action: 'AGENT_ACCEPT',
           estimatedDeliveryTime: 'EN_ROUTE_TO_BREEDER',
         }),
       });
@@ -808,8 +838,8 @@ function AgentOrderWorkflowContent() {
         prev
           ? {
               ...prev,
-              status: 'PICKUP_ASSIGNED',
-              estimatedDeliveryTime: 'EN_ROUTE_TO_BREEDER',
+              status: data?.data?.status || 'PICKUP_ASSIGNED',
+              estimatedDeliveryTime: data?.data?.estimatedDeliveryTime || 'EN_ROUTE_TO_BREEDER',
             }
           : prev
       );
@@ -831,7 +861,7 @@ function AgentOrderWorkflowContent() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          status: 'PICKUP_INSPECTION',
+          action: 'AGENT_ARRIVE_KENNEL',
           estimatedDeliveryTime: 'ARRIVED_AT_KENNEL',
         }),
       });
@@ -997,11 +1027,47 @@ function AgentOrderWorkflowContent() {
     }
   };
 
-  // Stage 4 Action: Complete Final Delivery with QR Code & OTP
+  // Stage 4 OTP Trigger: Send 6-Digit Email OTP to BOTH Customer & HQ Admin Fallback
+  const handleSendDeliveryOtp = async () => {
+    if (!selectedOrder) return;
+    setOtpSending(true);
+    setOtpStatusMsg('');
+    try {
+      const res = await fetch('/api/delivery/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: selectedOrder.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to dispatch delivery OTP');
+      }
+      setOtpStatusMsg(data.message || '6-digit Delivery OTP emailed to Customer & HQ Admin.');
+      await loadData(true);
+    } catch (err: any) {
+      alert(err.message || 'Unable to send OTP');
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  // Stage 4 Action: Complete Final Delivery with Verified Email OTP, Handover Photo & Signed Customer Document
   const handleCompleteDelivery = async () => {
     if (!selectedOrder) return;
-    if (!deliveryCustId.trim() || !deliverySignature.trim()) {
-      alert('Recipient Customer ID and Signed Delivery Report are mandatory');
+    if (!deliveryOtp.trim()) {
+      alert('Please enter the 6-digit Customer / Admin fallback Email OTP before completing delivery.');
+      return;
+    }
+    if (!deliveryCustId.trim()) {
+      alert('Recipient Government ID / verification detail is mandatory.');
+      return;
+    }
+    if (!deliveryPhoto.trim()) {
+      alert('Customer doorstep handover photo is mandatory.');
+      return;
+    }
+    if (!deliverySignature.trim()) {
+      alert('Signed Customer Handover Document upload/photo is mandatory.');
       return;
     }
 
@@ -1013,16 +1079,18 @@ function AgentOrderWorkflowContent() {
         body: JSON.stringify({
           orderId: selectedOrder.id,
           photo: deliveryPhoto,
-          customerIdCaptured: `${deliveryCustId} (OTP: ${deliveryOtp})`,
+          photoWithCustomer: deliveryPhoto,
+          customerIdCaptured: deliveryCustId.trim(),
           signedDeliveryReport: deliverySignature,
-          customerAcknowledgement: deliveryAck,
+          customerAcknowledgement: deliveryAck.trim() || 'Customer verified companion and completed handover.',
+          deliveryOtp: deliveryOtp.trim(),
         }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to complete delivery');
 
-      alert('Delivery successfully completed! Proof of Delivery registered and Certificate issued.');
+      alert('Delivery successfully completed! Proof of Delivery registered, Customer QR email sent, and Certificate issued.');
       await loadData();
     } catch (err: any) {
       alert(err.message);
@@ -1031,10 +1099,12 @@ function AgentOrderWorkflowContent() {
     }
   };
 
-  // Copy scannable QR link helper
+  // Copy signed scannable QR link helper
   const handleCopyLink = () => {
     if (!selectedOrder) return;
-    const url = `${window.location.origin}/records/${selectedOrder.orderId}`;
+    const url =
+      stageQrData?.verificationUrl ||
+      `${window.location.origin}/records/${selectedOrder.orderId}`;
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
@@ -1077,7 +1147,7 @@ function AgentOrderWorkflowContent() {
   // Determine highest reached operational stage in trip lifecycle (1 through 5)
   const tripMaxStage = !selectedOrder
     ? 0
-    : ['PICKUP_ASSIGNED', 'AGENT_ASSIGNED', 'PET_ASSIGNED'].includes(selectedOrder.status)
+    : ['VENDOR_ACCEPTED', 'PICKUP_ASSIGNED', 'AGENT_ASSIGNED', 'PET_ASSIGNED'].includes(selectedOrder.status)
     ? 1
     : ['PICKUP_INSPECTION', 'INSPECTION_FAILED'].includes(selectedOrder.status)
     ? 2
@@ -1097,10 +1167,14 @@ function AgentOrderWorkflowContent() {
       selectedOrder?.estimatedDeliveryTime === 'EN_ROUTE_TO_BREEDER') ||
     Boolean(selectedOrder?.id && localEnRouteOrders[selectedOrder.id]);
 
-  const publicRecordUrl = selectedOrder
-    ? `${typeof window !== 'undefined' ? window.location.origin : ''}/records/${selectedOrder.orderId}`
-    : '';
-  const qrImageUrl = selectedOrder
+  const publicRecordUrl =
+    stageQrData?.verificationUrl ||
+    (selectedOrder
+      ? `${typeof window !== 'undefined' ? window.location.origin : ''}/records/${selectedOrder.orderId}`
+      : '');
+  const qrImageUrl = stageQrData?.qrCodeUrl
+    ? stageQrData.qrCodeUrl
+    : selectedOrder
     ? `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=${encodeURIComponent(
         publicRecordUrl
       )}`
@@ -2267,7 +2341,7 @@ function AgentOrderWorkflowContent() {
                         {copiedLink ? 'Link Copied!' : 'Copy Passport URL'}
                       </button>
                       <Link
-                        href={`/records/${selectedOrder.orderId}`}
+                        href={publicRecordUrl || `/records/${selectedOrder.orderId}`}
                         target="_blank"
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition"
                       >
@@ -2278,20 +2352,53 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
+                {/* Doorstep Handover Email OTP Dispatch Box (Sent to Customer + HQ Admin Fallback) */}
+                <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-extrabold text-indigo-950 flex items-center gap-1.5">
+                        <Mail className="w-4 h-4 text-indigo-600" />
+                        Doorstep Handover Email OTP Verification
+                      </div>
+                      <p className="text-[11px] text-indigo-800 mt-0.5">
+                        Send a 6-digit confirmation OTP to the Customer&apos;s email AND HQ Admin fallback inbox before releasing the companion.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSendDeliveryOtp}
+                      disabled={otpSending}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shadow-xs transition disabled:opacity-50 cursor-pointer"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      {otpSending
+                        ? 'Dispatching OTP...'
+                        : selectedOrder?.hasActiveDeliveryOtp
+                        ? 'Resend Delivery OTP'
+                        : 'Send Delivery OTP (Customer + Admin)'}
+                    </button>
+                  </div>
+                  {(otpStatusMsg || selectedOrder?.hasActiveDeliveryOtp) && (
+                    <div className="px-3 py-2 rounded-xl bg-white border border-indigo-200 text-emerald-700 font-semibold text-[11px]">
+                      ✓ {otpStatusMsg || 'Active 6-digit OTP sent to Customer & HQ Admin fallback.'}
+                    </div>
+                  )}
+                </div>
+
                 {/* Handover Verification Form */}
                 <div className="space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                        Customer 6-Digit Delivery OTP *
+                        Customer / Admin 6-Digit Email OTP *
                       </label>
                       <input
                         type="text"
                         maxLength={6}
                         value={deliveryOtp}
-                        onChange={(e) => setDeliveryOtp(e.target.value)}
+                        onChange={(e) => setDeliveryOtp(e.target.value.replace(/[^0-9]/g, ''))}
                         className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-mono font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 bg-white"
-                        placeholder="e.g. 849201"
+                        placeholder="Enter 6-digit OTP"
                         required
                       />
                     </div>
@@ -2304,6 +2411,7 @@ function AgentOrderWorkflowContent() {
                         type="text"
                         value={deliveryCustId}
                         onChange={(e) => setDeliveryCustId(e.target.value)}
+                        placeholder="e.g. Aadhaar / PAN Last 4 or DL Ref"
                         className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                         required
                       />
@@ -2313,31 +2421,42 @@ function AgentOrderWorkflowContent() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                     <div className="bg-white p-3.5 rounded-xl border border-slate-200">
                       <AgentCameraPhotoUpload
-                        label="Delivery Handover Proof Photo"
+                        label="Customer & Pet Handover Photo *"
                         required
                         value={deliveryPhoto}
                         onChange={setDeliveryPhoto}
                         folder="orders/deliveries"
-                        description="Direct camera capture or photo proof of pet handover to customer at doorstep"
+                        description="Take a live photo or upload proof of companion handover with customer"
                         badge="Camera / Photo"
                       />
                     </div>
 
-                    <div className="space-y-3 bg-white p-3.5 rounded-xl border border-slate-200">
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                          Signed Delivery Report (Digital Signature / Hash) *
-                        </label>
-                        <input
-                          type="text"
+                    <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
+                      <AgentDocumentUpload
+                        label="Signed Customer Handover Document *"
+                        required
+                        value={deliverySignature}
+                        fileName={deliverySignatureName}
+                        onChange={(url, fname) => {
+                          setDeliverySignature(url);
+                          setDeliverySignatureName(fname || 'Signed_Customer_Handover_Doc');
+                        }}
+                        folder="orders/signed-reports"
+                        description="Upload PDF or snap photo of customer's physically signed handover receipt"
+                        acceptedTypes=".pdf,.jpg,.jpeg,.png,.webp"
+                      />
+                      <div className="pt-1 border-t border-slate-100">
+                        <AgentCameraPhotoUpload
+                          label="Or Snap Camera Photo of Signed Page"
                           value={deliverySignature}
-                          onChange={(e) => setDeliverySignature(e.target.value)}
-                          className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
-                          required
+                          onChange={(url) => {
+                            setDeliverySignature(url);
+                            setDeliverySignatureName('Signed_Handover_Camera.jpg');
+                          }}
+                          folder="orders/signed-reports"
+                          description="Quick smartphone camera capture of signed paper form"
+                          badge="Camera Scan"
                         />
-                        <p className="text-[10px] text-slate-400 mt-1.5">
-                          Cryptographic digital handover verification signature captured upon customer OTP verification.
-                        </p>
                       </div>
                     </div>
                   </div>
@@ -2388,7 +2507,7 @@ function AgentOrderWorkflowContent() {
 
                 <div className="pt-2 flex flex-wrap justify-center gap-3">
                   <Link
-                    href={`/records/${selectedOrder.orderId}`}
+                    href={publicRecordUrl || `/records/${selectedOrder.orderId}`}
                     target="_blank"
                     className="inline-flex items-center px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs"
                     title="View full customer record with pickup report, vet certificate, and delivery proof"
@@ -2396,12 +2515,31 @@ function AgentOrderWorkflowContent() {
                     <QrCode className="w-3.5 h-3.5 mr-1.5 text-emerald-400" /> View Scannable QR Record &rarr;
                   </Link>
                   <Link
-                    href={`/certificate/${selectedOrder.orderId}`}
+                    href={
+                      publicRecordUrl?.includes('?t=')
+                        ? `/certificate/${selectedOrder.orderId}?t=${encodeURIComponent(publicRecordUrl.split('?t=')[1])}`
+                        : `/certificate/${selectedOrder.orderId}`
+                    }
                     target="_blank"
                     className="inline-flex items-center px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 hover:bg-indigo-100 transition"
                   >
                     <FileCheck2 className="w-3.5 h-3.5 mr-1.5" /> Printable Certificate &rarr;
                   </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Stage: Medical Failed View */}
+            {selectedOrder.status === 'MEDICAL_FAILED' && (
+              <div className="card-clean p-8 text-center space-y-3 rounded-2xl bg-rose-50/40 border border-rose-200">
+                <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-rose-950 text-base">Veterinary Medical Screening Failed</h3>
+                  <p className="text-xs text-rose-700 max-w-lg mx-auto mt-1">
+                    Pet failed clinical medical clearance{selectedOrder.medicalRecords?.[0]?.reason ? ` (${selectedOrder.medicalRecords[0].reason})` : ''}. Returned for breeder quarantine; Admin HQ will either request a replacement pet from the breeder or issue a customer refund.
+                  </p>
                 </div>
               </div>
             )}
@@ -2423,7 +2561,7 @@ function AgentOrderWorkflowContent() {
 
             {/* Fallback if status is outside standard 4-stage map */}
             {![
-              'PICKUP_ASSIGNED', 'AGENT_ASSIGNED', 'PET_ASSIGNED',
+              'VENDOR_ACCEPTED', 'PICKUP_ASSIGNED', 'AGENT_ASSIGNED', 'PET_ASSIGNED',
               'PICKUP_INSPECTION',
               'PICKUP_ACCEPTED', 'MEDICAL_CHECK',
               'READY_FOR_DELIVERY', 'MEDICAL_APPROVED',

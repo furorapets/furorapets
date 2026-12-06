@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { createOrder, linkPetToOrder, resolveOrCreateCustomerAccount } from '@/lib/order-service';
 import { sendCustomerOrderConfirmationEmail } from '@/lib/email';
 import { assertBreederAssignable, notifyOrderAssignedDual, notifyAgentDispatchChange } from '@/lib/breeder-compliance';
+import { generateQrAccessToken } from '@/lib/qr-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -137,10 +138,22 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
+    const sanitizedBase = orders.map((o: any) => {
+      const { deliveryOtpHash, ...restBase } = o;
+      return {
+        ...restBase,
+        hasActiveDeliveryOtp: Boolean(
+          deliveryOtpHash &&
+            o.deliveryOtpExpiresAt &&
+            new Date(o.deliveryOtpExpiresAt).getTime() > Date.now()
+        ),
+      };
+    });
+
     // Redact sensitive vendor wholesale financials, bank details, and escrow payout details for SALES role
     // Preserve assigned Breeder & Delivery Agent contact details + booking timeline for post-assignment coordination & medical-failure follow-up
     if (user.role === 'SALES') {
-      const sanitizedOrders = orders.map((o: any) => {
+      const sanitizedOrders = sanitizedBase.map((o: any) => {
         const {
           procurementCost: _pc,
           vendorPayoutRef: _vpr,
@@ -202,7 +215,7 @@ export async function GET(req: NextRequest) {
 
     // Enforce logistics-only boundary for DELIVERY_AGENT role (hide breeder wholesale payouts/bank & customer refund/admin internals)
     if (user.role === 'DELIVERY_AGENT') {
-      const sanitizedOrders = orders.map((o: any) => {
+      const sanitizedOrders = sanitizedBase.map((o: any) => {
         const {
           procurementCost: _pc,
           vendorPayoutStatus: _vps,
@@ -244,7 +257,7 @@ export async function GET(req: NextRequest) {
     // 1. Redact all customer identity, email, phone, address, billing/advance, internal notes, and post-medical POD/QR proofs
     // 2. Stop breeder stage & pet status visibility cleanly at the Medical Clinic Area (no delivery tracking)
     if (user.role === 'VENDOR') {
-      const sanitizedOrders = orders.map((o: any) => {
+      const sanitizedOrders = sanitizedBase.map((o: any) => {
         const isMedicalDone = [
           'MEDICAL_APPROVED',
           'READY_FOR_DELIVERY',
@@ -310,7 +323,7 @@ export async function GET(req: NextRequest) {
 
     // Enforce white-label Furora privacy for CUSTOMER role (hide vendor identity & wholesale payouts; keep clinic, agent & customer-visible docs)
     if (user.role === 'CUSTOMER') {
-      const sanitizedOrders = orders.map((o: any) => {
+      const sanitizedOrders = sanitizedBase.map((o: any) => {
         const {
           vendor: _v,
           vendorId: _vid,
@@ -325,6 +338,7 @@ export async function GET(req: NextRequest) {
         } = o;
         return {
           ...rest,
+          qrAccessToken: generateQrAccessToken(o.orderId, 'RECORD'),
           documents: Array.isArray(o.documents)
             ? o.documents.filter((d: any) => d.visibility === 'CUSTOMER_VISIBLE')
             : [],
@@ -333,7 +347,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, data: sanitizedOrders });
     }
 
-    return NextResponse.json({ success: true, data: orders });
+    const adminOrders = sanitizedBase.map((o: any) => ({
+      ...o,
+      qrAccessToken: generateQrAccessToken(o.orderId, 'RECORD'),
+    }));
+    return NextResponse.json({ success: true, data: adminOrders });
   } catch (error) {
     return rbacErrorResponse(error);
   }
@@ -396,6 +414,28 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Enforce Breeder-Accept-First Rule if creating order with an immediate Delivery Agent
+    if (body.agentId) {
+      if (body.vendorId && body.vendorAccepted !== true) {
+        return NextResponse.json(
+          {
+            error: 'A Delivery Agent can only be assigned after the assigned Breeder / Seller has accepted the order.',
+            code: 'BREEDER_NOT_ACCEPTED',
+          },
+          { status: 400 }
+        );
+      }
+      if (!body.vendorId && !body.petId) {
+        return NextResponse.json(
+          {
+            error: 'Please allocate an in-stock Furora pet or await Breeder acceptance before assigning a Delivery Agent.',
+            code: 'BREEDER_NOT_ACCEPTED',
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     // Determine / auto-create dedicated CUSTOMER User record so every order appears in Admin Customers tab
     const resolvedCustomer = await resolveOrCreateCustomerAccount({
       customerId: body.customerId,
@@ -451,6 +491,9 @@ export async function POST(req: NextRequest) {
     }
     if (body.agentId) {
       updateData.agentId = body.agentId;
+      if (!updateData.status && (order.petId || body.vendorAccepted === true)) {
+        updateData.status = 'PICKUP_ASSIGNED';
+      }
     }
 
     if (Object.keys(updateData).length > 0) {

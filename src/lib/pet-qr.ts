@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { appendQrToken } from './qr-auth';
 
 export function resolveBaseUrl(explicitUrl?: string): string {
   // If an explicit non-localhost URL is provided, use it
@@ -38,7 +39,7 @@ export async function generatePetQr(petId: string, baseUrl?: string): Promise<{
   qrCodeUrl: string;
 }> {
   const rootUrl = resolveBaseUrl(baseUrl);
-  const verificationUrl = `${rootUrl}/pets/${petId}`;
+  const verificationUrl = appendQrToken(`${rootUrl}/pets/${petId}`, petId, 'PET');
   const qrCodeUrl = await QRCode.toDataURL(verificationUrl, {
     width: 360,
     margin: 2,

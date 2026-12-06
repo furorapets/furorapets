@@ -49,6 +49,7 @@ import AgentPicker from '@/components/AgentPicker';
 import { useBodyScrollLock } from '@/hooks/use-scroll-lock';
 import AdminOrderOverwriteModal from '@/components/admin/AdminOrderOverwriteModal';
 import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
+import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStatementModal';
 
 function OrdersContent() {
   const searchParams = useSearchParams();
@@ -76,10 +77,14 @@ function OrdersContent() {
   const [selectedVendorId, setSelectedVendorId] = useState('usr_vendor_1');
   const [availableVendors, setAvailableVendors] = useState<any[]>([]);
 
-  // Assign Agent Modal
+  // Assign Agent Modal (Unified Delivery Agent + Clinic Preset Dispatch)
   const [assigningAgentOrder, setAssigningAgentOrder] = useState<any | null>(null);
-  const [selectedAgentId, setSelectedAgentId] = useState('usr_agent_1');
+  const [selectedAgentId, setSelectedAgentId] = useState('');
+  const [agentModalClinicId, setAgentModalClinicId] = useState('');
+  const [agentAssignSubmitting, setAgentAssignSubmitting] = useState(false);
+  const [agentAssignError, setAgentAssignError] = useState('');
   const [availableAgents, setAvailableAgents] = useState<any[]>([]);
+  const [inspectingAgent, setInspectingAgent] = useState<{ id: string; name?: string } | null>(null);
 
   // Assign / Edit Vet Clinic Modal
   const [assigningClinicOrder, setAssigningClinicOrder] = useState<any | null>(null);
@@ -568,26 +573,46 @@ function OrdersContent() {
     }
   };
 
+  const openAssignAgentModal = (order: any) => {
+    setAssigningAgentOrder(order);
+    setSelectedAgentId(order?.agentId || availableAgents[0]?.id || '');
+    setAgentModalClinicId(order?.clinicId || '');
+    setAgentAssignError('');
+  };
+
   const handleAssignAgent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assigningAgentOrder) return;
+    if (!selectedAgentId) {
+      setAgentAssignError('Please select a Delivery Agent before dispatching.');
+      return;
+    }
 
+    setAgentAssignSubmitting(true);
+    setAgentAssignError('');
     try {
+      const payload: any = {
+        agentId: selectedAgentId,
+      };
+      if (agentModalClinicId) {
+        payload.clinicId = agentModalClinicId;
+      }
+
       const res = await fetch(`/api/orders/${assigningAgentOrder.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agentId: selectedAgentId,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error || 'Failed to assign delivery agent');
 
       setAssigningAgentOrder(null);
-      loadData();
+      await loadData();
     } catch (err: any) {
-      alert(err.message);
+      setAgentAssignError(err.message || 'Failed to assign delivery agent');
+    } finally {
+      setAgentAssignSubmitting(false);
     }
   };
 
@@ -1132,14 +1157,15 @@ function OrdersContent() {
                     {/* Ops Agent - Link to Staff & Accounts */}
                     <td className="py-3 px-4 whitespace-nowrap">
                       {o.agent ? (
-                        <Link
-                          href={`/admin/users?q=${encodeURIComponent(o.agent.name)}`}
-                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shadow-xs transition group"
-                          title="View delivery agent credentials in Staff & Accounts"
+                        <button
+                          type="button"
+                          onClick={() => setInspectingAgent({ id: o.agent.id, name: o.agent.name })}
+                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-sky-900 border border-slate-200 hover:border-sky-300 shadow-xs transition group cursor-pointer"
+                          title="Click to view Delivery Agent complete Delivered / Failed history & monthly ledger"
                         >
-                          <Truck className="w-3 h-3 mr-1 text-slate-500 group-hover:text-slate-800 flex-shrink-0" />
+                          <Truck className="w-3 h-3 mr-1 text-slate-500 group-hover:text-sky-700 flex-shrink-0" />
                           <span>{o.agent.name}</span>
-                        </Link>
+                        </button>
                       ) : (
                         <span className="text-[11px] text-slate-400 italic font-medium">Unassigned</span>
                       )}
@@ -1258,11 +1284,14 @@ function OrdersContent() {
                           </>
                         )}
 
-                        {/* 2. VENDOR_ASSIGNED: Awaiting Breeder / Seller Confirmation */}
+                        {/* 2. VENDOR_ASSIGNED: Awaiting Breeder / Seller Confirmation (Agent Dispatch Locked) */}
                         {o.status === 'VENDOR_ASSIGNED' && (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          <span
+                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
+                            title="Delivery Agent can only be assigned after Breeder accepts the order"
+                          >
                             <Clock className="w-3 h-3 mr-1 text-amber-600 animate-spin" />
-                            Awaiting Breeder
+                            Awaiting Breeder Accept
                           </span>
                         )}
 
@@ -1283,20 +1312,20 @@ function OrdersContent() {
                           </button>
                         )}
 
-                        {/* 4. PET_ASSIGNED / VENDOR_ACCEPTED: Assign Ops Delivery Agent */}
+                        {/* 4. PET_ASSIGNED / VENDOR_ACCEPTED (Breeder accepted or in-stock Furora pet): Assign Delivery Agent & Clinic */}
                         {((o.status === 'PET_ASSIGNED' || o.status === 'VENDOR_ACCEPTED') && !o.agentId) && (
                           <button
-                            onClick={() => setAssigningAgentOrder(o)}
+                            onClick={() => openAssignAgentModal(o)}
                             className="inline-flex items-center text-[11px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95 shadow-xs"
                           >
-                            <Truck className="w-3 h-3 mr-1.5" /> Assign Agent
+                            <Truck className="w-3 h-3 mr-1.5" /> Assign Agent &amp; Clinic
                           </button>
                         )}
 
                         {/* 5. In-Transit Stages & Live Tracking Links */}
                         {o.status === 'PET_ASSIGNED' && o.agentId && (
                           <Link
-                            href={`/records/${o.orderId}`}
+                            href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
                             className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition shadow-2xs group"
                             title="Live Tracking: Agent Assigned & Heading to Pickup"
@@ -1309,7 +1338,7 @@ function OrdersContent() {
 
                         {o.status === 'PICKUP_ASSIGNED' && (
                           <Link
-                            href={`/records/${o.orderId}`}
+                            href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
                             className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition shadow-2xs group"
                             title="Live Swiggy Tracking: Dispatched for Pet Pickup"
@@ -1322,7 +1351,7 @@ function OrdersContent() {
 
                         {o.status === 'PICKUP_INSPECTION' && (
                           <Link
-                            href={`/records/${o.orderId}`}
+                            href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
                             className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 transition shadow-2xs group"
                             title="Live Tracking: Agent at Kennel Collecting Pet & Documents"
@@ -1335,7 +1364,7 @@ function OrdersContent() {
 
                         {(o.status === 'PICKUP_ACCEPTED' || o.status === 'MEDICAL_CHECK') && (
                           <Link
-                            href={`/records/${o.orderId}`}
+                            href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
                             className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition shadow-2xs group"
                             title="Live Swiggy Tracking: At Veterinary Diagnostics Center"
@@ -1348,7 +1377,7 @@ function OrdersContent() {
 
                         {(o.status === 'MEDICAL_APPROVED' || o.status === 'READY_FOR_DELIVERY') && (
                           <Link
-                            href={`/records/${o.orderId}`}
+                            href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
                             className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition shadow-2xs group"
                             title="Live Swiggy Tracking: Out for Customer Delivery"
@@ -1364,22 +1393,22 @@ function OrdersContent() {
                             type="button"
                             onClick={() => setResolvingOrder(o)}
                             className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition cursor-pointer"
-                            title="Refund customer or reassign another pet / vendor"
+                            title="Return to Breeder for replacement pet, switch breeder, or refund customer"
                           >
-                            <AlertCircle className="w-3 h-3 mr-1 text-white" /> Refund / Reassign Pet
+                            <AlertCircle className="w-3 h-3 mr-1 text-white" /> Resolve Fail / Refund / Reassign
                           </button>
                         )}
 
                         {o.status === 'CANCELLED_REFUNDED' && (
                           <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                            Refunded & Closed
+                            Refunded &amp; Closed
                           </span>
                         )}
 
                         {/* 6. Complete Marker - Link to Scannable Digital Record */}
                         {o.status === 'DELIVERY_COMPLETED' && (
                           <Link
-                            href={`/records/${o.orderId}`}
+                            href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
                             className="text-emerald-700 font-bold text-[11px] inline-flex items-center px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200/80 transition shadow-2xs group"
                             title="Open Official Verified Customer Digital Certificate & Proof of Delivery Record"
@@ -1923,18 +1952,25 @@ function OrdersContent() {
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900">Assign Delivery Agent</h3>
+                <h3 className="text-sm font-extrabold text-slate-900">Assign Delivery Agent &amp; Vet Clinic</h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Field pickup and inspection for order <span className="font-mono font-bold text-slate-800">{assigningAgentOrder.orderId}</span>
+                  One-step pickup &amp; clinic dispatch for <span className="font-mono font-bold text-slate-800">{assigningAgentOrder.orderId}</span>
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setAssigningAgentOrder(null)}
                 className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {agentAssignError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {agentAssignError}
+              </div>
+            )}
 
             <form onSubmit={handleAssignAgent} className="space-y-4 text-xs">
               {assigningAgentOrder?.vendor && (
@@ -1975,13 +2011,31 @@ function OrdersContent() {
 
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Select Delivery / Field Agent
+                  1. Select Delivery / Field Agent *
                 </label>
                 <AgentPicker
                   agents={availableAgents}
                   selectedAgentId={selectedAgentId}
                   onSelectAgent={(id) => setSelectedAgentId(id)}
                 />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-teal-700 mb-1.5">
+                  2. Pre-Assign Veterinary Clinic (Optional 1-Step Routing)
+                </label>
+                <select
+                  value={agentModalClinicId}
+                  onChange={(e) => setAgentModalClinicId(e.target.value)}
+                  className="w-full border border-teal-200 rounded-xl p-2.5 text-xs bg-teal-50/30 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                >
+                  <option value="">-- Keep Current / Assign Clinic Later --</option>
+                  {availableClinics.map((c: any) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} — {c.address} {c.doctorName ? `(${c.doctorName})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
@@ -1994,9 +2048,10 @@ function OrdersContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                  disabled={agentAssignSubmitting}
+                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50"
                 >
-                  Assign & Dispatch
+                  {agentAssignSubmitting ? 'Dispatching...' : 'Assign & Dispatch'}
                 </button>
               </div>
             </form>
@@ -3192,6 +3247,15 @@ function OrdersContent() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Delivery Agent Complete History & Monthly Ledger Modal */}
+      {inspectingAgent && (
+        <DeliveryAgentStatementModal
+          agentId={inspectingAgent.id}
+          agentName={inspectingAgent.name}
+          onClose={() => setInspectingAgent(null)}
+        />
       )}
     </div>
   );

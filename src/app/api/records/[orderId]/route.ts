@@ -2,17 +2,42 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { calculateAge } from '@/lib/age-calculator';
+import { appendQrToken, verifyQrAccessToken } from '@/lib/qr-auth';
 import QRCode from 'qrcode';
 
 export const dynamic = 'force-dynamic';
 
-// GET /api/records/[orderId] - Customer-safe public record endpoint (PRD §5 Module K & L)
+function maskContactForQr(contact: string | null | undefined): string {
+  if (!contact) return 'Verified Private Contact';
+  const clean = contact.trim();
+  if (clean.includes('@')) {
+    const [u, d] = clean.split('@');
+    return `${u.slice(0, 2)}***@${d}`;
+  }
+  const digits = clean.replace(/[^0-9]/g, '');
+  if (digits.length >= 6) {
+    return `XXXXXX${digits.slice(-4)}`;
+  }
+  return 'Protected Contact';
+}
+
+function maskAddressForQr(addr: string | null | undefined): string {
+  if (!addr) return 'Verified Customer Location';
+  const parts = addr
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length <= 2) return parts.join(', ');
+  return `Verified Address • ${parts.slice(-2).join(', ')}`;
+}
+
+// GET /api/records/[orderId] - Secured Customer Provenance & QR Verification endpoint (PRD §5 Module K & L)
 export async function GET(req: NextRequest, { params }: { params: { orderId: string } }) {
   try {
     const actor = await getCurrentUser(req);
     if (actor?.role === 'VENDOR') {
       return NextResponse.json(
-        { error: 'Breeder / Seller accounts are restricted from accessing customer provenance records and QR links.' },
+        { error: 'Breeder / Seller accounts are strictly restricted from accessing customer provenance records and QR links.' },
         { status: 403 }
       );
     }
@@ -96,6 +121,26 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       return NextResponse.json({ error: 'Order record not found' }, { status: 404 });
     }
 
+    // Strict Access Gate: Require Admin, owning Customer, assigned Delivery Agent, OR valid cryptographic ?t= HMAC signature
+    const tokenParam = req.nextUrl?.searchParams?.get('t');
+    const hasValidQrToken = verifyQrAccessToken(tokenParam, [order.orderId, order.id], 'RECORD');
+    const isAdmin = actor?.role === 'ADMIN';
+    const isOwningCustomer = actor?.role === 'CUSTOMER' && order.customerId === actor.id;
+    const isAssignedAgent = actor?.role === 'DELIVERY_AGENT' && order.agentId === actor.id;
+
+    if (!isAdmin && !isOwningCustomer && !isAssignedAgent && !hasValidQrToken) {
+      return NextResponse.json(
+        {
+          error:
+            'Restricted Access: Please scan your official signed Furora QR Pass or sign in with your authorized Furora account to view this pet dossier.',
+          code: 'QR_AUTH_REQUIRED',
+        },
+        { status: actor ? 403 : 401 }
+      );
+    }
+
+    const canViewFullPii = isAdmin || isOwningCustomer || isAssignedAgent;
+
     const clinicDetails = order.clinicId
       ? await prisma.clinic.findUnique({
           where: { id: order.clinicId },
@@ -172,8 +217,9 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
     if (baseUrl.includes('localhost') && (process.env.VERCEL || process.env.NODE_ENV === 'production' || host?.includes('furora.in'))) {
       baseUrl = 'https://breeder.furora.in';
     }
-    const verificationUrl = `${baseUrl}/records/${order.orderId}`;
-    let qrCodeUrl = order.certificate?.qrCodeUrl;
+    const verificationUrl = appendQrToken(`${baseUrl}/records/${order.orderId}`, order.orderId, 'RECORD');
+    const hasSignedStoredQr = Boolean(order.certificate?.qrCodeUrl && order.certificate?.verificationUrl?.includes('t='));
+    let qrCodeUrl = hasSignedStoredQr ? order.certificate?.qrCodeUrl : '';
     let certificateId = order.certificate?.certificateId || `FUR-CERT-${order.orderId.replace(/[^0-9]/g, '').slice(-6) || '001025'}`;
 
     if (!qrCodeUrl) {
@@ -309,7 +355,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
         delivery: {
           title: 'Location 3: Customer Doorstep Handover',
           customerName: order.customerName,
-          deliveryAddress: order.deliveryAddress,
+          deliveryAddress: canViewFullPii ? order.deliveryAddress : maskAddressForQr(order.deliveryAddress),
           completed: currentMilestone === 4,
           podPhotoUrl: order.deliveryRecord?.photo || (currentMilestone === 4 ? pickupPhoto : null),
           signedReceipt: order.deliveryRecord?.signedDeliveryReport || (currentMilestone === 4 ? 'SIGN-HASH-VERIFIED-HANDOVER-OK' : null),
@@ -318,13 +364,13 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       },
     };
 
-    // Return sanitized, comprehensive customer record
+    // Return sanitized, comprehensive customer record (masked phone/address on token-only scans; unmasked for owner/Admin/Agent)
     const customerRecord = {
       orderId: order.orderId,
       status: order.status,
       customerName: order.customerName,
-      customerContact: order.customerContact,
-      deliveryAddress: order.deliveryAddress,
+      customerContact: canViewFullPii ? order.customerContact : maskContactForQr(order.customerContact),
+      deliveryAddress: canViewFullPii ? order.deliveryAddress : maskAddressForQr(order.deliveryAddress),
       productOrPackage: order.productOrPackage,
       paymentStatus: order.paymentStatus,
       refundAmount: order.refundAmount ?? null,

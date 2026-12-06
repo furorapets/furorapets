@@ -30,7 +30,9 @@ export default function AdminOrderResolveModal({
   onSuccess,
 }: AdminOrderResolveModalProps) {
   const [mode, setMode] = useState<'REASSIGN' | 'CANCEL_REFUND'>('REASSIGN');
-  const [assignStrategy, setAssignStrategy] = useState<'PET' | 'VENDOR_ONLY'>('PET');
+  const [assignStrategy, setAssignStrategy] = useState<'PET' | 'VENDOR_ONLY'>(
+    order?.vendorId ? 'VENDOR_ONLY' : 'PET'
+  );
 
   const [availablePets, setAvailablePets] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
@@ -39,7 +41,7 @@ export default function AdminOrderResolveModal({
   const [petSearch, setPetSearch] = useState('');
 
   const [selectedPetId, setSelectedPetId] = useState('');
-  const [selectedVendorId, setSelectedVendorId] = useState('');
+  const [selectedVendorId, setSelectedVendorId] = useState(order?.vendorId || '');
   const [selectedAgentId, setSelectedAgentId] = useState(order?.agentId || '');
   const [procurementCost, setProcurementCost] = useState(
     order?.procurementCost ? String(order.procurementCost) : ''
@@ -297,9 +299,9 @@ export default function AdminOrderResolveModal({
                       : 'border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  <div className="font-bold text-slate-900">Assign Another Vendor First</div>
+                  <div className="font-bold text-slate-900">Return / Reassign to Breeder for New Pet</div>
                   <p className="text-[10px] text-slate-500 mt-0.5">
-                    Route order to an alternate Vendor kennel to accept &amp; allocate a new pet.
+                    Return failed pet &amp; send replacement order back to this or another Breeder.
                   </p>
                 </button>
               </div>
@@ -414,19 +416,21 @@ export default function AdminOrderResolveModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 flex items-center gap-1">
-                    <Truck className="w-3 h-3 text-slate-400" /> Delivery Agent (Optional Override)
+                    <Truck className="w-3 h-3 text-slate-400" /> Delivery Agent (Only after Breeder Accepts)
                   </label>
                   <select
                     value={selectedAgentId}
                     onChange={(e) => setSelectedAgentId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white"
+                    disabled={assignStrategy === 'VENDOR_ONLY'}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-400"
                   >
-                    <option value="">-- Unassigned / Assign Later --</option>
-                    {agents.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({a.assignedHub || a.email})
-                      </option>
-                    ))}
+                    <option value="">-- Unassigned / Assign After Breeder Accepts --</option>
+                    {assignStrategy === 'PET' &&
+                      agents.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name} ({a.assignedHub || a.email})
+                        </option>
+                      ))}
                   </select>
                 </div>
 

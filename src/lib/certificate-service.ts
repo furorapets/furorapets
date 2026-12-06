@@ -4,6 +4,7 @@ import { generateCertificateId } from './id-generator';
 import { logAudit } from './audit';
 import { calculateAge } from './age-calculator';
 import { resolveBaseUrl } from './pet-qr';
+import { appendQrToken } from './qr-auth';
 
 export async function generatePetCertificate(orderIdOrDbId: string, baseUrl?: string) {
   const rootUrl = resolveBaseUrl(baseUrl);
@@ -26,13 +27,13 @@ export async function generatePetCertificate(orderIdOrDbId: string, baseUrl?: st
     );
   }
 
-  // If already generated, return existing
-  if (order.certificate) {
+  // If already generated with a signed token, return existing; otherwise upgrade QR URL with HMAC signature
+  if (order.certificate && order.certificate.verificationUrl?.includes('t=')) {
     return order.certificate;
   }
 
-  const certificateId = await generateCertificateId();
-  const verificationUrl = `${rootUrl}/records/${order.orderId}`;
+  const certificateId = order.certificate?.certificateId || (await generateCertificateId());
+  const verificationUrl = appendQrToken(`${rootUrl}/records/${order.orderId}`, order.orderId, 'RECORD');
 
   // Generate QR Code data URL
   const qrCodeUrl = await QRCode.toDataURL(verificationUrl, {
@@ -43,6 +44,16 @@ export async function generatePetCertificate(orderIdOrDbId: string, baseUrl?: st
       light: '#ffffff',
     },
   });
+
+  if (order.certificate) {
+    return prisma.certificate.update({
+      where: { id: order.certificate.id },
+      data: {
+        qrCodeUrl,
+        verificationUrl,
+      },
+    });
+  }
 
   const furoraDetails = {
     issuer: 'Furora Pet Health & Provenance Authority',

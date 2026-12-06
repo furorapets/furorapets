@@ -123,6 +123,9 @@ function createPrismaClient(): PrismaClient {
       libsql.execute(`ALTER TABLE "Order" ADD COLUMN "refundReason" TEXT`).catch(() => {});
       libsql.execute(`ALTER TABLE "Order" ADD COLUMN "refundProofUrl" TEXT`).catch(() => {});
       libsql.execute(`ALTER TABLE "Order" ADD COLUMN "refundedAt" DATETIME`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpHash" TEXT`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpExpiresAt" DATETIME`).catch(() => {});
+      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpVerifiedAt" DATETIME`).catch(() => {});
 
       libsql.execute(`ALTER TABLE "Order" ADD COLUMN "preferredGender" TEXT`).catch(() => {});
       libsql.execute(`ALTER TABLE "Order" ADD COLUMN "preferredColour" TEXT`).catch(() => {});

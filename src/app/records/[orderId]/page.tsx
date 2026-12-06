@@ -198,6 +198,7 @@ export default function VerifiedCustomerRecordPage() {
   const [record, setRecord] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [qrToken, setQrToken] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxPhotos, setLightboxPhotos] = useState<string[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -214,7 +215,13 @@ export default function VerifiedCustomerRecordPage() {
   useEffect(() => {
     const fetchRecord = async () => {
       try {
-        const res = await fetch(`/api/records/${orderId}`);
+        const tokenFromUrl =
+          typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('t')
+            : null;
+        if (tokenFromUrl) setQrToken(tokenFromUrl);
+        const querySuffix = tokenFromUrl ? `?t=${encodeURIComponent(tokenFromUrl)}` : '';
+        const res = await fetch(`/api/records/${orderId}${querySuffix}`);
         const data = await res.json();
         if (data.success) {
           setRecord(data.data);
@@ -363,7 +370,7 @@ export default function VerifiedCustomerRecordPage() {
               </span>
             </div>
             <Link
-              href={`/certificate/${record.orderId}`}
+              href={`/certificate/${record.orderId}${qrToken ? `?t=${encodeURIComponent(qrToken)}` : ''}`}
               className="mt-2 w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 transition shadow-xs"
             >
               <Printer className="w-3 h-3" /> Print Certificate

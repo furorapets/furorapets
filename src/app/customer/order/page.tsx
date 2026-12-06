@@ -440,7 +440,7 @@ function CustomerOrderContent() {
                       {o.pet ? (
                         <div className="flex items-center gap-1.5">
                           <Link
-                            href={`/pets/${o.pet.petId}`}
+                            href={`/pets/${o.pet.petId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             className="inline-flex items-center font-mono font-bold text-blue-700 bg-blue-50/90 border border-blue-200/80 px-2.5 py-0.5 rounded-full text-xs hover:bg-blue-100 transition shadow-2xs"
                             title="View public digital pet record"
                           >
@@ -486,14 +486,14 @@ function CustomerOrderContent() {
                       {o.status === 'READY_FOR_DELIVERY' || o.status === 'DELIVERY_COMPLETED' ? (
                         <div className="inline-flex items-center gap-2">
                           <Link
-                            href={`/records/${o.orderId}`}
+                            href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             className="inline-flex items-center text-xs font-bold text-slate-800 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl border border-slate-200 transition shadow-2xs"
                             title="View all complete documents, inspection & delivery proof on scannable QR record"
                           >
                             <QrCode className="w-3.5 h-3.5 mr-1 text-slate-600" /> View Record & QR
                           </Link>
                           <Link
-                            href={`/certificate/${o.orderId}`}
+                            href={`/certificate/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
                             className="inline-flex items-center text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl border border-indigo-200/80 transition shadow-2xs"
                             title="Print official pet health certificate"

@@ -301,11 +301,18 @@ export default function PetCertificatePage() {
   const [order, setOrder] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [qrToken, setQrToken] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchOrCreateCert = async () => {
       try {
-        const orderRes = await fetch(`/api/records/${orderId}`);
+        const tokenFromUrl =
+          typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('t')
+            : null;
+        if (tokenFromUrl) setQrToken(tokenFromUrl);
+        const querySuffix = tokenFromUrl ? `?t=${encodeURIComponent(tokenFromUrl)}` : '';
+        const orderRes = await fetch(`/api/records/${orderId}${querySuffix}`);
         const orderData = await orderRes.json();
         if (!orderData.success) {
           setError(orderData.error || 'Order record not found');
@@ -316,10 +323,10 @@ export default function PetCertificatePage() {
 
         // Attempt certificate generation / retrieval
         try {
-          const certRes = await fetch('/api/certificates/generate', {
+          const certRes = await fetch(`/api/certificates/generate${querySuffix}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId }),
+            body: JSON.stringify({ orderId, token: tokenFromUrl }),
           });
           const certData = await certRes.json();
           if (certData.success) {
@@ -475,7 +482,7 @@ export default function PetCertificatePage() {
       {/* Screen Toolbar: Back Button & Print Button */}
       <div className="w-full max-w-[210mm] mb-4 flex items-center justify-between px-3 sm:px-0 print:hidden print-hide">
         <Link
-          href={`/records/${orderId}`}
+          href={`/records/${orderId}${qrToken ? `?t=${encodeURIComponent(qrToken)}` : ''}`}
           className="print-hide inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2 shadow-xs transition"
         >
           <ArrowLeft className="w-4 h-4 text-slate-500" />

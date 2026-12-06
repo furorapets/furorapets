@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
       customerIdCaptured,
       signedDeliveryReport,
       customerAcknowledgement,
+      deliveryOtp,
     } = body;
 
     if (!orderId) {
@@ -33,11 +34,18 @@ export async function POST(req: NextRequest) {
       customerIdCaptured,
       signedDeliveryReport,
       customerAcknowledgement,
+      deliveryOtp,
     });
 
     return NextResponse.json({ success: true, data: res }, { status: 201 });
   } catch (error: any) {
-    return rbacErrorResponse(error);
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
+    return NextResponse.json(
+      { success: false, error: error?.message || 'Failed to submit delivery handover' },
+      { status: 400 }
+    );
   }
 }
 

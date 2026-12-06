@@ -22,6 +22,25 @@ import {
   notifyAdminOrderOverwrite,
 } from '@/lib/breeder-compliance';
 
+function assertBreederAcceptedBeforeAgent(order: any, pendingVendorAccepted?: boolean): string | null {
+  if (pendingVendorAccepted === true || order.vendorAccepted === true) {
+    return null;
+  }
+  // Direct Furora HQ in-stock allocation without an external breeder waiting to accept
+  if (!order.vendorId && order.petId && order.status === 'PET_ASSIGNED') {
+    return null;
+  }
+  if (['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_REJECTED', 'CANCELLED_REFUNDED'].includes(order.status)) {
+    return order.vendorId
+      ? 'A Delivery Agent can only be assigned after the assigned Breeder / Seller has accepted the order.'
+      : 'Please assign a Breeder (and wait for acceptance) or allocate an in-stock Furora pet before assigning a Delivery Agent.';
+  }
+  if (['VENDOR_ACCEPTED', 'PET_ASSIGNED', 'AGENT_ASSIGNED', 'PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(order.status)) {
+    return null;
+  }
+  return `Cannot dispatch a Delivery Agent while order is in status ${order.status}. Please resolve or reassign the order first.`;
+}
+
 function mapOrderStatusToPetStatus(orderStatus: string, fallbackPetStatus?: string): string | null {
   switch (orderStatus) {
     case 'ORDER_RECEIVED':
@@ -96,6 +115,13 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
+
+    const { deliveryOtpHash: _otpHash, ...safeOrder } = order as any;
+    const hasActiveDeliveryOtp = Boolean(
+      _otpHash &&
+        order.deliveryOtpExpiresAt &&
+        new Date(order.deliveryOtpExpiresAt).getTime() > Date.now()
+    );
 
     // Role-based authorization guard (PRD §3)
     if (user.role === 'VENDOR' && order.vendorId !== user.id) {
@@ -186,11 +212,12 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         internalNotes: _in,
         vendor: _v,
         ...rest
-      } = order as any;
+      } = safeOrder;
       return NextResponse.json({
         success: true,
         data: {
           ...rest,
+          hasActiveDeliveryOtp,
           vendor: _v
             ? {
                 id: _v.id,
@@ -220,7 +247,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         vendorPayoutNotes: _vpn,
         internalNotes: _in,
         ...rest
-      } = order as any;
+      } = safeOrder;
       return NextResponse.json({
         success: true,
         data: {
@@ -232,7 +259,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       });
     }
 
-    return NextResponse.json({ success: true, data: order });
+    return NextResponse.json({ success: true, data: { ...safeOrder, hasActiveDeliveryOtp } });
   } catch (error) {
     return rbacErrorResponse(error);
   }
@@ -439,6 +466,140 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
 
       return NextResponse.json({ success: true, data: updated, message: 'Order declined by breeder and reset to pool' });
+    }
+
+    // 0.05 Delivery Agent Acceptance & Kennel Arrival Actions
+    if (action === 'AGENT_ACCEPT') {
+      if (!['DELIVERY_AGENT', 'ADMIN'].includes(user.role)) {
+        return NextResponse.json({ error: 'Only Delivery Agent or Admin can accept pickup dispatch' }, { status: 403 });
+      }
+      if (user.role === 'DELIVERY_AGENT' && existingOrder.agentId !== user.id) {
+        return NextResponse.json({ error: 'This order is not currently assigned to your delivery account' }, { status: 403 });
+      }
+      if (['CANCELLED_REFUNDED', 'DELIVERY_COMPLETED'].includes(existingOrder.status)) {
+        return NextResponse.json({ error: `Cannot accept order in status ${existingOrder.status}` }, { status: 400 });
+      }
+      if (['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_REJECTED'].includes(existingOrder.status) && !existingOrder.vendorAccepted) {
+        return NextResponse.json(
+          { error: 'Breeder must accept this order before pickup dispatch can start.' },
+          { status: 400 }
+        );
+      }
+
+      const nextAgentStatus = ['VENDOR_ACCEPTED', 'PET_ASSIGNED', 'AGENT_ASSIGNED', 'PICKUP_ASSIGNED'].includes(
+        existingOrder.status
+      )
+        ? 'PICKUP_ASSIGNED'
+        : existingOrder.status;
+
+      if (existingOrder.petId && existingOrder.pet?.status && ['AVAILABLE', 'RESERVED', 'ASSIGNED_TO_ORDER'].includes(existingOrder.pet.status)) {
+        await prisma.pet
+          .update({
+            where: { id: existingOrder.petId },
+            data: { status: 'PICKUP_PENDING' },
+          })
+          .catch(() => {});
+      }
+
+      const updated = await prisma.order.update({
+        where: { id: existingOrder.id },
+        data: {
+          status: nextAgentStatus,
+          estimatedDeliveryTime: body.estimatedDeliveryTime || 'EN_ROUTE_TO_BREEDER',
+        },
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
+
+      await logAudit({
+        orderId: existingOrder.id,
+        userId: user.id,
+        action: 'AGENT_ASSIGNMENT_ACCEPTED',
+        fromState: existingOrder.status,
+        toState: nextAgentStatus,
+        metadata: { agentId: user.id, estimatedDeliveryTime: updated.estimatedDeliveryTime },
+      });
+
+      if (updated.vendorId) {
+        notifyAdminAndBreederStage({
+          orderId: existingOrder.orderId,
+          stageTitle: 'Delivery Agent Accepted & En Route to Breeder Kennel',
+          stageBadge: 'AGENT EN ROUTE',
+          accentColor: 'blue',
+          breedName: updated.breed?.name || existingOrder.breed?.name || 'Companion Animal',
+          vendorId: updated.vendorId,
+          petIdLabel: updated.pet?.petId || null,
+          agentName: updated.agent?.name || user.name || null,
+          agentPhone: updated.agent?.phone || null,
+          clinicName: updated.vetClinicName || null,
+          notes: 'The assigned Furora delivery executive accepted the dispatch and is en route to pick up the pet.',
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({
+        success: true,
+        data: updated,
+        message: 'Assignment accepted! You are now en route to the breeder kennel facility.',
+      });
+    }
+
+    if (action === 'AGENT_ARRIVE_KENNEL') {
+      if (!['DELIVERY_AGENT', 'ADMIN'].includes(user.role)) {
+        return NextResponse.json({ error: 'Only Delivery Agent or Admin can mark kennel arrival' }, { status: 403 });
+      }
+      if (user.role === 'DELIVERY_AGENT' && existingOrder.agentId !== user.id) {
+        return NextResponse.json({ error: 'This order is not currently assigned to your delivery account' }, { status: 403 });
+      }
+      if (!['VENDOR_ACCEPTED', 'PET_ASSIGNED', 'AGENT_ASSIGNED', 'PICKUP_ASSIGNED', 'PICKUP_INSPECTION'].includes(existingOrder.status)) {
+        return NextResponse.json({ error: `Cannot mark kennel arrival from status ${existingOrder.status}` }, { status: 400 });
+      }
+
+      if (existingOrder.petId) {
+        await prisma.pet
+          .update({
+            where: { id: existingOrder.petId },
+            data: { status: 'PICKUP_PENDING' },
+          })
+          .catch(() => {});
+      }
+
+      const updated = await prisma.order.update({
+        where: { id: existingOrder.id },
+        data: {
+          status: 'PICKUP_INSPECTION',
+          estimatedDeliveryTime: body.estimatedDeliveryTime || 'ARRIVED_AT_KENNEL',
+        },
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
+
+      await logAudit({
+        orderId: existingOrder.id,
+        userId: user.id,
+        action: 'AGENT_ARRIVED_AT_KENNEL',
+        fromState: existingOrder.status,
+        toState: 'PICKUP_INSPECTION',
+        metadata: { agentId: user.id },
+      });
+
+      if (updated.vendorId) {
+        notifyAdminAndBreederStage({
+          orderId: existingOrder.orderId,
+          stageTitle: 'Operations Agent Arrived at Breeder Area for Pickup',
+          stageBadge: 'ARRIVED AT BREEDER',
+          accentColor: 'amber',
+          breedName: updated.breed?.name || existingOrder.breed?.name || 'Companion Animal',
+          vendorId: updated.vendorId,
+          petIdLabel: updated.pet?.petId || null,
+          agentName: updated.agent?.name || user.name || null,
+          agentPhone: updated.agent?.phone || null,
+          notes: 'Agent has reached the breeder kennel location and started physical pickup verification.',
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({
+        success: true,
+        data: updated,
+        message: 'Arrival confirmed! Stage 2 Inspection & Document Collection is now open.',
+      });
     }
 
     // 0.1 Admin Full or Stage-by-Stage Revert Action (Syncs Order, Pet, Breeder, Delivery Agent & Emails)
@@ -735,13 +896,39 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
     }
 
-    // Delivery Agent assignment (Admin only - supports reassigning or setting null)
+    // Allow assigned Delivery Agent to update their own dispatch progress / estimatedDeliveryTime
+    if (user.role === 'DELIVERY_AGENT' && body.estimatedDeliveryTime !== undefined) {
+      if (existingOrder.agentId !== user.id) {
+        return NextResponse.json({ error: 'Delivery agent unauthorized for this order' }, { status: 403 });
+      }
+      updateData.estimatedDeliveryTime = body.estimatedDeliveryTime ? String(body.estimatedDeliveryTime).trim() : null;
+    }
+
+    // Delivery Agent assignment (Admin only - enforces Breeder-Accept-First rule)
     if (agentId !== undefined) {
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can assign delivery agent' }, { status: 403 });
       }
+      if (agentId) {
+        const effectiveOrderForCheck = {
+          ...existingOrder,
+          ...(updateData.vendorId !== undefined ? { vendorId: updateData.vendorId } : {}),
+          ...(updateData.status !== undefined ? { status: updateData.status } : {}),
+          ...(updateData.vendorAccepted !== undefined ? { vendorAccepted: updateData.vendorAccepted } : {}),
+        };
+        const gateErr = assertBreederAcceptedBeforeAgent(
+          effectiveOrderForCheck,
+          body.vendorAcceptedOverride === true
+        );
+        if (gateErr) {
+          return NextResponse.json(
+            { error: gateErr, code: 'BREEDER_NOT_ACCEPTED' },
+            { status: 400 }
+          );
+        }
+      }
       updateData.agentId = agentId || null;
-      if (!status && agentId && (existingOrder.status === 'PET_ASSIGNED' || existingOrder.status === 'VENDOR_ACCEPTED')) {
+      if (!status && agentId && ['PET_ASSIGNED', 'VENDOR_ACCEPTED', 'AGENT_ASSIGNED'].includes(existingOrder.status)) {
         updateData.status = 'PICKUP_ASSIGNED';
         if (existingOrder.petId) {
           await prisma.pet.update({
@@ -752,7 +939,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
     }
 
-    // Vet Clinic & Doctor Assignment (Admin only)
+    // Vet Clinic & Doctor Assignment (Admin only - auto-hydrates Clinic preset when clinicId is supplied)
     if (
       vetClinicName !== undefined ||
       vetDoctorName !== undefined ||
@@ -763,14 +950,23 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can assign vet clinic details' }, { status: 403 });
       }
+      if (clinicId !== undefined) {
+        updateData.clinicId = clinicId || null;
+        if (clinicId) {
+          const presetClinic = await prisma.clinic.findUnique({ where: { id: String(clinicId) } });
+          if (presetClinic) {
+            if (vetClinicName === undefined) updateData.vetClinicName = presetClinic.name;
+            if (vetDoctorName === undefined) updateData.vetDoctorName = presetClinic.doctorName || null;
+            if (clinicAddress === undefined) updateData.clinicAddress = presetClinic.address || null;
+            if (clinicMapUrl === undefined) updateData.clinicMapUrl = presetClinic.mapUrl || null;
+          }
+        }
+      }
       if (vetClinicName !== undefined) {
         updateData.vetClinicName = typeof vetClinicName === 'string' ? vetClinicName.trim() || null : vetClinicName;
       }
       if (vetDoctorName !== undefined) {
         updateData.vetDoctorName = typeof vetDoctorName === 'string' ? vetDoctorName.trim() || null : vetDoctorName;
-      }
-      if (clinicId !== undefined) {
-        updateData.clinicId = clinicId || null;
       }
       if (clinicAddress !== undefined) {
         updateData.clinicAddress = typeof clinicAddress === 'string' ? clinicAddress.trim() || null : clinicAddress;

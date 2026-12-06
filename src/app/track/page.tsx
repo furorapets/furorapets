@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Search,
@@ -20,8 +20,17 @@ import Link from 'next/link';
 export default function TrackOrderPage() {
   const router = useRouter();
   const [orderQuery, setOrderQuery] = useState('');
+  const [contactVerify, setContactVerify] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const q = sp.get('orderId');
+      if (q) setOrderQuery(q.toUpperCase());
+    }
+  }, []);
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,15 +44,22 @@ export default function TrackOrderPage() {
     setErrorMessage('');
 
     try {
-      // Validate order exists
-      const res = await fetch(`/api/records/${encodeURIComponent(query)}`);
+      const res = await fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: query,
+          contact: contactVerify.trim(),
+        }),
+      });
       const data = await res.json();
 
-      if (data.success && data.data?.orderId) {
-        router.push(`/records/${data.data.orderId}`);
+      if (res.ok && data.success && data.data?.redirectUrl) {
+        router.push(data.data.redirectUrl);
       } else {
         setErrorMessage(
-          `No active delivery record found for "${query}". Please check your order confirmation SMS/receipt.`
+          data.error ||
+            `No active delivery record found for "${query}". Please verify your Order ID and registered phone/email.`
         );
       }
     } catch (err: any) {
@@ -101,6 +117,28 @@ export default function TrackOrderPage() {
                   className="w-full pl-11 pr-4 py-3.5 text-sm font-mono font-bold bg-slate-50/60 border border-slate-200 rounded-2xl text-slate-900 placeholder:font-sans placeholder:font-normal placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                Security Check: Registered Phone (Last 4 Digits) or Email
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={contactVerify}
+                  onChange={(e) => {
+                    setContactVerify(e.target.value);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  placeholder="Last 4 phone digits (e.g. 4321) or registered email"
+                  className="w-full pl-11 pr-4 py-3 text-sm font-semibold bg-slate-50/60 border border-slate-200 rounded-2xl text-slate-900 placeholder:font-sans placeholder:font-normal placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"
+                />
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1.5">
+                Protects private customer records against unauthorized Order ID guessing.
+              </p>
             </div>
 
             {errorMessage && (

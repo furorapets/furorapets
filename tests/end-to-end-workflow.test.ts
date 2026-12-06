@@ -4,6 +4,7 @@ import { createOrder, linkPetToOrder } from '@/lib/order-service';
 import { submitPickupInspection } from '@/lib/inspection-service';
 import { submitMedicalExamination } from '@/lib/medical-service';
 import { submitDeliveryCompletion } from '@/lib/delivery-service';
+import { hashPassword } from '@/lib/password';
 
 describe('End-to-End Correct Operational Workflow', () => {
   let adminUser: any;
@@ -196,15 +197,25 @@ describe('End-to-End Correct Operational Workflow', () => {
     });
     expect(medResult.order.status).toBe('READY_FOR_DELIVERY');
 
-    // 4. Milestone 3: Customer Doorstep Handover & POD
+    // 4. Milestone 3: Customer Doorstep Handover OTP + Signed Doc POD
+    const testOtp = '654321';
+    await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        deliveryOtpHash: await hashPassword(testOtp),
+        deliveryOtpExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      },
+    });
+
     const pod = await submitDeliveryCompletion({
       orderId: order.id,
       agentId: agentUser.id,
       photo: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1',
       photoWithCustomer: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1',
       customerIdCaptured: 'GOV-AADHAAR-99881122',
-      signedDeliveryReport: 'SIGN-HASH-VERIFIED-HANDOVER-OK',
+      signedDeliveryReport: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1',
       customerAcknowledgement: 'Recipient confirms delivery of healthy companion puppy with complete provenance documentation.',
+      deliveryOtp: testOtp,
     });
     expect(pod.order.status).toBe('DELIVERY_COMPLETED');
 
