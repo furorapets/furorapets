@@ -1138,7 +1138,7 @@ function CustomersContent() {
                               type="button"
                               onClick={() => setResolvingOrder(failedOrder)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition shadow-2xs cursor-pointer"
-                              title="Refund Customer OR Reassign Pet from Another Vendor"
+                              title="Refund Customer OR Reassign Pet from Another Breeder / Seller"
                             >
                               <AlertTriangle className="w-3 h-3" />
                               Refund / Reassign
@@ -1175,7 +1175,7 @@ function CustomersContent() {
                           <button
                             onClick={() => setInspectingCustomer(c)}
                             className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer"
-                            title="Full Admin Audit Statement (Creator, Vendor, Clinic, Agent & End-to-End Docs)"
+                            title="Full Admin Audit Statement (Creator, Breeder, Clinic, Agent & End-to-End Docs)"
                           >
                             <Eye className="w-3 h-3" />
                             Audit Orders
@@ -1254,7 +1254,7 @@ function CustomersContent() {
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-amber-300 shrink-0" />
                 <span>
-                  <strong>White-Label Boundary:</strong> Customer tracking portals display only <strong>Furora</strong>, Vet Clinic details, Clinic docs, Pet photos &amp; Delivery Agent. Vendor/Kennel &amp; creator telemetry below is strictly <strong>Admin Only</strong>.
+                  <strong>White-Label Boundary:</strong> Customer tracking portals display only <strong>Furora</strong>, Vet Clinic details, Clinic docs, Pet photos &amp; Delivery Agent. Breeder / Seller &amp; creator telemetry below is strictly <strong>Admin Only</strong>.
                 </span>
               </div>
             </div>
@@ -1374,7 +1374,7 @@ function CustomersContent() {
                             onClick={() => setResolvingOrder(ord)}
                             className="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition shadow-xs cursor-pointer"
                           >
-                            Refund Customer or Reassign Pet / Vendor
+                            Refund Customer or Reassign Pet / Breeder
                           </button>
                         </div>
                       )}
@@ -1384,7 +1384,7 @@ function CustomersContent() {
                         {/* 1. Vendor / Breeder */}
                         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                           <div className="font-bold text-slate-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
-                            <Store className="w-3 h-3 text-amber-600" /> Vendor / Breeder
+                            <Store className="w-3 h-3 text-amber-600" /> Breeder / Seller
                           </div>
                           {ord.vendor ? (
                             <>
@@ -1538,7 +1538,7 @@ function CustomersContent() {
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
                           >
                             <Upload className="w-3 h-3 text-slate-600" />
-                            Update Docs (Vendor / Vet / POD)
+                            Update Docs (Breeder / Vet / POD)
                           </button>
 
                           {!isTerminal && (
@@ -1548,7 +1548,7 @@ function CustomersContent() {
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer"
                             >
                               <Repeat className="w-3 h-3" />
-                              Reassign Pet/Vendor or Refund
+                              Reassign Pet/Breeder or Refund
                             </button>
                           )}
                         </div>
@@ -1813,15 +1813,15 @@ function CustomersContent() {
                 {/* Optional Available Pet Allocation */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Allocate Available Pet (Optional - or assign via Vendor)
+                    Allocate Available Pet (Optional - or assign via Breeder / Seller)
                   </label>
                   <PetPicker
                     pets={availablePets}
                     selectedPetId={orderFormData.petId}
                     onSelectPet={(id) => setOrderFormData({ ...orderFormData, petId: id })}
                     allowNone={true}
-                    noneLabel="Leave for Vendor Allocation (No Pet Linked Yet)"
-                    noneSubtext="Order will be created awaiting vendor partner sourcing."
+                    noneLabel="Leave for Breeder Allocation (No Pet Linked Yet)"
+                    noneSubtext="Order will be created awaiting breeder / seller partner sourcing."
                     breedName={availableBreeds.find((b) => b.id === orderFormData.breedId)?.name}
                   />
                 </div>
@@ -1831,15 +1831,15 @@ function CustomersContent() {
               <div className="space-y-3 pt-1">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Assign Vendor Kennel (Optional)
+                    Assign Breeder / Seller Kennel (Optional)
                   </label>
                   <VendorPicker
                     vendors={vendors}
                     selectedVendorId={orderFormData.vendorId}
                     onSelectVendor={(id) => setOrderFormData({ ...orderFormData, vendorId: id })}
                     allowNone={true}
-                    noneLabel="No Vendor Assigned Yet (Source Later)"
-                    noneSubtext="Order will be saved awaiting partner kennel assignment."
+                    noneLabel="No Breeder Assigned Yet (Source Later)"
+                    noneSubtext="Order will be saved awaiting breeder / seller kennel assignment."
                   />
                 </div>
 
@@ -1995,7 +1995,7 @@ function CustomersContent() {
                 }`}
               >
                 <Store className="w-3 h-3 text-amber-600" />
-                1. Vendor Place
+                1. Breeder / Kennel Place
               </button>
               <button
                 type="button"

@@ -97,6 +97,12 @@ function OrdersContent() {
   const [resolvingOrder, setResolvingOrder] = useState<any | null>(null);
   const [overwritingOrderId, setOverwritingOrderId] = useState<string | null>(null);
 
+  // Synchronized Multi-Stage / Full Revert Modal
+  const [revertingOrder, setRevertingOrder] = useState<any | null>(null);
+  const [revertTarget, setRevertTarget] = useState<'ORDER_RECEIVED' | 'VENDOR_ASSIGNED' | 'PET_ASSIGNED'>('ORDER_RECEIVED');
+  const [revertReason, setRevertReason] = useState('');
+  const [revertSubmitting, setRevertSubmitting] = useState(false);
+
   // Vendor Quoted Payout & Settlement Modal (Non-Automatic Razorpay / UTR)
   const [payoutFilter, setPayoutFilter] = useState<'ALL' | 'SETTLED' | 'READY' | 'ESCROW'>('ALL');
   const [quotedPriceInput, setQuotedPriceInput] = useState<string>('');
@@ -186,8 +192,13 @@ function OrdersContent() {
 
       if (vendorsData.success && vendorsData.data) {
         setAvailableVendors(vendorsData.data);
-        if (vendorsData.data.length > 0) {
-          setSelectedVendorId(vendorsData.data[0].id);
+        const firstAssignable = vendorsData.data.find(
+          (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
+        );
+        if (firstAssignable) {
+          setSelectedVendorId(firstAssignable.id);
+        } else {
+          setSelectedVendorId('');
         }
       }
 
@@ -402,28 +413,35 @@ function OrdersContent() {
     }
   };
 
-  const handleRevertAssignment = async (orderId: string) => {
-    if (
-      !confirm(
-        'Are you sure you want to revert this order assignment? This will unlink the assigned breeder and delivery agent, release any allocated pet, and return the order to the ORDER_RECEIVED pool.'
-      )
-    ) {
-      return;
-    }
+  const handleRevertAssignment = async (e?: React.FormEvent, targetOrder?: any, targetStage?: 'ORDER_RECEIVED' | 'VENDOR_ASSIGNED' | 'PET_ASSIGNED') => {
+    if (e) e.preventDefault();
+    const orderObj = targetOrder || revertingOrder;
+    if (!orderObj) return;
+    const chosenTarget = targetStage || revertTarget;
+
+    setRevertSubmitting(true);
     try {
-      const res = await fetch(`/api/orders/${orderId}`, {
+      const res = await fetch(`/api/orders/${orderObj.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'REVERT_ASSIGNMENT' }),
+        body: JSON.stringify({
+          action: 'REVERT_STAGE',
+          revertTarget: chosenTarget,
+          reason: revertReason.trim() || null,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to revert assignment');
+        throw new Error(data.error || 'Failed to revert order');
       }
+      setRevertingOrder(null);
+      setRevertReason('');
       setInspectingOrderDossier(null);
-      await loadData();
-    } catch (e: any) {
-      alert(e.message || 'Failed to revert assignment');
+      await loadData(false);
+    } catch (err: any) {
+      alert(err.message || 'Failed to revert order');
+    } finally {
+      setRevertSubmitting(false);
     }
   };
 
@@ -481,6 +499,15 @@ function OrdersContent() {
   const handleAssignVendor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assigningVendorOrder) return;
+    if (!selectedVendorId) {
+      alert('Please select an active, unexpired Breeder / Seller before dispatching.');
+      return;
+    }
+    const chosenVendor = availableVendors.find((v) => v.id === selectedVendorId);
+    if (chosenVendor?.compliance?.hasExpiredCert) {
+      alert(`Cannot assign to "${chosenVendor.name}" because their compliance certificate has expired. Please select a verified breeder or renew their certificate first.`);
+      return;
+    }
 
     try {
       const res = await fetch(`/api/orders/${assigningVendorOrder.id}`, {
@@ -914,15 +941,15 @@ function OrdersContent() {
             </select>
           </div>
 
-          {/* Vendor Filter */}
+          {/* Breeder / Seller Filter */}
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Vendor:</span>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Breeder / Seller:</span>
             <select
               value={vendorFilter}
               onChange={(e) => setVendorFilter(e.target.value)}
               className="border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-slate-900"
             >
-              <option value="ALL">All Vendors</option>
+              <option value="ALL">All Breeders &amp; Sellers</option>
               {availableVendors.map((v) => (
                 <option key={v.id} value={v.id}>{v.name}</option>
               ))}
@@ -967,7 +994,7 @@ function OrdersContent() {
                 <th className="py-3 px-4 whitespace-nowrap w-[130px]">Order ID</th>
                 <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Customer</th>
                 <th className="py-3 px-4 whitespace-nowrap min-w-[160px]">Requested Breed</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Assigned Vendor</th>
+                <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Assigned Breeder</th>
                 <th className="py-3 px-4 whitespace-nowrap min-w-[160px]">Linked Pet (Inventory)</th>
                 <th className="py-3 px-4 whitespace-nowrap min-w-[160px]">Ops Agent</th>
                 <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Medical Location / Vet</th>
@@ -1074,7 +1101,7 @@ function OrdersContent() {
                         <Link
                           href={`/admin/vendors?q=${encodeURIComponent(o.vendor.name)}`}
                           className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shadow-xs transition group"
-                          title="View vendor kennel details in Vendors tab"
+                          title="View breeder / seller details in Breeders & Sellers tab"
                         >
                           <Store className="w-3 h-3 mr-1 text-slate-500 group-hover:text-slate-800 flex-shrink-0" />
                           <span>{o.vendor.name}</span>
@@ -1208,11 +1235,17 @@ function OrdersContent() {
                         {o.status === 'ORDER_RECEIVED' && !o.petId && (
                           <>
                             <button
-                              onClick={() => setAssigningVendorOrder(o)}
+                              onClick={() => {
+                                const firstValid = availableVendors.find(
+                                  (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
+                                );
+                                setSelectedVendorId(firstValid?.id || '');
+                                setAssigningVendorOrder(o);
+                              }}
                               className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-xs"
-                              title="Assign order to an approved Breeder Kennel partner"
+                              title="Assign order to an approved, unexpired Breeder / Seller"
                             >
-                              <Store className="w-3 h-3 mr-1 text-slate-500" /> Assign Kennel
+                              <Store className="w-3 h-3 mr-1 text-slate-500" /> Assign Breeder
                             </button>
                             <button
                               onClick={() => openAllocateModal(o)}
@@ -1224,32 +1257,27 @@ function OrdersContent() {
                           </>
                         )}
 
-                        {/* 2. VENDOR_ASSIGNED: Awaiting Kennel Confirmation */}
+                        {/* 2. VENDOR_ASSIGNED: Awaiting Breeder / Seller Confirmation */}
                         {o.status === 'VENDOR_ASSIGNED' && (
-                          <div className="flex items-center gap-1.5">
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                              <Clock className="w-3 h-3 mr-1 text-amber-600 animate-spin" />
-                              Awaiting Kennel
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleRevertAssignment(o.id)}
-                              className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-rose-700 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition flex items-center gap-1 cursor-pointer"
-                              title="Revert kennel assignment"
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>Revert</span>
-                            </button>
-                          </div>
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            <Clock className="w-3 h-3 mr-1 text-amber-600 animate-spin" />
+                            Awaiting Breeder
+                          </span>
                         )}
 
-                        {/* 3. VENDOR_REJECTED: Reassign Kennel */}
+                        {/* 3. VENDOR_REJECTED: Reassign Breeder / Seller */}
                         {o.status === 'VENDOR_REJECTED' && (
                           <button
-                            onClick={() => setAssigningVendorOrder(o)}
+                            onClick={() => {
+                              const firstValid = availableVendors.find(
+                                (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
+                              );
+                              setSelectedVendorId(firstValid?.id || '');
+                              setAssigningVendorOrder(o);
+                            }}
                             className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100 transition shadow-xs"
                           >
-                            <Store className="w-3 h-3 mr-1" /> Reassign Kennel
+                            <Store className="w-3 h-3 mr-1" /> Reassign Breeder
                           </button>
                         )}
 
@@ -1365,7 +1393,7 @@ function OrdersContent() {
                           o.vendorPayoutStatus === 'SETTLED' ? (
                             <span
                               className="inline-flex items-center text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0"
-                              title={`Vendor Payout Settled: ₹${o.procurementCost?.toLocaleString('en-IN') || '0'} | Ref: ${o.vendorPayoutRef || 'Verified'}`}
+                              title={`Breeder Payout Settled: ₹${o.procurementCost?.toLocaleString('en-IN') || '0'} | Ref: ${o.vendorPayoutRef || 'Verified'}`}
                             >
                               <Check className="w-3 h-3 mr-1 text-emerald-600" />
                               <span>₹{o.procurementCost?.toLocaleString('en-IN') || '0'} Paid</span>
@@ -1381,10 +1409,10 @@ function OrdersContent() {
                                 setPayoutError('');
                               }}
                               className="inline-flex items-center text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition cursor-pointer shrink-0 animate-pulse"
-                              title="Pet arrived at medical center! Click to pay vendor via Razorpay / UTR"
+                              title="Pet arrived at medical center! Click to pay breeder via Razorpay / UTR"
                             >
                               <DollarSign className="w-3 h-3 mr-0.5 text-white" />
-                              <span>Pay Vendor: ₹{o.procurementCost ? o.procurementCost.toLocaleString('en-IN') : 'Quote'}</span>
+                              <span>Pay Breeder: ₹{o.procurementCost ? o.procurementCost.toLocaleString('en-IN') : 'Quote'}</span>
                             </button>
                           ) : o.procurementCost ? (
                             <span
@@ -1396,11 +1424,28 @@ function OrdersContent() {
                           ) : null
                         )}
 
+                        {/* Synchronized Stage / Full Revert Button across ALL active stages */}
+                        {o.status !== 'ORDER_RECEIVED' && o.status !== 'CANCELLED_REFUNDED' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRevertingOrder(o);
+                              setRevertTarget(o.petId && o.agentId ? 'PET_ASSIGNED' : 'ORDER_RECEIVED');
+                              setRevertReason('');
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold transition cursor-pointer shrink-0"
+                            title="Revert order across Admin, Breeder, Pet & Delivery Agent accounts and send notifications"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Revert</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => setOverwritingOrderId(o.id)}
                           className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer shrink-0"
-                          title="Admin Overwrite: Edit customer info, status, pet, inspection, medical checks, POD, docs, or payout"
+                          title="Admin Overwrite: Edit customer payment, refund, status, pet, inspection, medical checks, POD, docs, or breeder payout"
                         >
                           <Edit2 className="w-3 h-3" />
                           <span>Overwrite</span>
@@ -1795,7 +1840,7 @@ function OrdersContent() {
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900">Dispatch Order to Vendor Kennel</h3>
+                <h3 className="text-sm font-extrabold text-slate-900">Dispatch Order to Breeder / Seller</h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
                   Order <span className="font-mono font-bold text-slate-800">{assigningVendorOrder.orderId}</span> for{' '}
                   <span className="font-semibold text-slate-800">{assigningVendorOrder.breed?.name}</span>
@@ -1812,7 +1857,7 @@ function OrdersContent() {
             <form onSubmit={handleAssignVendor} className="space-y-4 text-xs">
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Select Certified Vendor Kennel
+                  Select Certified Breeder / Seller (Expired Certificates Blocked)
                 </label>
                 <VendorPicker
                   vendors={availableVendors}
@@ -1853,9 +1898,10 @@ function OrdersContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                  disabled={!selectedVendorId}
+                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer disabled:opacity-40"
                 >
-                  Dispatch to Vendor
+                  Dispatch to Breeder / Seller
                 </button>
               </div>
             </form>
@@ -2588,7 +2634,7 @@ function OrdersContent() {
                   <div className="flex items-center justify-between border-b border-emerald-100 pb-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
                       <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                      5. Vendor Financial Settlement & Payout Audit
+                      5. Breeder / Seller Financial Settlement &amp; Payout Audit
                     </span>
                     <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
                       inspectingOrderDossier.vendorPayoutStatus === 'SETTLED'
@@ -2741,16 +2787,19 @@ function OrdersContent() {
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print A4 Certificate</span>
                 </Link>
-                {(inspectingOrderDossier.vendorId || inspectingOrderDossier.agentId || inspectingOrderDossier.petId) &&
-                  inspectingOrderDossier.status !== 'DELIVERY_COMPLETED' && (
+                {(inspectingOrderDossier.vendorId || inspectingOrderDossier.agentId || inspectingOrderDossier.petId || inspectingOrderDossier.status !== 'ORDER_RECEIVED') && (
                     <button
                       type="button"
-                      onClick={() => handleRevertAssignment(inspectingOrderDossier.id)}
+                      onClick={() => {
+                        setRevertingOrder(inspectingOrderDossier);
+                        setRevertTarget('ORDER_RECEIVED');
+                        setRevertReason('');
+                      }}
                       className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
-                      title="Unlink vendor and agent, release pet, reset to ORDER_RECEIVED"
+                      title="Revert order across Admin, Breeder, Pet & Delivery Agent accounts cleanly"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Revert Assignment</span>
+                      <span>Revert / Recall Order</span>
                     </button>
                   )}
               </div>
@@ -2785,7 +2834,7 @@ function OrdersContent() {
                   <DollarSign className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">Settle Vendor Procurement Payout</h3>
+                  <h3 className="text-sm font-extrabold text-slate-900">Settle Breeder / Seller Procurement Payout</h3>
                   <p className="text-[11px] text-slate-400">
                     Order <span className="font-mono font-bold text-slate-800">{settlingPayoutOrder.orderId}</span> • Delivered to Medical Hub
                   </p>
@@ -2811,7 +2860,7 @@ function OrdersContent() {
               <div className="flex items-center justify-between font-bold text-slate-900 border-b border-indigo-100 pb-2.5">
                 <span className="flex items-center gap-1.5 text-indigo-950">
                   <Building2 className="w-4 h-4 text-indigo-600" />
-                  <span className="font-extrabold">Vendor Beneficiary Bank Account</span>
+                  <span className="font-extrabold">Breeder / Seller Beneficiary Bank Account</span>
                 </span>
                 <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold flex items-center gap-1">
                   <ShieldCheck className="w-3 h-3 text-emerald-600" />
@@ -3027,6 +3076,119 @@ function OrdersContent() {
             await loadData(false);
           }}
         />
+      )}
+
+      {/* SYNCHRONIZED REVERT / STAGE RECALL MODAL */}
+      {revertingOrder && (
+        <div
+          className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center z-[70] p-4"
+          onClick={() => setRevertingOrder(null)}
+        >
+          <div
+            className="card-clean max-w-lg w-full p-6 rounded-3xl bg-white shadow-2xl border border-slate-200 space-y-4 animate-scaleUp"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                  <RotateCcw className="w-4 h-4 text-rose-600" />
+                  <span>Revert Order &amp; Sync All Accounts — {revertingOrder.orderId}</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Reverting updates Admin, Breeder/Seller, Pet Inventory, Delivery Agent, Sales, and forwards recall emails automatically.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRevertingOrder(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={(e) => handleRevertAssignment(e, revertingOrder, revertTarget)} className="space-y-3 text-xs">
+              <div className="space-y-2">
+                <label className="block text-[10px] font-bold uppercase text-slate-400">Select Target Stage</label>
+                {[
+                  {
+                    id: 'ORDER_RECEIVED' as const,
+                    title: 'Full Revert -> Order Pool (ORDER_RECEIVED)',
+                    desc: 'Unlinks Breeder/Seller, releases Pet back to AVAILABLE, recalls Delivery Agent, clears Clinic & resets Breeder Payouts.',
+                    show: true,
+                  },
+                  {
+                    id: 'VENDOR_ASSIGNED' as const,
+                    title: 'Step Back -> Keep Breeder, Release Pet & Agent (VENDOR_ASSIGNED)',
+                    desc: 'Releases Pet to AVAILABLE and recalls Delivery Agent, while keeping current Breeder / Seller assigned.',
+                    show: Boolean(revertingOrder.vendorId),
+                  },
+                  {
+                    id: 'PET_ASSIGNED' as const,
+                    title: 'Step Back -> Recall Delivery Agent Only (PET_ASSIGNED)',
+                    desc: 'Keeps Breeder & allocated Pet locked, recalls Delivery Agent pickup/clinic dispatch cleanly.',
+                    show: Boolean(revertingOrder.petId && revertingOrder.agentId),
+                  },
+                ]
+                  .filter((opt) => opt.show)
+                  .map((opt) => (
+                    <label
+                      key={opt.id}
+                      className={`block p-3 rounded-2xl border cursor-pointer transition ${
+                        revertTarget === opt.id
+                          ? 'bg-rose-50/70 border-rose-400 ring-1 ring-rose-300'
+                          : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <input
+                          type="radio"
+                          name="revertTarget"
+                          checked={revertTarget === opt.id}
+                          onChange={() => setRevertTarget(opt.id)}
+                          className="mt-0.5 text-rose-600"
+                        />
+                        <div>
+                          <span className="font-bold text-slate-900 block">{opt.title}</span>
+                          <span className="text-[11px] text-slate-600">{opt.desc}</span>
+                        </div>
+                      </div>
+                    </label>
+                  ))}
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+                  Reason / Audit Note (Forwarded in Recall Emails)
+                </label>
+                <input
+                  type="text"
+                  value={revertReason}
+                  onChange={(e) => setRevertReason(e.target.value)}
+                  placeholder="e.g. Wrong breeder or agent assigned by mistake"
+                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setRevertingOrder(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={revertSubmitting}
+                  className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {revertSubmitting ? 'Reverting & Syncing...' : 'Confirm Revert & Notify All'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

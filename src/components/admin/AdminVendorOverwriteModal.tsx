@@ -59,6 +59,12 @@ export default function AdminVendorOverwriteModal({
   const [kennelRegExpiry, setKennelRegExpiry] = useState(
     vendor.kennelRegExpiry ? new Date(vendor.kennelRegExpiry).toISOString().split('T')[0] : ''
   );
+  const [kciExpiryDate, setKciExpiryDate] = useState(
+    vendor.kciExpiryDate ? new Date(vendor.kciExpiryDate).toISOString().split('T')[0] : ''
+  );
+  const [tradeLicenseExpiry, setTradeLicenseExpiry] = useState(
+    vendor.tradeLicenseExpiry ? new Date(vendor.tradeLicenseExpiry).toISOString().split('T')[0] : ''
+  );
 
   const [kennelRegDoc, setKennelRegDoc] = useState(vendor.kennelRegDoc || '');
   const [govIdDoc, setGovIdDoc] = useState(vendor.govIdDoc || '');
@@ -100,6 +106,8 @@ export default function AdminVendorOverwriteModal({
           secondaryMapUrl,
           kennelRegNumber,
           kennelRegExpiry: kennelRegExpiry || null,
+          kciExpiryDate: kciExpiryDate || null,
+          tradeLicenseExpiry: tradeLicenseExpiry || null,
           kennelRegDoc,
           govIdDoc,
           tradeLicenseDoc,
@@ -125,7 +133,7 @@ export default function AdminVendorOverwriteModal({
         throw new Error(data.error || 'Failed to overwrite vendor details');
       }
 
-      setSuccessMsg('Vendor partner profile and compliance files successfully overwritten.');
+      setSuccessMsg('Breeder / Seller profile and compliance files successfully overwritten.');
       await onSuccess();
       setTimeout(() => {
         onClose();
@@ -154,7 +162,7 @@ export default function AdminVendorOverwriteModal({
             </div>
             <div>
               <h3 className="text-sm font-black text-slate-900">
-                Admin Overwrite Vendor Profile &amp; Docs — {vendor.name}
+                Admin Overwrite Breeder / Seller Profile &amp; Docs — {vendor.name}
               </h3>
               <p className="text-[11px] text-slate-500">
                 Edit facility info, expiry dates, bank details, credentials, or replace wrongly uploaded compliance documents.
@@ -254,11 +262,29 @@ export default function AdminVendorOverwriteModal({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">AWBI Expiry Date</label>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">AWBI / Kennel Expiry Date</label>
                 <input
                   type="date"
                   value={kennelRegExpiry}
                   onChange={(e) => setKennelRegExpiry(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">KCI Certificate Expiry Date</label>
+                <input
+                  type="date"
+                  value={kciExpiryDate}
+                  onChange={(e) => setKciExpiryDate(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Trade License Expiry Date</label>
+                <input
+                  type="date"
+                  value={tradeLicenseExpiry}
+                  onChange={(e) => setTradeLicenseExpiry(e.target.value)}
                   className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
                 />
               </div>
@@ -423,7 +449,7 @@ export default function AdminVendorOverwriteModal({
               disabled={submitting}
               className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Overwriting...' : 'Save & Overwrite Vendor'}
+              {submitting ? 'Overwriting...' : 'Save & Overwrite Breeder / Seller'}
             </button>
           </div>
         </form>

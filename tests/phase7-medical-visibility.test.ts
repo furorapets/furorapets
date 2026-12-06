@@ -147,7 +147,7 @@ describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
     });
 
     expect(res.order.status).toBe('READY_FOR_DELIVERY');
-    expect(res.order.pet.status).toBe('MEDICAL_APPROVED');
+    expect(res.order.pet?.status).toBe('MEDICAL_APPROVED');
   });
 
   it('Medical Examination FAILED flow transitions Order to MEDICAL_FAILED and Pet to RETURNED', async () => {
@@ -167,7 +167,7 @@ describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
     });
 
     expect(res.order.status).toBe('MEDICAL_FAILED');
-    expect(res.order.pet.status).toBe('RETURNED');
+    expect(res.order.pet?.status).toBe('RETURNED');
   });
 
   it('Admin Medical Failure Resolution: Reassign to replacement pet is allowed in MEDICAL_FAILED state', async () => {

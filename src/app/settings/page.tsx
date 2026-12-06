@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useSession } from '@/context/session-context';
+import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
 import {
   ShieldCheck,
   Key,
@@ -19,6 +20,7 @@ import {
   RefreshCw,
   Sparkles,
   Settings as SettingsIcon,
+  Award,
 } from 'lucide-react';
 
 interface AttachedStaffDoc {
@@ -65,6 +67,7 @@ export default function AccountSettingsPage() {
   // 2FA Toggle State
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [toggling2FA, setToggling2FA] = useState(false);
+  const [isCertModalOpen, setIsCertModalOpen] = useState(false);
 
   // Password Change Tabs: 'CURRENT_PW' | 'EMAIL_OTP'
   const [pwMode, setPwMode] = useState<'CURRENT_PW' | 'EMAIL_OTP'>('CURRENT_PW');
@@ -767,6 +770,43 @@ export default function AccountSettingsPage() {
             ))}
           </div>
         </div>
+      )}
+
+      {/* Breeder / Seller Certificates & Expiry Renewal Section */}
+      {!loading && (profile?.role === 'VENDOR' || currentUser?.role === 'VENDOR') && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Award className="w-4 h-4 text-amber-600" /> Breeder / Seller Compliance Certificates &amp; Renewals
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Upload renewed AWBI, KCI, or Trade License documents and expiry dates to keep your facility active.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsCertModalOpen(true)}
+              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer shrink-0"
+            >
+              Update / Renew Certificates
+            </button>
+          </div>
+
+          {currentUser?.breederCompliance?.hasExpiredCert && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+              Expired Certificate Detected — Update your renewed certificate now so you can accept orders again.
+            </div>
+          )}
+        </div>
+      )}
+
+      {isCertModalOpen && (
+        <BreederCertRenewalModal
+          blocking={false}
+          onClose={() => setIsCertModalOpen(false)}
+          onSuccess={() => loadSettings()}
+        />
       )}
     </div>
   );

@@ -898,3 +898,532 @@ export async function sendCustomerPetReassignedEmail(params: {
   `;
   return sendEmail({ to: customerEmail, subject, html });
 }
+
+export interface CertificateExpiryAlertEmailOptions {
+  to: string;
+  recipientRole: 'BREEDER' | 'ADMIN';
+  breederName: string;
+  breederEmail: string;
+  certificateLabel: string;
+  registrationNumber?: string | null;
+  expiryDate: string;
+  alertStage: 'EXPIRING_SOON_7D' | 'EXPIRED';
+  daysRemaining: number;
+  actionUrl: string;
+}
+
+/**
+ * Sent 7 days before certificate expiry AND on expiry date to both Breeder/Seller and Admin.
+ */
+export async function sendCertificateExpiryAlertEmail(options: CertificateExpiryAlertEmailOptions) {
+  const {
+    to,
+    recipientRole,
+    breederName,
+    breederEmail,
+    certificateLabel,
+    registrationNumber,
+    expiryDate,
+    alertStage,
+    daysRemaining,
+    actionUrl,
+  } = options;
+
+  const isExpired = alertStage === 'EXPIRED';
+  const formattedExp = new Date(expiryDate).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  const subject = isExpired
+    ? `[EXPIRED] ${certificateLabel} Expired for ${breederName} — Orders Paused Until Renewed`
+    : `[EXPIRING SOON] ${certificateLabel} Expires in ${daysRemaining} Day(s) — ${breederName}`;
+
+  const headerGrad = isExpired
+    ? 'linear-gradient(135deg, #881337, #be123c)'
+    : 'linear-gradient(135deg, #b45309, #d97706)';
+  const pillBg = isExpired ? '#ffe4e6' : '#fef3c7';
+  const pillText = isExpired ? '#9f1239' : '#92400e';
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: ${headerGrad}; padding: 26px 24px; text-align: center;">
+        <span style="display: inline-block; background: rgba(255,255,255,0.2); color: #ffffff; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 9999px; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 10px;">
+          ${isExpired ? 'Certificate Expired • Action Required' : `Expiring in ${daysRemaining} Day(s)`}
+        </span>
+        <h1 style="color: #ffffff; margin: 0; font-size: 21px; font-weight: 800;">
+          ${isExpired ? 'Compliance Certificate Expired' : '1-Week Certificate Renewal Notice'}
+        </h1>
+        <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0; font-size: 13px;">
+          Furora Breeder &amp; Seller Compliance Desk
+        </p>
+      </div>
+
+      <div style="padding: 28px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">
+          ${recipientRole === 'ADMIN' ? 'Hello <strong>Furora Admin HQ</strong>,' : `Dear <strong>${breederName}</strong>,`}
+        </p>
+        <p>
+          ${isExpired
+            ? recipientRole === 'ADMIN'
+              ? `The <strong>${certificateLabel}</strong> for breeder/seller <strong>${breederName}</strong> (${breederEmail}) expired on <strong>${formattedExp}</strong>. Order assignment and order acceptance are automatically blocked until the renewed certificate is uploaded.`
+              : `Your <strong>${certificateLabel}</strong> expired on <strong>${formattedExp}</strong>. Your kennel cannot be assigned or accept new orders until you upload your renewed certificate and new expiry date.`
+            : recipientRole === 'ADMIN'
+              ? `The <strong>${certificateLabel}</strong> for breeder/seller <strong>${breederName}</strong> (${breederEmail}) will expire in <strong>${daysRemaining} day(s)</strong> on <strong>${formattedExp}</strong>.`
+              : `Your <strong>${certificateLabel}</strong> will expire in <strong>${daysRemaining} day(s)</strong> on <strong>${formattedExp}</strong>. Please renew early to avoid disruption to order assignments.`}
+        </p>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 18px 0;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Breeder / Seller:</td>
+              <td style="padding: 5px 0; font-weight: 800; color: #0f172a;">${breederName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Certificate:</td>
+              <td style="padding: 5px 0; font-weight: 700; color: #0f172a;">${certificateLabel}</td>
+            </tr>
+            ${registrationNumber ? `
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Registration #:</td>
+              <td style="padding: 5px 0; font-family: monospace; font-weight: 700; color: #0f172a;">${registrationNumber}</td>
+            </tr>
+            ` : ''}
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Expiry Date:</td>
+              <td style="padding: 5px 0;">
+                <span style="display: inline-block; padding: 2px 8px; border-radius: 6px; background: ${pillBg}; color: ${pillText}; font-weight: 800; font-size: 12px;">
+                  ${formattedExp} (${isExpired ? 'EXPIRED' : `${daysRemaining}d left`})
+                </span>
+              </td>
+            </tr>
+          </table>
+        </div>
+
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="${actionUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 12px 26px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block;">
+            ${recipientRole === 'ADMIN' ? 'Manage Breeder Certificates &rarr;' : 'Update Renewed Certificate &rarr;'}
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to, subject, html });
+}
+
+export interface CertificateRenewedEmailOptions {
+  to: string;
+  recipientRole: 'BREEDER' | 'ADMIN';
+  breederName: string;
+  updatedByRole: string;
+  renewedItems: Array<{ label: string; expiryDate?: string | null; docUrl?: string | null }>;
+  actionUrl: string;
+}
+
+/**
+ * Confirmation sent to both Admin and Breeder when compliance certificates or expiry dates are updated/renewed.
+ */
+export async function sendCertificateRenewedEmail(options: CertificateRenewedEmailOptions) {
+  const { to, recipientRole, breederName, updatedByRole, renewedItems, actionUrl } = options;
+  const subject = `Certificate Updated for ${breederName} — Compliance Active`;
+  const rowsHtml = renewedItems
+    .map((item) => {
+      const expText = item.expiryDate
+        ? new Date(item.expiryDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+        : 'Updated';
+      return `
+        <tr>
+          <td style="padding: 6px 0; color: #334155; font-weight: 700;">${item.label}</td>
+          <td style="padding: 6px 0; color: #047857; font-weight: 700;">Valid until ${expText}</td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: linear-gradient(135deg, #065f46, #047857); padding: 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 800;">Renewed Certificate Recorded</h1>
+        <p style="color: #d1fae5; margin: 5px 0 0; font-size: 12px;">Updated by ${updatedByRole}</p>
+      </div>
+      <div style="padding: 26px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">
+          ${recipientRole === 'ADMIN' ? 'Hello <strong>Furora Admin HQ</strong>,' : `Dear <strong>${breederName}</strong>,`}
+        </p>
+        <p>The updated compliance certificate details for <strong>${breederName}</strong> have been saved cleanly.</p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin: 16px 0;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            ${rowsHtml}
+          </table>
+        </div>
+        <div style="text-align: center; margin: 22px 0;">
+          <a href="${actionUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 11px 24px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block;">
+            ${recipientRole === 'ADMIN' ? 'Open Breeder Dossier &rarr;' : 'Return to Breeder Portal &rarr;'}
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to, subject, html });
+}
+
+export interface DualLifecycleStageEmailOptions {
+  to: string;
+  recipientRole: 'ADMIN' | 'BREEDER';
+  stageTitle: string;
+  stageBadge: string;
+  accentColor?: 'emerald' | 'amber' | 'rose' | 'indigo' | 'blue';
+  orderId: string;
+  breedName: string;
+  breederName: string;
+  petIdLabel?: string | null;
+  microchipNumber?: string | null;
+  procurementCost?: number | null;
+  agentName?: string | null;
+  agentPhone?: string | null;
+  clinicName?: string | null;
+  doctorName?: string | null;
+  notes?: string | null;
+  timestamp?: Date | string;
+  ctaUrl: string;
+  ctaLabel: string;
+}
+
+/**
+ * Dual notification template sent to BOTH Admin and Breeder/Seller for every lifecycle milestone
+ * up to the Vet Clinic Medical Area. Strictly omits all customer PII and customer QR links.
+ */
+export async function sendDualLifecycleStageEmail(options: DualLifecycleStageEmailOptions) {
+  const {
+    to,
+    recipientRole,
+    stageTitle,
+    stageBadge,
+    accentColor = 'indigo',
+    orderId,
+    breedName,
+    breederName,
+    petIdLabel,
+    microchipNumber,
+    procurementCost,
+    agentName,
+    agentPhone,
+    clinicName,
+    doctorName,
+    notes,
+    timestamp = new Date(),
+    ctaUrl,
+    ctaLabel,
+  } = options;
+
+  const gradients: Record<string, string> = {
+    emerald: 'linear-gradient(135deg, #065f46, #047857)',
+    amber: 'linear-gradient(135deg, #b45309, #d97706)',
+    rose: 'linear-gradient(135deg, #9f1239, #e11d48)',
+    indigo: 'linear-gradient(135deg, #312e81, #4f46e5)',
+    blue: 'linear-gradient(135deg, #0f172a, #1e293b)',
+  };
+
+  const formattedTime = new Date(timestamp).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  });
+
+  const subject = `[${stageBadge}] Order ${orderId} (${breedName}) — ${stageTitle}`;
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: ${gradients[accentColor] || gradients.indigo}; padding: 24px; text-align: center;">
+        <span style="display: inline-block; background: rgba(255,255,255,0.18); color: #ffffff; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 9999px; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 8px;">
+          ${stageBadge}
+        </span>
+        <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 800;">${stageTitle}</h1>
+        <p style="color: rgba(255,255,255,0.88); margin: 5px 0 0; font-size: 12px;">
+          Order #${orderId} &bull; ${formattedTime} IST
+        </p>
+      </div>
+
+      <div style="padding: 26px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">
+          ${recipientRole === 'ADMIN' ? 'Hello <strong>Furora Admin HQ</strong>,' : `Dear <strong>${breederName}</strong>,`}
+        </p>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 16px 0;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Order ID:</td>
+              <td style="padding: 5px 0; font-family: monospace; font-weight: 800; color: #0f172a;">${orderId}</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Breeder / Seller:</td>
+              <td style="padding: 5px 0; font-weight: 700; color: #0f172a;">${breederName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Breed:</td>
+              <td style="padding: 5px 0; font-weight: 700; color: #0f172a;">${breedName}</td>
+            </tr>
+            ${petIdLabel ? `
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Allocated Pet ID:</td>
+              <td style="padding: 5px 0; font-family: monospace; font-weight: 700; color: #0f172a;">${petIdLabel}${microchipNumber ? ` (Chip: ${microchipNumber})` : ''}</td>
+            </tr>
+            ` : ''}
+            ${procurementCost ? `
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Discussed Payout:</td>
+              <td style="padding: 5px 0; font-weight: 800; color: #059669;">₹${Number(procurementCost).toLocaleString('en-IN')}</td>
+            </tr>
+            ` : ''}
+            ${agentName ? `
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Pickup Agent:</td>
+              <td style="padding: 5px 0; font-weight: 700; color: #0f172a;">${agentName}${agentPhone ? ` (${agentPhone})` : ''}</td>
+            </tr>
+            ` : ''}
+            ${clinicName ? `
+            <tr>
+              <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Vet Clinic Area:</td>
+              <td style="padding: 5px 0; font-weight: 700; color: #0f172a;">${clinicName}${doctorName ? ` — ${doctorName}` : ''}</td>
+            </tr>
+            ` : ''}
+          </table>
+          ${notes ? `
+          <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 13px; color: #1e293b;">
+            <strong>Remarks / Outcome Notes:</strong> ${notes}
+          </div>
+          ` : ''}
+        </div>
+
+        <div style="text-align: center; margin: 22px 0;">
+          <a href="${ctaUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 11px 24px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block;">
+            ${ctaLabel} &rarr;
+          </a>
+        </div>
+      </div>
+
+      <div style="background: #f8fafc; padding: 14px 24px; text-align: center; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 11px;">
+        Furora Operations &amp; Breeder Partner Network &bull; breeder@furora.in
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to, subject, html });
+}
+
+/**
+ * Sent to Delivery Agent when Admin assigns or updates a pickup/delivery order.
+ */
+export async function sendAgentAssignmentEmail(params: {
+  agentEmail: string;
+  agentName: string;
+  orderId: string;
+  breedName: string;
+  petIdLabel?: string | null;
+  breederName?: string | null;
+  breederAddress?: string | null;
+  breederMapUrl?: string | null;
+  clinicName?: string | null;
+  clinicAddress?: string | null;
+  clinicMapUrl?: string | null;
+  actionUrl: string;
+}) {
+  const {
+    agentEmail,
+    agentName,
+    orderId,
+    breedName,
+    petIdLabel,
+    breederName,
+    breederAddress,
+    breederMapUrl,
+    clinicName,
+    clinicAddress,
+    clinicMapUrl,
+    actionUrl,
+  } = params;
+
+  const subject = `[DISPATCH] Pickup Assigned: Order #${orderId} (${breedName})`;
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: linear-gradient(135deg, #0f172a, #1e3a8a); padding: 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 800;">Field Pickup Dispatch Assigned</h1>
+        <p style="color: #93c5fd; margin: 5px 0 0; font-size: 12px;">Order #${orderId} &bull; ${breedName}</p>
+      </div>
+      <div style="padding: 26px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Hello <strong>${agentName}</strong>,</p>
+        <p>Furora Admin HQ has assigned order <strong style="font-family: monospace;">${orderId}</strong>${petIdLabel ? ` (Pet: <strong>${petIdLabel}</strong>)` : ''} to your active field route.</p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 16px 0; font-size: 13px;">
+          ${breederName ? `<p style="margin: 4px 0;"><strong>Pickup Breeder / Seller:</strong> ${breederName}${breederAddress ? ` — ${breederAddress}` : ''}</p>` : ''}
+          ${breederMapUrl ? `<p style="margin: 4px 0;"><a href="${breederMapUrl}" style="color: #2563eb; font-weight: bold;">Open Breeder Location Map &rarr;</a></p>` : ''}
+          ${clinicName ? `<p style="margin: 8px 0 4px;"><strong>Assigned Vet Clinic:</strong> ${clinicName}${clinicAddress ? ` — ${clinicAddress}` : ''}</p>` : ''}
+          ${clinicMapUrl ? `<p style="margin: 4px 0;"><a href="${clinicMapUrl}" style="color: #059669; font-weight: bold;">Open Vet Clinic Map &rarr;</a></p>` : ''}
+        </div>
+        <div style="text-align: center; margin: 22px 0;">
+          <a href="${actionUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 11px 24px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block;">
+            Open Operations Portal &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to: agentEmail, subject, html });
+}
+
+/**
+ * Sent to Breeder, Delivery Agent, or Admin when an order assignment or stage is reverted by Admin.
+ */
+export async function sendOrderRevertedEmail(params: {
+  to: string;
+  recipientName: string;
+  recipientRole: 'BREEDER' | 'AGENT' | 'ADMIN';
+  orderId: string;
+  breedName: string;
+  revertTargetLabel: string;
+  reason?: string | null;
+  actionUrl: string;
+}) {
+  const { to, recipientName, recipientRole, orderId, breedName, revertTargetLabel, reason, actionUrl } = params;
+  const subject = `[REVERTED] Order #${orderId} (${breedName}) — Reverted by Admin HQ`;
+  const roleCopy =
+    recipientRole === 'BREEDER'
+      ? `Order <strong>${orderId}</strong> has been reverted by Furora Admin HQ (Target Stage: <strong>${revertTargetLabel}</strong>). Any previously held pet reservation has been updated accordingly.`
+      : recipientRole === 'AGENT'
+      ? `Your pickup/delivery dispatch assignment for order <strong>${orderId}</strong> has been recalled/reverted by Furora Admin HQ (Target Stage: <strong>${revertTargetLabel}</strong>). Please do not proceed to pickup unless reassigned.`
+      : `Admin HQ reverted order <strong>${orderId}</strong> (${breedName}) to <strong>${revertTargetLabel}</strong> and synced all linked accounts.`;
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: linear-gradient(135deg, #9f1239, #be123c); padding: 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 800;">Order Assignment Reverted</h1>
+        <p style="color: #fecdd3; margin: 5px 0 0; font-size: 12px;">Order #${orderId} &bull; ${breedName}</p>
+      </div>
+      <div style="padding: 26px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Hello <strong>${recipientName}</strong>,</p>
+        <p>${roleCopy}</p>
+        ${reason ? `<div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 10px; padding: 12px; font-size: 13px; color: #881337;"><strong>Reason / Note:</strong> ${reason}</div>` : ''}
+        <div style="text-align: center; margin: 22px 0;">
+          <a href="${actionUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 11px 24px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block;">
+            View Updated Portal &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to, subject, html });
+}
+
+/**
+ * White-label Furora email to Customer when Admin updates customer payment status or advance amount.
+ */
+export async function sendCustomerPaymentUpdateEmail(params: {
+  customerEmail: string;
+  customerName: string;
+  orderId: string;
+  breedName: string;
+  paymentStatus: string;
+  paymentMode?: string | null;
+  advancePaid?: number | null;
+}) {
+  const { customerEmail, customerName, orderId, breedName, paymentStatus, paymentMode, advancePaid } = params;
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in').replace(/\/+$/, '');
+  const subject = `Furora Order #${orderId} — Payment Details Updated (${paymentStatus})`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: #0f172a; padding: 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 22px;">Furora Companion Care</h1>
+        <p style="color: #93c5fd; margin: 5px 0 0; font-size: 12px;">Order &amp; Payment Confirmation Update</p>
+      </div>
+      <div style="padding: 26px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Hello <strong>${customerName}</strong>,</p>
+        <p>Your payment details for order <strong style="font-family: monospace;">${orderId}</strong> (${breedName}) have been updated by Furora Billing HQ:</p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 16px 0; font-size: 13px;">
+          <p style="margin: 4px 0;"><strong>Payment Status:</strong> ${paymentStatus}</p>
+          ${paymentMode ? `<p style="margin: 4px 0;"><strong>Payment Mode:</strong> ${paymentMode.replace(/_/g, ' ')}</p>` : ''}
+          ${advancePaid !== undefined && advancePaid !== null ? `<p style="margin: 4px 0;"><strong>Recorded Amount:</strong> ₹${Number(advancePaid).toLocaleString('en-IN')}</p>` : ''}
+        </div>
+        <div style="text-align: center; margin: 22px 0;">
+          <a href="${baseUrl}/records/${encodeURIComponent(orderId)}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 11px 24px; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block;">
+            View Live Order Record &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to: customerEmail, subject, html });
+}
+
+/**
+ * White-label Furora email to Customer when delivery is completed with QR digital provenance link.
+ */
+export async function sendCustomerDeliveryCompletedEmail(params: {
+  customerEmail: string;
+  customerName: string;
+  orderId: string;
+  breedName: string;
+  petIdLabel?: string | null;
+}) {
+  const { customerEmail, customerName, orderId, breedName, petIdLabel } = params;
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://breeder.furora.in').replace(/\/+$/, '');
+  const recordUrl = `${baseUrl}/records/${encodeURIComponent(orderId)}`;
+  const subject = `Delivered! Welcome Home Your ${breedName} — Order #${orderId} Digital Certificate`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: linear-gradient(135deg, #065f46, #047857); padding: 26px 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 22px;">Handover Completed!</h1>
+        <p style="color: #d1fae5; margin: 6px 0 0; font-size: 13px;">Furora Certified Digital Provenance &amp; Veterinary Dossier</p>
+      </div>
+      <div style="padding: 26px 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Dear <strong>${customerName}</strong>,</p>
+        <p>Congratulations! Your companion handover for order <strong style="font-family: monospace;">${orderId}</strong>${petIdLabel ? ` (Pet Ref: <strong style="font-family: monospace;">${petIdLabel}</strong>)` : ''} has been verified and completed.</p>
+        <p>Your complete veterinary clearances, clinic details, pickup &amp; handover photos, and official Furora Digital Provenance QR Pass are ready below:</p>
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="${recordUrl}" style="background: #047857; color: #ffffff; text-decoration: none; padding: 12px 26px; border-radius: 10px; font-weight: bold; font-size: 13px; display: inline-block;">
+            Open Digital Health Certificate &amp; Records &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to: customerEmail, subject, html });
+}
+
+/**
+ * Audit notification email to HQ Admin(s) summarizing an Admin Overwrite action.
+ */
+export async function sendAdminOrderOverwriteAuditEmail(params: {
+  to: string;
+  orderId: string;
+  actorName: string;
+  changesSummary: string[];
+  actionUrl: string;
+}) {
+  const { to, orderId, actorName, changesSummary, actionUrl } = params;
+  const subject = `[ADMIN OVERWRITE] Order #${orderId} Updated by ${actorName}`;
+  const itemsHtml = changesSummary.map((line) => `<li style="margin: 4px 0;">${line}</li>`).join('');
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: #0f172a; padding: 20px 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 800;">Admin Overwrite Confirmation</h1>
+        <p style="color: #fcd34d; margin: 4px 0 0; font-size: 12px;">Order #${orderId} &bull; Actor: ${actorName}</p>
+      </div>
+      <div style="padding: 24px; color: #334155; font-size: 13px; line-height: 1.6;">
+        <p style="margin-top: 0;">The following Admin Overwrite updates were saved and synchronized across linked accounts:</p>
+        <ul style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px 14px 28px; margin: 14px 0;">
+          ${itemsHtml || '<li>Order details updated cleanly.</li>'}
+        </ul>
+        <div style="text-align: center; margin-top: 20px;">
+          <a href="${actionUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 10px 22px; border-radius: 10px; font-weight: bold; font-size: 12px; display: inline-block;">
+            Inspect Order in Admin HQ &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+  return sendEmail({ to, subject, html });
+}

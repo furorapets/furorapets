@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getCurrentUser } from '@/lib/auth';
 import { calculateAge } from '@/lib/age-calculator';
 import QRCode from 'qrcode';
 
@@ -8,6 +9,14 @@ export const dynamic = 'force-dynamic';
 // GET /api/records/[orderId] - Customer-safe public record endpoint (PRD §5 Module K & L)
 export async function GET(req: NextRequest, { params }: { params: { orderId: string } }) {
   try {
+    const actor = await getCurrentUser(req);
+    if (actor?.role === 'VENDOR') {
+      return NextResponse.json(
+        { error: 'Breeder / Seller accounts are restricted from accessing customer provenance records and QR links.' },
+        { status: 403 }
+      );
+    }
+
     const { orderId } = params;
 
     const order = await prisma.order.findFirst({

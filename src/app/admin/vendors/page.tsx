@@ -34,10 +34,14 @@ import {
   RotateCcw,
   FileWarning,
   Edit2,
+  Award,
+  Bell,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import FileUploadField from '@/components/FileUploadField';
 import AdminVendorOverwriteModal from '@/components/admin/AdminVendorOverwriteModal';
+import BreederStatementModal from '@/components/admin/BreederStatementModal';
+import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
 
 function VendorsContent() {
   const searchParams = useSearchParams();
@@ -146,8 +150,12 @@ function VendorsContent() {
   const [reviewError, setReviewError] = useState('');
   const [reviewSuccess, setReviewSuccess] = useState('');
 
-  // Direct Onboarding Form State
+  // Direct Onboarding & Complete Statement / Cert Renewal States
   const [overwritingVendor, setOverwritingVendor] = useState<any | null>(null);
+  const [statementVendorId, setStatementVendorId] = useState<string | null>(null);
+  const [renewCertVendorId, setRenewCertVendorId] = useState<string | null>(null);
+  const [alertSweeping, setAlertSweeping] = useState(false);
+  const [alertSweepToast, setAlertSweepToast] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -157,6 +165,9 @@ function VendorsContent() {
     secondaryAddress: '',
     secondaryMapUrl: '',
     kennelRegNumber: '',
+    kennelRegExpiry: '',
+    kciExpiryDate: '',
+    tradeLicenseExpiry: '',
     kennelRegDoc: '',
     govIdDoc: '',
     tradeLicenseDoc: '',
@@ -205,18 +216,30 @@ function VendorsContent() {
     return { total, draft, pending, changes, approved, rejected };
   }, [vendors]);
 
-  // Compute Expiry Alerts
+  // Compute Expiry Alerts across all tracked certificates (KCI, AWBI, Trade License, Supporting Certs)
   const expiryAlerts = useMemo(() => {
-    const now = new Date();
-    const expired = vendors.filter((v) => v.kennelRegExpiry && new Date(v.kennelRegExpiry) < now);
-    const expiringSoon = vendors.filter((v) => {
-      if (!v.kennelRegExpiry) return false;
-      const exp = new Date(v.kennelRegExpiry);
-      const diffDays = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-      return diffDays >= 0 && diffDays <= 30;
-    });
+    const expired = vendors.filter((v) => v.compliance?.hasExpiredCert || (v.kennelRegExpiry && new Date(v.kennelRegExpiry) <= new Date()));
+    const expiringSoon = vendors.filter((v) => !expired.some((e) => e.id === v.id) && Boolean(v.compliance?.hasExpiringSoonCert));
     return { expired, expiringSoon };
   }, [vendors]);
+
+  const handleTriggerExpiryAlerts = async () => {
+    setAlertSweeping(true);
+    setAlertSweepToast('');
+    try {
+      const res = await fetch('/api/alerts/breeder-certificates', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        setAlertSweepToast(data.message || 'Checked breeder certificate expiries.');
+      } else {
+        setAlertSweepToast(data.error || 'Failed to check alerts.');
+      }
+    } catch {
+      setAlertSweepToast('Network error checking certificate expiry alerts.');
+    } finally {
+      setAlertSweeping(false);
+    }
+  };
 
   // Filter vendors
   const filteredVendors = useMemo(() => {
@@ -261,6 +284,9 @@ function VendorsContent() {
         secondaryAddress: '',
         secondaryMapUrl: '',
         kennelRegNumber: '',
+        kennelRegExpiry: '',
+        kciExpiryDate: '',
+        tradeLicenseExpiry: '',
         kennelRegDoc: '',
         govIdDoc: '',
         tradeLicenseDoc: '',
@@ -300,7 +326,7 @@ function VendorsContent() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to update vendor status');
 
-      setReviewSuccess(data.message || 'Vendor verification status updated successfully.');
+      setReviewSuccess(data.message || 'Breeder / Seller verification status updated successfully.');
       setTimeout(() => {
         setReviewingVendor(null);
         setReviewSuccess('');
@@ -485,34 +511,53 @@ function VendorsContent() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Vendors & Partner Kennels
+              Breeders &amp; Sellers
             </h1>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
               <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-              {vendors.length} Partners
+              {vendors.length} Breeders / Sellers
             </span>
           </div>
           <p className="text-xs text-slate-400 font-medium mt-0.5">
-            Review breeder partner applications, verify compliance documents, and onboard kennels.
+            Click any Breeder / Seller name for their complete start-to-end orders, medicals &amp; payout ledger.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={handleTriggerExpiryAlerts}
+            disabled={alertSweeping}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-bold hover:bg-amber-100 transition cursor-pointer disabled:opacity-50"
+            title="Check 7-day pre-expiry and expired certificates & send emails to Admin and Breeders"
+          >
+            <Bell className="w-3.5 h-3.5 text-amber-600" />
+            <span>{alertSweeping ? 'Checking Alerts...' : 'Send Expiry Email Alerts'}</span>
+          </button>
           <Link
             href="/partner/onboard"
             target="_blank"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition shadow-2xs"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-slate-500" /> Partner Landing Page
+            <ExternalLink className="w-3.5 h-3.5 text-slate-500" /> Onboarding Form
           </Link>
           <button
             onClick={() => setIsOnboardModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition shadow-xs active:scale-95"
           >
-            <Plus className="w-3.5 h-3.5" /> Onboard Kennel
+            <Plus className="w-3.5 h-3.5" /> Onboard Breeder / Seller
           </button>
         </div>
       </div>
+
+      {alertSweepToast && (
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
+          <span>{alertSweepToast}</span>
+          <button type="button" onClick={() => setAlertSweepToast('')} className="text-emerald-600 hover:text-emerald-900 cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Kennel License Expiration Alerts Banner */}
       {(expiryAlerts.expired.length > 0 || expiryAlerts.expiringSoon.length > 0) && (
@@ -523,7 +568,7 @@ function VendorsContent() {
             </div>
             <div>
               <h3 className="font-extrabold text-slate-900 text-xs flex items-center gap-2">
-                <span>AWBI / Kennel Registration Expiry Alerts</span>
+                <span>KCI / AWBI / Certificate Expiry Blocks &amp; 7-Day Alerts</span>
                 <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-rose-200/70 text-rose-800">
                   {expiryAlerts.expired.length + expiryAlerts.expiringSoon.length} Attention Needed
                 </span>
@@ -531,14 +576,14 @@ function VendorsContent() {
               <p className="text-[11px] text-rose-900/90 mt-0.5 leading-relaxed">
                 {expiryAlerts.expired.length > 0 && (
                   <span className="font-bold text-rose-700 block sm:inline">
-                    ⚠️ {expiryAlerts.expired.length} kennel(s) expired:{' '}
-                    {expiryAlerts.expired.map((v) => `${v.name} (${v.kennelRegNumber || 'No #'}: ${new Date(v.kennelRegExpiry).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })})`).join(', ')}
+                    Blocked (Expired):{' '}
+                    {expiryAlerts.expired.map((v) => `${v.name} (${v.compliance?.expiredCerts?.[0]?.label || 'Cert'}: ${v.compliance?.expiredCerts?.[0]?.expiryDate || ''})`).join(', ')}
                   </span>
                 )}
                 {expiryAlerts.expiringSoon.length > 0 && (
                   <span className="font-semibold text-amber-800 ml-0 sm:ml-2 block sm:inline">
-                    ⏰ {expiryAlerts.expiringSoon.length} kennel(s) expiring within 30 days:{' '}
-                    {expiryAlerts.expiringSoon.map((v) => `${v.name} (${new Date(v.kennelRegExpiry).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })})`).join(', ')}
+                    Expiring in &le; 7 Days:{' '}
+                    {expiryAlerts.expiringSoon.map((v) => `${v.name} (${v.compliance?.expiringSoonCerts?.[0]?.daysRemaining}d)`).join(', ')}
                   </span>
                 )}
               </p>
@@ -561,7 +606,7 @@ function VendorsContent() {
           }`}
         >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Kennels</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Breeders / Sellers</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.total}</p>
             <span className="text-[9px] text-slate-400 font-medium">All accounts</span>
           </div>
@@ -717,13 +762,13 @@ function VendorsContent() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
-                <th className="py-2.5 px-3.5 whitespace-nowrap">Kennel & Proprietor</th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap">KCI / AWBI Reg #</th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap">Contact & Location</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap">Breeder / Seller (Click for Full Statement)</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap">KCI / AWBI &amp; Expiry</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap">Contact &amp; Location</th>
                 <th className="py-2.5 px-3.5 whitespace-nowrap">Assigned Categories</th>
                 <th className="py-2.5 px-3.5 whitespace-nowrap">Status</th>
                 <th className="py-2.5 px-3.5 whitespace-nowrap text-center">Docs</th>
-                <th className="py-2.5 px-3.5 whitespace-nowrap text-center">Stock & Orders</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap text-center">Stock &amp; Orders</th>
                 <th className="py-2.5 px-3.5 whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
@@ -731,7 +776,7 @@ function VendorsContent() {
               {filteredVendors.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-400 text-xs">
-                    No vendor partners match your search or filter.
+                    No breeders or sellers match your search or filter.
                   </td>
                 </tr>
               ) : (
@@ -755,7 +800,19 @@ function VendorsContent() {
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-bold text-slate-900 block leading-tight text-xs truncate max-w-[170px]" title={v.name}>{v.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => setStatementVendorId(v.id)}
+                                className="font-bold text-slate-900 hover:text-indigo-700 hover:underline block leading-tight text-xs truncate max-w-[170px] text-left cursor-pointer"
+                                title={`Click to inspect complete order history, medicals & discussed/paid/unpaid statement for ${v.name}`}
+                              >
+                                {v.name}
+                              </button>
+                              {v.compliance?.hasExpiredCert && (
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-rose-600 text-white whitespace-nowrap">
+                                  EXPIRED
+                                </span>
+                              )}
                               {v.onboardingStatus === 'DRAFT' && (
                                 <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
                                   <Sparkles className="w-2.5 h-2.5 text-sky-600" /> New Signup
@@ -975,9 +1032,27 @@ function VendorsContent() {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
+                            onClick={() => setStatementVendorId(v.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                            title="Complete History: All Orders, Medicals, Discussed / Paid / Unpaid Financials"
+                          >
+                            <ClipboardList className="w-3 h-3" />
+                            <span>Statement</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRenewCertVendorId(v.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                            title="Update or renew KCI, AWBI, or Trade License certificates & expiry dates"
+                          >
+                            <Award className="w-3 h-3 text-amber-600" />
+                            <span>Certs</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setOverwritingVendor(v)}
                             className="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
-                            title="Admin Overwrite: Edit vendor details, bank info, expiry date, or replace compliance docs"
+                            title="Admin Overwrite: Edit breeder details, bank info, expiry date, or replace compliance docs"
                           >
                             <Edit2 className="w-3 h-3" />
                             <span>Edit / Overwrite</span>
@@ -1024,7 +1099,7 @@ function VendorsContent() {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-sm text-slate-900">
-                    Vendor Compliance Verification
+                    Breeder / Seller Compliance Verification
                   </h3>
                   <p className="text-[11px] text-slate-400 font-mono">
                     {reviewingVendor.name} ({reviewingVendor.id})
@@ -1337,7 +1412,7 @@ function VendorsContent() {
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Vendor can only list pets under assigned categories (e.g. assign Dogs & Cats from the available categories).
+                  Breeder / Seller can only list pets under assigned categories (e.g. assign Dogs &amp; Cats from the available categories).
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {allCategories.map((cat) => {
@@ -1392,7 +1467,7 @@ function VendorsContent() {
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
-                      <Check className="w-3.5 h-3.5" /> Approve Vendor
+                      <Check className="w-3.5 h-3.5" /> Approve Breeder / Seller
                     </button>
 
                     <button
@@ -1425,7 +1500,7 @@ function VendorsContent() {
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                     {feedbackAction === 'REQUEST_CHANGES'
-                      ? 'Re-submission Feedback for Vendor (Mandatory) *'
+                      ? 'Re-submission Feedback for Breeder / Seller (Mandatory) *'
                       : feedbackAction === 'REJECT'
                       ? 'Rejection Reason *'
                       : 'Approval Remarks (Optional)'}
@@ -1652,7 +1727,7 @@ function VendorsContent() {
             <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
               <div className="flex items-center gap-2">
                 <Store className="w-4 h-4 text-amber-600" />
-                <h3 className="font-extrabold text-sm text-slate-900">Direct Vendor Onboarding (Admin)</h3>
+                <h3 className="font-extrabold text-sm text-slate-900">Direct Breeder / Seller Onboarding (Admin)</h3>
               </div>
               <button
                 onClick={() => setIsOnboardModalOpen(false)}
@@ -1769,18 +1844,53 @@ function VendorsContent() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                  Kennel Club / AWBI Registration Number *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. KCI-KEN-2024-9982"
-                  value={formData.kennelRegNumber}
-                  onChange={(e) => setFormData({ ...formData, kennelRegNumber: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Kennel Club / AWBI Registration Number *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. KCI-KEN-2024-9982"
+                    value={formData.kennelRegNumber}
+                    onChange={(e) => setFormData({ ...formData, kennelRegNumber: e.target.value })}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    AWBI / Kennel Expiry Date
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.kennelRegExpiry}
+                    onChange={(e) => setFormData({ ...formData, kennelRegExpiry: e.target.value })}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    KCI Certificate Expiry Date
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.kciExpiryDate}
+                    onChange={(e) => setFormData({ ...formData, kciExpiryDate: e.target.value })}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Trade License Expiry Date
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.tradeLicenseExpiry}
+                    onChange={(e) => setFormData({ ...formData, tradeLicenseExpiry: e.target.value })}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
               </div>
 
               {/* 5 Compliance Docs */}
@@ -1882,7 +1992,7 @@ function VendorsContent() {
                     Pets Listed by {inspectingVendorPets.name}
                   </h3>
                   <p className="text-xs text-slate-500 font-mono">
-                    Vendor ID: {inspectingVendorPets.id} • {vendorPetsList.length} Pet{vendorPetsList.length === 1 ? '' : 's'} Registered
+                    Breeder ID: {inspectingVendorPets.id} • {vendorPetsList.length} Pet{vendorPetsList.length === 1 ? '' : 's'} Registered
                   </p>
                 </div>
               </div>
@@ -2598,6 +2708,31 @@ function VendorsContent() {
           </div>
         );
       })()}
+
+      {/* COMPLETE BREEDER / SELLER HISTORY & FINANCIAL STATEMENT MODAL */}
+      {statementVendorId && (
+        <BreederStatementModal
+          vendorId={statementVendorId}
+          onClose={() => setStatementVendorId(null)}
+          onOpenOverwrite={(v) => {
+            setStatementVendorId(null);
+            setOverwritingVendor(v);
+          }}
+          onOpenCertRenewal={(vid) => {
+            setRenewCertVendorId(vid);
+          }}
+        />
+      )}
+
+      {/* ADMIN CERTIFICATE RENEWAL MODAL */}
+      {renewCertVendorId && (
+        <BreederCertRenewalModal
+          vendorId={renewCertVendorId}
+          blocking={false}
+          onClose={() => setRenewCertVendorId(null)}
+          onSuccess={loadVendors}
+        />
+      )}
 
       {/* ADMIN OVERWRITE VENDOR MODAL */}
       {overwritingVendor && (

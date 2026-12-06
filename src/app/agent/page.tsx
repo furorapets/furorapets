@@ -31,8 +31,8 @@ export default function AgentDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadAgentOrders() {
-      setLoading(true);
+    async function loadAgentOrders(silent = false) {
+      if (!silent) setLoading(true);
       try {
         const res = await fetch('/api/orders');
         if (res.ok) {
@@ -46,11 +46,20 @@ export default function AgentDashboardPage() {
       } catch (err) {
         console.error('Error loading agent orders:', err);
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     }
 
     loadAgentOrders();
+    const onFocus = () => loadAgentOrders(true);
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadAgentOrders(true);
+    }, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, [currentUser]);
 
   // Derived metrics

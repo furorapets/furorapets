@@ -6,6 +6,14 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    const actor = await getCurrentUser(req);
+    if (actor?.role === 'VENDOR') {
+      return NextResponse.json(
+        { error: 'Breeder / Seller accounts cannot access customer provenance certificates or QR codes.' },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const { orderId } = body;
 

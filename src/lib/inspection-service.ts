@@ -1,6 +1,7 @@
 import prisma from './prisma';
 import { logAudit } from './audit';
 import { assertAgentOrderAccess } from './rbac';
+import { notifyAdminAndBreederStage } from './breeder-compliance';
 
 export interface SubmitInspectionInput {
   orderId: string;
@@ -24,7 +25,11 @@ export interface SubmitInspectionInput {
 export async function submitPickupInspection(input: SubmitInspectionInput) {
   const order = await prisma.order.findFirst({
     where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
-    include: { pet: true },
+    include: {
+      pet: true,
+      breed: true,
+      agent: { select: { name: true, phone: true } },
+    },
   });
 
   if (!order) throw new Error('Order not found');
@@ -168,6 +173,30 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
       reason: input.failureReason,
     },
   });
+
+  if (order.vendorId) {
+    await notifyAdminAndBreederStage({
+      orderId: order.orderId,
+      stageTitle:
+        input.result === 'ACCEPT'
+          ? 'Pet Picked Up from Breeder Area & Moving to Medical Clinic'
+          : 'Physical Pickup Inspection Failed at Breeder Area',
+      stageBadge: input.result === 'ACCEPT' ? 'PICKED FROM BREEDER' : 'PICKUP INSPECTION FAILED',
+      accentColor: input.result === 'ACCEPT' ? 'blue' : 'rose',
+      breedName: order.breed?.name || 'Companion Animal',
+      vendorId: order.vendorId,
+      petIdLabel: order.pet.petId,
+      microchipNumber: input.microchipNumber || order.pet.microchipNumber,
+      procurementCost: order.procurementCost,
+      agentName: order.agent?.name || null,
+      agentPhone: order.agent?.phone || null,
+      clinicName: order.vetClinicName || 'Partner Veterinary Clinic',
+      notes:
+        input.result === 'ACCEPT'
+          ? `Physical condition: ${input.physicalCondition}. Pet verified and dispatched from breeder kennel toward medical check.`
+          : `Failure reason: ${input.failureReason}. Pet retained at breeder kennel.`,
+    });
+  }
 
   return inspection;
 }

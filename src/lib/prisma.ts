@@ -99,7 +99,10 @@ function createPrismaClient(): PrismaClient {
 
       // Phase 2 Workflow Migrations
       libsql.execute(`ALTER TABLE "User" ADD COLUMN "kennelRegExpiry" DATETIME`).catch(() => {});
+      libsql.execute(`ALTER TABLE "User" ADD COLUMN "kciExpiryDate" DATETIME`).catch(() => {});
+      libsql.execute(`ALTER TABLE "User" ADD COLUMN "tradeLicenseExpiry" DATETIME`).catch(() => {});
       libsql.execute(`ALTER TABLE "User" ADD COLUMN "otherDocs" TEXT DEFAULT '[]'`).catch(() => {});
+      libsql.execute(`ALTER TABLE "User" ADD COLUMN "certAlertLog" TEXT DEFAULT '{}'`).catch(() => {});
       libsql.execute(`ALTER TABLE "User" ADD COLUMN "twoFactorEnabled" BOOLEAN DEFAULT 0`).catch(() => {});
       libsql.execute(`ALTER TABLE "User" ADD COLUMN "staffDocs" TEXT DEFAULT '[]'`).catch(() => {});
       libsql.execute(`ALTER TABLE "Order" ADD COLUMN "createdById" TEXT`).catch(() => {});

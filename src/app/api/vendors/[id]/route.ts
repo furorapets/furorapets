@@ -1,41 +1,125 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { sendVendorApprovalEmail, sendVendorDocumentUpdateEmail } from '@/lib/email';
+import {
+  sendVendorApprovalEmail,
+  sendVendorDocumentUpdateEmail,
+  sendCertificateRenewedEmail,
+} from '@/lib/email';
 import { generatePasswordProtectedVendorPdf } from '@/lib/vendor-credential-pdf';
 import { hashPassword } from '@/lib/password';
+import {
+  evaluateBreederCompliance,
+  checkAndSendBreederExpiryAlerts,
+  getActiveAdminEmails,
+} from '@/lib/breeder-compliance';
 
 export const dynamic = 'force-dynamic';
+
+const APP_BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'https://breeder.furora.in').replace(/\/+$/, '');
+
+function safeJsonParse(raw: any, fallback: any = []) {
+  if (!raw) return fallback;
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const actor = await getCurrentUser(req);
+    if (!actor || (actor.role !== 'ADMIN' && actor.role !== 'VENDOR')) {
+      return NextResponse.json({ success: false, error: 'Authorization required' }, { status: 401 });
+    }
+
     const { id } = await params;
+    if (actor.role === 'VENDOR' && actor.id !== id) {
+      return NextResponse.json({ success: false, error: 'Unauthorized to view another breeder statement' }, { status: 403 });
+    }
+
     const vendor = await prisma.user.findUnique({
       where: { id },
       include: {
         vendorOrders: {
-          select: {
-            id: true,
-            status: true,
-            createdAt: true,
-            procurementCost: true,
+          orderBy: { createdAt: 'desc' },
+          include: {
+            category: { select: { id: true, name: true } },
+            breed: { select: { id: true, name: true } },
             pet: {
               select: {
                 id: true,
                 petId: true,
-                breed: { select: { name: true } },
+                sex: true,
+                colour: true,
+                dob: true,
+                microchipNumber: true,
+                status: true,
+                photos: true,
+              },
+            },
+            agent: { select: { id: true, name: true, phone: true, assignedHub: true } },
+            inspections: {
+              orderBy: { timestamp: 'desc' },
+              select: {
+                id: true,
+                result: true,
+                physicalCondition: true,
+                notes: true,
+                failureReason: true,
+                photos: true,
+                timestamp: true,
+                agent: { select: { name: true } },
+              },
+            },
+            medicalRecords: {
+              orderBy: { timestamp: 'desc' },
+              select: {
+                id: true,
+                result: true,
+                reason: true,
+                proofDocs: true,
+                timestamp: true,
+              },
+            },
+            documents: {
+              orderBy: { uploadedAt: 'desc' },
+              select: {
+                id: true,
+                type: true,
+                visibility: true,
+                fileName: true,
+                fileUrl: true,
+                uploadedAt: true,
+              },
+            },
+            auditLogs: {
+              orderBy: { timestamp: 'asc' },
+              select: {
+                id: true,
+                action: true,
+                fromState: true,
+                toState: true,
+                metadata: true,
+                timestamp: true,
               },
             },
           },
         },
         vendorPets: {
+          orderBy: { createdAt: 'desc' },
           select: {
             id: true,
             petId: true,
             status: true,
+            sex: true,
+            colour: true,
+            microchipNumber: true,
             breed: { select: { name: true } },
             category: { select: { name: true } },
           },
@@ -44,14 +128,256 @@ export async function GET(
     });
 
     if (!vendor || vendor.role !== 'VENDOR') {
-      return NextResponse.json({ success: false, error: 'Vendor partner not found' }, { status: 404 });
+      return NextResponse.json({ success: false, error: 'Breeder / Seller partner not found' }, { status: 404 });
     }
 
-    const { password: _pw, tempPassword: _tpw, ...safeVendor } = vendor as any;
-    return NextResponse.json({ success: true, data: safeVendor });
+    const compliance = evaluateBreederCompliance(vendor);
+    const voidStatuses = new Set(['VENDOR_REJECTED', 'INSPECTION_FAILED', 'MEDICAL_FAILED', 'CANCELLED_REFUNDED']);
+
+    let totalDiscussed = 0;
+    let totalActiveDiscussed = 0;
+    let totalPaid = 0;
+    let totalUnpaid = 0;
+    let totalEscrowHold = 0;
+    let totalEligibleForPayout = 0;
+    let voidedAmount = 0;
+    let settledOrdersCount = 0;
+    let unpaidOrdersCount = 0;
+    let medicalApprovedCount = 0;
+    let medicalFailedCount = 0;
+    let pendingMedicalCount = 0;
+
+    const monthlyMap = new Map<
+      string,
+      {
+        monthKey: string;
+        monthLabel: string;
+        orderCount: number;
+        discussed: number;
+        paid: number;
+        unpaid: number;
+        medPassed: number;
+        medFailed: number;
+      }
+    >();
+
+    const enrichedOrders = (vendor.vendorOrders || []).map((o: any) => {
+      const discussed = o.procurementCost ? Number(o.procurementCost) : 0;
+      const isVoided = voidStatuses.has(o.status) || o.vendorPayoutStatus === 'REFUNDED';
+      const isPaid = o.vendorPayoutStatus === 'SETTLED';
+      const paidAmount = isPaid ? discussed : 0;
+      const unpaidAmount = !isVoided && !isPaid ? discussed : 0;
+
+      totalDiscussed += discussed;
+      if (!isVoided) {
+        totalActiveDiscussed += discussed;
+      } else {
+        voidedAmount += discussed;
+      }
+      if (isPaid) {
+        totalPaid += paidAmount;
+        settledOrdersCount += 1;
+      } else if (!isVoided && discussed > 0) {
+        totalUnpaid += unpaidAmount;
+        unpaidOrdersCount += 1;
+        if (o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' || o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT') {
+          totalEligibleForPayout += unpaidAmount;
+        } else {
+          totalEscrowHold += unpaidAmount;
+        }
+      }
+
+      const latestMedical = o.medicalRecords?.[0] || null;
+      const latestInspection = o.inspections?.[0] || null;
+      const medicalOutcome: 'APPROVED' | 'FAILED' | 'PENDING' =
+        latestMedical?.result === 'APPROVED' ||
+        ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status)
+          ? 'APPROVED'
+          : latestMedical?.result === 'FAILED' || o.status === 'MEDICAL_FAILED'
+          ? 'FAILED'
+          : 'PENDING';
+
+      if (medicalOutcome === 'APPROVED') medicalApprovedCount += 1;
+      else if (medicalOutcome === 'FAILED') medicalFailedCount += 1;
+      else pendingMedicalCount += 1;
+
+      const dt = new Date(o.createdAt);
+      const monthKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      const monthLabel = dt.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
+      if (!monthlyMap.has(monthKey)) {
+        monthlyMap.set(monthKey, {
+          monthKey,
+          monthLabel,
+          orderCount: 0,
+          discussed: 0,
+          paid: 0,
+          unpaid: 0,
+          medPassed: 0,
+          medFailed: 0,
+        });
+      }
+      const mEntry = monthlyMap.get(monthKey)!;
+      mEntry.orderCount += 1;
+      mEntry.discussed += isVoided ? 0 : discussed;
+      mEntry.paid += paidAmount;
+      mEntry.unpaid += unpaidAmount;
+      if (medicalOutcome === 'APPROVED') mEntry.medPassed += 1;
+      if (medicalOutcome === 'FAILED') mEntry.medFailed += 1;
+
+      // Filter documents to stop at Medical Area and never expose post-medical customer PODs to vendor role
+      const filteredDocs = (o.documents || []).filter((d: any) =>
+        actor.role === 'VENDOR'
+          ? !['DELIVERY_HANDOVER_PHOTO', 'DELIVERY_SIGNED_REPORT', 'DELIVERY_REPORT', 'CUSTOMER_REFUND_PROOF'].includes(d.type) &&
+            d.visibility !== 'ADMIN_ONLY'
+          : !['DELIVERY_HANDOVER_PHOTO', 'DELIVERY_SIGNED_REPORT', 'DELIVERY_REPORT'].includes(d.type) || actor.role === 'ADMIN'
+      );
+
+      // Parse medical & inspection proofs cleanly
+      const medicalDocs = [
+        ...(o.medicalCertUrl ? [o.medicalCertUrl] : []),
+        ...safeJsonParse(latestMedical?.proofDocs, []),
+      ].filter(Boolean);
+
+      const safeOrder: any = {
+        id: o.id,
+        orderId: o.orderId,
+        status:
+          actor.role === 'VENDOR' &&
+          ['READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status)
+            ? 'MEDICAL_APPROVED'
+            : o.status,
+        createdAt: o.createdAt,
+        updatedAt: o.updatedAt,
+        monthKey,
+        monthLabel,
+        createdByRole: actor.role === 'ADMIN' ? o.createdByRole : null,
+        createdByName: actor.role === 'ADMIN' ? o.createdByName : null,
+        category: o.category,
+        breed: o.breed,
+        productOrPackage: o.productOrPackage,
+        preferredGender: o.preferredGender,
+        preferredColour: o.preferredColour,
+        pet: o.pet
+          ? {
+              ...o.pet,
+              photos: safeJsonParse(o.pet.photos, []),
+            }
+          : null,
+        agent: o.agent,
+        clinicInfo: {
+          clinicId: o.clinicId,
+          vetClinicName: o.vetClinicName,
+          vetDoctorName: o.vetDoctorName,
+          clinicAddress: o.clinicAddress,
+          clinicMapUrl: o.clinicMapUrl,
+          medicalCertUrl: o.medicalCertUrl,
+        },
+        latestInspection: latestInspection
+          ? {
+              ...latestInspection,
+              photos: safeJsonParse(latestInspection.photos, []),
+            }
+          : null,
+        latestMedical: latestMedical
+          ? {
+              ...latestMedical,
+              proofDocs: safeJsonParse(latestMedical.proofDocs, []),
+            }
+          : null,
+        medicalOutcome,
+        medicalDocs,
+        discussedAmount: discussed,
+        paidAmount,
+        unpaidAmount,
+        isVoided,
+        vendorPayoutStatus: o.vendorPayoutStatus || 'UNASSIGNED',
+        vendorPayoutRef: o.vendorPayoutRef,
+        vendorPayoutAt: o.vendorPayoutAt,
+        vendorPayoutNotes: o.vendorPayoutNotes,
+        vendorDeclineReason: o.vendorDeclineReason,
+        documents: filteredDocs,
+        milestones: (o.auditLogs || [])
+          .filter((log: any) =>
+            actor.role === 'ADMIN' ||
+            !['DELIVERY_COMPLETED', 'CUSTOMER_REFUNDED'].includes(log.action)
+          )
+          .map((log: any) => ({
+            id: log.id,
+            action: log.action,
+            fromState: log.fromState,
+            toState: log.toState,
+            timestamp: log.timestamp,
+          })),
+      };
+
+      // Strictly keep customer details redacted for VENDOR callers; include summary ref for Admin audit context
+      if (actor.role === 'ADMIN') {
+        safeOrder.customerSummary = {
+          customerName: o.customerName,
+          customerContact: o.customerContact,
+          deliveryAddress: o.deliveryAddress,
+          orderSource: o.orderSource,
+          paymentStatus: o.paymentStatus,
+        };
+      }
+
+      return safeOrder;
+    });
+
+    const monthlySummary = Array.from(monthlyMap.values()).sort((a, b) =>
+      b.monthKey.localeCompare(a.monthKey)
+    );
+
+    const paymentLedger = enrichedOrders
+      .filter((o: any) => o.discussedAmount > 0 || o.vendorPayoutStatus === 'SETTLED')
+      .map((o: any) => ({
+        orderId: o.orderId,
+        id: o.id,
+        monthLabel: o.monthLabel,
+        createdAt: o.createdAt,
+        breedName: o.breed?.name || 'Pet',
+        petId: o.pet?.petId || null,
+        discussedAmount: o.discussedAmount,
+        paidAmount: o.paidAmount,
+        unpaidAmount: o.unpaidAmount,
+        isVoided: o.isVoided,
+        status: o.vendorPayoutStatus,
+        ref: o.vendorPayoutRef,
+        settledAt: o.vendorPayoutAt,
+        notes: o.vendorPayoutNotes,
+      }));
+
+    const { password: _pw, tempPassword: _tpw, certAlertLog: _cal, ...safeVendor } = vendor as any;
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...safeVendor,
+        vendorOrders: enrichedOrders,
+        compliance,
+        financialSummary: {
+          totalDiscussed,
+          totalActiveDiscussed,
+          totalPaid,
+          totalUnpaid,
+          totalEscrowHold,
+          totalEligibleForPayout,
+          voidedAmount,
+          settledOrdersCount,
+          unpaidOrdersCount,
+          totalOrders: enrichedOrders.length,
+          medicalApprovedCount,
+          medicalFailedCount,
+          pendingMedicalCount,
+        },
+        monthlySummary,
+        paymentLedger,
+      },
+    });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to fetch vendor' },
+      { success: false, error: error.message || 'Failed to fetch breeder details' },
       { status: 500 }
     );
   }
@@ -65,7 +391,7 @@ export async function PUT(
     const currentUser = await getCurrentUser(req);
     if (!currentUser || currentUser.role !== 'ADMIN') {
       return NextResponse.json(
-        { success: false, error: 'Only Furora Admins can verify or update vendor status' },
+        { success: false, error: 'Only Furora Admins can verify or update breeder status' },
         { status: 403 }
       );
     }
@@ -87,6 +413,8 @@ export async function PUT(
       secondaryMapUrl,
       kennelRegNumber,
       kennelRegExpiry,
+      kciExpiryDate,
+      tradeLicenseExpiry,
       kennelRegDoc,
       govIdDoc,
       tradeLicenseDoc,
@@ -105,7 +433,7 @@ export async function PUT(
     });
 
     if (!vendor || vendor.role !== 'VENDOR') {
-      return NextResponse.json({ success: false, error: 'Vendor not found' }, { status: 404 });
+      return NextResponse.json({ success: false, error: 'Breeder / Seller not found' }, { status: 404 });
     }
 
     // Check email / username uniqueness if Admin is overwriting them
@@ -191,6 +519,8 @@ export async function PUT(
         : undefined;
 
     const parsedExpiry = kennelRegExpiry !== undefined ? (kennelRegExpiry ? new Date(kennelRegExpiry) : null) : undefined;
+    const parsedKciExpiry = kciExpiryDate !== undefined ? (kciExpiryDate ? new Date(kciExpiryDate) : null) : undefined;
+    const parsedTradeExpiry = tradeLicenseExpiry !== undefined ? (tradeLicenseExpiry ? new Date(tradeLicenseExpiry) : null) : undefined;
     const stringifiedOtherDocs =
       otherDocs !== undefined
         ? typeof otherDocs === 'string'
@@ -204,6 +534,14 @@ export async function PUT(
           tempPassword: null,
         }
       : {};
+
+    const certFieldsChanged =
+      parsedExpiry !== undefined ||
+      parsedKciExpiry !== undefined ||
+      parsedTradeExpiry !== undefined ||
+      kennelRegDoc !== undefined ||
+      tradeLicenseDoc !== undefined ||
+      stringifiedOtherDocs !== undefined;
 
     const updated = await prisma.user.update({
       where: { id },
@@ -234,6 +572,8 @@ export async function PUT(
         ...(secondaryMapUrl !== undefined ? { secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : null } : {}),
         ...(kennelRegNumber !== undefined ? { kennelRegNumber: kennelRegNumber ? kennelRegNumber.trim() : null } : {}),
         ...(parsedExpiry !== undefined ? { kennelRegExpiry: parsedExpiry } : {}),
+        ...(parsedKciExpiry !== undefined ? { kciExpiryDate: parsedKciExpiry } : {}),
+        ...(parsedTradeExpiry !== undefined ? { tradeLicenseExpiry: parsedTradeExpiry } : {}),
         ...(kennelRegDoc !== undefined ? { kennelRegDoc: kennelRegDoc ? kennelRegDoc.trim() : null } : {}),
         ...(govIdDoc !== undefined ? { govIdDoc: govIdDoc ? govIdDoc.trim() : null } : {}),
         ...(tradeLicenseDoc !== undefined ? { tradeLicenseDoc: tradeLicenseDoc ? tradeLicenseDoc.trim() : null } : {}),
@@ -244,6 +584,7 @@ export async function PUT(
         ...(bankIfsc !== undefined ? { bankIfsc: bankIfsc ? bankIfsc.trim().toUpperCase() : null } : {}),
         ...(bankName !== undefined ? { bankName: bankName ? bankName.trim() : null } : {}),
         ...(stringifiedOtherDocs !== undefined ? { otherDocs: stringifiedOtherDocs } : {}),
+        ...(certFieldsChanged ? { certAlertLog: '{}' } : {}),
         ...(assignedCategoriesData !== undefined ? { assignedCategories: assignedCategoriesData } : {}),
       },
     });
@@ -262,7 +603,7 @@ export async function PUT(
       },
     });
 
-    // Send email notification via Hostinger SMTP (properly awaited to prevent serverless drop)
+    // Send email notifications for review actions
     if (action === 'APPROVE') {
       const cleanPhone = (updated.phone || '').replace(/[^0-9]/g, '').slice(-10) || '1234567890';
       const pdfPassword = cleanPhone;
@@ -278,7 +619,7 @@ export async function PUT(
             address: updated.address,
             username: updated.email,
             tempPassword: emailPasswordDisplay,
-            loginUrl: 'https://breeder.furora.in/vendor',
+            loginUrl: `${APP_BASE_URL}/vendor`,
             pdfPassword,
           });
         } catch (pdfErr: any) {
@@ -291,31 +632,79 @@ export async function PUT(
           phone: updated.phone,
           username: updated.email,
           tempPassword: emailPasswordDisplay,
-          loginUrl: 'https://breeder.furora.in/vendor',
+          loginUrl: `${APP_BASE_URL}/vendor`,
           attachmentBuffer: pdfBuffer,
           pdfPassword,
         });
-        console.log(`[APPROVAL] Dispatched approval email with credentials to ${updated.email}`);
       } catch (err: any) {
-        console.error('Failed to dispatch vendor approval email:', err.message);
+        console.error('Failed to dispatch breeder approval email:', err.message);
       }
     } else if (action === 'REQUEST_CHANGES') {
       try {
         await sendVendorDocumentUpdateEmail(vendor.email, vendor.name, updatedNotes || '');
-        console.log(`[REQUEST_CHANGES] Dispatched update email to ${vendor.email}`);
       } catch (err: any) {
-        console.error('Failed to dispatch vendor document update email:', err.message);
+        console.error('Failed to dispatch breeder document update email:', err.message);
       }
+    } else if (certFieldsChanged && !action) {
+      // Admin updated/renewed certificate documents or expiry dates -> email confirmation & re-check alerts
+      const renewedSummary: Array<{ label: string; expiryDate?: string | null }> = [];
+      if (parsedExpiry !== undefined) {
+        renewedSummary.push({
+          label: 'AWBI / Kennel Registration Certificate',
+          expiryDate: parsedExpiry ? parsedExpiry.toISOString().split('T')[0] : null,
+        });
+      }
+      if (parsedKciExpiry !== undefined) {
+        renewedSummary.push({
+          label: 'KCI Registration Certificate',
+          expiryDate: parsedKciExpiry ? parsedKciExpiry.toISOString().split('T')[0] : null,
+        });
+      }
+      if (parsedTradeExpiry !== undefined) {
+        renewedSummary.push({
+          label: 'Municipal / AWBI Trade License',
+          expiryDate: parsedTradeExpiry ? parsedTradeExpiry.toISOString().split('T')[0] : null,
+        });
+      }
+      if (renewedSummary.length > 0 && updated.email?.includes('@')) {
+        await sendCertificateRenewedEmail({
+          to: updated.email,
+          recipientRole: 'BREEDER',
+          breederName: updated.name,
+          updatedByRole: 'Furora Admin HQ',
+          renewedItems: renewedSummary,
+          actionUrl: `${APP_BASE_URL}/vendor`,
+        }).catch(() => {});
+
+        const adminEmails = await getActiveAdminEmails();
+        for (const adminEmail of adminEmails) {
+          await sendCertificateRenewedEmail({
+            to: adminEmail,
+            recipientRole: 'ADMIN',
+            breederName: updated.name,
+            updatedByRole: 'Furora Admin HQ',
+            renewedItems: renewedSummary,
+            actionUrl: `${APP_BASE_URL}/admin/vendors?q=${encodeURIComponent(updated.name)}`,
+          }).catch(() => {});
+        }
+      }
+      await checkAndSendBreederExpiryAlerts({ force: true, vendorId: updated.id }).catch(() => {});
     }
+
+    const compliance = evaluateBreederCompliance(updated);
+    const { password: _pw, tempPassword: _tpw, certAlertLog: _cal, ...safeUpdated } = updated as any;
 
     return NextResponse.json({
       success: true,
-      data: updated,
-      message: `Vendor status updated to ${newStatus}`,
+      data: {
+        ...safeUpdated,
+        compliance,
+      },
+      message: `Breeder / Seller status updated to ${newStatus}`,
     });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to update vendor' },
+      { success: false, error: error.message || 'Failed to update breeder' },
       { status: 500 }
     );
   }

@@ -28,10 +28,13 @@ model User {
   kennelRegNumber    String?   // e.g. KCI-KEN-2024-8891
   kennelRegDoc       String?   // URL to Kennel Club / AWBI registration
   kennelRegExpiry    DateTime? // AWBI / Kennel Registration Expiration Date
+  kciExpiryDate      DateTime? // Optional separate KCI Certificate Expiration Date
+  tradeLicenseExpiry DateTime? // Optional Municipal / Trade License Expiration Date
   govIdDoc           String?   // URL to Breeder Government ID (Aadhaar / PAN)
   tradeLicenseDoc    String?   // URL to Municipal / AWBI Breeder License
   vetAffiliationDoc  String?   // URL to Registered Vet Doctor Affiliation Certificate (Optional)
   otherDocs          String?   @default("[]") // Optional extra compliance or facility documents
+  certAlertLog       String?   @default("{}") // JSON log tracking 7-day pre-expiry & expiry-day alert emails
   bankDetailsDoc     String?   // URL to Bank Passbook / Canceled Cheque
   bankAccountName    String?   // Bank Beneficiary / Account Holder Name
   bankAccountNumber  String?   // Bank Account Number

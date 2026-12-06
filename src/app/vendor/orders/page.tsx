@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
 import { useSession } from '@/context/session-context';
+import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
@@ -332,13 +333,14 @@ function VendorOrdersContent() {
   // Payment Settlement Voucher Modal
   const [viewingSettlementVoucher, setViewingSettlementVoucher] = useState<any | null>(null);
   const [copiedVoucherRef, setCopiedVoucherRef] = useState(false);
+  const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
 
   // Infinite Scroll Pagination
   const [visibleCount, setVisibleCount] = useState(25);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [ordersRes, petsRes] = await Promise.all([
         fetch('/api/orders'),
@@ -353,12 +355,21 @@ function VendorOrdersContent() {
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadData();
+    const onFocus = () => loadData(true);
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadData(true);
+    }, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, [currentUser]);
 
   // Handle URL query changes
@@ -401,28 +412,27 @@ function VendorOrdersContent() {
         if (o.status !== 'VENDOR_ASSIGNED') return false;
       } else if (statusFilter === 'PET_ASSIGNED') {
         if (o.status !== 'PET_ASSIGNED' && o.status !== 'VENDOR_ACCEPTED') return false;
-      } else if (statusFilter === 'IN_TRANSIT') {
-        if (!['PICKUP_ASSIGNED', 'READY_FOR_DELIVERY'].includes(o.status)) return false;
-      } else if (statusFilter === 'INSPECTION_FAILED') {
-        if (o.status !== 'INSPECTION_FAILED') return false;
+      } else if (statusFilter === 'MEDICAL_STAGE') {
+        if (!['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'MEDICAL_CHECK', 'HANDED_OVER'].includes(o.status)) return false;
+      } else if (statusFilter === 'MEDICAL_APPROVED') {
+        if (o.status !== 'MEDICAL_APPROVED') return false;
+      } else if (statusFilter === 'MEDICAL_FAILED') {
+        if (o.status !== 'INSPECTION_FAILED' && o.status !== 'MEDICAL_FAILED') return false;
       } else if (statusFilter === 'VENDOR_REJECTED') {
         if (o.status !== 'VENDOR_REJECTED') return false;
-      } else if (statusFilter === 'DELIVERY_COMPLETED') {
-        if (o.status !== 'DELIVERY_COMPLETED') return false;
       } else if (statusFilter === 'SETTLED' || statusFilter === 'PAID') {
         if (o.vendorPayoutStatus !== 'SETTLED') return false;
       }
 
-      // Search Query
+      // Search Query (Strictly exclude customer fields from breeder order search)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const orderIdMatch = o.orderId?.toLowerCase().includes(q);
-        const custMatch = o.customerName?.toLowerCase().includes(q);
         const breedMatch = o.breed?.name?.toLowerCase().includes(q);
         const catMatch = o.category?.name?.toLowerCase().includes(q);
         const petMatch = o.pet?.petId?.toLowerCase().includes(q);
         const pkgMatch = o.productOrPackage?.toLowerCase().includes(q);
-        if (!orderIdMatch && !custMatch && !breedMatch && !catMatch && !petMatch && !pkgMatch) {
+        if (!orderIdMatch && !breedMatch && !catMatch && !petMatch && !pkgMatch) {
           return false;
         }
       }
@@ -435,11 +445,13 @@ function VendorOrdersContent() {
     return filteredOrders.slice(0, visibleCount);
   }, [filteredOrders, visibleCount]);
 
-  // Metrics counts & financial payout tracking
+  // Metrics counts & financial payout tracking (stopped cleanly at Medical Stage)
   const metrics = useMemo(() => {
     const actionRequired = orders.filter((o) => o.status === 'VENDOR_ASSIGNED').length;
     const acceptedStaged = orders.filter((o) => ['PET_ASSIGNED', 'VENDOR_ACCEPTED'].includes(o.status)).length;
-    const dispatched = orders.filter((o) => ['PICKUP_ASSIGNED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status)).length;
+    const medicalStageCount = orders.filter((o) =>
+      ['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'HANDED_OVER'].includes(o.status)
+    ).length;
 
     let totalSettled = 0;
     let settledCount = 0;
@@ -459,7 +471,7 @@ function VendorOrdersContent() {
       }
     });
 
-    return { actionRequired, acceptedStaged, dispatched, totalSettled, settledCount, totalEscrow, escrowCount };
+    return { actionRequired, acceptedStaged, dispatched: medicalStageCount, totalSettled, settledCount, totalEscrow, escrowCount };
   }, [orders]);
 
   // Matching pets for current accepting order
@@ -503,7 +515,13 @@ function VendorOrdersContent() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to accept order');
+      if (!res.ok) {
+        if (data?.code === 'CERT_EXPIRED') {
+          setAcceptingOrder(null);
+          setIsRenewModalOpen(true);
+        }
+        throw new Error(data.error || 'Failed to accept order');
+      }
 
       setAcceptingOrder(null);
       setSelectedPetId('');
@@ -549,65 +567,72 @@ function VendorOrdersContent() {
   };
 
   const getOrderStatusBadge = (status: string) => {
-    // If order has reached medical hub or beyond, it is capped as HANDED_OVER for vendor
-    const effectiveStatus = ['HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(status)
-      ? 'HANDED_OVER'
-      : status;
-
     const config: Record<string, { dot: string; text: string; bg: string; label: string }> = {
+      MEDICAL_CHECK: {
+        dot: 'bg-indigo-500 animate-pulse',
+        text: 'text-indigo-800',
+        bg: 'bg-indigo-50/80 border-indigo-200',
+        label: 'AT MEDICAL CLINIC',
+      },
+      MEDICAL_APPROVED: {
+        dot: 'bg-emerald-500',
+        text: 'text-emerald-800',
+        bg: 'bg-emerald-50/80 border-emerald-300',
+        label: 'MEDICAL CLEARED • COMPLETE',
+      },
       HANDED_OVER: {
         dot: 'bg-emerald-500',
         text: 'text-emerald-700',
         bg: 'bg-emerald-50/80 border-emerald-300',
-        label: 'HANDED OVER TO CARE',
+        label: 'MEDICAL AREA COMPLETE',
       },
       VENDOR_ASSIGNED: {
         dot: 'bg-purple-500',
         text: 'text-purple-700',
         bg: 'bg-purple-50/70 border-purple-200',
-        label: 'VENDOR ASSIGNED',
+        label: 'BREEDER ASSIGNED',
       },
       VENDOR_ACCEPTED: {
         dot: 'bg-indigo-500',
         text: 'text-indigo-700',
         bg: 'bg-indigo-50/70 border-indigo-200',
-        label: 'VENDOR ACCEPTED',
+        label: 'BREEDER ACCEPTED',
       },
       VENDOR_REJECTED: {
         dot: 'bg-rose-500',
         text: 'text-rose-700',
         bg: 'bg-rose-50/70 border-rose-200',
-        label: 'VENDOR REJECTED',
+        label: 'DECLINED BY BREEDER',
       },
       PET_ASSIGNED: {
         dot: 'bg-teal-500',
         text: 'text-teal-700',
         bg: 'bg-teal-50/70 border-teal-200',
-        label: 'PET ASSIGNED',
+        label: 'PET ALLOCATED',
       },
       PICKUP_ASSIGNED: {
         dot: 'bg-amber-500',
         text: 'text-amber-700',
         bg: 'bg-amber-50/70 border-amber-200',
-        label: 'PICKUP ASSIGNED',
+        label: 'AGENT EN ROUTE TO KENNEL',
       },
-      READY_FOR_DELIVERY: {
-        dot: 'bg-sky-500',
-        text: 'text-sky-700',
-        bg: 'bg-sky-50/70 border-sky-200',
-        label: 'READY FOR DELIVERY',
+      PICKUP_INSPECTION: {
+        dot: 'bg-amber-500',
+        text: 'text-amber-700',
+        bg: 'bg-amber-50/70 border-amber-200',
+        label: 'AT BREEDER PICKUP',
       },
-      DELIVERY_COMPLETED: {
-        dot: 'bg-emerald-600',
-        text: 'text-emerald-800',
-        bg: 'bg-emerald-50/70 border-emerald-200',
-        label: 'DELIVERED',
+      MEDICAL_FAILED: {
+        dot: 'bg-rose-500',
+        text: 'text-rose-700',
+        bg: 'bg-rose-50/70 border-rose-200',
+        label: 'CLINIC MEDICAL FAILED',
       },
       INSPECTION_FAILED: {
         dot: 'bg-rose-500',
         text: 'text-rose-700',
         bg: 'bg-rose-50/70 border-rose-200',
-        label: 'INSPECTION FAILED',
+        label: 'PICKUP INSPECTION FAILED',
       },
       ORDER_RECEIVED: {
         dot: 'bg-blue-500',
@@ -763,15 +788,15 @@ function VendorOrdersContent() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Vendor Orders & Fulfillment
+              Breeder / Seller Orders &amp; Fulfillment
             </h1>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
               <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-              Breeder Kennels
+              Stopped at Medical Area
             </span>
           </div>
           <p className="text-xs text-slate-400 font-medium mt-0.5">
-            Accept orders, allocate registered pets, and prepare handovers for ops agents.
+            Accept orders, allocate registered pets, and track through Vet Clinic Medical Clearance.
           </p>
         </div>
 
@@ -820,19 +845,19 @@ function VendorOrdersContent() {
         </div>
 
         <div
-          onClick={() => setStatusFilter(statusFilter === 'IN_TRANSIT' ? 'ALL' : 'IN_TRANSIT')}
+          onClick={() => setStatusFilter(statusFilter === 'MEDICAL_STAGE' ? 'ALL' : 'MEDICAL_STAGE')}
           className={`card-clean p-4 rounded-2xl cursor-pointer transition border ${
-            statusFilter === 'IN_TRANSIT'
+            statusFilter === 'MEDICAL_STAGE'
               ? 'border-amber-500 bg-amber-50/30 ring-1 ring-amber-500'
               : 'border-slate-100 hover:border-slate-200'
           }`}
         >
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
-            <span>Dispatched / Active</span>
+            <span>Pickup &amp; Medical Clinic</span>
             <Truck className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-2xl font-black text-slate-900">{metrics.dispatched}</div>
-          <div className="text-[10px] text-amber-600 font-bold mt-1">Agent Pickup & Delivery</div>
+          <div className="text-[10px] text-amber-600 font-bold mt-1">Stops at Vet Medical Clearance</div>
         </div>
 
         <div className="card-clean p-4 rounded-2xl border border-slate-100">
@@ -869,7 +894,7 @@ function VendorOrdersContent() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
-            placeholder="Search by Order ID, customer, breed, or pet ID..."
+            placeholder="Search by Order ID, breed, or Pet ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
@@ -910,13 +935,13 @@ function VendorOrdersContent() {
               className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 cursor-pointer"
             >
               <option value="ALL">All Statuses</option>
-              <option value="ACTION_REQUIRED">⚡ Action Required (VENDOR_ASSIGNED)</option>
-              <option value="PET_ASSIGNED">✓ Accepted & Staged</option>
-              <option value="IN_TRANSIT">🚚 Dispatched / Ready</option>
-              <option value="INSPECTION_FAILED">✕ Inspection Failed</option>
-              <option value="VENDOR_REJECTED">✕ Declined</option>
-              <option value="DELIVERY_COMPLETED">✓ Delivered</option>
-              <option value="SETTLED">💰 Settled / Paid Orders (₹)</option>
+              <option value="ACTION_REQUIRED">Action Required (Awaiting Acceptance)</option>
+              <option value="PET_ASSIGNED">Accepted &amp; Staged</option>
+              <option value="MEDICAL_STAGE">At Pickup / Medical Clinic</option>
+              <option value="MEDICAL_APPROVED">Medical Cleared (Duty Complete)</option>
+              <option value="MEDICAL_FAILED">Pickup / Medical Failed</option>
+              <option value="VENDOR_REJECTED">Declined</option>
+              <option value="SETTLED">Settled / Paid Orders (₹)</option>
             </select>
           </div>
 
@@ -936,8 +961,8 @@ function VendorOrdersContent() {
                 <th className="px-6 py-3.5 text-left whitespace-nowrap">Requested Breed</th>
                 <th className="px-6 py-3.5 text-left whitespace-nowrap">Package & Quoted Payout</th>
                 <th className="px-6 py-3.5 text-left whitespace-nowrap">Allocated Pet</th>
-                <th className="px-6 py-3.5 text-center whitespace-nowrap">Status</th>
-                <th className="px-6 py-3.5 text-right whitespace-nowrap">Vendor Response</th>
+                <th className="px-6 py-3.5 text-center whitespace-nowrap">Stage &amp; Medical Status</th>
+                <th className="px-6 py-3.5 text-right whitespace-nowrap">Breeder Response</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1007,18 +1032,14 @@ function VendorOrdersContent() {
                       </div>
                     </td>
 
-                    {/* Allocated Pet */}
+                    {/* Allocated Pet (Never link breeder to internal admin routes or customer QR) */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       {o.pet ? (
                         <div className="flex items-center gap-1.5">
-                          <Link
-                            href={`/admin/categories?q=${o.pet.petId}`}
-                            className="inline-flex items-center font-mono font-bold text-blue-700 bg-blue-50/90 border border-blue-200/80 px-2.5 py-0.5 rounded-full text-xs hover:bg-blue-100 transition shadow-2xs"
-                            title="Click to view pet in Category & Pet Inventory"
-                          >
+                          <span className="inline-flex items-center font-mono font-bold text-blue-700 bg-blue-50/90 border border-blue-200/80 px-2.5 py-0.5 rounded-full text-xs">
                             <Layers className="w-3 h-3 mr-1 text-blue-500" />
                             {o.pet.petId}
-                          </Link>
+                          </span>
                           <span className="text-[11px] text-slate-400 font-medium">
                             {o.pet.colour} • {o.pet.sex}
                           </span>
@@ -1035,21 +1056,31 @@ function VendorOrdersContent() {
                       {getOrderStatusBadge(o.status)}
                     </td>
 
-                    {/* Vendor Response Action */}
+                    {/* Breeder Response Action (Blocked cleanly if certificate expired) */}
                     <td className="px-6 py-4 text-right whitespace-nowrap">
                       {o.status === 'VENDOR_ASSIGNED' ? (
                         <div className="inline-flex items-center justify-end gap-2.5">
-                          <button
-                            onClick={() => {
-                              setAcceptingOrder(o);
-                              setSelectedPetId('');
-                              setVaccinationCardUrl('');
-                              setDewormingRecordUrl('');
-                            }}
-                            className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-400" /> Accept Order
-                          </button>
+                          {currentUser?.role === 'VENDOR' && currentUser?.breederCompliance?.hasExpiredCert ? (
+                            <button
+                              type="button"
+                              onClick={() => setIsRenewModalOpen(true)}
+                              className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 shadow-soft transition cursor-pointer"
+                            >
+                              <AlertCircle className="w-3.5 h-3.5 mr-1" /> Cert Expired — Renew to Accept
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => {
+                                setAcceptingOrder(o);
+                                setSelectedPetId('');
+                                setVaccinationCardUrl('');
+                                setDewormingRecordUrl('');
+                              }}
+                              className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-400" /> Accept Order
+                            </button>
+                          )}
                           <button
                             onClick={() => {
                               setRejectingOrder(o);
@@ -1060,15 +1091,23 @@ function VendorOrdersContent() {
                             <XCircle className="w-3.5 h-3.5 mr-1" /> Decline
                           </button>
                         </div>
-                      ) : o.status === 'HANDED_OVER' || ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ? (
+                      ) : ['MEDICAL_APPROVED', 'HANDED_OVER'].includes(o.status) ? (
                         <span className="inline-flex items-center text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                          <Check className="w-3 h-3 mr-1" /> Handed Over & Fulfilled
+                          <Check className="w-3 h-3 mr-1" /> Medical Cleared — Breeder Duty Complete
+                        </span>
+                      ) : o.status === 'MEDICAL_CHECK' ? (
+                        <span className="inline-flex items-center text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200">
+                          <Clock className="w-3 h-3 mr-1" /> At Vet Clinic ({o.vetClinicName || 'Medical Area'})
+                        </span>
+                      ) : o.status === 'MEDICAL_FAILED' ? (
+                        <span className="inline-flex items-center text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200/70">
+                          <XCircle className="w-3 h-3 mr-1" /> Clinic Medical Failed
                         </span>
                       ) : o.status === 'PET_ASSIGNED' || o.status === 'VENDOR_ACCEPTED' ? (
                         <span className="inline-flex items-center text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200/70">
-                          <Check className="w-3 h-3 mr-1" /> Accepted & Staged
+                          <Check className="w-3 h-3 mr-1" /> Accepted &amp; Staged
                         </span>
-                      ) : o.status === 'PICKUP_ASSIGNED' ? (
+                      ) : o.status === 'PICKUP_ASSIGNED' || o.status === 'PICKUP_INSPECTION' ? (
                         <span className="inline-flex items-center text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/70">
                           <Truck className="w-3 h-3 mr-1" /> Agent Dispatched
                         </span>
@@ -1482,6 +1521,13 @@ function VendorOrdersContent() {
             </div>
           </div>
         </div>
+      )}
+      {isRenewModalOpen && (
+        <BreederCertRenewalModal
+          blocking={false}
+          onClose={() => setIsRenewModalOpen(false)}
+          onSuccess={() => loadData(true)}
+        />
       )}
     </div>
   );

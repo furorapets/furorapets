@@ -102,6 +102,18 @@ export function middleware(request: NextRequest) {
     }
   }
 
+  // 8. Breeder / Seller Privacy Boundary: Never allow VENDOR accounts onto Customer QR / Tracking / Provenance pages
+  if (
+    userRole === 'VENDOR' &&
+    (pathname.startsWith('/records') ||
+      pathname.startsWith('/certificate') ||
+      pathname.startsWith('/track') ||
+      pathname.startsWith('/customer') ||
+      pathname.startsWith('/pets'))
+  ) {
+    return NextResponse.redirect(new URL('/vendor', request.url));
+  }
+
   return NextResponse.next();
 }
 

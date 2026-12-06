@@ -62,10 +62,10 @@ export default function DashboardSidebar({
       return items;
     }
 
-    // 2. Vendor Portal Navigation - Isolated to Vendor features
+    // 2. Breeder / Seller Portal Navigation - Isolated to Breeder features
     if (pathname.startsWith('/vendor') || currentUser?.role === 'VENDOR') {
       const items: NavItem[] = [
-        { label: 'Vendor Dashboard', href: '/vendor', icon: LayoutGrid, badge: 'Overview' },
+        { label: 'Breeder Dashboard', href: '/vendor', icon: LayoutGrid, badge: 'Overview' },
         { label: 'My Pets & Inventory', href: '/vendor/pets', icon: Layers, badge: 'Stock' },
         { label: 'Dispatch Orders', href: '/vendor/orders', icon: Store, badge: 'Orders' },
       ];
@@ -101,7 +101,7 @@ export default function DashboardSidebar({
       { label: 'Category & Pet Inventory', href: '/admin/categories', icon: Layers },
       { label: 'Orders & Dispatch', href: '/admin/orders', icon: ClipboardList },
       { label: 'Customers', href: '/admin/customers', icon: UserCheck },
-      { label: 'Vendors & Breeders', href: '/admin/vendors', icon: Store },
+      { label: 'Breeders & Sellers', href: '/admin/vendors', icon: Store },
       { label: 'Vet Clinics & Hubs', href: '/admin/clinics', icon: Stethoscope, badge: 'Vet' },
       { label: 'Staff & Accounts', href: '/admin/users', icon: Users },
     ];

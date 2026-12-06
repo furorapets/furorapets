@@ -67,8 +67,8 @@ function SalesOrdersContent() {
   // Inspect Modal State
   const [inspectingOrder, setInspectingOrder] = useState<any | null>(null);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [ordersRes, catsRes, petsRes] = await Promise.all([
         fetch('/api/orders'),
@@ -94,12 +94,21 @@ function SalesOrdersContent() {
     } catch (e) {
       console.error('Failed to load sales orders data', e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadData();
+    const onFocus = () => loadData(true);
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadData(true);
+    }, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, [currentUser]);
 
   // Handle category change in booking modal
@@ -289,7 +298,7 @@ function SalesOrdersContent() {
 
         <div className="flex items-center gap-2.5">
           <button
-            onClick={loadData}
+            onClick={() => loadData(false)}
             className="inline-flex items-center justify-center p-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition shadow-sm text-xs font-semibold cursor-pointer"
             title="Refresh Orders"
           >

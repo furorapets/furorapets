@@ -320,7 +320,7 @@ export default function LoginPage() {
                   className="px-3 py-2 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                  <span className="truncate">Breeder / Vendor</span>
+                  <span className="truncate">Breeder / Seller</span>
                 </button>
                 <button
                   type="button"

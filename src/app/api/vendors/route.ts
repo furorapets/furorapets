@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { hashPassword } from '@/lib/password';
 import { sendVendorApprovalEmail } from '@/lib/email';
 import { generatePasswordProtectedVendorPdf } from '@/lib/vendor-credential-pdf';
+import { evaluateBreederCompliance, checkAndSendBreederExpiryAlerts } from '@/lib/breeder-compliance';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,12 +49,17 @@ export async function GET(req: NextRequest) {
 
     const sanitizedVendors = vendors.map((v: any) => {
       const { password: _pw, tempPassword: _tpw, ...rest } = v;
+      const compliance = evaluateBreederCompliance(v);
       return {
         ...rest,
         hasPassword: Boolean(_pw),
         isPasswordEncrypted: Boolean(_pw && String(_pw).startsWith('scrypt$')),
+        compliance,
       };
     });
+
+    // Non-blocking expiry sweep (7-day pre-expiry & on-date expired emails to Admin & Breeder)
+    checkAndSendBreederExpiryAlerts().catch(() => {});
 
     return NextResponse.json({
       success: true,
@@ -88,10 +94,14 @@ export async function POST(req: NextRequest) {
       secondaryAddress,
       secondaryMapUrl,
       kennelRegNumber,
+      kennelRegExpiry,
+      kciExpiryDate,
+      tradeLicenseExpiry,
       kennelRegDoc,
       govIdDoc,
       tradeLicenseDoc,
       vetAffiliationDoc,
+      otherDocs,
       bankDetailsDoc,
       onboardingStatus = 'APPROVED',
       onboardingNotes,
@@ -150,10 +160,14 @@ export async function POST(req: NextRequest) {
         secondaryAddress: secondaryAddress ? secondaryAddress.trim() : null,
         secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : null,
         kennelRegNumber: kennelRegNumber.trim(),
+        kennelRegExpiry: kennelRegExpiry ? new Date(kennelRegExpiry) : null,
+        kciExpiryDate: kciExpiryDate ? new Date(kciExpiryDate) : null,
+        tradeLicenseExpiry: tradeLicenseExpiry ? new Date(tradeLicenseExpiry) : null,
         kennelRegDoc: kennelRegDoc.trim(),
         govIdDoc: govIdDoc.trim(),
         tradeLicenseDoc: tradeLicenseDoc.trim(),
         vetAffiliationDoc: vetAffiliationDoc ? vetAffiliationDoc.trim() : null,
+        otherDocs: Array.isArray(otherDocs) ? JSON.stringify(otherDocs) : (otherDocs || '[]'),
         bankDetailsDoc: bankDetailsDoc.trim(),
         onboardingStatus,
         onboardingNotes: onboardingNotes || null,

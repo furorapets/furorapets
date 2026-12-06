@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import crypto from 'crypto';
 import prisma from './prisma';
 import { Role, SessionUser } from '@/types';
+import { evaluateBreederCompliance, checkAndSendBreederExpiryAlerts } from './breeder-compliance';
 
 const SESSION_SECRET = process.env.SESSION_SECRET || 'furora_enterprise_saas_session_secret_2026';
 
@@ -142,6 +143,12 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
       onboardingStatus: true,
       onboardingNotes: true,
       kennelRegNumber: true,
+      kennelRegExpiry: true,
+      kciExpiryDate: true,
+      tradeLicenseExpiry: true,
+      kennelRegDoc: true,
+      tradeLicenseDoc: true,
+      otherDocs: true,
       assignedCategories: true,
       mapUrl: true,
       secondaryAddress: true,
@@ -184,6 +191,14 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
     return null;
   }
 
+  let breederCompliance: SessionUser['breederCompliance'] | undefined;
+  if (user.role === 'VENDOR') {
+    breederCompliance = evaluateBreederCompliance(user);
+    checkAndSendBreederExpiryAlerts({ vendorId: user.id }).catch(() => {});
+  } else if (user.role === 'ADMIN') {
+    checkAndSendBreederExpiryAlerts().catch(() => {});
+  }
+
   return {
     id: user.id,
     email: user.email,
@@ -195,9 +210,15 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
     onboardingStatus: user.onboardingStatus,
     onboardingNotes: user.onboardingNotes,
     kennelRegNumber: user.kennelRegNumber,
+    kennelRegExpiry: user.kennelRegExpiry,
+    kciExpiryDate: user.kciExpiryDate,
+    tradeLicenseExpiry: user.tradeLicenseExpiry,
     assignedCategories: user.assignedCategories,
     mapUrl: user.mapUrl,
     secondaryAddress: user.secondaryAddress,
     secondaryMapUrl: user.secondaryMapUrl,
+    twoFactorEnabled: Boolean(user.twoFactorEnabled),
+    staffDocs: user.staffDocs,
+    breederCompliance,
   };
 }

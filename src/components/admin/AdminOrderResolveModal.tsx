@@ -79,7 +79,9 @@ export default function AdminOrderResolveModal({
         if (petsData.success) setAvailablePets(petsData.data || []);
         if (vendorsData.success) {
           setVendors(
-            (vendorsData.data || []).filter((v: any) => v.onboardingStatus === 'APPROVED')
+            (vendorsData.data || []).filter(
+              (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
+            )
           );
         }
         if (agentsData.success) setAgents(agentsData.data || []);
@@ -121,7 +123,7 @@ export default function AdminOrderResolveModal({
         return;
       }
       if (assignStrategy === 'VENDOR_ONLY' && !selectedVendorId) {
-        setErrorMsg('Please select an alternate approved vendor kennel.');
+        setErrorMsg('Please select an alternate approved breeder / seller.');
         return;
       }
     } else {
@@ -236,7 +238,7 @@ export default function AdminOrderResolveModal({
             }`}
           >
             <Repeat className="w-4 h-4 text-emerald-600" />
-            Reassign Another Pet / Vendor
+            Reassign Another Pet / Breeder
           </button>
           <button
             type="button"

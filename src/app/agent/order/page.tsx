@@ -609,15 +609,20 @@ function AgentOrderWorkflowContent() {
   const [deliverySignature, setDeliverySignature] = useState('');
   const [deliveryAck, setDeliveryAck] = useState('');
 
-  // Load agent orders
-  const loadData = async () => {
-    setLoading(true);
+  // Load agent orders (auto-clears stale selectedOrder when reverted/reassigned by Admin)
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch('/api/orders');
       const data = await res.json();
 
       if (data.success && Array.isArray(data.data)) {
         setAssignedOrders(data.data);
+
+        if (data.data.length === 0) {
+          setSelectedOrder(null);
+          return;
+        }
 
         // Pre-select order if query param supplied
         if (targetOrderId) {
@@ -639,7 +644,7 @@ function AgentOrderWorkflowContent() {
         if (active) {
           setSelectedOrder(active);
           syncOrderState(active);
-        } else if (data.data.length > 0) {
+        } else {
           setSelectedOrder(data.data[0]);
           syncOrderState(data.data[0]);
         }
@@ -647,7 +652,7 @@ function AgentOrderWorkflowContent() {
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -757,6 +762,15 @@ function AgentOrderWorkflowContent() {
 
   useEffect(() => {
     loadData();
+    const onFocus = () => loadData(true);
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadData(true);
+    }, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, [currentUser]);
 
   // Checklist Helpers
@@ -1279,7 +1293,7 @@ function AgentOrderWorkflowContent() {
 
           <div className="flex items-center gap-3 text-xs font-semibold text-slate-500">
             <button
-              onClick={loadData}
+              onClick={() => loadData(false)}
               className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-800 transition"
               title="Refresh order state from server"
             >

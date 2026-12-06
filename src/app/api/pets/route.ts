@@ -127,6 +127,21 @@ export async function GET(req: NextRequest) {
         };
       }
 
+      if (role === 'VENDOR') {
+        const cappedPetStatus = ['READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(p.status)
+          ? 'MEDICAL_APPROVED'
+          : p.status;
+        return {
+          ...p,
+          status: cappedPetStatus,
+          order: null,
+          photos,
+          videos,
+          age: ageInfo.formatted,
+          verificationUrl: null,
+        };
+      }
+
       return {
         ...p,
         photos,

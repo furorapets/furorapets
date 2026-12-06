@@ -192,13 +192,13 @@ export default function AdminDashboardPage() {
           </div>
         </Link>
 
-        {/* Vendors */}
+        {/* Breeders & Sellers */}
         <Link
           href="/admin/vendors"
           className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 shadow-xs transition-all hover:shadow-md"
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Vendor Kennels</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Breeders &amp; Sellers</span>
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
               <Store className="w-4 h-4" />
             </div>
@@ -313,10 +313,10 @@ export default function AdminDashboardPage() {
                 </span>
               </div>
               <h3 className="text-base font-extrabold text-slate-900 mb-1">
-                Vendors & Partner Kennels
+                Breeders &amp; Sellers
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                Review onboarding applications, assign authorized pet categories per vendor, verify 5 compliance documents, and inspect facility inventory.
+                Review breeder/seller applications, track KCI/AWBI expiry locks, view full order &amp; payout statements, and inspect inventory.
               </p>
             </div>
             <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
@@ -324,7 +324,7 @@ export default function AdminDashboardPage() {
                 href="/admin/vendors"
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-emerald-600 transition"
               >
-                <span>Review Kennels & Assign</span>
+                <span>Manage Breeders &amp; Sellers</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -444,7 +444,7 @@ export default function AdminDashboardPage() {
               </div>
               <div>
                 <span className="font-extrabold text-xs block text-white group-hover:text-emerald-400 transition">
-                  Vendor Portal
+                  Breeder / Seller Portal
                 </span>
                 <span className="text-[10px] text-slate-400">Stock & Order fulfillment</span>
               </div>

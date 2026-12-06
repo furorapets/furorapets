@@ -97,7 +97,7 @@ export default function VendorPicker({
     return (
       <div className="p-6 border border-slate-200 rounded-2xl bg-slate-50/50 text-center space-y-2">
         <div className="w-5 h-5 rounded-full border-2 border-slate-900 border-t-transparent animate-spin mx-auto"></div>
-        <p className="text-xs text-slate-500 font-medium">Loading certified vendor kennels...</p>
+        <p className="text-xs text-slate-500 font-medium">Loading certified breeders &amp; sellers...</p>
       </div>
     );
   }
@@ -112,7 +112,7 @@ export default function VendorPicker({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${uniqueVendors.length} certified kennels by name, city, or reg #...`}
+            placeholder={`Search ${uniqueVendors.length} breeders / sellers by name, city, or reg #...`}
             className="w-full pl-8 pr-8 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition"
           />
           {searchQuery && (
@@ -182,25 +182,39 @@ export default function VendorPicker({
 
         {filteredVendors.length === 0 ? (
           <div className="p-4 border border-dashed border-slate-200 rounded-xl text-center text-slate-400 text-xs">
-            No certified breeder kennels match &ldquo;{searchQuery}&rdquo;.
+            No breeders or sellers match &ldquo;{searchQuery}&rdquo;.
           </div>
         ) : (
           filteredVendors.map((v) => {
             const isSelected = selectedVendorId === v.id;
+            const isExpired = Boolean(v.compliance?.hasExpiredCert);
+            const isExpiringSoon = !isExpired && Boolean(v.compliance?.hasExpiringSoonCert);
             return (
               <div
                 key={v.id}
-                onClick={() => onSelectVendor(v.id)}
-                className={`p-3 rounded-xl border cursor-pointer transition flex items-center justify-between gap-3 ${
-                  isSelected
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-soft'
-                    : 'bg-white hover:bg-slate-50/80 border-slate-200 text-slate-800'
+                onClick={() => {
+                  if (isExpired) return;
+                  onSelectVendor(v.id);
+                }}
+                title={
+                  isExpired
+                    ? `Blocked: ${(v.compliance?.expiredCerts || []).map((c: any) => `${c.label} expired ${c.expiryDate}`).join(', ')}`
+                    : undefined
+                }
+                className={`p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
+                  isExpired
+                    ? 'bg-rose-50/70 border-rose-200 text-rose-900 opacity-75 cursor-not-allowed'
+                    : isSelected
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-soft cursor-pointer'
+                    : 'bg-white hover:bg-slate-50/80 border-slate-200 text-slate-800 cursor-pointer'
                 }`}
               >
                 <div className="flex items-start gap-2.5 min-w-0 flex-1">
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                      isSelected
+                      isExpired
+                        ? 'bg-rose-100 text-rose-700'
+                        : isSelected
                         ? 'bg-white/10 text-emerald-300'
                         : 'bg-slate-100 text-slate-700'
                     }`}
@@ -210,17 +224,33 @@ export default function VendorPicker({
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <h4 className="font-bold text-xs truncate leading-snug">{v.name}</h4>
-                      <span
-                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold ${
-                          isSelected
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        }`}
-                      >
-                        <ShieldCheck className="w-2.5 h-2.5" />
-                        <span>VERIFIED</span>
-                      </span>
+                      {isExpired ? (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-rose-600 text-white">
+                          CERT EXPIRED • BLOCKED
+                        </span>
+                      ) : isExpiringSoon ? (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                          EXPIRING SOON
+                        </span>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                            isSelected
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          }`}
+                        >
+                          <ShieldCheck className="w-2.5 h-2.5" />
+                          <span>VERIFIED</span>
+                        </span>
+                      )}
                     </div>
+
+                    {isExpired && v.compliance?.expiredCerts?.[0] && (
+                      <p className="text-[10px] font-bold text-rose-700">
+                        {v.compliance.expiredCerts[0].label} expired {v.compliance.expiredCerts[0].expiryDate} — renew to assign
+                      </p>
+                    )}
 
                     <p
                       className={`text-[11px] truncate flex items-center gap-1 ${

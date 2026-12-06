@@ -43,8 +43,8 @@ function CustomerOrderContent() {
   // Search in orders history
   const [searchQuery, setSearchQuery] = useState(initialQuery);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [catRes, ordersRes] = await Promise.all([
         fetch('/api/categories'),
@@ -70,12 +70,21 @@ function CustomerOrderContent() {
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadData();
+    const onFocus = () => loadData(true);
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadData(true);
+    }, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, [currentUser]);
 
   useEffect(() => {

@@ -46,6 +46,13 @@ function getSpeciesRegistrationConfig(categoryName?: string) {
   };
 }
 
+function formatBreederPetStatus(status: string): string {
+  if (['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(status)) {
+    return 'MEDICAL_APPROVED';
+  }
+  return status;
+}
+
 export default function VendorPetsPage() {
   const { currentUser } = useSession();
   const [pets, setPets] = useState<any[]>([]);
@@ -105,6 +112,15 @@ export default function VendorPetsPage() {
 
   useEffect(() => {
     loadData();
+    const onFocus = () => loadData();
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadData();
+    }, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleCatChange = (catId: string) => {
@@ -184,9 +200,9 @@ export default function VendorPetsPage() {
           <ShieldAlert className="w-6 h-6" />
         </div>
         <div>
-          <h2 className="text-base font-extrabold text-slate-900">Vendor Portal (Breeder Inventory)</h2>
+          <h2 className="text-base font-extrabold text-slate-900">Breeder / Seller Portal (Kennel Inventory)</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Access to live facility pet inventory is restricted to verified Vendors and Admins.
+            Access to live facility pet inventory is restricted to verified Breeders / Sellers and Admins.
           </p>
         </div>
         <Link
@@ -391,8 +407,7 @@ export default function VendorPetsPage() {
                           <span className="block leading-tight group-hover:text-indigo-600 transition">{p.petId}</span>
                           {p.microchipNumber && (
                             <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1 mt-0.5" title="RFID Microchip">
-                              <QrCode className="w-2.5 h-2.5 text-slate-400" />
-                              <span>{p.microchipNumber}</span>
+                              <span>Chip: {p.microchipNumber}</span>
                             </span>
                           )}
                         </div>
@@ -421,7 +436,7 @@ export default function VendorPetsPage() {
                     <td className="px-6 py-4 text-center">
                       <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-emerald-50/70 border-emerald-150 text-emerald-700">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 inline-block"></span>
-                        {p.status}
+                        {formatBreederPetStatus(p.status)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -675,7 +690,7 @@ export default function VendorPetsPage() {
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <span>{selectedPet.petId}</span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                      {selectedPet.status}
+                      {formatBreederPetStatus(selectedPet.status)}
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400">
@@ -770,16 +785,11 @@ export default function VendorPetsPage() {
               </div>
             </div>
 
-            {/* Actions */}
+            {/* Actions (Strictly omit customer provenance/QR links on Breeder side) */}
             <div className="flex items-center justify-between pt-2">
-              <Link
-                href={`/pets/${selectedPet.petId}`}
-                target="_blank"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>View Public Customer Certificate</span>
-              </Link>
+              <span className="text-[11px] font-semibold text-slate-400">
+                Customer-facing provenance QR is hidden for breeder privacy.
+              </span>
 
               <button
                 onClick={() => setSelectedPet(null)}

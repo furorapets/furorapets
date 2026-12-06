@@ -283,7 +283,7 @@ function UsersContent() {
       case 'VENDOR':
         return (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
-            <Store className="w-3 h-3 mr-1 text-slate-500" /> Vendor Kennel
+            <Store className="w-3 h-3 mr-1 text-slate-500" /> Breeder / Seller
           </span>
         );
       default:
@@ -657,7 +657,7 @@ function UsersContent() {
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Create Staff / Agent Account</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Generate operational credentials for Sales Team, Delivery Agents, or Vendors.
+                  Generate operational credentials for Sales Team, Delivery Agents, or Breeders &amp; Sellers.
                 </p>
               </div>
               <button
@@ -729,14 +729,14 @@ function UsersContent() {
                 <div className="mt-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between text-[11px]">
                   <div className="flex items-center gap-1.5 text-amber-900">
                     <Store className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-                    <span>To onboard a <strong>Breeder / Vendor Kennel</strong> with compliance docs, use the <strong>Vendors Tab</strong>.</span>
+                    <span>To onboard a <strong>Breeder / Seller</strong> with compliance docs, use the <strong>Breeders &amp; Sellers Tab</strong>.</span>
                   </div>
                   <Link
                     href="/admin/vendors"
                     onClick={() => setIsCreateModalOpen(false)}
                     className="font-bold text-amber-800 hover:underline flex-shrink-0 ml-2"
                   >
-                    Go to Vendors →
+                    Go to Breeders &amp; Sellers →
                   </Link>
                 </div>
               </div>
@@ -887,7 +887,7 @@ function UsersContent() {
                   disabled={submitting}
                   className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
                 >
-                  {submitting ? 'Creating...' : formData.role === 'VENDOR' ? 'Verify & Onboard Vendor' : 'Create Account'}
+                  {submitting ? 'Creating...' : formData.role === 'VENDOR' ? 'Verify & Onboard Breeder' : 'Create Account'}
                 </button>
               </div>
             </form>

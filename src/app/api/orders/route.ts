@@ -4,6 +4,7 @@ import { assertRole, rbacErrorResponse } from '@/lib/rbac';
 import { getCurrentUser } from '@/lib/auth';
 import { createOrder, linkPetToOrder, resolveOrCreateCustomerAccount } from '@/lib/order-service';
 import { sendCustomerOrderConfirmationEmail } from '@/lib/email';
+import { assertBreederAssignable, notifyOrderAssignedDual, notifyAgentDispatchChange } from '@/lib/breeder-compliance';
 
 export const dynamic = 'force-dynamic';
 
@@ -136,31 +137,53 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, data: sanitizedOrders });
     }
 
-    // Enforce privacy and lifecycle boundary for VENDOR role:
-    // 1. Redact customer identity, phone, address, and downstream delivery proofs (POD)
-    // 2. Cap status at HANDED_OVER once delivery agent transfers pet to medical center
+    // Enforce privacy and lifecycle boundary for VENDOR (Breeder / Seller) role:
+    // 1. Redact all customer identity, email, phone, address, internal notes, and post-medical POD/QR proofs
+    // 2. Stop breeder stage visibility cleanly at the Medical Clinic Area (no delivery tracking)
     if (user.role === 'VENDOR') {
       const sanitizedOrders = orders.map((o: any) => {
-        const isPastKennelPickup = [
-          'PICKUP_ACCEPTED',
-          'MEDICAL_CHECK',
+        const isMedicalDone = [
           'MEDICAL_APPROVED',
           'READY_FOR_DELIVERY',
           'DELIVERY_COMPLETED',
         ].includes(o.status);
+        const isAtMedical = ['PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status);
+
+        const {
+          customerId: _cid,
+          customerEmail: _ce,
+          internalNotes: _in,
+          refundAmount: _ra,
+          refundRef: _rr,
+          refundReason: _rs,
+          refundProofUrl: _rpu,
+          refundedAt: _rat,
+          deliveryRecord: _dr,
+          createdByName: _cbn,
+          createdByRole: _cbr,
+          ...restOrder
+        } = o;
+
+        const safeDocs = Array.isArray(o.documents)
+          ? o.documents.filter(
+              (d: any) =>
+                !['DELIVERY_HANDOVER_PHOTO', 'DELIVERY_SIGNED_REPORT', 'DELIVERY_REPORT', 'CUSTOMER_REFUND_PROOF'].includes(d.type) &&
+                d.visibility !== 'ADMIN_ONLY'
+            )
+          : [];
 
         return {
-          ...o,
-          customerName: 'Furora Direct Client',
+          ...restOrder,
+          customerName: 'Furora Client (Protected)',
           customerContact: 'Furora Escrow Protected',
           deliveryAddress: 'Furora Partner Logistics Hub',
           deliveryRecord: null,
           deliveryDriverLat: null,
           deliveryDriverLng: null,
           estimatedDeliveryTime: null,
-          status: isPastKennelPickup ? 'HANDED_OVER' : o.status,
-          rawStatus: o.status,
-          vendorLifecycleStatus: isPastKennelPickup ? 'HANDED_OVER' : o.status,
+          documents: safeDocs,
+          status: isMedicalDone ? 'MEDICAL_APPROVED' : isAtMedical ? 'MEDICAL_CHECK' : o.status,
+          vendorLifecycleStatus: isMedicalDone ? 'MEDICAL_APPROVED' : isAtMedical ? 'MEDICAL_CHECK' : o.status,
         };
       });
       return NextResponse.json({ success: true, data: sanitizedOrders });
@@ -227,7 +250,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Atomic double-booking guard check
+    // Atomic double-booking guard & breeder certificate expiry guard
+    if (body.vendorId) {
+      await assertBreederAssignable(body.vendorId);
+    }
+
     if (body.petId) {
       const pet = await prisma.pet.findFirst({
         where: { OR: [{ id: body.petId }, { petId: body.petId }] },
@@ -242,6 +269,10 @@ export async function POST(req: NextRequest) {
           { error: 'This pet has already been booked or reserved. Please choose another pet.' },
           { status: 409 }
         );
+      }
+
+      if (pet.vendorId) {
+        await assertBreederAssignable(pet.vendorId);
       }
     }
 
@@ -349,6 +380,30 @@ export async function POST(req: NextRequest) {
       } catch (emailErr: any) {
         console.error('Failed to dispatch customer order confirmation email:', emailErr.message);
       }
+    }
+
+    // Send dual assignment notification to BOTH Admin and Breeder if order already has an assigned breeder
+    if (completedOrder?.vendorId) {
+      await notifyOrderAssignedDual({
+        vendorId: completedOrder.vendorId,
+        orderId: order.orderId,
+        breedName: completedOrder?.breed?.name || 'Companion Animal',
+        procurementCost: completedOrder.procurementCost,
+        preferredGender,
+        preferredColour,
+      }).catch(() => {});
+    }
+
+    if (completedOrder?.agentId) {
+      await notifyAgentDispatchChange({
+        orderId: order.orderId,
+        breedName: completedOrder?.breed?.name || 'Companion Animal',
+        petIdLabel: completedOrder?.pet?.petId || null,
+        newAgentId: completedOrder.agentId,
+        vendorName: completedOrder?.vendor?.name || null,
+        vendorAddress: completedOrder?.vendor?.address || null,
+        vendorMapUrl: completedOrder?.vendor?.mapUrl || null,
+      }).catch(() => {});
     }
 
     const resultPayload = {

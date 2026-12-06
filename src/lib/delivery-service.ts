@@ -1,6 +1,8 @@
 import prisma from './prisma';
 import { logAudit } from './audit';
 import { assertAgentOrderAccess } from './rbac';
+import { sendCustomerDeliveryCompletedEmail } from './email';
+import { notifyAdminOrderOverwrite } from './breeder-compliance';
 
 export interface SubmitDeliveryInput {
   orderId: string;
@@ -16,7 +18,11 @@ export interface SubmitDeliveryInput {
 export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
   const order = await prisma.order.findFirst({
     where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
-    include: { pet: true },
+    include: {
+      pet: true,
+      breed: true,
+      customer: { select: { email: true } },
+    },
   });
 
   if (!order) throw new Error('Order not found');
@@ -110,6 +116,33 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
     },
   });
 
+  // Notify Customer (white-label QR link) and HQ Admins ONLY (never breeder/vendor on delivery)
+  const targetEmail =
+    order.customerEmail ||
+    (order.customerContact?.includes('@') ? order.customerContact : null) ||
+    (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in')
+      ? order.customer.email
+      : null);
+
+  if (targetEmail) {
+    await sendCustomerDeliveryCompletedEmail({
+      customerEmail: targetEmail,
+      customerName: order.customerName,
+      orderId: order.orderId,
+      breedName: order.breed?.name || 'Companion Animal',
+      petIdLabel: order.pet.petId,
+    }).catch(() => {});
+  }
+
+  await notifyAdminOrderOverwrite({
+    orderId: order.orderId,
+    actorName: 'Delivery Agent / Logistics',
+    changesSummary: [
+      `Final Customer Delivery Completed for ${order.customerName} (Pet: ${order.pet.petId})`,
+      `Customer Verification: ${input.customerIdCaptured}`,
+    ],
+  }).catch(() => {});
+
   return deliveryRecord;
 }
 
@@ -133,7 +166,12 @@ export interface OverwriteDeliveryInput {
 export async function overwriteDeliveryCompletion(input: OverwriteDeliveryInput) {
   const order = await prisma.order.findFirst({
     where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
-    include: { pet: true, deliveryRecord: true },
+    include: {
+      pet: true,
+      breed: true,
+      customer: { select: { email: true } },
+      deliveryRecord: true,
+    },
   });
 
   if (!order) throw new Error('Order not found');
@@ -247,6 +285,33 @@ export async function overwriteDeliveryCompletion(input: OverwriteDeliveryInput)
       customerIdCaptured: finalCustomerId,
     },
   });
+
+  await notifyAdminOrderOverwrite({
+    orderId: order.orderId,
+    actorName: 'Admin HQ',
+    changesSummary: [
+      `Delivery POD / Customer Verification overwritten (Status: ${res.order.status})`,
+      `Customer Verification Ref: ${finalCustomerId}`,
+    ],
+  }).catch(() => {});
+
+  if (res.order.status === 'DELIVERY_COMPLETED') {
+    const targetEmail =
+      order.customerEmail ||
+      (order.customerContact?.includes('@') ? order.customerContact : null) ||
+      (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in')
+        ? order.customer.email
+        : null);
+    if (targetEmail) {
+      await sendCustomerDeliveryCompletedEmail({
+        customerEmail: targetEmail,
+        customerName: order.customerName,
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+        petIdLabel: order.pet.petId,
+      }).catch(() => {});
+    }
+  }
 
   return res;
 }

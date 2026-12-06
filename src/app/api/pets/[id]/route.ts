@@ -102,7 +102,41 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       });
     }
 
-    // Admin / Vendor full management view
+    // Admin / Vendor management view (Strictly redact customer info & QR codes for VENDOR role)
+    if (user?.role === 'VENDOR') {
+      const { order: _ord, ...safeVendorPet } = pet as any;
+      const cappedPetStatus = ['READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(pet.status)
+        ? 'MEDICAL_APPROVED'
+        : pet.status;
+      return NextResponse.json({
+        success: true,
+        data: {
+          ...safeVendorPet,
+          status: cappedPetStatus,
+          order: _ord
+            ? {
+                id: _ord.id,
+                orderId: _ord.orderId,
+                status: ['READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(_ord.status)
+                  ? 'MEDICAL_APPROVED'
+                  : _ord.status,
+                productOrPackage: _ord.productOrPackage,
+              }
+            : null,
+          photos,
+          videos,
+          fatherDocs,
+          motherDocs,
+          kciDocuments,
+          age: ageInfo.formatted,
+          qrCodeUrl: null,
+          verificationUrl: null,
+          qrVerified: false,
+        },
+      });
+    }
+
+    // Admin full management view
     return NextResponse.json({
       success: true,
       data: {

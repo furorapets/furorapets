@@ -22,7 +22,10 @@ export const SCHEMA_DDL: string[] = [
     "tradeLicenseDoc" TEXT,
     "vetAffiliationDoc" TEXT,
     "kennelRegExpiry" DATETIME,
+    "kciExpiryDate" DATETIME,
+    "tradeLicenseExpiry" DATETIME,
     "otherDocs" TEXT DEFAULT '[]',
+    "certAlertLog" TEXT DEFAULT '{}',
     "bankDetailsDoc" TEXT,
     "onboardingStatus" TEXT DEFAULT 'APPROVED',
     "onboardingNotes" TEXT,
@@ -270,7 +273,10 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
 
   // Phase 2 Workflow Enhancements Self-Healing Migrations
   try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "kennelRegExpiry" DATETIME`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "kciExpiryDate" DATETIME`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "tradeLicenseExpiry" DATETIME`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "otherDocs" TEXT DEFAULT '[]'`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "certAlertLog" TEXT DEFAULT '{}'`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "preferredGender" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "preferredColour" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "internalNotes" TEXT`); } catch {}

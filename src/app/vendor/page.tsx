@@ -25,6 +25,7 @@ import {
   DollarSign,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
+import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
 
 export default function VendorDashboardPage() {
   const { currentUser } = useSession();
@@ -32,62 +33,72 @@ export default function VendorDashboardPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
+
+  const loadVendorData = async (silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      const [petsRes, ordersRes, catRes] = await Promise.allSettled([
+        fetch('/api/pets'),
+        fetch('/api/orders'),
+        fetch('/api/categories'),
+      ]);
+
+      if (petsRes.status === 'fulfilled' && petsRes.value.ok) {
+        const d = await petsRes.value.json();
+        if (d.success && Array.isArray(d.data)) {
+          setPets(d.data);
+        }
+      }
+
+      if (ordersRes.status === 'fulfilled' && ordersRes.value.ok) {
+        const d = await ordersRes.value.json();
+        if (Array.isArray(d)) {
+          setOrders(d);
+        } else if (d.success && Array.isArray(d.data)) {
+          setOrders(d.data);
+        }
+      }
+
+      if (catRes.status === 'fulfilled' && catRes.value.ok) {
+        const d = await catRes.value.json();
+        if (d.success && Array.isArray(d.data)) {
+          setCategories(d.data);
+        }
+      }
+    } catch (err) {
+      console.error('Error loading breeder dashboard data:', err);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    async function loadVendorData() {
-      setLoading(true);
-      try {
-        const [petsRes, ordersRes, catRes] = await Promise.allSettled([
-          fetch('/api/pets'),
-          fetch('/api/orders'),
-          fetch('/api/categories'),
-        ]);
-
-        if (petsRes.status === 'fulfilled' && petsRes.value.ok) {
-          const d = await petsRes.value.json();
-          if (d.success && Array.isArray(d.data)) {
-            setPets(d.data);
-          }
-        }
-
-        if (ordersRes.status === 'fulfilled' && ordersRes.value.ok) {
-          const d = await ordersRes.value.json();
-          if (Array.isArray(d)) {
-            setOrders(d);
-          } else if (d.success && Array.isArray(d.data)) {
-            setOrders(d.data);
-          }
-        }
-
-        if (catRes.status === 'fulfilled' && catRes.value.ok) {
-          const d = await catRes.value.json();
-          if (d.success && Array.isArray(d.data)) {
-            setCategories(d.data);
-          }
-        }
-      } catch (err) {
-        console.error('Error loading vendor dashboard data:', err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
     loadVendorData();
+    const onFocus = () => loadVendorData(true);
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadVendorData(true);
+    }, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, [currentUser]);
 
   // Derived metrics
   const totalPets = pets.length;
   const availablePets = pets.filter((p) => p.status === 'AVAILABLE').length;
   const reservedPets = pets.filter((p) => p.status === 'RESERVED' || p.status === 'ASSIGNED_TO_ORDER').length;
-  const inTransitOrDelivered = pets.filter(
-    (p) => p.status === 'IN_TRANSIT' || p.status === 'DELIVERED'
+  const inMedicalOrComplete = pets.filter(
+    (p) => ['IN_MEDICAL', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(p.status)
   ).length;
 
   const pendingOrders = orders.filter(
     (o) => o.status === 'VENDOR_ASSIGNED' || o.status === 'ORDER_RECEIVED'
   );
   const activeOrders = orders.filter(
-    (o) => o.status !== 'DELIVERY_COMPLETED' && o.status !== 'CANCELLED_REFUNDED'
+    (o) => !['MEDICAL_APPROVED', 'MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED', 'CANCELLED_REFUNDED'].includes(o.status)
   );
 
   // Financial earnings & settlement tracking
@@ -151,13 +162,13 @@ export default function VendorDashboardPage() {
 
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
-                {currentUser?.name || 'Partner Kennel'}
+                {currentUser?.name || 'Breeder / Seller Partner'}
                 <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                  Breeder Portal
+                  Breeder / Seller Portal
                 </span>
               </h1>
               <p className="text-xs md:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                Manage your certified kennel inventory, register individual pets with microchip numbers & lineage documents, and fulfill live Furora customer orders.
+                Manage your kennel inventory, register pets with microchips &amp; lineage documents, and fulfill orders through Furora veterinary medical check.
               </p>
             </div>
 
@@ -198,9 +209,41 @@ export default function VendorDashboardPage() {
               <ClipboardList className="w-4 h-4" />
               <span>Review Orders ({pendingOrders.length})</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => setIsRenewModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition shadow-sm cursor-pointer"
+            >
+              <Award className="w-4 h-4" />
+              <span>Manage / Renew Certificates</span>
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Expiring Soon (7-Day Warning) or Certificate Expired Banner */}
+      {currentUser?.breederCompliance?.hasExpiringSoonCert && !currentUser?.breederCompliance?.hasExpiredCert && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs">
+            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-extrabold text-amber-950">Certificate Renewal Due Soon (Within 7 Days)</p>
+              <p className="text-amber-900 mt-0.5">
+                {currentUser.breederCompliance.expiringSoonCerts
+                  .map((c: any) => `${c.label}: ${c.daysRemaining}d left (${c.expiryDate})`)
+                  .join(' • ')}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsRenewModalOpen(true)}
+            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            Update Renewed Certificate
+          </button>
+        </div>
+      )}
 
       {/* KPI Metrics Grid */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
@@ -279,7 +322,7 @@ export default function VendorDashboardPage() {
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-blue-600">
-              {loading ? '...' : inTransitOrDelivered}
+              {loading ? '...' : inMedicalOrComplete}
             </span>
             <span className="text-[10px] text-slate-400 font-medium">handed over</span>
           </div>
@@ -432,13 +475,15 @@ export default function VendorDashboardPage() {
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                             isPending
                               ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                              : order.status === 'HANDED_OVER' || ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status)
+                              : order.status === 'MEDICAL_APPROVED' || order.status === 'HANDED_OVER'
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                               : 'bg-blue-100 text-blue-800 border border-blue-200'
                           }`}
                         >
-                          {order.status === 'HANDED_OVER' || ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status)
-                            ? 'HANDED OVER TO CARE'
+                          {order.status === 'MEDICAL_APPROVED' || order.status === 'HANDED_OVER'
+                            ? 'MEDICAL CLEARED • COMPLETE'
+                            : order.status === 'MEDICAL_CHECK'
+                            ? 'AT MEDICAL CLINIC'
                             : order.status.replace(/_/g, ' ')}
                         </span>
                       </td>
@@ -560,7 +605,9 @@ export default function VendorDashboardPage() {
                             : 'bg-slate-100 text-slate-700'
                         }`}
                       >
-                        {pet.status}
+                        {['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(pet.status)
+                          ? 'MEDICAL_APPROVED'
+                          : pet.status}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -603,6 +650,13 @@ export default function VendorDashboardPage() {
           </span>
         </div>
       </div>
+      {isRenewModalOpen && (
+        <BreederCertRenewalModal
+          blocking={false}
+          onClose={() => setIsRenewModalOpen(false)}
+          onSuccess={() => loadVendorData(true)}
+        />
+      )}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Plus,
   Upload,
+  RotateCcw,
 } from 'lucide-react';
 import FileUploadField from '@/components/FileUploadField';
 import MultiDocumentUpload, { UploadedDocItem } from '@/components/MultiDocumentUpload';
@@ -91,6 +92,7 @@ export default function AdminOrderOverwriteModal({
   // --- Tab 1: Order, Customer, Pet & Status ---
   const [customerName, setCustomerName] = useState('');
   const [customerContact, setCustomerContact] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [breedId, setBreedId] = useState('');
@@ -101,13 +103,17 @@ export default function AdminOrderOverwriteModal({
   const [paymentStatus, setPaymentStatus] = useState('PAID');
   const [paymentMode, setPaymentMode] = useState('FULL_PREPAID');
   const [advancePaid, setAdvancePaid] = useState('');
+  const [notifyCustomerPayment, setNotifyCustomerPayment] = useState(true);
   const [orderSource, setOrderSource] = useState('WEBSITE');
   const [adCampaign, setAdCampaign] = useState('');
+  const [createdByRole, setCreatedByRole] = useState('ADMIN');
+  const [createdByName, setCreatedByName] = useState('');
   const [orderStatus, setOrderStatus] = useState('');
   const [vendorId, setVendorId] = useState('');
   const [vendorAcceptedOverride, setVendorAcceptedOverride] = useState<'AUTO' | 'TRUE' | 'FALSE'>('AUTO');
   const [agentId, setAgentId] = useState('');
   const [overwritePetId, setOverwritePetId] = useState('');
+  const [revertReason, setRevertReason] = useState('');
 
   // --- Tab 2: Pickup Inspection ---
   const [inspResult, setInspResult] = useState<'ACCEPT' | 'FAIL'>('ACCEPT');
@@ -147,8 +153,16 @@ export default function AdminOrderOverwriteModal({
   const [procurementCost, setProcurementCost] = useState('');
   const [vendorPayoutStatus, setVendorPayoutStatus] = useState('UNASSIGNED');
   const [vendorPayoutRef, setVendorPayoutRef] = useState('');
+  const [vendorPayoutAt, setVendorPayoutAt] = useState('');
   const [vendorPayoutNotes, setVendorPayoutNotes] = useState('');
   const [resendPayoutEmail, setResendPayoutEmail] = useState(false);
+
+  // Customer Refund Overwrite State
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundRef, setRefundRef] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+  const [refundProofUrl, setRefundProofUrl] = useState('');
+  const [sendRefundEmail, setSendRefundEmail] = useState(false);
 
   // --- Tab 5: Documents Manager ---
   const [newDocUrl, setNewDocUrl] = useState('');
@@ -185,6 +199,7 @@ export default function AdminOrderOverwriteModal({
       // Populate Tab 1
       setCustomerName(o.customerName || '');
       setCustomerContact(o.customerContact || '');
+      setCustomerEmail(o.customerEmail || '');
       setDeliveryAddress(o.deliveryAddress || '');
       setCategoryId(o.categoryId || '');
       setBreedId(o.breedId || '');
@@ -197,6 +212,8 @@ export default function AdminOrderOverwriteModal({
       setAdvancePaid(o.advancePaid !== null && o.advancePaid !== undefined ? String(o.advancePaid) : '');
       setOrderSource(o.orderSource || 'WEBSITE');
       setAdCampaign(o.adCampaign || '');
+      setCreatedByRole(o.createdByRole || 'ADMIN');
+      setCreatedByName(o.createdByName || '');
       setOrderStatus(o.status || 'ORDER_RECEIVED');
       setVendorId(o.vendorId || '');
       setVendorAcceptedOverride(
@@ -279,7 +296,12 @@ export default function AdminOrderOverwriteModal({
       setProcurementCost(o.procurementCost !== null && o.procurementCost !== undefined ? String(o.procurementCost) : '');
       setVendorPayoutStatus(o.vendorPayoutStatus || 'UNASSIGNED');
       setVendorPayoutRef(o.vendorPayoutRef || '');
+      setVendorPayoutAt(o.vendorPayoutAt ? new Date(o.vendorPayoutAt).toISOString().slice(0, 16) : '');
       setVendorPayoutNotes(o.vendorPayoutNotes || '');
+      setRefundAmount(o.refundAmount !== null && o.refundAmount !== undefined ? String(o.refundAmount) : '');
+      setRefundRef(o.refundRef || '');
+      setRefundReason(o.refundReason || '');
+      setRefundProofUrl(o.refundProofUrl || '');
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to load order data.');
     } finally {
@@ -306,6 +328,7 @@ export default function AdminOrderOverwriteModal({
       const payload: any = {
         customerName,
         customerContact,
+        customerEmail: customerEmail || null,
         deliveryAddress,
         categoryId,
         breedId,
@@ -316,8 +339,11 @@ export default function AdminOrderOverwriteModal({
         paymentStatus,
         paymentMode,
         advancePaid: advancePaid === '' ? null : Number(advancePaid),
+        notifyCustomerPayment,
         orderSource,
         adCampaign: adCampaign || null,
+        createdByRole: createdByRole || null,
+        createdByName: createdByName || null,
         status: orderStatus,
         vendorId: vendorId || null,
         agentId: agentId || null,
@@ -335,7 +361,41 @@ export default function AdminOrderOverwriteModal({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to overwrite order details');
 
-      setSuccessMsg('Order details, status, and assignments overwritten successfully.');
+      setSuccessMsg('Order details, status, assignments, and linked accounts synced & emailed cleanly.');
+      await loadOrderDetails();
+      await onSuccess();
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleStageRevert = async (revertTarget: 'ORDER_RECEIVED' | 'VENDOR_ASSIGNED' | 'PET_ASSIGNED') => {
+    const labelMap: Record<string, string> = {
+      ORDER_RECEIVED: 'Full Revert -> Order Pool (Unlinks Breeder, Pet & Agent)',
+      VENDOR_ASSIGNED: 'Step Back -> Keep Breeder, Release Pet & Agent',
+      PET_ASSIGNED: 'Step Back -> Keep Breeder & Pet, Recall Delivery Agent',
+    };
+    if (!confirm(`Confirm ${labelMap[revertTarget]}? Linked accounts will update & recall emails will be sent.`)) {
+      return;
+    }
+    setSaving(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await fetch(`/api/orders/${order.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'REVERT_STAGE',
+          revertTarget,
+          reason: revertReason.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to revert order stage');
+      setSuccessMsg(data.message || 'Order reverted cleanly across all linked portals and email alerts forwarded.');
       await loadOrderDetails();
       await onSuccess();
     } catch (err: any) {
@@ -496,18 +556,28 @@ export default function AdminOrderOverwriteModal({
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          paymentStatus,
+          paymentMode,
+          advancePaid: advancePaid === '' ? null : Number(advancePaid),
+          notifyCustomerPayment,
           procurementCost: procurementCost === '' ? null : Number(procurementCost),
           vendorPayoutStatus,
           vendorPayoutRef: vendorPayoutRef.trim() || null,
+          vendorPayoutAt: vendorPayoutStatus === 'SETTLED' && vendorPayoutAt ? new Date(vendorPayoutAt).toISOString() : undefined,
           vendorPayoutNotes: vendorPayoutNotes.trim() || null,
           clearPayoutTimestamp: vendorPayoutStatus !== 'SETTLED',
           resendPayoutEmail,
+          refundAmount: refundAmount === '' ? null : Number(refundAmount),
+          refundRef: refundRef.trim() || null,
+          refundReason: refundReason.trim() || null,
+          refundProofUrl: refundProofUrl.trim() || null,
+          sendRefundEmail,
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to overwrite payout financials');
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to overwrite payment & payout financials');
 
-      setSuccessMsg('Vendor procurement cost and payout settlement details overwritten.');
+      setSuccessMsg('Customer payments, refunds, and breeder/seller payout details overwritten & notifications forwarded!');
       await loadOrderDetails();
       await onSuccess();
     } catch (err: any) {
@@ -641,7 +711,7 @@ export default function AdminOrderOverwriteModal({
             { id: 'ORDER' as TabKey, label: 'Order, Pet & Status', icon: ClipboardList },
             { id: 'INSPECTION' as TabKey, label: 'Pickup Inspection', icon: Camera },
             { id: 'MEDICAL' as TabKey, label: 'Clinic & Medical', icon: Stethoscope },
-            { id: 'DELIVERY' as TabKey, label: 'Delivery POD & Payouts', icon: Truck },
+            { id: 'DELIVERY' as TabKey, label: 'Payments, Refunds & Delivery POD', icon: Truck },
             { id: 'DOCUMENTS' as TabKey, label: `All Documents (${order?.documents?.length || 0})`, icon: FileText },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -690,8 +760,47 @@ export default function AdminOrderOverwriteModal({
             </div>
           ) : !order ? null : activeTab === 'ORDER' ? (
             <form onSubmit={handleSaveOrderFields} className="space-y-4">
-              <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-amber-950 font-semibold text-[11px]">
-                Admin Force Override enabled: You can transition status forward or backward, reassign/unlink breeder &amp; agent, or swap/unlink the linked pet cleanly.
+              <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-amber-950 font-semibold text-[11px] space-y-2">
+                <div>
+                  Admin Force Override &amp; Synchronized Revert: Any change here immediately updates Pet, Breeder / Seller, Delivery Agent, Sales, and Customer portals and forwards appropriate email notifications.
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-200/70">
+                  <input
+                    type="text"
+                    value={revertReason}
+                    onChange={(e) => setRevertReason(e.target.value)}
+                    placeholder="Optional revert note (included in recall emails)..."
+                    className="flex-1 min-w-[200px] border border-amber-300 bg-white rounded-lg px-2.5 py-1 text-[11px] font-normal"
+                  />
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleStageRevert('ORDER_RECEIVED')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Full Revert to Pool
+                  </button>
+                  {order.vendorId && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleStageRevert('VENDOR_ASSIGNED')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Reset to Breeder Assigned
+                    </button>
+                  )}
+                  {order.petId && order.agentId && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleStageRevert('PET_ASSIGNED')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-[10px] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Recall Agent Only
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -725,27 +834,32 @@ export default function AdminOrderOverwriteModal({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Vendor Kennel</label>
+                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Breeder / Seller</label>
                   <select
                     value={vendorId}
                     onChange={(e) => setVendorId(e.target.value)}
                     className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-800 bg-white"
                   >
                     <option value="">-- Unassigned --</option>
-                    {vendors.map((v) => (
-                      <option key={v.id} value={v.id}>{v.name}</option>
-                    ))}
+                    {vendors.map((v) => {
+                      const isExp = Boolean(v.compliance?.hasExpiredCert);
+                      return (
+                        <option key={v.id} value={v.id} disabled={isExp && v.id !== order.vendorId}>
+                          {v.name}{isExp ? ' [EXPIRED CERT - BLOCKED]' : ''}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Vendor Acceptance Flag</label>
+                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Breeder Acceptance Flag</label>
                   <select
                     value={vendorAcceptedOverride}
                     onChange={(e: any) => setVendorAcceptedOverride(e.target.value)}
                     className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-800 bg-white"
                   >
-                    <option value="AUTO">Keep Existing / Reset on Vendor Change</option>
+                    <option value="AUTO">Keep Existing / Reset on Breeder Change</option>
                     <option value="TRUE">Force Accepted (True)</option>
                     <option value="FALSE">Force Declined / Unaccepted (False)</option>
                   </select>
@@ -818,6 +932,42 @@ export default function AdminOrderOverwriteModal({
                     onChange={(e) => setCustomerContact(e.target.value)}
                     className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
                   />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Email</label>
+                  <input
+                    type="email"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="customer@email.com"
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Creator Role</label>
+                    <select
+                      value={createdByRole}
+                      onChange={(e) => setCreatedByRole(e.target.value)}
+                      className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white"
+                    >
+                      <option value="ADMIN">ADMIN</option>
+                      <option value="SALES">SALES</option>
+                      <option value="WOOCOMMERCE">WOOCOMMERCE</option>
+                      <option value="CUSTOMER">CUSTOMER</option>
+                      <option value="WEBSITE">WEBSITE</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Creator Name</label>
+                    <input
+                      type="text"
+                      value={createdByName}
+                      onChange={(e) => setCreatedByName(e.target.value)}
+                      placeholder="Staff / Source Name"
+                      className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    />
+                  </div>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Delivery Address</label>
@@ -1254,64 +1404,128 @@ export default function AdminOrderOverwriteModal({
                 </div>
               </form>
 
-              {/* Financial Payout Overwrite Form */}
+              {/* Unified Financial Overwrite Form: Customer Payments, Refunds & Breeder / Seller Payouts */}
               <form onSubmit={handleSaveFinancials} className="space-y-4 p-4 rounded-2xl border border-emerald-200 bg-emerald-50/20">
                 <div className="font-extrabold text-emerald-950 flex items-center gap-2 border-b border-emerald-200 pb-2">
                   <DollarSign className="w-4 h-4 text-emerald-600" />
-                  <span>Overwrite Vendor Procurement Cost &amp; Settlement UTR</span>
+                  <span>Overwrite All Financials — Customer Payments, Refunds &amp; Breeder / Seller Payouts</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Procurement Cost (₹)</label>
+                {/* Customer Billing Section */}
+                <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 block">
+                    1. Customer Payment &amp; Billing Overwrite
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Payment Status</label>
+                      <select
+                        value={paymentStatus}
+                        onChange={(e) => setPaymentStatus(e.target.value)}
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-bold bg-white"
+                      >
+                        <option value="PAID">PAID</option>
+                        <option value="PENDING">PENDING</option>
+                        <option value="FAILED">FAILED</option>
+                        <option value="REFUNDED">REFUNDED</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payment Mode</label>
+                      <select
+                        value={paymentMode}
+                        onChange={(e) => setPaymentMode(e.target.value)}
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                      >
+                        <option value="FULL_PREPAID">FULL_PREPAID</option>
+                        <option value="ADVANCE_COD">ADVANCE_COD</option>
+                        <option value="COD">COD</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Paid / Advance (₹)</label>
+                      <input
+                        type="number"
+                        value={advancePaid}
+                        onChange={(e) => setAdvancePaid(e.target.value)}
+                        placeholder="e.g. 25000"
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono font-bold bg-white"
+                      />
+                    </div>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
                     <input
-                      type="number"
-                      value={procurementCost}
-                      onChange={(e) => setProcurementCost(e.target.value)}
-                      placeholder="e.g. 25000"
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono font-bold bg-white"
+                      type="checkbox"
+                      checked={notifyCustomerPayment}
+                      onChange={(e) => setNotifyCustomerPayment(e.target.checked)}
+                      className="rounded text-emerald-600"
                     />
+                    <span>Send updated payment confirmation email to Customer (White-Label Furora)</span>
+                  </label>
+                </div>
+
+                {/* Breeder Payout Section */}
+                <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block">
+                    2. Breeder / Seller Procurement Cost &amp; Settlement UTR Overwrite
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Discussed Payout (₹)</label>
+                      <input
+                        type="number"
+                        value={procurementCost}
+                        onChange={(e) => setProcurementCost(e.target.value)}
+                        placeholder="e.g. 25000"
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono font-bold bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Payout Status</label>
+                      <select
+                        value={vendorPayoutStatus}
+                        onChange={(e) => setVendorPayoutStatus(e.target.value)}
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-bold bg-white"
+                      >
+                        <option value="UNASSIGNED">UNASSIGNED</option>
+                        <option value="PENDING_PICKUP">PENDING_PICKUP</option>
+                        <option value="HELD_IN_ESCROW">HELD_IN_ESCROW</option>
+                        <option value="ELIGIBLE_FOR_PAYOUT">ELIGIBLE_FOR_PAYOUT</option>
+                        <option value="APPROVED_FOR_PAYOUT">APPROVED_FOR_PAYOUT</option>
+                        <option value="SETTLED">SETTLED (Paid)</option>
+                        <option value="REFUNDED">REFUNDED</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bank UTR / Ref #</label>
+                      <input
+                        type="text"
+                        value={vendorPayoutRef}
+                        onChange={(e) => setVendorPayoutRef(e.target.value)}
+                        placeholder="e.g. UTR2026..."
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Settled Date &amp; Time</label>
+                      <input
+                        type="datetime-local"
+                        value={vendorPayoutAt}
+                        onChange={(e) => setVendorPayoutAt(e.target.value)}
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                      />
+                    </div>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Payout Status</label>
-                    <select
-                      value={vendorPayoutStatus}
-                      onChange={(e) => setVendorPayoutStatus(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs font-bold bg-white"
-                    >
-                      <option value="UNASSIGNED">UNASSIGNED</option>
-                      <option value="PENDING_PICKUP">PENDING_PICKUP</option>
-                      <option value="HELD_IN_ESCROW">HELD_IN_ESCROW</option>
-                      <option value="ELIGIBLE_FOR_PAYOUT">ELIGIBLE_FOR_PAYOUT</option>
-                      <option value="APPROVED_FOR_PAYOUT">APPROVED_FOR_PAYOUT</option>
-                      <option value="SETTLED">SETTLED (Paid)</option>
-                      <option value="REFUNDED">REFUNDED</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bank UTR / Ref #</label>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Settlement Notes</label>
                     <input
                       type="text"
-                      value={vendorPayoutRef}
-                      onChange={(e) => setVendorPayoutRef(e.target.value)}
-                      placeholder="e.g. UTR2026..."
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono bg-white"
+                      value={vendorPayoutNotes}
+                      onChange={(e) => setVendorPayoutNotes(e.target.value)}
+                      placeholder="Admin bank transfer memo..."
+                      className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Settlement Notes</label>
-                  <input
-                    type="text"
-                    value={vendorPayoutNotes}
-                    onChange={(e) => setVendorPayoutNotes(e.target.value)}
-                    placeholder="Admin bank transfer memo..."
-                    className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1319,15 +1533,72 @@ export default function AdminOrderOverwriteModal({
                       onChange={(e) => setResendPayoutEmail(e.target.checked)}
                       className="rounded text-emerald-600"
                     />
-                    <span>Send / Re-send Payout Disbursal Advice Email to Vendor (if Settled)</span>
+                    <span>Send / Re-send Payout Disbursal Advice Email to Breeder / Seller (if Settled)</span>
                   </label>
+                </div>
 
+                {/* Customer Refund Overwrite Section */}
+                <div className="p-3 rounded-xl bg-rose-50/40 border border-rose-200 space-y-2.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 block">
+                    3. Customer Refund Details Overwrite (Optional)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Refund Amount (₹)</label>
+                      <input
+                        type="number"
+                        value={refundAmount}
+                        onChange={(e) => setRefundAmount(e.target.value)}
+                        placeholder="0"
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono font-bold bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Refund Bank / Gateway Ref</label>
+                      <input
+                        type="text"
+                        value={refundRef}
+                        onChange={(e) => setRefundRef(e.target.value)}
+                        placeholder="e.g. rfnd_..."
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Refund Reason</label>
+                      <input
+                        type="text"
+                        value={refundReason}
+                        onChange={(e) => setRefundReason(e.target.value)}
+                        placeholder="Reason if refunded..."
+                        className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                      />
+                    </div>
+                  </div>
+                  <FileUploadField
+                    label="Customer Refund Proof Receipt (Optional)"
+                    required={false}
+                    value={refundProofUrl}
+                    onChange={setRefundProofUrl}
+                    folder="refunds/proofs"
+                  />
+                  <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-rose-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={sendRefundEmail}
+                      onChange={(e) => setSendRefundEmail(e.target.checked)}
+                      className="rounded text-rose-600"
+                    />
+                    <span>Send / Re-send Customer Refund Confirmation Email</span>
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
                   >
-                    {saving ? 'Updating Payout...' : 'Overwrite Financial Record'}
+                    {saving ? 'Updating All Financials...' : 'Overwrite Payment, Refund & Payout Records'}
                   </button>
                 </div>
               </form>

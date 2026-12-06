@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useSession } from '@/context/session-context';
 import DashboardSidebar from './dashboard-sidebar';
 import ChangePasswordModal from './ChangePasswordModal';
+import BreederCertRenewalModal from './vendor/BreederCertRenewalModal';
 import { Menu, X } from 'lucide-react';
 
 interface DashboardLayoutShellProps {
@@ -144,6 +145,14 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
         onClose={() => setIsChangePasswordModalOpen(false)}
         currentUser={currentUser}
       />
+
+      {/* Automatic Blocking Certificate Renewal Popup for Expired Breeder / Seller Accounts */}
+      {currentUser?.role === 'VENDOR' &&
+        currentUser?.onboardingStatus === 'APPROVED' &&
+        currentUser?.breederCompliance?.hasExpiredCert &&
+        !pathname.startsWith('/settings') && (
+          <BreederCertRenewalModal blocking={true} />
+        )}
     </div>
   );
 }

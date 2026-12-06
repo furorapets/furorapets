@@ -4,8 +4,12 @@ import { linkPetToOrder } from './order-service';
 import {
   sendCustomerOrderRefundEmail,
   sendCustomerPetReassignedEmail,
-  sendVendorOrderAssignedEmail,
 } from './email';
+import {
+  assertBreederAssignable,
+  notifyAdminAndBreederStage,
+  notifyOrderAssignedDual,
+} from './breeder-compliance';
 
 export interface SubmitMedicalInput {
   orderId: string;
@@ -27,7 +31,7 @@ export interface SubmitMedicalInput {
 export async function submitMedicalExamination(input: SubmitMedicalInput) {
   const order = await prisma.order.findFirst({
     where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
-    include: { pet: true, vendor: true },
+    include: { pet: true, vendor: true, breed: true, agent: { select: { name: true, phone: true } } },
   });
 
   if (!order) throw new Error('Order not found');
@@ -130,6 +134,30 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
     },
   });
 
+  // Notify BOTH Admin and Breeder / Seller about clinic medical pass or fail
+  await notifyAdminAndBreederStage({
+    orderId: order.orderId,
+    stageTitle:
+      input.result === 'APPROVED'
+        ? 'Medical Clinic Check PASSED — Breeder Fulfillment Complete'
+        : 'Medical Clinic Check FAILED — Action Required',
+    stageBadge: input.result === 'APPROVED' ? 'CLINIC PASS' : 'CLINIC FAIL',
+    accentColor: input.result === 'APPROVED' ? 'emerald' : 'rose',
+    breedName: order.breed?.name || 'Companion Animal',
+    vendorId: order.vendorId,
+    petIdLabel: order.pet?.petId || null,
+    microchipNumber: order.pet?.microchipNumber || null,
+    procurementCost: order.procurementCost,
+    agentName: order.agent?.name || null,
+    agentPhone: order.agent?.phone || null,
+    clinicName: result.order.vetClinicName || order.vetClinicName || 'Partner Veterinary Clinic',
+    doctorName: result.order.vetDoctorName || order.vetDoctorName || null,
+    notes:
+      input.result === 'APPROVED'
+        ? 'Veterinary fitness check passed cleanly. Breeder work is complete at the medical area and procurement payout is approved for settlement.'
+        : `Clinical failure reason: ${input.reason || 'Health criteria not met'}`,
+  });
+
   return result;
 }
 
@@ -197,8 +225,21 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       });
     }
 
+    // Enforce unexpired breeder certificate on reassignment target
+    if (input.newVendorId) {
+      await assertBreederAssignable(input.newVendorId);
+    }
+
     // Mode A: Reassign to a specific replacement Pet (from another or same vendor)
     if (input.newPetId) {
+      const targetPetInfo = await prisma.pet.findFirst({
+        where: { OR: [{ id: input.newPetId }, { petId: input.newPetId }] },
+        select: { id: true, vendorId: true },
+      });
+      if (targetPetInfo?.vendorId) {
+        await assertBreederAssignable(targetPetInfo.vendorId);
+      }
+
       const updated = await linkPetToOrder(order.id, input.newPetId, input.adminId, true);
       const reassignExtras: Record<string, any> = {
         petPhotoAtPickup: null,
@@ -221,10 +262,9 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
         include: { pet: true, vendor: true, agent: true, breed: true },
       });
 
-      if (finalReassigned.vendor?.email) {
-        sendVendorOrderAssignedEmail({
-          vendorEmail: finalReassigned.vendor.email,
-          vendorName: finalReassigned.vendor.name,
+      if (finalReassigned.vendorId) {
+        notifyOrderAssignedDual({
+          vendorId: finalReassigned.vendorId,
           orderId: order.orderId,
           breedName: order.breed?.name || 'Companion Animal',
           procurementCost: finalReassigned.procurementCost,
@@ -284,10 +324,9 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       },
     });
 
-    if (updated.vendor?.email) {
-      sendVendorOrderAssignedEmail({
-        vendorEmail: updated.vendor.email,
-        vendorName: updated.vendor.name,
+    if (updated.vendorId) {
+      notifyOrderAssignedDual({
+        vendorId: updated.vendorId,
         orderId: order.orderId,
         breedName: order.breed?.name || 'Companion Animal',
         procurementCost: updated.procurementCost,
@@ -398,7 +437,13 @@ export interface OverwriteMedicalInput {
 export async function overwriteMedicalExamination(input: OverwriteMedicalInput) {
   const order = await prisma.order.findFirst({
     where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
-    include: { pet: true, medicalRecords: { orderBy: { timestamp: 'desc' } } },
+    include: {
+      pet: true,
+      breed: true,
+      vendor: true,
+      agent: { select: { name: true, phone: true } },
+      medicalRecords: { orderBy: { timestamp: 'desc' } },
+    },
   });
 
   if (!order) throw new Error('Order not found');
@@ -531,6 +576,24 @@ export async function overwriteMedicalExamination(input: OverwriteMedicalInput) 
       proofDocsCount: input.proofDocs?.length || 0,
     },
   });
+
+  await notifyAdminAndBreederStage({
+    orderId: order.orderId,
+    stageTitle:
+      input.result === 'APPROVED'
+        ? 'Medical Clinic Result Updated to PASSED (Admin Overwrite)'
+        : 'Medical Clinic Result Updated to FAILED (Admin Overwrite)',
+    stageBadge: input.result === 'APPROVED' ? 'CLINIC PASS' : 'CLINIC FAIL',
+    accentColor: input.result === 'APPROVED' ? 'emerald' : 'rose',
+    breedName: order.breed?.name || 'Companion Animal',
+    vendorId: order.vendorId,
+    petIdLabel: order.pet?.petId || null,
+    procurementCost: order.procurementCost,
+    agentName: order.agent?.name || null,
+    clinicName: input.vetClinicName || order.vetClinicName || 'Partner Veterinary Clinic',
+    doctorName: input.vetDoctorName || order.vetDoctorName || null,
+    notes: input.reason || (input.result === 'APPROVED' ? 'Medical check updated to APPROVED by Admin HQ.' : 'Marked FAILED by Admin HQ.'),
+  }).catch(() => {});
 
   return res;
 }

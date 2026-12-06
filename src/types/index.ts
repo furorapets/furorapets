@@ -71,10 +71,21 @@ export interface SessionUser {
   onboardingStatus?: string | null;
   onboardingNotes?: string | null;
   kennelRegNumber?: string | null;
+  kennelRegExpiry?: string | Date | null;
+  kciExpiryDate?: string | Date | null;
+  tradeLicenseExpiry?: string | Date | null;
   assignedCategories?: string | null;
   mapUrl?: string | null;
   secondaryAddress?: string | null;
   secondaryMapUrl?: string | null;
   twoFactorEnabled?: boolean;
   staffDocs?: string | null;
+  breederCompliance?: {
+    hasExpiredCert: boolean;
+    hasExpiringSoonCert: boolean;
+    isAssignable: boolean;
+    expiredCerts: Array<{ key: string; label: string; expiryDate: string; daysRemaining: number }>;
+    expiringSoonCerts: Array<{ key: string; label: string; expiryDate: string; daysRemaining: number }>;
+    certificates: Array<{ key: string; label: string; number?: string | null; docUrl?: string | null; expiryDate?: string | null; status: 'VALID' | 'EXPIRING_SOON' | 'EXPIRED' | 'NO_EXPIRY'; daysRemaining?: number | null }>;
+  };
 }

@@ -6,7 +6,50 @@ import { linkPetToOrder } from '@/lib/order-service';
 import { validateOrderTransition, validatePetTransition } from '@/lib/state-machine';
 import { logAudit } from '@/lib/audit';
 import { OrderStatus, PetStatus } from '@/types';
-import { sendVendorOrderAssignedEmail, sendVendorPayoutSettledEmail } from '@/lib/email';
+import {
+  sendVendorPayoutSettledEmail,
+  sendCustomerPaymentUpdateEmail,
+  sendCustomerOrderRefundEmail,
+  sendCustomerPetReassignedEmail,
+} from '@/lib/email';
+import {
+  assertBreederAssignable,
+  assertBreederCanAccept,
+  notifyAdminAndBreederStage,
+  notifyOrderAssignedDual,
+  notifyOrderReverted,
+  notifyAgentDispatchChange,
+  notifyAdminOrderOverwrite,
+} from '@/lib/breeder-compliance';
+
+function mapOrderStatusToPetStatus(orderStatus: string, fallbackPetStatus?: string): string | null {
+  switch (orderStatus) {
+    case 'ORDER_RECEIVED':
+      return 'AVAILABLE';
+    case 'VENDOR_ASSIGNED':
+    case 'VENDOR_ACCEPTED':
+    case 'PET_ASSIGNED':
+      return 'ASSIGNED_TO_ORDER';
+    case 'PICKUP_ASSIGNED':
+    case 'PICKUP_INSPECTION':
+      return 'PICKUP_PENDING';
+    case 'PICKUP_ACCEPTED':
+    case 'MEDICAL_CHECK':
+      return 'MEDICAL_PENDING';
+    case 'MEDICAL_APPROVED':
+    case 'READY_FOR_DELIVERY':
+      return 'MEDICAL_APPROVED';
+    case 'DELIVERY_COMPLETED':
+      return 'DELIVERED';
+    case 'INSPECTION_FAILED':
+    case 'MEDICAL_FAILED':
+      return 'RETURNED';
+    case 'CANCELLED_REFUNDED':
+      return fallbackPetStatus === 'RETURNED' ? 'RETURNED' : 'AVAILABLE';
+    default:
+      return null;
+  }
+}
 
 // GET /api/orders/[id]
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -69,26 +112,48 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     }
 
     if (user.role === 'VENDOR') {
-      const isPastKennelPickup = [
-        'PICKUP_ACCEPTED',
-        'MEDICAL_CHECK',
+      const isMedicalDone = [
         'MEDICAL_APPROVED',
         'READY_FOR_DELIVERY',
         'DELIVERY_COMPLETED',
       ].includes(order.status);
+      const isAtMedical = ['PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(order.status);
+
+      const {
+        customerEmail: _ce,
+        customerId: _cid,
+        internalNotes: _in,
+        refundAmount: _ra,
+        refundRef: _rr,
+        refundReason: _rs,
+        refundProofUrl: _rpu,
+        refundedAt: _rat,
+        certificate: _cert,
+        deliveryRecord: _dr,
+        ...restOrder
+      } = order as any;
+
+      const sanitizedDocs = Array.isArray(order.documents)
+        ? order.documents.filter(
+            (d: any) =>
+              !['DELIVERY_HANDOVER_PHOTO', 'DELIVERY_SIGNED_REPORT', 'DELIVERY_REPORT', 'CUSTOMER_REFUND_PROOF'].includes(d.type) &&
+              d.visibility !== 'ADMIN_ONLY'
+          )
+        : [];
 
       const sanitizedOrder = {
-        ...order,
-        customerName: 'Furora Direct Client',
+        ...restOrder,
+        customerName: 'Furora Client (Protected)',
         customerContact: 'Furora Escrow Protected',
         deliveryAddress: 'Furora Partner Logistics Hub',
+        certificate: null,
         deliveryRecord: null,
         deliveryDriverLat: null,
         deliveryDriverLng: null,
         estimatedDeliveryTime: null,
-        status: isPastKennelPickup ? 'HANDED_OVER' : order.status,
-        rawStatus: order.status,
-        vendorLifecycleStatus: isPastKennelPickup ? 'HANDED_OVER' : order.status,
+        documents: sanitizedDocs,
+        status: isMedicalDone ? 'MEDICAL_APPROVED' : isAtMedical ? 'MEDICAL_CHECK' : order.status,
+        vendorLifecycleStatus: isMedicalDone ? 'MEDICAL_APPROVED' : isAtMedical ? 'MEDICAL_CHECK' : order.status,
       };
       return NextResponse.json({ success: true, data: sanitizedOrder });
     }
@@ -160,7 +225,21 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     // 0. Manual Vendor Acceptance / Decline Actions
     if (action === 'VENDOR_ACCEPT' || vendorAccepted === true) {
       if (user.role === 'VENDOR' && existingOrder.vendorId !== user.id) {
-        return NextResponse.json({ error: 'Vendor unauthorized to accept order assigned to another kennel' }, { status: 403 });
+        return NextResponse.json({ error: 'Unauthorized to accept order assigned to another breeder' }, { status: 403 });
+      }
+      if (existingOrder.vendorId) {
+        try {
+          await assertBreederCanAccept(existingOrder.vendorId);
+        } catch (certErr: any) {
+          return NextResponse.json(
+            {
+              error: certErr.message,
+              code: certErr.code || 'CERT_EXPIRED',
+              expiredCerts: certErr.expiredCerts || [],
+            },
+            { status: 403 }
+          );
+        }
       }
       const updated = await prisma.order.update({
         where: { id: existingOrder.id },
@@ -181,14 +260,29 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         metadata: { vendorId: user.id },
       });
 
-      return NextResponse.json({ success: true, data: updated, message: 'Order successfully accepted by vendor' });
+      if (updated.vendorId) {
+        await notifyAdminAndBreederStage({
+          orderId: existingOrder.orderId,
+          stageTitle: 'Order Accepted by Breeder / Seller',
+          stageBadge: 'ORDER ACCEPTED',
+          accentColor: 'emerald',
+          breedName: updated.breed?.name || existingOrder.breed?.name || 'Companion Animal',
+          vendorId: updated.vendorId,
+          petIdLabel: updated.pet?.petId || null,
+          procurementCost: updated.procurementCost,
+          notes: 'Breeder accepted this order assignment cleanly.',
+        });
+      }
+
+      return NextResponse.json({ success: true, data: updated, message: 'Order successfully accepted by breeder' });
     }
 
     if (action === 'VENDOR_DECLINE' || vendorAccepted === false) {
       if (user.role === 'VENDOR' && existingOrder.vendorId !== user.id) {
-        return NextResponse.json({ error: 'Vendor unauthorized to decline order assigned to another kennel' }, { status: 403 });
+        return NextResponse.json({ error: 'Unauthorized to decline order assigned to another breeder' }, { status: 403 });
       }
-      const declineMsg = vendorDeclineReason || body.reason || 'Vendor unable to fulfill requested pet order';
+      const declineMsg = vendorDeclineReason || body.reason || 'Breeder / Seller unable to fulfill requested pet order';
+      const decliningVendorId = existingOrder.vendorId || user.id;
       const updated = await prisma.order.update({
         where: { id: existingOrder.id },
         data: {
@@ -209,46 +303,143 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         metadata: { vendorId: user.id, reason: declineMsg },
       });
 
-      return NextResponse.json({ success: true, data: updated, message: 'Order declined by vendor and reset to pool' });
+      if (decliningVendorId) {
+        await notifyAdminAndBreederStage({
+          orderId: existingOrder.orderId,
+          stageTitle: 'Order Declined by Breeder / Seller',
+          stageBadge: 'ORDER DECLINED',
+          accentColor: 'rose',
+          breedName: updated.breed?.name || existingOrder.breed?.name || 'Companion Animal',
+          vendorId: decliningVendorId,
+          procurementCost: existingOrder.procurementCost,
+          notes: `Decline Reason: ${declineMsg}`,
+        });
+      }
+
+      return NextResponse.json({ success: true, data: updated, message: 'Order declined by breeder and reset to pool' });
     }
 
-    // 0.1 Admin Revert Assignment Action
-    if (action === 'REVERT_ASSIGNMENT') {
+    // 0.1 Admin Full or Stage-by-Stage Revert Action (Syncs Order, Pet, Breeder, Delivery Agent & Emails)
+    if (action === 'REVERT_ASSIGNMENT' || action === 'REVERT_STAGE') {
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can revert order assignments' }, { status: 403 });
       }
 
-      // If pet was linked, reset pet status to AVAILABLE
-      if (existingOrder.petId) {
-        await prisma.pet.update({
-          where: { id: existingOrder.petId },
-          data: { status: 'AVAILABLE' },
+      const revertTarget: 'ORDER_RECEIVED' | 'VENDOR_ASSIGNED' | 'PET_ASSIGNED' =
+        body.revertTarget === 'VENDOR_ASSIGNED'
+          ? 'VENDOR_ASSIGNED'
+          : body.revertTarget === 'PET_ASSIGNED' && existingOrder.petId
+          ? 'PET_ASSIGNED'
+          : 'ORDER_RECEIVED';
+
+      const prevVendorId = existingOrder.vendorId;
+      const prevAgentId = existingOrder.agentId;
+      const prevPetId = existingOrder.petId;
+      const reasonNote = body.reason ? String(body.reason).trim() : null;
+
+      // Clear any stale delivery / certificate child records if reverting back before completion
+      await prisma.deliveryRecord.deleteMany({ where: { orderId: existingOrder.id } }).catch(() => {});
+      await prisma.certificate.deleteMany({ where: { orderId: existingOrder.id } }).catch(() => {});
+
+      const revertUpdate: any = {
+        agentId: null,
+        clinicId: null,
+        vetClinicName: null,
+        vetDoctorName: null,
+        clinicAddress: null,
+        clinicMapUrl: null,
+        petPhotoAtPickup: null,
+        medicalCertUrl: null,
+        estimatedDeliveryTime: null,
+        vendorDeclineReason: null,
+      };
+
+      if (revertTarget === 'ORDER_RECEIVED') {
+        if (prevPetId) {
+          await prisma.pet.update({
+            where: { id: prevPetId },
+            data: { status: 'AVAILABLE' },
+          });
+        }
+        Object.assign(revertUpdate, {
+          vendorId: null,
+          petId: null,
+          vendorAccepted: false,
+          procurementCost: null,
+          vendorPayoutStatus: 'UNASSIGNED',
+          vendorPayoutRef: null,
+          vendorPayoutAt: null,
+          vendorPayoutNotes: null,
+          status: 'ORDER_RECEIVED',
+        });
+      } else if (revertTarget === 'VENDOR_ASSIGNED') {
+        if (prevPetId) {
+          await prisma.pet.update({
+            where: { id: prevPetId },
+            data: { status: 'AVAILABLE' },
+          });
+        }
+        Object.assign(revertUpdate, {
+          petId: null,
+          vendorAccepted: false,
+          vendorPayoutStatus: existingOrder.vendorId ? 'PENDING_PICKUP' : 'UNASSIGNED',
+          vendorPayoutRef: null,
+          vendorPayoutAt: null,
+          status: 'VENDOR_ASSIGNED',
+        });
+      } else {
+        // PET_ASSIGNED: retain breeder + allocated pet, revoke pickup/delivery/clinic stages
+        if (prevPetId) {
+          await prisma.pet.update({
+            where: { id: prevPetId },
+            data: { status: 'ASSIGNED_TO_ORDER' },
+          });
+        }
+        Object.assign(revertUpdate, {
+          vendorAccepted: true,
+          vendorPayoutStatus: existingOrder.vendorId ? 'PENDING_PICKUP' : 'UNASSIGNED',
+          vendorPayoutRef: null,
+          vendorPayoutAt: null,
+          status: 'PET_ASSIGNED',
         });
       }
 
       const updated = await prisma.order.update({
         where: { id: existingOrder.id },
-        data: {
-          vendorId: null,
-          agentId: null,
-          petId: null,
-          vendorAccepted: null,
-          vendorDeclineReason: null,
-          status: 'ORDER_RECEIVED',
-        },
+        data: revertUpdate,
         include: { pet: true, vendor: true, agent: true, breed: true },
       });
 
       await logAudit({
         orderId: existingOrder.id,
         userId: user.id,
-        action: 'ORDER_ASSIGNMENT_REVERTED',
+        action: `ORDER_REVERTED_TO_${revertTarget}`,
         fromState: existingOrder.status,
-        toState: 'ORDER_RECEIVED',
-        metadata: { previousVendorId: existingOrder.vendorId, previousAgentId: existingOrder.agentId },
+        toState: revertTarget,
+        metadata: {
+          previousVendorId: prevVendorId,
+          previousAgentId: prevAgentId,
+          previousPetId: prevPetId,
+          reason: reasonNote,
+        },
       });
 
-      return NextResponse.json({ success: true, data: updated, message: 'Order assignments reverted back to pool' });
+      await notifyOrderReverted({
+        orderId: existingOrder.orderId,
+        breedName: existingOrder.breed?.name || 'Companion Animal',
+        revertTargetLabel: revertTarget.replace(/_/g, ' '),
+        reason: reasonNote,
+        previousVendorId: prevVendorId,
+        previousAgentId: prevAgentId,
+        notifyVendor: revertTarget === 'ORDER_RECEIVED' || revertTarget === 'VENDOR_ASSIGNED',
+        notifyAgent: Boolean(prevAgentId),
+      }).catch(() => {});
+
+      return NextResponse.json({
+        success: true,
+        data: updated,
+        message: `Order reverted cleanly to ${revertTarget.replace(/_/g, ' ')} across all linked portals.`,
+      });
     }
 
     // 1. Pet Linking request (delegates to permanent linking service)
@@ -265,10 +456,13 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     // 2. Status Transition, Assignments & Admin Universal Overwrite
     const updateData: any = {};
 
-    // Admin Overwrite: Core Customer, Preference, Payment & Media Fields
+    // Admin Overwrite: Core Customer, Attribution, Payment, Refund & Media Fields
     if (user.role === 'ADMIN') {
       if (body.customerName !== undefined) updateData.customerName = String(body.customerName).trim();
       if (body.customerContact !== undefined) updateData.customerContact = String(body.customerContact).trim();
+      if (body.customerEmail !== undefined) {
+        updateData.customerEmail = body.customerEmail ? String(body.customerEmail).trim().toLowerCase() : null;
+      }
       if (body.deliveryAddress !== undefined) updateData.deliveryAddress = String(body.deliveryAddress).trim();
       if (body.categoryId !== undefined && body.categoryId) updateData.categoryId = body.categoryId;
       if (body.breedId !== undefined && body.breedId) updateData.breedId = body.breedId;
@@ -280,6 +474,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
       if (body.orderSource !== undefined) updateData.orderSource = body.orderSource;
       if (body.adCampaign !== undefined) updateData.adCampaign = body.adCampaign ? String(body.adCampaign).trim() : null;
+      if (body.createdByRole !== undefined) updateData.createdByRole = body.createdByRole ? String(body.createdByRole).trim() : null;
+      if (body.createdByName !== undefined) updateData.createdByName = body.createdByName ? String(body.createdByName).trim() : null;
       if (body.preferredGender !== undefined) updateData.preferredGender = body.preferredGender || null;
       if (body.preferredColour !== undefined) updateData.preferredColour = body.preferredColour ? String(body.preferredColour).trim() : null;
       if (body.internalNotes !== undefined) updateData.internalNotes = body.internalNotes ? String(body.internalNotes).trim() : null;
@@ -291,6 +487,30 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (body.vendorDeclineReason !== undefined) updateData.vendorDeclineReason = body.vendorDeclineReason || null;
       if (typeof body.vendorAcceptedOverride === 'boolean' || body.vendorAcceptedOverride === null) {
         updateData.vendorAccepted = body.vendorAcceptedOverride;
+      }
+
+      // Admin Overwrite: Customer Refund Fields
+      if (body.clearRefund) {
+        updateData.refundAmount = null;
+        updateData.refundRef = null;
+        updateData.refundReason = null;
+        updateData.refundProofUrl = null;
+        updateData.refundedAt = null;
+      } else {
+        if (body.refundAmount !== undefined) {
+          updateData.refundAmount = body.refundAmount === '' || body.refundAmount === null ? null : Number(body.refundAmount);
+        }
+        if (body.refundRef !== undefined) updateData.refundRef = body.refundRef ? String(body.refundRef).trim() : null;
+        if (body.refundReason !== undefined) updateData.refundReason = body.refundReason ? String(body.refundReason).trim() : null;
+        if (body.refundProofUrl !== undefined) updateData.refundProofUrl = body.refundProofUrl ? String(body.refundProofUrl).trim() : null;
+        if (body.refundedAt !== undefined) {
+          updateData.refundedAt = body.refundedAt ? new Date(body.refundedAt) : null;
+        } else if (
+          (body.paymentStatus === 'REFUNDED' || body.status === 'CANCELLED_REFUNDED') &&
+          !existingOrder.refundedAt
+        ) {
+          updateData.refundedAt = new Date();
+        }
       }
 
       // Admin Overwrite Pet Link (swap or unlink pet cleanly without immutable block)
@@ -320,10 +540,23 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
     }
 
-    // Vendor assignment (Admin only - supports reassigning or setting null)
+    // Vendor / Breeder assignment (Admin only - enforces certificate expiry guard)
     if (vendorId !== undefined) {
       if (user.role !== 'ADMIN') {
-        return NextResponse.json({ error: 'Only Admin can assign vendor to order' }, { status: 403 });
+        return NextResponse.json({ error: 'Only Admin can assign a Breeder / Seller to an order' }, { status: 403 });
+      }
+      if (vendorId) {
+        try {
+          await assertBreederAssignable(vendorId);
+        } catch (certErr: any) {
+          return NextResponse.json(
+            {
+              error: certErr.message,
+              code: 'CERT_EXPIRED',
+            },
+            { status: 400 }
+          );
+        }
       }
       updateData.vendorId = vendorId || null;
       if (vendorId !== existingOrder.vendorId && body.vendorAcceptedOverride === undefined) {
@@ -447,6 +680,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         pet: true,
         vendor: true,
         agent: true,
+        customer: { select: { id: true, email: true } },
         documents: true,
         inspections: true,
         medicalRecords: true,
@@ -454,26 +688,131 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       },
     });
 
-    // Notify vendor via email when order is assigned
-    if (updateData.vendorId && updateData.vendorId !== existingOrder.vendorId) {
-      const assignedVendor = await prisma.user.findUnique({
-        where: { id: updateData.vendorId },
-        select: { id: true, name: true, email: true },
-      });
-      if (assignedVendor?.email) {
-        try {
-          await sendVendorOrderAssignedEmail({
-            vendorEmail: assignedVendor.email,
-            vendorName: assignedVendor.name,
-            orderId: existingOrder.orderId,
-            breedName: existingOrder.breed?.name || 'Companion Animal',
-            procurementCost: updateData.procurementCost ?? existingOrder.procurementCost,
-            preferredGender: existingOrder.preferredGender,
-            preferredColour: existingOrder.preferredColour,
-          });
-        } catch (mailErr) {
-          console.warn('Vendor assignment notification email failed:', mailErr);
-        }
+    // Sync Pet.status automatically when Admin overwrites status on an order with a linked pet
+    const effectivePetId = updated.petId;
+    if (user.role === 'ADMIN' && effectivePetId && updateData.status) {
+      const syncedPetStatus = mapOrderStatusToPetStatus(updateData.status, updated.pet?.status);
+      if (syncedPetStatus && updated.pet?.status !== syncedPetStatus) {
+        await prisma.pet
+          .update({
+            where: { id: effectivePetId },
+            data: { status: syncedPetStatus },
+          })
+          .catch(() => {});
+      }
+    }
+
+    // Resolve customer email for payment/refund/swap notifications
+    const targetCustomerEmail =
+      updated.customerEmail ||
+      (updated.customerContact?.includes('@') ? updated.customerContact : null) ||
+      (updated.customer?.email && !updated.customer.email.endsWith('@customer.furora.in')
+        ? updated.customer.email
+        : null);
+
+    // 1. Vendor change notifications: recall old vendor (if changed) & email new vendor + admin
+    if (vendorId !== undefined && updated.vendorId !== existingOrder.vendorId) {
+      if (existingOrder.vendorId) {
+        await notifyOrderReverted({
+          orderId: existingOrder.orderId,
+          breedName: updated.breed?.name || existingOrder.breed?.name || 'Companion Animal',
+          revertTargetLabel: updated.vendorId ? 'Reassigned to Another Breeder / Seller' : 'Unassigned by Admin',
+          previousVendorId: existingOrder.vendorId,
+          notifyVendor: true,
+          notifyAgent: false,
+        }).catch(() => {});
+      }
+      if (updated.vendorId) {
+        await notifyOrderAssignedDual({
+          vendorId: updated.vendorId,
+          orderId: existingOrder.orderId,
+          breedName: updated.breed?.name || existingOrder.breed?.name || 'Companion Animal',
+          procurementCost: updateData.procurementCost ?? existingOrder.procurementCost,
+          preferredGender: updated.preferredGender,
+          preferredColour: updated.preferredColour,
+        }).catch(() => {});
+      }
+    }
+
+    // 2. Delivery Agent assignment / change notifications (Agent Dispatch + Old Agent Recall + Breeder/Admin)
+    if (agentId !== undefined && updated.agentId !== existingOrder.agentId) {
+      await notifyAgentDispatchChange({
+        orderId: existingOrder.orderId,
+        breedName: updated.breed?.name || existingOrder.breed?.name || 'Companion Animal',
+        petIdLabel: updated.pet?.petId || null,
+        newAgentId: updated.agentId,
+        previousAgentId: existingOrder.agentId,
+        vendorName: updated.vendor?.name || null,
+        vendorAddress: updated.vendor?.address || null,
+        vendorMapUrl: updated.vendor?.mapUrl || null,
+        clinicName: updated.vetClinicName || null,
+        clinicAddress: updated.clinicAddress || null,
+        clinicMapUrl: updated.clinicMapUrl || null,
+      }).catch(() => {});
+
+      if (updated.agentId && updated.vendorId) {
+        await notifyAdminAndBreederStage({
+          orderId: existingOrder.orderId,
+          stageTitle: 'Pickup Delivery Agent Dispatched',
+          stageBadge: 'PICKUP DISPATCHED',
+          accentColor: 'blue',
+          breedName: updated.breed?.name || existingOrder.breed?.name || 'Companion Animal',
+          vendorId: updated.vendorId,
+          petIdLabel: updated.pet?.petId || null,
+          procurementCost: updated.procurementCost,
+          agentName: updated.agent?.name || null,
+          agentPhone: updated.agent?.phone || null,
+          clinicName: updated.vetClinicName || null,
+          notes: 'A Furora operations pickup agent has been scheduled to pick up the pet from the breeder facility.',
+        }).catch(() => {});
+      }
+    }
+
+    // Notify BOTH Admin & Breeder on status milestones up to Medical Clinic (strictly stops before customer handover)
+    const nextStatus = updated.status;
+    if (status && status !== existingOrder.status && updated.vendorId) {
+      if (nextStatus === 'PICKUP_INSPECTION') {
+        await notifyAdminAndBreederStage({
+          orderId: existingOrder.orderId,
+          stageTitle: 'Operations Agent Arrived at Breeder Area for Pickup',
+          stageBadge: 'ARRIVED AT BREEDER',
+          accentColor: 'amber',
+          breedName: existingOrder.breed?.name || 'Companion Animal',
+          vendorId: updated.vendorId,
+          petIdLabel: updated.pet?.petId || null,
+          agentName: updated.agent?.name || null,
+          agentPhone: updated.agent?.phone || null,
+          notes: 'Agent has reached the breeder kennel location and started physical pickup verification.',
+        });
+      } else if (nextStatus === 'PICKUP_ACCEPTED' || nextStatus === 'MEDICAL_CHECK') {
+        await notifyAdminAndBreederStage({
+          orderId: existingOrder.orderId,
+          stageTitle: 'Pet Picked Up & Checked In at Medical Clinic Area',
+          stageBadge: 'AT MEDICAL CLINIC',
+          accentColor: 'indigo',
+          breedName: existingOrder.breed?.name || 'Companion Animal',
+          vendorId: updated.vendorId,
+          petIdLabel: updated.pet?.petId || null,
+          agentName: updated.agent?.name || null,
+          clinicName: updated.vetClinicName || 'Partner Veterinary Clinic',
+          doctorName: updated.vetDoctorName || null,
+          notes: 'Pet has been transferred to the veterinary clinic area for clinical clearance.',
+        });
+      } else if (nextStatus === 'MEDICAL_APPROVED' || nextStatus === 'MEDICAL_FAILED') {
+        await notifyAdminAndBreederStage({
+          orderId: existingOrder.orderId,
+          stageTitle:
+            nextStatus === 'MEDICAL_APPROVED'
+              ? 'Medical Clinic Check PASSED — Breeder Fulfillment Complete'
+              : 'Medical Clinic Check FAILED — Action Required',
+          stageBadge: nextStatus === 'MEDICAL_APPROVED' ? 'CLINIC PASS' : 'CLINIC FAIL',
+          accentColor: nextStatus === 'MEDICAL_APPROVED' ? 'emerald' : 'rose',
+          breedName: existingOrder.breed?.name || 'Companion Animal',
+          vendorId: updated.vendorId,
+          petIdLabel: updated.pet?.petId || null,
+          clinicName: updated.vetClinicName || 'Partner Veterinary Clinic',
+          doctorName: updated.vetDoctorName || null,
+        });
       }
     }
 
@@ -525,16 +864,94 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       });
     }
 
+    // Customer notifications for Admin overwrites (Pet swap, Payment change, Refund)
+    if (user.role === 'ADMIN' && targetCustomerEmail) {
+      if (body.overwritePetId !== undefined && updated.petId && updated.petId !== existingOrder.petId) {
+        await sendCustomerPetReassignedEmail({
+          customerEmail: targetCustomerEmail,
+          customerName: updated.customerName,
+          orderId: updated.orderId,
+          breedName: updated.breed?.name || 'Companion Animal',
+          petIdLabel: updated.pet?.petId || null,
+        }).catch(() => {});
+      }
+
+      const refundTriggered =
+        (updateData.paymentStatus === 'REFUNDED' || updateData.status === 'CANCELLED_REFUNDED') &&
+        (existingOrder.paymentStatus !== 'REFUNDED' || existingOrder.status !== 'CANCELLED_REFUNDED' || body.sendRefundEmail);
+
+      if (refundTriggered) {
+        await sendCustomerOrderRefundEmail({
+          customerEmail: targetCustomerEmail,
+          customerName: updated.customerName,
+          orderId: updated.orderId,
+          breedName: updated.breed?.name || 'Companion Animal',
+          refundAmount: updated.refundAmount ?? updated.advancePaid ?? 0,
+          refundRef: updated.refundRef,
+          refundReason: updated.refundReason,
+        }).catch(() => {});
+      } else if (
+        (updateData.paymentStatus !== undefined && updateData.paymentStatus !== existingOrder.paymentStatus) ||
+        (updateData.advancePaid !== undefined && updateData.advancePaid !== existingOrder.advancePaid) ||
+        body.notifyCustomerPayment
+      ) {
+        await sendCustomerPaymentUpdateEmail({
+          customerEmail: targetCustomerEmail,
+          customerName: updated.customerName,
+          orderId: updated.orderId,
+          breedName: updated.breed?.name || 'Companion Animal',
+          paymentStatus: updated.paymentStatus,
+          paymentMode: updated.paymentMode,
+          advancePaid: updated.advancePaid,
+        }).catch(() => {});
+      }
+    }
+
+    // Send Admin Audit Summary Email whenever an Admin performs an Overwrite / Payout change
+    if (user.role === 'ADMIN') {
+      const changesSummary: string[] = [];
+      if (updateData.status && updateData.status !== existingOrder.status) {
+        changesSummary.push(`Order status updated: ${existingOrder.status} -> ${updateData.status}`);
+      }
+      if (updateData.paymentStatus && updateData.paymentStatus !== existingOrder.paymentStatus) {
+        changesSummary.push(`Customer payment status updated: ${existingOrder.paymentStatus} -> ${updateData.paymentStatus}`);
+      }
+      if (updateData.advancePaid !== undefined && updateData.advancePaid !== existingOrder.advancePaid) {
+        changesSummary.push(`Customer paid/advance amount set to ₹${Number(updateData.advancePaid || 0).toLocaleString('en-IN')}`);
+      }
+      if (updateData.refundAmount !== undefined && updateData.refundAmount !== existingOrder.refundAmount) {
+        changesSummary.push(`Customer refund recorded: ₹${Number(updateData.refundAmount || 0).toLocaleString('en-IN')}${updateData.refundRef ? ` (Ref: ${updateData.refundRef})` : ''}`);
+      }
+      if (updateData.procurementCost !== undefined && updateData.procurementCost !== existingOrder.procurementCost) {
+        changesSummary.push(`Breeder agreed payout updated to ₹${Number(updateData.procurementCost || 0).toLocaleString('en-IN')}`);
+      }
+      if (updateData.vendorPayoutStatus && updateData.vendorPayoutStatus !== existingOrder.vendorPayoutStatus) {
+        changesSummary.push(`Breeder payout status updated: ${existingOrder.vendorPayoutStatus || 'UNASSIGNED'} -> ${updateData.vendorPayoutStatus}`);
+      }
+      if (body.overwritePetId !== undefined && updated.petId !== existingOrder.petId) {
+        changesSummary.push(`Allocated Pet updated to ${updated.pet?.petId || 'Unlinked'}`);
+      }
+      if (changesSummary.length > 0) {
+        await notifyAdminOrderOverwrite({
+          orderId: updated.orderId,
+          actorName: user.name || 'Admin HQ',
+          changesSummary,
+        }).catch(() => {});
+      }
+    }
+
     // Log audit trail
     await logAudit({
       orderId: existingOrder.id,
       userId: user.id,
-      action: 'ORDER_UPDATED',
+      action: user.role === 'ADMIN' && Object.keys(updateData).length > 1 ? 'ORDER_ADMIN_OVERWRITTEN' : 'ORDER_UPDATED',
       fromState: existingOrder.status,
       toState: updated.status,
       metadata: {
         vendorId: updateData.vendorId,
         agentId: updateData.agentId,
+        paymentStatus: updateData.paymentStatus,
+        vendorPayoutStatus: updateData.vendorPayoutStatus,
         vetClinicName: updateData.vetClinicName,
         vetDoctorName: updateData.vetDoctorName,
       },
