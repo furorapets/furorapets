@@ -372,6 +372,25 @@ export default function VerifiedCustomerRecordPage() {
         )}
       </div>
 
+      {/* Customer Refund Banner if Cancelled / Refunded */}
+      {(record.status === 'CANCELLED_REFUNDED' || record.paymentStatus === 'REFUNDED') && (
+        <div className="p-5 rounded-3xl bg-violet-50 border border-violet-200 text-violet-950 space-y-1.5">
+          <div className="font-extrabold text-sm flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-violet-700" />
+            <span>Order Cancelled &amp; Refund Issued by Furora</span>
+          </div>
+          <p className="text-xs text-violet-900">
+            Refund Amount:{' '}
+            <strong>₹{Number(record.refundAmount || 0).toLocaleString('en-IN')}</strong>
+            {record.refundRef ? ` • Transaction Ref: ${record.refundRef}` : ''}
+            {record.refundedAt ? ` • Date: ${new Date(record.refundedAt).toLocaleString('en-IN')}` : ''}
+          </p>
+          {record.refundReason && (
+            <p className="text-xs text-violet-800">Reason: {record.refundReason}</p>
+          )}
+        </div>
+      )}
+
       {/* SWIGGY / ZOMATO STYLE LIVE DELIVERY TRACKING DASHBOARD */}
       {record.liveTracking && (
         <div className="card-clean p-6 bg-gradient-to-b from-white to-slate-50/70 border border-slate-200/90 rounded-3xl shadow-soft space-y-5">

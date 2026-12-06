@@ -327,6 +327,11 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       deliveryAddress: order.deliveryAddress,
       productOrPackage: order.productOrPackage,
       paymentStatus: order.paymentStatus,
+      refundAmount: order.refundAmount ?? null,
+      refundRef: order.refundRef ?? null,
+      refundReason: order.refundReason ?? null,
+      refundProofUrl: order.refundProofUrl ?? null,
+      refundedAt: order.refundedAt ?? null,
       createdAt: order.createdAt,
       // Redact vendor details completely for customer-facing Furora branding
       vendor: {

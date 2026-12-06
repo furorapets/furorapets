@@ -18,14 +18,19 @@ import {
   User,
   ShieldCheck,
   AlertCircle,
+  AlertTriangle,
   X,
   ExternalLink,
-  ChevronRight,
   Filter,
-  Package,
   CreditCard,
   QrCode,
   Lock,
+  Stethoscope,
+  RotateCcw,
+  MessageSquare,
+  Send,
+  History,
+  FileText,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 
@@ -33,6 +38,7 @@ function SalesOrdersContent() {
   const { currentUser } = useSession();
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
+  const initialStatus = searchParams.get('status') || 'ALL';
 
   const [orders, setOrders] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -41,7 +47,7 @@ function SalesOrdersContent() {
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState(initialQuery);
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
 
   // Create Booking Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -64,8 +70,13 @@ function SalesOrdersContent() {
   const [createError, setCreateError] = useState('');
   const [bookingSuccessToast, setBookingSuccessToast] = useState<string | null>(null);
 
-  // Inspect Modal State
+  // Inspect Modal & Coordination Note State
   const [inspectingOrder, setInspectingOrder] = useState<any | null>(null);
+  const [salesNoteText, setSalesNoteText] = useState('');
+  const [salesNoteTag, setSalesNoteTag] = useState('');
+  const [salesRefundRequested, setSalesRefundRequested] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteFeedback, setNoteFeedback] = useState('');
 
   const loadData = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -80,7 +91,14 @@ function SalesOrdersContent() {
       const catsData = await catsRes.json();
       const petsData = await petsRes.json();
 
-      if (ordersData.success) setOrders(ordersData.data || []);
+      if (ordersData.success) {
+        const list = ordersData.data || [];
+        setOrders(list);
+        if (inspectingOrder) {
+          const fresh = list.find((o: any) => o.id === inspectingOrder.id);
+          if (fresh) setInspectingOrder(fresh);
+        }
+      }
       if (catsData.success) {
         setCategories(catsData.data || []);
         if (catsData.data?.length > 0 && !createCatId) {
@@ -111,7 +129,6 @@ function SalesOrdersContent() {
     };
   }, [currentUser]);
 
-  // Handle category change in booking modal
   const handleCategoryChange = (catId: string) => {
     setCreateCatId(catId);
     const cat = categories.find((c) => c.id === catId);
@@ -123,19 +140,16 @@ function SalesOrdersContent() {
     setCreateSelectedPetId('');
   };
 
-  // Breeds under selected category
   const activeBreeds = useMemo(() => {
     const cat = categories.find((c) => c.id === createCatId);
     return cat ? cat.breeds || [] : [];
   }, [categories, createCatId]);
 
-  // Pets available for the selected breed
   const petsForSelectedBreed = useMemo(() => {
     if (!createBreedId) return availablePets;
     return availablePets.filter((p) => p.breedId === createBreedId || p.breed?.id === createBreedId);
   }, [availablePets, createBreedId]);
 
-  // Handle Create Booking Submission
   const handleCreateBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createCatId || !createBreedId || !createCustomerName || !createCustomerContact || !createDeliveryAddress) {
@@ -182,7 +196,6 @@ function SalesOrdersContent() {
       setBookingSuccessToast(`Booking placed successfully: ${data.data.orderId}`);
       setTimeout(() => setBookingSuccessToast(null), 5000);
 
-      // Reset form
       setCreateCustomerName('');
       setCreateCustomerContact('');
       setCreateCustomerEmail('');
@@ -193,12 +206,55 @@ function SalesOrdersContent() {
       setCreateSelectedPetId('');
       setIsCreateModalOpen(false);
 
-      // Reload orders list
       await loadData();
     } catch (err: any) {
       setCreateError(err.message || 'An unexpected error occurred.');
     } finally {
       setCreateSubmitting(false);
+    }
+  };
+
+  const openInspectModal = (order: any) => {
+    setInspectingOrder(order);
+    setSalesNoteText('');
+    setSalesNoteTag('');
+    setSalesRefundRequested(false);
+    setNoteFeedback('');
+  };
+
+  const handleSaveSalesNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inspectingOrder || !salesNoteText.trim()) return;
+    setSavingNote(true);
+    setNoteFeedback('');
+    try {
+      const res = await fetch(`/api/orders/${inspectingOrder.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'ADD_SALES_NOTE',
+          note: salesNoteText.trim(),
+          tag: salesNoteTag || undefined,
+          refundRequested: salesRefundRequested,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to save coordination note');
+      }
+      setSalesNoteText('');
+      setSalesNoteTag('');
+      setSalesRefundRequested(false);
+      setNoteFeedback(
+        salesRefundRequested
+          ? 'Note saved and HQ Admin alerted for refund review.'
+          : 'Coordination call note added to booking timeline.'
+      );
+      await loadData(true);
+    } catch (err: any) {
+      setNoteFeedback(`Error: ${err.message}`);
+    } finally {
+      setSavingNote(false);
     }
   };
 
@@ -214,48 +270,147 @@ function SalesOrdersContent() {
         order.deliveryAddress?.toLowerCase().includes(q) ||
         order.pet?.petId?.toLowerCase().includes(q) ||
         order.breed?.name?.toLowerCase().includes(q) ||
+        order.vendor?.name?.toLowerCase().includes(q) ||
+        order.agent?.name?.toLowerCase().includes(q) ||
         order.category?.name?.toLowerCase().includes(q);
 
-      const matchStatus = statusFilter === 'ALL' || order.status === statusFilter;
+      if (!matchQuery) return false;
 
-      return matchQuery && matchStatus;
+      if (statusFilter === 'ALL') return true;
+      if (statusFilter === 'ATTENTION_FAILED') {
+        return ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(order.status);
+      }
+      if (statusFilter === 'REFUNDED') {
+        return order.status === 'CANCELLED_REFUNDED' || order.paymentStatus === 'REFUNDED';
+      }
+      if (statusFilter === 'IN_FULFILLMENT') {
+        return ['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', 'PET_ASSIGNED', 'PICKUP_ASSIGNED', 'HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(order.status);
+      }
+      if (statusFilter === 'DISPATCHED') {
+        return ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'IN_TRANSIT', 'PICKUP_CONFIRMED', 'MEDICAL_CHECK_PASSED', 'DISPATCHED'].includes(order.status);
+      }
+      if (statusFilter === 'DELIVERED') {
+        return ['DELIVERY_COMPLETED', 'DELIVERED'].includes(order.status);
+      }
+      return order.status === statusFilter;
     });
   }, [orders, searchQuery, statusFilter]);
 
   // Metrics
   const metrics = useMemo(() => {
     const total = orders.length;
+    const pendingFulfillment = orders.filter((o) =>
+      ['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', 'PET_ASSIGNED', 'PICKUP_ASSIGNED', 'HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status)
+    ).length;
     const inTransit = orders.filter((o) =>
-      ['PICKUP_CONFIRMED', 'MEDICAL_CHECK_PASSED', 'IN_TRANSIT', 'DISPATCHED'].includes(o.status)
+      ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'PICKUP_CONFIRMED', 'MEDICAL_CHECK_PASSED', 'IN_TRANSIT', 'DISPATCHED'].includes(o.status)
+    ).length;
+    const failedAttention = orders.filter((o) =>
+      ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(o.status)
     ).length;
     const delivered = orders.filter((o) => ['DELIVERY_COMPLETED', 'DELIVERED'].includes(o.status)).length;
-    const pendingFulfillment = orders.filter((o) =>
-      ['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'PET_ASSIGNED'].includes(o.status)
-    ).length;
+    const refunded = orders.filter((o) => o.status === 'CANCELLED_REFUNDED' || o.paymentStatus === 'REFUNDED').length;
 
-    return { total, inTransit, delivered, pendingFulfillment };
+    return { total, pendingFulfillment, inTransit, failedAttention, delivered, refunded };
   }, [orders]);
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, paymentStatus?: string) => {
+    if (status === 'CANCELLED_REFUNDED' || paymentStatus === 'REFUNDED') {
+      return { label: 'Cancelled & Refunded', bg: 'bg-rose-100 text-rose-800 border-rose-300' };
+    }
     switch (status) {
       case 'ORDER_RECEIVED':
-        return { label: 'Order Received', bg: 'bg-amber-50 text-amber-800 border-amber-200' };
+        return { label: 'Order Received (Pending Admin)', bg: 'bg-amber-50 text-amber-800 border-amber-200' };
       case 'VENDOR_ASSIGNED':
         return { label: 'Breeder Assigned', bg: 'bg-blue-50 text-blue-800 border-blue-200' };
+      case 'VENDOR_ACCEPTED':
       case 'PET_ASSIGNED':
-        return { label: 'Pet Linked & Reserved', bg: 'bg-purple-50 text-purple-800 border-purple-200' };
+        return { label: 'Breeder Accepted • Pet Linked', bg: 'bg-purple-50 text-purple-800 border-purple-200' };
+      case 'PICKUP_ASSIGNED':
+        return { label: 'Delivery Agent Assigned', bg: 'bg-sky-50 text-sky-800 border-sky-200' };
+      case 'HANDED_OVER':
+      case 'PICKUP_ACCEPTED':
       case 'PICKUP_CONFIRMED':
-        return { label: 'Picked Up by Courier', bg: 'bg-indigo-50 text-indigo-800 border-indigo-200' };
+        return { label: 'Picked Up • En Route to Clinic', bg: 'bg-indigo-50 text-indigo-800 border-indigo-200' };
+      case 'MEDICAL_CHECK':
+        return { label: 'At Vet Medical Clinic', bg: 'bg-teal-50 text-teal-800 border-teal-200' };
+      case 'MEDICAL_APPROVED':
       case 'MEDICAL_CHECK_PASSED':
-        return { label: 'Vet Clearance Passed', bg: 'bg-teal-50 text-teal-800 border-teal-200' };
+      case 'READY_FOR_DELIVERY':
+        return { label: 'Vet Cleared • Out for Delivery', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 animate-pulse' };
       case 'IN_TRANSIT':
         return { label: 'In Transit to Client', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 animate-pulse' };
       case 'DELIVERY_COMPLETED':
       case 'DELIVERED':
         return { label: 'Delivered & Completed', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+      case 'MEDICAL_FAILED':
+        return { label: 'Medical Failed — Call Required', bg: 'bg-rose-100 text-rose-900 border-rose-300' };
+      case 'INSPECTION_FAILED':
+        return { label: 'Pickup Check Failed', bg: 'bg-rose-100 text-rose-800 border-rose-300' };
+      case 'VENDOR_REJECTED':
+        return { label: 'Breeder Declined — Reassign Needed', bg: 'bg-orange-100 text-orange-800 border-orange-300' };
       default:
-        return { label: status, bg: 'bg-slate-50 text-slate-700 border-slate-200' };
+        return { label: status.replace(/_/g, ' '), bg: 'bg-slate-50 text-slate-700 border-slate-200' };
     }
+  };
+
+  const getTimelineSteps = (order: any) => {
+    const s = order.status;
+    const isFailed = ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(s);
+    const isRefunded = s === 'CANCELLED_REFUNDED' || order.paymentStatus === 'REFUNDED';
+
+    const stageIdx =
+      isRefunded
+        ? 0
+        : ['DELIVERY_COMPLETED', 'DELIVERED'].includes(s)
+        ? 6
+        : ['MEDICAL_APPROVED', 'MEDICAL_CHECK_PASSED', 'READY_FOR_DELIVERY', 'IN_TRANSIT'].includes(s)
+        ? 5
+        : ['MEDICAL_CHECK', 'PICKUP_ACCEPTED', 'HANDED_OVER', 'MEDICAL_FAILED'].includes(s)
+        ? 4
+        : ['PICKUP_ASSIGNED', 'PICKUP_CONFIRMED', 'INSPECTION_FAILED'].includes(s)
+        ? 3
+        : ['PET_ASSIGNED', 'VENDOR_ACCEPTED'].includes(s)
+        ? 2
+        : ['VENDOR_ASSIGNED', 'VENDOR_REJECTED'].includes(s)
+        ? 1
+        : 0;
+
+    return {
+      isFailed,
+      isRefunded,
+      stageIdx,
+      steps: [
+        { key: 0, label: '1. Booked', done: !isRefunded },
+        { key: 1, label: '2. Breeder Assigned', done: Boolean(order.vendorId) || stageIdx >= 1 },
+        { key: 2, label: '3. Pet Allocated', done: Boolean(order.petId) || stageIdx >= 2 },
+        { key: 3, label: '4. Agent & Pickup', done: Boolean(order.agentId) && stageIdx >= 3 },
+        { key: 4, label: '5. Vet Medical Check', done: stageIdx >= 4 },
+        { key: 5, label: '6. Delivered', done: stageIdx >= 6 },
+      ],
+    };
+  };
+
+  const formatAuditAction = (action: string) => {
+    const map: Record<string, string> = {
+      ORDER_CREATED: 'Booking Created',
+      ORDER_UPDATED: 'Order Status / Assignment Updated',
+      ORDER_ADMIN_OVERWRITTEN: 'Admin Overwrote Booking Details',
+      VENDOR_ORDER_ACCEPTED: 'Breeder Accepted Assignment',
+      VENDOR_REJECTED: 'Breeder Declined Assignment',
+      PET_ALLOCATED: 'Specific Pet Allocated to Order',
+      PICKUP_INSPECTION_PASSED: 'Kennel Pickup Inspection Passed',
+      PICKUP_INSPECTION_FAILED: 'Kennel Pickup Inspection Failed',
+      MEDICAL_EXAM_APPROVED: 'Vet Clinic Medical Clearance PASSED',
+      MEDICAL_EXAM_FAILED: 'Vet Clinic Medical Check FAILED',
+      DELIVERY_COMPLETED: 'Doorstep Delivery Completed',
+      CUSTOMER_REFUNDED: 'Customer Order Refunded',
+      ORDER_REVERTED_FULL: 'Order Reverted to Unassigned Pool',
+      ORDER_REVERTED_STAGE: 'Order Stepped Back to Earlier Stage',
+      SALES_NOTE_ADDED: 'Sales Coordination Call Note Added',
+      SALES_REFUND_REQUESTED: 'Sales Flagged Customer Refund Request',
+    };
+    return map[action] || action.replace(/_/g, ' ');
   };
 
   const getPetPhoto = (order: any) => {
@@ -286,13 +441,13 @@ function SalesOrdersContent() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Customer Orders & Bookings</h1>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Customer Orders &amp; Bookings</h1>
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
               Sales Desk View
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Handle customer pet bookings, manage delivery requests, and track real-time dispatch progress.
+            Create bookings, track full timeline with assigned Breeder &amp; Delivery Agent contact details, log customer/breeder call notes, and monitor Admin refunds.
           </p>
         </div>
 
@@ -318,51 +473,97 @@ function SalesOrdersContent() {
         </div>
       </div>
 
-      {/* Metrics Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="card-clean p-4 rounded-2xl border border-slate-100 bg-white shadow-soft">
+      {/* 6-Card Clickable Metrics Bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('ALL')}
+          className={`text-left card-clean p-3.5 rounded-2xl border bg-white shadow-soft transition cursor-pointer ${
+            statusFilter === 'ALL' ? 'border-slate-900 ring-1 ring-slate-900' : 'border-slate-100 hover:border-slate-300'
+          }`}
+        >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
-            Total Customer Bookings
+            Total Bookings
           </span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-slate-900">{metrics.total}</span>
-            <ClipboardList className="w-4 h-4 text-slate-400" />
-          </div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">Recorded sales pipeline</span>
-        </div>
+          <div className="text-2xl font-black text-slate-900 mt-1">{metrics.total}</div>
+          <span className="text-[10px] text-slate-400 block">Complete pipeline</span>
+        </button>
 
-        <div className="card-clean p-4 rounded-2xl border border-slate-100 bg-white shadow-soft">
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'IN_FULFILLMENT' ? 'ALL' : 'IN_FULFILLMENT')}
+          className={`text-left card-clean p-3.5 rounded-2xl border bg-white shadow-soft transition cursor-pointer ${
+            statusFilter === 'IN_FULFILLMENT' ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-100 hover:border-amber-300'
+          }`}
+        >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
-            Fulfillment in Progress
+            In Fulfillment
           </span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-amber-600">{metrics.pendingFulfillment}</span>
-            <Clock className="w-4 h-4 text-amber-500" />
-          </div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">Breeder assignment & vet prep</span>
-        </div>
+          <div className="text-2xl font-black text-amber-600 mt-1">{metrics.pendingFulfillment}</div>
+          <span className="text-[10px] text-slate-400 block">Breeder &amp; Vet check</span>
+        </button>
 
-        <div className="card-clean p-4 rounded-2xl border border-slate-100 bg-white shadow-soft">
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'DISPATCHED' ? 'ALL' : 'DISPATCHED')}
+          className={`text-left card-clean p-3.5 rounded-2xl border bg-white shadow-soft transition cursor-pointer ${
+            statusFilter === 'DISPATCHED' ? 'border-indigo-500 ring-1 ring-indigo-500' : 'border-slate-100 hover:border-indigo-300'
+          }`}
+        >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
-            Dispatched & In Transit
+            Out for Delivery
           </span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-indigo-600">{metrics.inTransit}</span>
-            <Truck className="w-4 h-4 text-indigo-500" />
-          </div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">Live field tracking active</span>
-        </div>
+          <div className="text-2xl font-black text-indigo-600 mt-1">{metrics.inTransit}</div>
+          <span className="text-[10px] text-slate-400 block">Vet cleared / Transit</span>
+        </button>
 
-        <div className="card-clean p-4 rounded-2xl border border-slate-100 bg-white shadow-soft">
-          <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
-            Successfully Delivered
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'ATTENTION_FAILED' ? 'ALL' : 'ATTENTION_FAILED')}
+          className={`text-left card-clean p-3.5 rounded-2xl border shadow-soft transition cursor-pointer ${
+            statusFilter === 'ATTENTION_FAILED'
+              ? 'border-rose-600 bg-rose-50/40 ring-1 ring-rose-600'
+              : metrics.failedAttention > 0
+              ? 'border-rose-200 bg-rose-50/30 hover:border-rose-400'
+              : 'border-slate-100 bg-white'
+          }`}
+        >
+          <span className="text-rose-700 text-[10px] font-extrabold uppercase tracking-wider block">
+            Failed / Call Needed
           </span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-emerald-600">{metrics.delivered}</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          </div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">Customer verified handover</span>
-        </div>
+          <div className="text-2xl font-black text-rose-700 mt-1">{metrics.failedAttention}</div>
+          <span className="text-[10px] text-rose-600 block">Medical/Pickup/Declined</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'DELIVERED' ? 'ALL' : 'DELIVERED')}
+          className={`text-left card-clean p-3.5 rounded-2xl border bg-white shadow-soft transition cursor-pointer ${
+            statusFilter === 'DELIVERED' ? 'border-emerald-600 ring-1 ring-emerald-600' : 'border-slate-100 hover:border-emerald-300'
+          }`}
+        >
+          <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
+            Delivered
+          </span>
+          <div className="text-2xl font-black text-emerald-700 mt-1">{metrics.delivered}</div>
+          <span className="text-[10px] text-slate-400 block">Customer handed over</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'REFUNDED' ? 'ALL' : 'REFUNDED')}
+          className={`text-left card-clean p-3.5 rounded-2xl border shadow-soft transition cursor-pointer ${
+            statusFilter === 'REFUNDED'
+              ? 'border-violet-600 bg-violet-50/40 ring-1 ring-violet-600'
+              : 'border-slate-100 bg-white hover:border-violet-300'
+          }`}
+        >
+          <span className="text-violet-800 text-[10px] font-extrabold uppercase tracking-wider block">
+            Refunded Orders
+          </span>
+          <div className="text-2xl font-black text-violet-700 mt-1">{metrics.refunded}</div>
+          <span className="text-[10px] text-violet-700 block">Admin issued refunds</span>
+        </button>
       </div>
 
       {/* Filter and Search Bar */}
@@ -373,7 +574,7 @@ function SalesOrdersContent() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by Order ID (FUR-ORD-...), Customer Name, Contact, Pet ID, Breed..."
+            placeholder="Search Order ID, Customer, Breeder, Delivery Agent, Pet ID, Breed..."
             className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 transition"
           />
           {searchQuery && (
@@ -396,13 +597,15 @@ function SalesOrdersContent() {
               className="bg-transparent border-none text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
             >
               <option value="ALL">All Statuses ({orders.length})</option>
-              <option value="ORDER_RECEIVED">Order Received</option>
+              <option value="ORDER_RECEIVED">Order Received (Unassigned)</option>
               <option value="VENDOR_ASSIGNED">Breeder Assigned</option>
-              <option value="PET_ASSIGNED">Pet Linked & Reserved</option>
-              <option value="PICKUP_CONFIRMED">Picked Up</option>
-              <option value="MEDICAL_CHECK_PASSED">Vet Clearance</option>
-              <option value="IN_TRANSIT">In Transit</option>
+              <option value="PET_ASSIGNED">Pet Allocated</option>
+              <option value="PICKUP_ASSIGNED">Agent Assigned</option>
+              <option value="MEDICAL_CHECK">At Vet Medical Clinic</option>
+              <option value="READY_FOR_DELIVERY">Vet Cleared / Ready for Delivery</option>
               <option value="DELIVERY_COMPLETED">Delivered</option>
+              <option value="ATTENTION_FAILED">Medical / Pickup Failed / Declined</option>
+              <option value="REFUNDED">Refunded to Customer</option>
             </select>
           </div>
 
@@ -420,7 +623,7 @@ function SalesOrdersContent() {
       {loading ? (
         <div className="card-clean p-12 text-center rounded-2xl bg-white border border-slate-100">
           <div className="w-7 h-7 rounded-full border-2 border-slate-900 border-t-transparent animate-spin mx-auto mb-3"></div>
-          <p className="text-xs font-bold text-slate-600">Loading Customer Orders & Bookings...</p>
+          <p className="text-xs font-bold text-slate-600">Loading Customer Orders &amp; Bookings...</p>
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="card-clean p-12 text-center rounded-2xl bg-white border border-slate-100 space-y-3">
@@ -444,72 +647,153 @@ function SalesOrdersContent() {
       ) : (
         <div className="space-y-4">
           {filteredOrders.map((order) => {
-            const statusInfo = getStatusBadge(order.status);
+            const statusInfo = getStatusBadge(order.status, order.paymentStatus);
             const petImg = getPetPhoto(order);
+            const timeline = getTimelineSteps(order);
+            const isFailed = timeline.isFailed;
+            const isRefunded = timeline.isRefunded;
+            const latestFailReason =
+              order.medicalRecords?.[0]?.reason ||
+              order.inspections?.[0]?.failureReason ||
+              order.vendorDeclineReason ||
+              null;
 
             return (
               <div
                 key={order.id}
-                className="card-clean p-5 rounded-2xl bg-white border border-slate-100 shadow-soft hover:shadow-md transition-all group"
+                className={`card-clean p-5 rounded-2xl bg-white border shadow-soft hover:shadow-md transition-all ${
+                  isRefunded
+                    ? 'border-violet-200'
+                    : isFailed
+                    ? 'border-rose-300 bg-rose-50/10'
+                    : 'border-slate-100'
+                }`}
               >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                  {/* Order ID & Status */}
-                  <div className="flex flex-wrap items-center gap-2.5">
+                {/* Header */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-black text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">
                       {order.orderId}
                     </span>
-                    <span
-                      className={`inline-flex items-center text-[11px] font-extrabold px-3 py-0.5 rounded-full border ${statusInfo.bg}`}
-                    >
+                    <span className={`inline-flex items-center text-[11px] font-extrabold px-3 py-0.5 rounded-full border ${statusInfo.bg}`}>
                       {statusInfo.label}
                     </span>
                     <span className="text-[11px] text-slate-400 font-medium">
-                      Booked: {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      Booked: {new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
 
-                  {/* Payment Details */}
-                  <div className="flex items-center gap-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
                     <div className="flex items-center gap-1.5 text-slate-600">
                       <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Mode: <strong className="font-bold text-slate-800">{order.paymentMode || 'Prepaid'}</strong></span>
+                      <span><strong className="font-bold text-slate-800">{order.paymentMode || 'Prepaid'}</strong></span>
                     </div>
                     {order.advancePaid ? (
                       <span className="text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md font-bold text-[11px] border border-emerald-200">
                         Advance: ₹{order.advancePaid.toLocaleString('en-IN')}
                       </span>
                     ) : null}
-                    <span className="text-slate-400 text-[10px] font-mono bg-slate-50 px-2 py-0.5 rounded">
+                    <span className="text-slate-500 text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded">
                       {order.orderSource || 'DIRECT'}
                     </span>
                   </div>
                 </div>
 
-                {/* Main Content Grid: Pet, Customer, Delivery */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-                  {/* Column 1: Pet Details */}
-                  <div className="flex items-start gap-3">
-                    <div className="w-16 h-16 rounded-xl bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200/80">
-                      <img src={petImg} alt={order.breed?.name || 'Pet'} className="w-full h-full object-cover" />
+                {/* Alert Banner on Medical / Pickup Failure */}
+                {isFailed && !isRefunded && (
+                  <div className="mt-3.5 p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="space-y-0.5">
+                      <div className="font-extrabold text-rose-900 flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>Action Needed: Call Breeder &amp; Customer ({statusInfo.label})</span>
+                      </div>
+                      {latestFailReason && (
+                        <p className="text-[11px] text-rose-800">Reason: {latestFailReason}</p>
+                      )}
+                      <p className="text-[11px] text-rose-700">
+                        Coordinate replacement (+1 day) with customer or log note requesting Admin refund.
+                      </p>
                     </div>
-                    <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {order.vendor?.phone && (
+                        <a
+                          href={`tel:${order.vendor.phone}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-800 font-bold text-[11px] hover:bg-rose-100"
+                        >
+                          <Phone className="w-3 h-3" /> Call Breeder
+                        </a>
+                      )}
+                      <a
+                        href={`tel:${order.customerContact}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-700 text-white font-bold text-[11px] hover:bg-rose-800"
+                      >
+                        <Phone className="w-3 h-3" /> Call Customer
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => openInspectModal(order)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 cursor-pointer"
+                      >
+                        <MessageSquare className="w-3 h-3" /> Log Call Note
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Refund Banner across Sales & Customer Views */}
+                {isRefunded && (
+                  <div className="mt-3.5 p-3 rounded-xl bg-violet-50 border border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="space-y-0.5">
+                      <div className="font-extrabold text-violet-950 flex items-center gap-1.5">
+                        <RotateCcw className="w-4 h-4 text-violet-700" />
+                        <span>
+                          Customer Refund Issued: ₹{Number(order.refundAmount || order.advancePaid || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-violet-800">
+                        {order.refundRef ? `Ref: ${order.refundRef}` : 'Processed by Admin HQ'}
+                        {order.refundedAt ? ` • ${new Date(order.refundedAt).toLocaleString('en-IN')}` : ''}
+                        {order.refundReason ? ` • Reason: ${order.refundReason}` : ''}
+                      </p>
+                    </div>
+                    {order.refundProofUrl && (
+                      <a
+                        href={order.refundProofUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-violet-200 text-violet-800 font-bold text-[11px]"
+                      >
+                        <FileText className="w-3 h-3" /> Refund Receipt <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {/* Main 4-Column Card Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
+                  {/* Col 1: Pet Details */}
+                  <div className="flex items-start gap-3">
+                    <div className="w-14 h-14 rounded-xl bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200/80">
+                      {petImg ? (
+                        <img src={petImg} alt={order.breed?.name || 'Pet'} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-400">PET</div>
+                      )}
+                    </div>
+                    <div className="space-y-1 min-w-0">
                       <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                        Assigned Pet
+                        Requested / Linked Pet
                       </span>
-                      <h4 className="text-xs font-extrabold text-slate-900 leading-tight">
+                      <h4 className="text-xs font-extrabold text-slate-900 truncate">
                         {order.breed?.name || 'Standard Breed'}
                       </h4>
-                      <p className="text-[11px] text-slate-500 font-medium">{order.category?.name || 'Pet'}</p>
+                      <p className="text-[11px] text-slate-500">{order.category?.name || 'Pet'}</p>
                       {order.pet ? (
-                        <div className="flex items-center gap-2 pt-0.5">
+                        <div className="flex flex-wrap items-center gap-1">
                           <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
                             {order.pet.petId}
                           </span>
-                          {order.pet.microchipNumber && (
-                            <span className="font-mono text-[10px] text-emerald-700 truncate max-w-[110px]" title={order.pet.microchipNumber}>
-                              Chip: {order.pet.microchipNumber}
-                            </span>
-                          )}
+                          <span className="text-[10px] text-slate-500">{order.pet.sex}</span>
                         </div>
                       ) : (
                         <span className="inline-block text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-semibold">
@@ -519,114 +803,172 @@ function SalesOrdersContent() {
                     </div>
                   </div>
 
-                  {/* Column 2: Customer Information & Preferences */}
-                  <div className="space-y-1.5 border-l border-slate-100 pl-4">
+                  {/* Col 2: Customer Details */}
+                  <div className="space-y-1 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-4">
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                      Customer & Preferences
+                      Customer &amp; Preferences
                     </span>
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
                       <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{order.customerName}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
-                      <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{order.customerContact}</span>
-                      {order.customerEmail && (
-                        <span className="text-[10px] text-slate-400 font-normal">({order.customerEmail})</span>
-                      )}
+                      <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                      <a href={`tel:${order.customerContact}`} className="hover:underline text-indigo-700">
+                        {order.customerContact}
+                      </a>
                     </div>
                     <div className="flex items-start gap-1.5 text-[11px] text-slate-500">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                      <MapPin className="w-3 h-3 text-slate-400 shrink-0 mt-0.5" />
                       <span className="line-clamp-2">{order.deliveryAddress}</span>
                     </div>
-
                     {(order.preferredGender || order.preferredColour) && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <div className="flex flex-wrap gap-1 pt-0.5">
                         {order.preferredGender && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
-                            Gender: {order.preferredGender}
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                            {order.preferredGender}
                           </span>
                         )}
                         {order.preferredColour && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-100">
-                            Colour: {order.preferredColour}
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">
+                            {order.preferredColour}
                           </span>
                         )}
-                      </div>
-                    )}
-
-                    {order.internalNotes && (
-                      <div className="mt-1 p-1.5 bg-slate-50 border border-slate-200/60 rounded-lg text-[10px] text-slate-600 font-medium">
-                        <strong className="text-slate-800">Note:</strong> {order.internalNotes}
                       </div>
                     )}
                   </div>
 
-                  {/* Column 3: Package & Fulfillment Status */}
-                  <div className="space-y-2 border-l border-slate-100 pl-4 flex flex-col justify-between">
-                    <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                        Commercial Package
+                  {/* Col 3: Assigned Breeder Details (Admin-Assigned Only) */}
+                  <div className="space-y-1.5 border-t lg:border-t-0 lg:border-l border-slate-100 pt-3 lg:pt-0 lg:pl-4">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                      <Store className="w-3 h-3 text-amber-600" /> Assigned Breeder
+                    </span>
+                    {order.vendor ? (
+                      <div className="space-y-1 text-xs">
+                        <div className="font-extrabold text-slate-900">{order.vendor.name}</div>
+                        {order.vendor.phone && (
+                          <a
+                            href={`tel:${order.vendor.phone}`}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:underline"
+                          >
+                            <Phone className="w-3 h-3" /> {order.vendor.phone} (Call Breeder)
+                          </a>
+                        )}
+                        {order.vendor.address && (
+                          <p className="text-[10px] text-slate-500 line-clamp-1">{order.vendor.address}</p>
+                        )}
+                        <span
+                          className={`inline-block text-[9px] font-bold px-2 py-0.5 rounded ${
+                            order.vendorAccepted
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : order.status === 'VENDOR_REJECTED'
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {order.vendorAccepted ? 'Accepted' : order.status === 'VENDOR_REJECTED' ? 'Declined' : 'Awaiting Breeder Accept'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-slate-400 italic space-y-1">
+                        <p>Awaiting Admin assignment</p>
+                        <p className="text-[10px] not-italic text-slate-400">Only Admin assigns breeders.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Col 4: Delivery Agent, Clinic & Actions */}
+                  <div className="space-y-2 border-t lg:border-t-0 lg:border-l border-slate-100 pt-3 lg:pt-0 lg:pl-4 flex flex-col justify-between">
+                    <div className="space-y-1 text-xs">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                        <Truck className="w-3 h-3 text-indigo-600" /> Delivery Agent &amp; Clinic
                       </span>
-                      <p className="text-xs font-bold text-slate-800 line-clamp-2 mt-0.5">
-                        {order.productOrPackage}
-                      </p>
-                      {order.agent && (
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-1">
-                          <Truck className="w-3 h-3 text-indigo-500" />
-                          <span>Delivery Agent: <strong className="font-bold text-slate-800">{order.agent.name}</strong></span>
+                      {order.agent ? (
+                        <div className="space-y-0.5">
+                          <div className="font-bold text-slate-900">{order.agent.name}</div>
+                          {order.agent.phone && (
+                            <a
+                              href={`tel:${order.agent.phone}`}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:underline"
+                            >
+                              <Phone className="w-3 h-3" /> {order.agent.phone} (Call Agent)
+                            </a>
+                          )}
+                          {order.agent.assignedHub && (
+                            <div className="text-[10px] text-slate-500">Hub: {order.agent.assignedHub}</div>
+                          )}
+                          {order.estimatedDeliveryTime && (
+                            <div className="text-[10px] font-semibold text-emerald-700">ETA: {order.estimatedDeliveryTime}</div>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-400 italic">Agent pending Admin dispatch</p>
+                      )}
+                      {order.vetClinicName && (
+                        <div className="text-[10px] text-teal-800 bg-teal-50 px-2 py-0.5 rounded inline-flex items-center gap-1 mt-1">
+                          <Stethoscope className="w-3 h-3" /> {order.vetClinicName}
                         </div>
                       )}
                     </div>
 
-                    {/* Action buttons */}
-                    <div className="flex items-center gap-2 pt-2">
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
                       <button
-                        onClick={() => setInspectingOrder(order)}
-                        className="inline-flex items-center justify-center text-xs font-bold px-3 py-1.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition cursor-pointer"
+                        type="button"
+                        onClick={() => openInspectModal(order)}
+                        className="inline-flex items-center justify-center text-xs font-bold px-3 py-1.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition cursor-pointer gap-1"
                       >
-                        Inspect Booking
+                        <History className="w-3.5 h-3.5" />
+                        <span>Timeline &amp; Notes</span>
                       </button>
 
-                      {order.pet?.petId ? (
+                      {order.pet?.petId && (
                         <Link
                           href={`/pets/${order.pet.petId}`}
                           target="_blank"
                           className="inline-flex items-center justify-center text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition"
-                          title="Open Customer Provenance Certificate"
                         >
                           <QrCode className="w-3.5 h-3.5 mr-1 text-slate-500" /> Provenance
                         </Link>
-                      ) : null}
+                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* Progress Step Bar */}
-                <div className="mt-4 pt-3 border-t border-slate-50">
-                  <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 mb-1">
-                    <span>1. Booked</span>
-                    <span>2. Breeder Assigned</span>
-                    <span>3. Pet Linked</span>
-                    <span>4. Vet Checked & Transit</span>
-                    <span>5. Delivered</span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden flex">
-                    <div
-                      className={`h-full transition-all ${
-                        order.status === 'DELIVERY_COMPLETED' || order.status === 'DELIVERED'
-                          ? 'w-full bg-emerald-500'
-                          : order.status === 'IN_TRANSIT'
-                          ? 'w-4/5 bg-cyan-500'
-                          : order.status === 'MEDICAL_CHECK_PASSED' || order.status === 'PICKUP_CONFIRMED'
-                          ? 'w-3/5 bg-indigo-500'
-                          : order.status === 'PET_ASSIGNED'
-                          ? 'w-2/5 bg-purple-500'
-                          : order.status === 'VENDOR_ASSIGNED'
-                          ? 'w-1/5 bg-blue-500'
-                          : 'w-1/12 bg-amber-500'
-                      }`}
-                    ></div>
+                {/* Clear 6-Step Visual Timeline Bar */}
+                <div className="mt-4 pt-3 border-t border-slate-100">
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {timeline.steps.map((st) => (
+                      <div key={st.key} className="space-y-1">
+                        <div
+                          className={`h-1.5 rounded-full transition-all ${
+                            isRefunded
+                              ? st.key === 0
+                                ? 'bg-violet-600'
+                                : 'bg-slate-100'
+                              : isFailed && st.key === timeline.stageIdx
+                              ? 'bg-rose-500'
+                              : st.done
+                              ? 'bg-emerald-500'
+                              : 'bg-slate-100'
+                          }`}
+                        />
+                        <span
+                          className={`block text-[9px] font-bold truncate ${
+                            isRefunded
+                              ? st.key === 0
+                                ? 'text-violet-700'
+                                : 'text-slate-400'
+                              : isFailed && st.key === timeline.stageIdx
+                              ? 'text-rose-700'
+                              : st.done
+                              ? 'text-slate-800'
+                              : 'text-slate-400'
+                          }`}
+                        >
+                          {st.label}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -635,26 +977,33 @@ function SalesOrdersContent() {
         </div>
       )}
 
-      {/* Inspect Order Modal */}
+      {/* Inspect Order, Booking Timeline, Breeder/Agent Contacts & Coordination Notes Modal */}
       {inspectingOrder && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 space-y-5 my-8">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setInspectingOrder(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-100 space-y-5 my-auto max-h-[92vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-sm font-extrabold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-lg">
                     {inspectingOrder.orderId}
                   </span>
                   <span
                     className={`inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                      getStatusBadge(inspectingOrder.status).bg
+                      getStatusBadge(inspectingOrder.status, inspectingOrder.paymentStatus).bg
                     }`}
                   >
-                    {getStatusBadge(inspectingOrder.status).label}
+                    {getStatusBadge(inspectingOrder.status, inspectingOrder.paymentStatus).label}
                   </span>
                 </div>
                 <h3 className="text-base font-extrabold text-slate-900 mt-1">
-                  Customer Order Dossier & Tracking
+                  Booking Timeline, Partner Contacts &amp; Call Coordination
                 </h3>
               </div>
               <button
@@ -666,127 +1015,260 @@ function SalesOrdersContent() {
             </div>
 
             <div className="space-y-4 text-xs">
-              {/* Pet Info */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Pet & Breed Verification
-                </span>
-                <div className="flex items-center gap-3">
-                  <img
-                    src={getPetPhoto(inspectingOrder)}
-                    alt="Pet"
-                    className="w-14 h-14 rounded-xl object-cover border border-slate-200"
-                  />
-                  <div>
-                    <h4 className="font-extrabold text-slate-900 text-sm">
-                      {inspectingOrder.breed?.name} ({inspectingOrder.category?.name})
-                    </h4>
-                    {inspectingOrder.pet ? (
-                      <p className="text-slate-600 font-mono text-xs mt-0.5">
-                        Pet ID: <strong>{inspectingOrder.pet.petId}</strong> | Microchip:{' '}
-                        <strong>{inspectingOrder.pet.microchipNumber || 'Pending'}</strong>
-                      </p>
-                    ) : (
-                      <p className="text-amber-700 font-semibold text-xs mt-0.5">
-                        Specific pet has not been linked to this booking order yet.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Customer & Delivery */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+              {/* 3-Party Direct Call & Info Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {/* 1. Customer */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Customer Information
+                    Customer Contact
                   </span>
                   <div className="font-extrabold text-slate-900 text-sm">{inspectingOrder.customerName}</div>
-                  <div className="text-slate-600 font-semibold flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{inspectingOrder.customerContact}</span>
-                  </div>
-                  {inspectingOrder.customerEmail && (
-                    <div className="text-slate-500 text-xs">
-                      Email: <strong className="text-slate-700">{inspectingOrder.customerEmail}</strong>
-                    </div>
-                  )}
-                  {(inspectingOrder.preferredGender || inspectingOrder.preferredColour) && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
-                      {inspectingOrder.preferredGender && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
-                          Gender: {inspectingOrder.preferredGender}
-                        </span>
-                      )}
-                      {inspectingOrder.preferredColour && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
-                          Colour: {inspectingOrder.preferredColour}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Delivery Destination & Notes
-                  </span>
-                  <div className="text-slate-700 font-medium leading-relaxed">
-                    {inspectingOrder.deliveryAddress}
-                  </div>
-                  {inspectingOrder.internalNotes && (
-                    <div className="mt-2 p-2 bg-white rounded-xl border border-slate-200 text-slate-700 text-xs">
-                      <strong className="text-slate-900 block font-bold mb-0.5">Admin HQ Notes:</strong>
-                      {inspectingOrder.internalNotes}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Commercials & Security Notice */}
-              <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-indigo-950">Commercial Terms:</span>
-                  <span className="font-bold text-indigo-900">{inspectingOrder.paymentMode}</span>
-                </div>
-                <div className="flex items-center justify-between text-slate-600">
-                  <span>Advance Received:</span>
-                  <span className="font-bold text-emerald-700">₹{inspectingOrder.advancePaid?.toLocaleString('en-IN') || '0'}</span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-indigo-100/60">
-                  <span className="flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-slate-400" /> Sensitive Breeder Wholesale Margin
-                  </span>
-                  <span className="font-mono text-rose-700 font-bold bg-white px-2 py-0.5 rounded border border-rose-200">
-                    PROTECTED (Server Redacted)
-                  </span>
-                </div>
-              </div>
-
-              {/* Public Verification Links */}
-              {inspectingOrder.pet?.petId && (
-                <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white">
-                  <div className="flex items-center gap-2">
-                    <QrCode className="w-4 h-4 text-indigo-600" />
-                    <span className="font-semibold text-slate-800">Customer Digital Certificate</span>
-                  </div>
-                  <Link
-                    href={`/pets/${inspectingOrder.pet.petId}`}
-                    target="_blank"
-                    className="inline-flex items-center text-xs font-bold text-blue-600 hover:text-blue-800"
+                  <a
+                    href={`tel:${inspectingOrder.customerContact}`}
+                    className="inline-flex items-center gap-1.5 text-indigo-700 font-bold hover:underline"
                   >
-                    Open Live Certificate <ExternalLink className="w-3 h-3 ml-1" />
-                  </Link>
+                    <Phone className="w-3.5 h-3.5" /> {inspectingOrder.customerContact}
+                  </a>
+                  {inspectingOrder.customerEmail && (
+                    <div className="text-slate-500 text-[11px]">{inspectingOrder.customerEmail}</div>
+                  )}
+                  <div className="text-slate-600 text-[11px]">{inspectingOrder.deliveryAddress}</div>
+                </div>
+
+                {/* 2. Assigned Breeder */}
+                <div className="p-3.5 rounded-2xl bg-amber-50/40 border border-amber-200/80 space-y-1.5">
+                  <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">
+                    Assigned Breeder (Admin Set)
+                  </span>
+                  {inspectingOrder.vendor ? (
+                    <>
+                      <div className="font-extrabold text-slate-900 text-sm">{inspectingOrder.vendor.name}</div>
+                      {inspectingOrder.vendor.phone && (
+                        <a
+                          href={`tel:${inspectingOrder.vendor.phone}`}
+                          className="inline-flex items-center gap-1.5 text-indigo-700 font-bold hover:underline"
+                        >
+                          <Phone className="w-3.5 h-3.5" /> {inspectingOrder.vendor.phone} (Direct Call)
+                        </a>
+                      )}
+                      {inspectingOrder.vendor.kennelRegNumber && (
+                        <div className="font-mono text-[10px] text-slate-600">Reg: {inspectingOrder.vendor.kennelRegNumber}</div>
+                      )}
+                      {inspectingOrder.vendor.address && (
+                        <div className="text-[11px] text-slate-600">{inspectingOrder.vendor.address}</div>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-slate-500 italic">Not assigned yet. Admin HQ assigns the breeder.</p>
+                  )}
+                </div>
+
+                {/* 3. Assigned Delivery Agent & Clinic */}
+                <div className="p-3.5 rounded-2xl bg-indigo-50/40 border border-indigo-200/80 space-y-1.5">
+                  <span className="text-[10px] font-bold text-indigo-800 uppercase tracking-wider block">
+                    Delivery Agent &amp; Vet Clinic
+                  </span>
+                  {inspectingOrder.agent ? (
+                    <>
+                      <div className="font-extrabold text-slate-900 text-sm">{inspectingOrder.agent.name}</div>
+                      {inspectingOrder.agent.phone && (
+                        <a
+                          href={`tel:${inspectingOrder.agent.phone}`}
+                          className="inline-flex items-center gap-1.5 text-indigo-700 font-bold hover:underline"
+                        >
+                          <Phone className="w-3.5 h-3.5" /> {inspectingOrder.agent.phone} (Call Agent)
+                        </a>
+                      )}
+                      {inspectingOrder.agent.assignedHub && (
+                        <div className="text-[11px] text-slate-600">Hub: {inspectingOrder.agent.assignedHub}</div>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-slate-500 italic">Agent pending Admin dispatch.</p>
+                  )}
+                  {inspectingOrder.vetClinicName && (
+                    <div className="pt-1 border-t border-indigo-100 text-[11px] text-teal-900">
+                      <strong>Clinic:</strong> {inspectingOrder.vetClinicName}
+                      {inspectingOrder.vetDoctorName ? ` (${inspectingOrder.vetDoctorName})` : ''}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Refund Summary Card (Visible when Admin refunded) */}
+              {(inspectingOrder.status === 'CANCELLED_REFUNDED' || inspectingOrder.paymentStatus === 'REFUNDED') && (
+                <div className="p-4 rounded-2xl bg-violet-50 border border-violet-200 space-y-1.5">
+                  <div className="font-extrabold text-violet-950 flex items-center gap-1.5">
+                    <RotateCcw className="w-4 h-4 text-violet-700" />
+                    <span>Customer Refund Completed</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-violet-900">
+                    <div>Amount: <strong>₹{Number(inspectingOrder.refundAmount || inspectingOrder.advancePaid || 0).toLocaleString('en-IN')}</strong></div>
+                    <div>UTR / Ref: <strong className="font-mono">{inspectingOrder.refundRef || 'Verified'}</strong></div>
+                    <div>Date: <strong>{inspectingOrder.refundedAt ? new Date(inspectingOrder.refundedAt).toLocaleString('en-IN') : 'Recorded'}</strong></div>
+                  </div>
+                  {inspectingOrder.refundReason && (
+                    <p className="text-[11px] text-violet-800">Reason: {inspectingOrder.refundReason}</p>
+                  )}
                 </div>
               )}
+
+              {/* Chronological Booking History Timeline */}
+              <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <History className="w-4 h-4 text-indigo-600" />
+                    Complete Booking History Timeline ({inspectingOrder.auditLogs?.length || 0} Events)
+                  </span>
+                  <span className="text-[10px] text-slate-400">Chronological order progression</span>
+                </div>
+
+                {Array.isArray(inspectingOrder.auditLogs) && inspectingOrder.auditLogs.length > 0 ? (
+                  <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+                    {inspectingOrder.auditLogs.map((ev: any, idx: number) => (
+                      <div key={ev.id || idx} className="flex items-start gap-2.5">
+                        <div className="w-2 h-2 rounded-full bg-indigo-500 mt-1.5 shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold text-slate-900">{formatAuditAction(ev.action)}</span>
+                            <span className="text-[10px] font-mono text-slate-400">
+                              {new Date(ev.timestamp).toLocaleString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-600">
+                            {ev.fromState && ev.toState && ev.fromState !== ev.toState
+                              ? `${ev.fromState.replace(/_/g, ' ')} → ${ev.toState.replace(/_/g, ' ')}`
+                              : ev.toState?.replace(/_/g, ' ') || ''}
+                            {ev.actorName ? ` • by ${ev.actorName} (${ev.actorRole})` : ''}
+                          </div>
+                          {ev.meta?.reason && (
+                            <p className="text-[11px] text-rose-700 mt-0.5 italic">Reason: {ev.meta.reason}</p>
+                          )}
+                          {ev.meta?.note && (
+                            <p className="text-[11px] text-indigo-800 bg-indigo-50 px-2 py-1 rounded mt-0.5">
+                              {ev.meta.note}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-slate-400 italic">Order created at {new Date(inspectingOrder.createdAt).toLocaleString('en-IN')}.</p>
+                )}
+              </div>
+
+              {/* Sales Coordination Call Log & Note Composer */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <MessageSquare className="w-4 h-4 text-emerald-600" />
+                    Sales Coordination &amp; Follow-up Call Notes
+                  </span>
+                  <span className="text-[10px] text-slate-500">Shared live with Admin HQ</span>
+                </div>
+
+                {inspectingOrder.internalNotes && (
+                  <div className="p-3 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-700 whitespace-pre-line font-medium max-h-36 overflow-y-auto">
+                    {inspectingOrder.internalNotes}
+                  </div>
+                )}
+
+                <form onSubmit={handleSaveSalesNote} className="space-y-2.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { tag: 'Called Breeder', text: 'Called breeder to check pet readiness / replacement timeline.' },
+                      { tag: 'Called Delivery Agent', text: 'Called delivery agent for live dispatch & clinic ETA.' },
+                      { tag: 'Customer Agreed +1 Day', text: 'Called customer regarding medical fail; arranging replacement puppy (needs 1 day). Customer agreed to wait.' },
+                      { tag: 'Refund Requested', text: 'Called customer; customer declined waiting for replacement and requested full refund. Escalated to Admin HQ.', refund: true },
+                    ].map((preset) => (
+                      <button
+                        key={preset.tag}
+                        type="button"
+                        onClick={() => {
+                          setSalesNoteTag(preset.tag);
+                          setSalesNoteText(preset.text);
+                          setSalesRefundRequested(Boolean(preset.refund));
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[10px] font-bold text-slate-700 cursor-pointer"
+                      >
+                        + {preset.tag}
+                      </button>
+                    ))}
+                  </div>
+
+                  <textarea
+                    rows={2}
+                    value={salesNoteText}
+                    onChange={(e) => setSalesNoteText(e.target.value)}
+                    placeholder="Log customer enquiry, breeder call follow-up, ETA update, or medical replacement decision..."
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    required
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-rose-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={salesRefundRequested}
+                        onChange={(e) => setSalesRefundRequested(e.target.checked)}
+                        className="rounded border-rose-300 text-rose-600"
+                      />
+                      <span>Alert Admin HQ: Customer Requested Refund</span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={savingNote || !salesNoteText.trim()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{savingNote ? 'Saving Note...' : 'Save Coordination Note'}</span>
+                    </button>
+                  </div>
+
+                  {noteFeedback && (
+                    <p className={`text-[11px] font-bold ${noteFeedback.startsWith('Error') ? 'text-rose-700' : 'text-emerald-700'}`}>
+                      {noteFeedback}
+                    </p>
+                  )}
+                </form>
+              </div>
+
+              {/* Wholesale Security Notice */}
+              <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 flex items-center justify-between text-[11px] text-slate-600">
+                <span className="flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-indigo-500" />
+                  Customer Advance: <strong>₹{inspectingOrder.advancePaid?.toLocaleString('en-IN') || '0'}</strong> ({inspectingOrder.paymentMode})
+                </span>
+                <span className="font-mono text-rose-700 font-bold bg-white px-2 py-0.5 rounded border border-rose-200">
+                  Wholesale Breeder Pricing Protected
+                </span>
+              </div>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+              {inspectingOrder.pet?.petId ? (
+                <Link
+                  href={`/pets/${inspectingOrder.pet.petId}`}
+                  target="_blank"
+                  className="inline-flex items-center text-xs font-bold text-indigo-700 hover:underline"
+                >
+                  Open Public Pet Provenance <ExternalLink className="w-3 h-3 ml-1" />
+                </Link>
+              ) : (
+                <span />
+              )}
               <button
                 onClick={() => setInspectingOrder(null)}
                 className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
               >
-                Close Dossier
+                Close Timeline
               </button>
             </div>
           </div>
@@ -820,7 +1302,6 @@ function SalesOrdersContent() {
             )}
 
             <form onSubmit={handleCreateBooking} className="space-y-3.5 text-xs">
-              {/* Category & Breed */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -862,7 +1343,6 @@ function SalesOrdersContent() {
                 </div>
               </div>
 
-              {/* Optional: Link Available Pet */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                   Select Pet from Available Stock (Optional)
@@ -872,7 +1352,7 @@ function SalesOrdersContent() {
                   onChange={(e) => setCreateSelectedPetId(e.target.value)}
                   className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                 >
-                  <option value="">-- Reserve Breed (Assign Specific Pet Later) --</option>
+                  <option value="">-- Reserve Breed (Admin Assigns Breeder / Pet Later) --</option>
                   {petsForSelectedBreed.map((p: any) => (
                     <option key={p.id} value={p.id}>
                       {p.petId} - {p.breed?.name} ({p.sex}, {p.colour}) [Chip: {p.microchipNumber || 'Pending'}]
@@ -881,7 +1361,6 @@ function SalesOrdersContent() {
                 </select>
               </div>
 
-              {/* Customer Name, Phone & Email */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -899,7 +1378,7 @@ function SalesOrdersContent() {
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Customer Phone / WhatsApp *
+                    Customer Phone *
                   </label>
                   <input
                     type="text"
@@ -913,7 +1392,7 @@ function SalesOrdersContent() {
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Customer Email (For Tracking)
+                    Customer Email
                   </label>
                   <input
                     type="email"
@@ -925,7 +1404,6 @@ function SalesOrdersContent() {
                 </div>
               </div>
 
-              {/* Pet Gender & Colour Preference */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -950,13 +1428,12 @@ function SalesOrdersContent() {
                     type="text"
                     value={createPreferredColour}
                     onChange={(e) => setCreatePreferredColour(e.target.value)}
-                    placeholder="e.g. Golden, Cream, Black, Tricolor"
+                    placeholder="e.g. Golden, Cream, Black"
                     className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   />
                 </div>
               </div>
 
-              {/* Delivery Address */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                   Customer Delivery Destination Address *
@@ -971,21 +1448,19 @@ function SalesOrdersContent() {
                 />
               </div>
 
-              {/* Internal Notes */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                  Internal Notes (Visible to Admin HQ Only)
+                  Internal Notes for Admin HQ
                 </label>
                 <textarea
                   value={createInternalNotes}
                   onChange={(e) => setCreateInternalNotes(e.target.value)}
-                  placeholder="e.g. Customer requested active pup, urgently needed by weekend, delivery flight booked..."
+                  placeholder="e.g. Customer requested active pup, needed by weekend..."
                   rows={2}
                   className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                 />
               </div>
 
-              {/* Package & Advance */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -1008,6 +1483,8 @@ function SalesOrdersContent() {
                   </label>
                   <input
                     type="number"
+                    step="any"
+                    min="0"
                     value={createAdvancePaid}
                     onChange={(e) => setCreateAdvancePaid(e.target.value)}
                     placeholder="15000"
@@ -1016,7 +1493,6 @@ function SalesOrdersContent() {
                 </div>
               </div>
 
-              {/* Package Description */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                   Product / Package Title
@@ -1025,12 +1501,11 @@ function SalesOrdersContent() {
                   type="text"
                   value={createPackage}
                   onChange={(e) => setCreatePackage(e.target.value)}
-                  placeholder="e.g. Purebred Bengal Cat + Full Health Clearance Package"
+                  placeholder="e.g. Purebred Golden Retriever + Health Clearance Package"
                   className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                 />
               </div>
 
-              {/* Submit / Cancel */}
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -1070,7 +1545,7 @@ export default function SalesOrdersPage() {
     <Suspense
       fallback={
         <div className="p-8 text-center text-xs text-slate-400">
-          Loading Customer Orders & Bookings...
+          Loading Customer Orders &amp; Bookings...
         </div>
       }
     >

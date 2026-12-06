@@ -65,6 +65,7 @@ export async function GET(req: NextRequest) {
             mapUrl: true,
             secondaryAddress: true,
             secondaryMapUrl: true,
+            kennelRegNumber: true,
             bankAccountName: true,
             bankAccountNumber: true,
             bankIfsc: true,
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
             bankDetailsDoc: true,
           },
         },
-        agent: { select: { id: true, name: true, email: true, phone: true } },
+        agent: { select: { id: true, name: true, email: true, phone: true, assignedHub: true } },
         documents: {
           select: {
             id: true,
@@ -115,15 +116,29 @@ export async function GET(req: NextRequest) {
             photos: true,
             video: true,
             timestamp: true,
+            agent: { select: { name: true, phone: true } },
           },
           orderBy: { timestamp: 'desc' },
-          take: 3,
+          take: 5,
+        },
+        auditLogs: {
+          orderBy: { timestamp: 'asc' },
+          select: {
+            id: true,
+            action: true,
+            fromState: true,
+            toState: true,
+            metadata: true,
+            timestamp: true,
+            user: { select: { name: true, role: true } },
+          },
         },
       },
       orderBy: { createdAt: 'desc' },
     });
 
     // Redact sensitive vendor wholesale financials, bank details, and escrow payout details for SALES role
+    // Preserve assigned Breeder & Delivery Agent contact details + booking timeline for post-assignment coordination & medical-failure follow-up
     if (user.role === 'SALES') {
       const sanitizedOrders = orders.map((o: any) => {
         const {
@@ -133,11 +148,50 @@ export async function GET(req: NextRequest) {
           vendorPayoutAt: _vpa,
           vendorPayoutNotes: _vpn,
           vendor: _v,
+          auditLogs: _aud,
           ...safeOrder
         } = o;
+
+        const cleanTimeline = Array.isArray(_aud)
+          ? _aud.map((log: any) => {
+              let parsedMeta: any = null;
+              if (log.metadata) {
+                try {
+                  const m = typeof log.metadata === 'string' ? JSON.parse(log.metadata) : log.metadata;
+                  if (m && typeof m === 'object') {
+                    const { procurementCost: _mpc, vendorPayoutStatus: _mvps, ...restMeta } = m;
+                    parsedMeta = restMeta;
+                  }
+                } catch {
+                  parsedMeta = null;
+                }
+              }
+              return {
+                id: log.id,
+                action: log.action,
+                fromState: log.fromState,
+                toState: log.toState,
+                timestamp: log.timestamp,
+                actorName: log.user?.name || null,
+                actorRole: log.user?.role || null,
+                meta: parsedMeta,
+              };
+            })
+          : [];
+
         return {
           ...safeOrder,
-          vendor: _v ? { id: _v.id, name: _v.name } : null,
+          vendor: o.vendorId && _v
+            ? {
+                id: _v.id,
+                name: _v.name,
+                phone: _v.phone,
+                email: _v.email,
+                address: _v.address,
+                kennelRegNumber: _v.kennelRegNumber,
+              }
+            : null,
+          auditLogs: cleanTimeline,
           documents: Array.isArray(o.documents)
             ? o.documents.filter((d: any) => !['ADMIN_ONLY', 'VENDOR_VISIBLE'].includes(d.visibility) || d.visibility === 'CUSTOMER_VISIBLE')
             : [],
@@ -162,6 +216,7 @@ export async function GET(req: NextRequest) {
           refundedAt: _rat,
           internalNotes: _in,
           vendor: _v,
+          auditLogs: _aud,
           ...restOrder
         } = o;
         return {
@@ -214,6 +269,7 @@ export async function GET(req: NextRequest) {
           deliveryRecord: _dr,
           createdByName: _cbn,
           createdByRole: _cbr,
+          auditLogs: _aud,
           ...restOrder
         } = o;
 
@@ -264,6 +320,7 @@ export async function GET(req: NextRequest) {
           vendorPayoutAt: _vpa,
           vendorPayoutNotes: _vpn,
           internalNotes: _in,
+          auditLogs: _aud,
           ...rest
         } = o;
         return {

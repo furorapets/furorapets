@@ -38,6 +38,11 @@ function SalesCatalogContent() {
 
   const [pets, setPets] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [orderSummary, setOrderSummary] = useState<{ total: number; failed: number; refunded: number }>({
+    total: 0,
+    failed: 0,
+    refunded: 0,
+  });
   const [loading, setLoading] = useState(true);
 
   // Filters & Search
@@ -160,10 +165,12 @@ function SalesCatalogContent() {
   const loadData = async () => {
     setLoading(true);
     try {
-      // Sales view only queries AVAILABLE pets
-      const [petsRes, catRes] = await Promise.all([
+      // Sales view only queries AVAILABLE pets; staff also see live booking & refund summary counters
+      const isStaff = currentUser?.role === 'SALES' || currentUser?.role === 'ADMIN';
+      const [petsRes, catRes, ordRes] = await Promise.all([
         fetch('/api/pets?status=AVAILABLE'),
         fetch('/api/categories'),
+        isStaff ? fetch('/api/orders') : Promise.resolve(null),
       ]);
 
       const petsData = await petsRes.json();
@@ -171,6 +178,15 @@ function SalesCatalogContent() {
 
       if (petsData.success) setPets(petsData.data);
       if (catData.success) setCategories(catData.data);
+      if (ordRes && ordRes.ok) {
+        const ordData = await ordRes.json();
+        const list = ordData?.data || [];
+        setOrderSummary({
+          total: list.length,
+          failed: list.filter((o: any) => ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(o.status)).length,
+          refunded: list.filter((o: any) => o.status === 'CANCELLED_REFUNDED' || o.paymentStatus === 'REFUNDED').length,
+        });
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -372,11 +388,22 @@ function SalesCatalogContent() {
 
         <div className="card-clean p-4 rounded-2xl border border-purple-100 bg-purple-50/20 shadow-soft">
           <div className="flex items-center justify-between text-xs text-purple-600 font-semibold mb-1">
-            <span>RBAC Privacy Guard</span>
-            <Lock className="w-4 h-4 text-purple-600" />
+            <span>Bookings &amp; Refunds</span>
+            <ClipboardList className="w-4 h-4 text-purple-600" />
           </div>
-          <div className="text-sm font-extrabold text-purple-950 mt-1 leading-snug">Strict Server Redaction</div>
-          <div className="text-[10px] text-purple-700 font-medium mt-1">Costs & Medical Data Locked</div>
+          <div className="text-sm font-extrabold text-purple-950 mt-1 leading-snug">
+            {orderSummary.total} Orders &bull; {orderSummary.refunded} Refunded
+          </div>
+          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] font-bold">
+            {orderSummary.failed > 0 && (
+              <Link href="/sales/orders?status=ATTENTION_FAILED" className="text-rose-700 hover:underline">
+                {orderSummary.failed} Need Call →
+              </Link>
+            )}
+            <Link href="/sales/orders?status=REFUNDED" className="text-violet-700 hover:underline">
+              View Refunded ({orderSummary.refunded}) →
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -530,11 +557,11 @@ function SalesCatalogContent() {
 
                     {/* Breeder / Ownership Origin Tag */}
                     <div className="mt-2">
-                      {pet.inventoryOwner === 'VENDOR' && (pet.vendor?.name || pet.vendor) ? (
+                      {pet.inventoryOwner === 'VENDOR' ? (
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200/90 w-full">
                           <Store className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                           <span className="truncate">
-                            Vendor: <strong className="font-extrabold text-indigo-950">{pet.vendor?.name || 'Consignment Partner'}</strong>
+                            Source: <strong className="font-extrabold text-indigo-950">Partner Breeder Stock (Assigned by Admin)</strong>
                           </span>
                         </div>
                       ) : (
@@ -1179,6 +1206,8 @@ function SalesCatalogContent() {
                   </label>
                   <input
                     type="number"
+                    step="any"
+                    min="0"
                     value={advancePaid}
                     onChange={(e) => setAdvancePaid(e.target.value)}
                     placeholder="15000"

@@ -145,10 +145,13 @@ function CustomerOrderContent() {
       VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'REALLOCATING CARE HUB' },
       PET_ASSIGNED: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50/70 border-teal-200', label: 'PET ASSIGNED' },
       PICKUP_ASSIGNED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50/70 border-amber-200', label: 'PICKUP ASSIGNED' },
+      MEDICAL_CHECK: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50/70 border-teal-200', label: 'VET HEALTH CHECK' },
+      MEDICAL_APPROVED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50/70 border-emerald-200', label: 'VET CLEARED' },
+      MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'REALLOCATING CARE HUB' },
       READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50/70 border-sky-200', label: 'READY FOR DELIVERY' },
       DELIVERY_COMPLETED: { dot: 'bg-emerald-600', text: 'text-emerald-800', bg: 'bg-emerald-50/70 border-emerald-200', label: 'DELIVERED' },
-      INSPECTION_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'INSPECTION FAILED' },
-      CANCELLED_REFUNDED: { dot: 'bg-slate-400', text: 'text-slate-600', bg: 'bg-slate-50 border-slate-200', label: 'CANCELLED' },
+      INSPECTION_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'REALLOCATING CARE HUB' },
+      CANCELLED_REFUNDED: { dot: 'bg-violet-600', text: 'text-violet-800', bg: 'bg-violet-50 border-violet-300', label: 'CANCELLED & REFUNDED' },
     };
 
     const cfg = config[status] || { dot: 'bg-slate-400', text: 'text-slate-700', bg: 'bg-slate-50 border-slate-200', label: status.replace(/_/g, ' ') };
@@ -462,9 +465,20 @@ function CustomerOrderContent() {
 
                     {/* Payment */}
                     <td className="px-6 py-4 text-center whitespace-nowrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {o.paymentStatus}
-                      </span>
+                      {o.paymentStatus === 'REFUNDED' || o.status === 'CANCELLED_REFUNDED' ? (
+                        <div className="inline-flex flex-col items-center gap-0.5">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-violet-100 text-violet-800 border border-violet-300">
+                            REFUNDED{o.refundAmount ? `: ₹${Number(o.refundAmount).toLocaleString('en-IN')}` : ''}
+                          </span>
+                          {o.refundRef && (
+                            <span className="text-[9px] font-mono text-slate-500">Ref: {o.refundRef}</span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {o.paymentStatus}
+                        </span>
+                      )}
                     </td>
 
                     {/* Certificate & Verified Digital Record Actions */}

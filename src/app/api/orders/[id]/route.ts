@@ -273,6 +273,77 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
+    // 0.0 Sales / Admin Coordination Call Log & Internal Note Append
+    if (action === 'ADD_SALES_NOTE') {
+      if (!['SALES', 'ADMIN'].includes(user.role)) {
+        return NextResponse.json({ error: 'Only Sales Team or Admin can add booking coordination notes' }, { status: 403 });
+      }
+      const cleanNote = String(body.note || body.salesNote || '').trim();
+      if (!cleanNote) {
+        return NextResponse.json({ error: 'Please enter a coordination note before saving.' }, { status: 400 });
+      }
+      const tag = body.tag ? String(body.tag).trim() : null;
+      const refundRequested = Boolean(body.refundRequested);
+      const stamp = new Date().toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Kolkata',
+      });
+      const entryLine = `[${stamp} • ${user.name || user.role} (${user.role})${tag ? ` — ${tag}` : ''}]: ${cleanNote}`;
+      const combinedNotes = existingOrder.internalNotes
+        ? `${existingOrder.internalNotes}\n${entryLine}`
+        : entryLine;
+
+      const updatedNoteOrder = await prisma.order.update({
+        where: { id: existingOrder.id },
+        data: { internalNotes: combinedNotes },
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
+
+      await logAudit({
+        orderId: existingOrder.id,
+        userId: user.id,
+        action: refundRequested ? 'SALES_REFUND_REQUESTED' : 'SALES_NOTE_ADDED',
+        fromState: existingOrder.status,
+        toState: existingOrder.status,
+        metadata: {
+          note: cleanNote,
+          tag,
+          refundRequested,
+          actorName: user.name,
+          actorRole: user.role,
+        },
+      });
+
+      if (refundRequested || tag) {
+        notifyAdminOrderOverwrite({
+          orderId: existingOrder.orderId,
+          actorName: `${user.name || 'Sales Executive'} (${user.role})`,
+          changesSummary: [
+            refundRequested ? 'Customer declined replacement & requested REFUND' : `Sales coordination log (${tag || 'Note'})`,
+            cleanNote,
+          ],
+        }).catch(() => {});
+      }
+
+      const {
+        procurementCost: _pc,
+        vendorPayoutStatus: _vps,
+        vendorPayoutRef: _vpr,
+        vendorPayoutAt: _vpa,
+        vendorPayoutNotes: _vpn,
+        ...salesSafeUpdated
+      } = updatedNoteOrder as any;
+
+      return NextResponse.json({
+        success: true,
+        data: user.role === 'SALES' ? salesSafeUpdated : updatedNoteOrder,
+        message: 'Coordination note recorded onto booking timeline.',
+      });
+    }
+
     // 0. Manual Vendor Acceptance / Decline Actions
     if (action === 'VENDOR_ACCEPT' || vendorAccepted === true) {
       if (user.role === 'VENDOR' && existingOrder.vendorId !== user.id) {

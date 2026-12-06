@@ -52,14 +52,10 @@ export default function DashboardSidebar({
   const getNavItems = (): NavItem[] => {
     // 1. Sales Portal Navigation - Catalog & Customer Orders
     if (pathname.startsWith('/sales') || currentUser?.role === 'SALES') {
-      const items: NavItem[] = [
+      return [
         { label: 'Sales Catalog', href: '/sales', icon: ShoppingBag, badge: 'Stock' },
         { label: 'Orders & Bookings', href: '/sales/orders', icon: ClipboardList, badge: 'Orders' },
       ];
-      if (currentUser?.role === 'ADMIN') {
-        items.push({ label: 'Return to Admin HQ', href: '/admin', icon: LayoutGrid, badge: 'HQ' });
-      }
-      return items;
     }
 
     // 2. Breeder / Seller Portal Navigation - Isolated to Breeder features
