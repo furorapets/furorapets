@@ -64,15 +64,11 @@ export default function DashboardSidebar({
 
     // 2. Breeder / Seller Portal Navigation - Isolated to Breeder features
     if (pathname.startsWith('/vendor') || currentUser?.role === 'VENDOR') {
-      const items: NavItem[] = [
+      return [
         { label: 'Breeder Dashboard', href: '/vendor', icon: LayoutGrid, badge: 'Overview' },
         { label: 'My Pets & Inventory', href: '/vendor/pets', icon: Layers, badge: 'Stock' },
         { label: 'Dispatch Orders', href: '/vendor/orders', icon: Store, badge: 'Orders' },
       ];
-      if (currentUser?.role === 'ADMIN') {
-        items.push({ label: 'Return to Admin HQ', href: '/admin', icon: LayoutGrid, badge: 'HQ' });
-      }
-      return items;
     }
 
     // 3. Delivery Agent Portal Navigation - Isolated to logistics

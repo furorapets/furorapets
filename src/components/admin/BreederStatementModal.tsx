@@ -559,6 +559,39 @@ export default function BreederStatementModal({
                                 {o.latestMedical?.reason && (
                                   <p className="text-rose-700 mt-0.5 italic">Reason: {o.latestMedical.reason}</p>
                                 )}
+                                {o.petReturnInfo?.hasFailure && (
+                                  <div className="mt-1 pt-1 border-t border-slate-200/70 flex flex-wrap items-center gap-1.5">
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold ${
+                                        o.petReturnInfo.physicallyReturnedToBreeder
+                                          ? 'bg-emerald-100 text-emerald-800'
+                                          : 'bg-rose-100 text-rose-800'
+                                      }`}
+                                    >
+                                      {o.petReturnInfo.physicallyReturnedToBreeder
+                                        ? '✓ Pet Returned to Breeder'
+                                        : '⚠ Pending Return to Breeder'}
+                                    </span>
+                                    {!o.petReturnInfo.physicallyReturnedToBreeder && o.pet?.id && (
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          try {
+                                            const r = await fetch(`/api/pets/${encodeURIComponent(o.pet.id)}/return-ack`, {
+                                              method: 'POST',
+                                              headers: { 'Content-Type': 'application/json' },
+                                              body: JSON.stringify({ notes: 'Admin confirmed failed pet physically returned to breeder area.' }),
+                                            });
+                                            if (r.ok) await loadStatement();
+                                          } catch {}
+                                        }}
+                                        className="px-2 py-0.5 rounded bg-rose-700 hover:bg-rose-800 text-white text-[9px] font-bold cursor-pointer"
+                                      >
+                                        Confirm Returned
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
                               </div>
 
                               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">

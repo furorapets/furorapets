@@ -68,6 +68,9 @@ export const SCHEMA_DDL: string[] = [
     "inventoryOwner" TEXT NOT NULL DEFAULT 'FURORA',
     "vendorId" TEXT,
     "status" TEXT NOT NULL DEFAULT 'AVAILABLE',
+    "returnConfirmedAt" DATETIME,
+    "returnConfirmedBy" TEXT,
+    "returnNotes" TEXT,
     "createdById" TEXT NOT NULL,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
@@ -300,6 +303,9 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundReason" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundProofUrl" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "refundedAt" DATETIME`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnConfirmedAt" DATETIME`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnConfirmedBy" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnNotes" TEXT`); } catch {}
 
   // Seed default clinics if not present
   try {

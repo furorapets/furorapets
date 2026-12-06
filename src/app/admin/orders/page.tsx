@@ -1240,6 +1240,7 @@ function OrdersContent() {
                                   (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
                                 );
                                 setSelectedVendorId(firstValid?.id || '');
+                                setQuotedPriceInput(o.procurementCost ? String(o.procurementCost) : '');
                                 setAssigningVendorOrder(o);
                               }}
                               className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-xs"
@@ -1273,6 +1274,7 @@ function OrdersContent() {
                                 (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
                               );
                               setSelectedVendorId(firstValid?.id || '');
+                              setQuotedPriceInput(o.procurementCost ? String(o.procurementCost) : '');
                               setAssigningVendorOrder(o);
                             }}
                             className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100 transition shadow-xs"
@@ -1875,7 +1877,7 @@ function OrdersContent() {
                   <input
                     type="number"
                     min="0"
-                    step="500"
+                    step="any"
                     value={quotedPriceInput}
                     onChange={(e) => setQuotedPriceInput(e.target.value)}
                     placeholder="e.g. 25000"
@@ -2981,7 +2983,8 @@ function OrdersContent() {
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
                   <input
                     type="number"
-                    min="1"
+                    min="0"
+                    step="any"
                     required
                     value={payoutAmountInput}
                     onChange={(e) => setPayoutAmountInput(e.target.value)}

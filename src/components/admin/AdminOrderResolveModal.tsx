@@ -436,6 +436,8 @@ export default function AdminOrderResolveModal({
                   </label>
                   <input
                     type="number"
+                    min={0}
+                    step="any"
                     value={procurementCost}
                     onChange={(e) => setProcurementCost(e.target.value)}
                     placeholder="e.g. 25000"
@@ -473,6 +475,7 @@ export default function AdminOrderResolveModal({
                     type="number"
                     required
                     min={0}
+                    step="any"
                     value={refundAmount}
                     onChange={(e) => setRefundAmount(e.target.value)}
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold"

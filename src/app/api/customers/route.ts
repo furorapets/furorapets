@@ -272,7 +272,7 @@ export async function GET(req: NextRequest) {
         allDocuments,
       };
 
-      // Redact vendor financial/identity data if SALES queries this endpoint
+      // Redact vendor financial/identity and internal admin docs if SALES queries this endpoint
       if (currentUser.role === 'SALES') {
         const {
           vendor: _v,
@@ -282,9 +282,15 @@ export async function GET(req: NextRequest) {
           vendorPayoutRef: _vpr,
           vendorPayoutAt: _vpa,
           vendorPayoutNotes: _vpn,
+          allDocuments: _allDocs,
           ...salesSafe
         } = baseOrder;
-        return salesSafe;
+        return {
+          ...salesSafe,
+          allDocuments: Array.isArray(_allDocs)
+            ? _allDocs.filter((d: any) => !d.visibility || d.visibility === 'CUSTOMER_VISIBLE')
+            : [],
+        };
       }
       return baseOrder;
     };

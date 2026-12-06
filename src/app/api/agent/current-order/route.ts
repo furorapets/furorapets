@@ -39,6 +39,30 @@ export async function GET(req: NextRequest) {
 
     const ageInfo = order.pet ? calculateAge(order.pet.dob) : null;
 
+    if (agent.role === 'DELIVERY_AGENT') {
+      const {
+        procurementCost: _pc,
+        vendorPayoutStatus: _vps,
+        vendorPayoutRef: _vpr,
+        vendorPayoutAt: _vpa,
+        vendorPayoutNotes: _vpn,
+        refundAmount: _ra,
+        refundRef: _rr,
+        refundReason: _rs,
+        refundProofUrl: _rpu,
+        refundedAt: _rat,
+        internalNotes: _in,
+        ...safeAgentOrder
+      } = order as any;
+      return NextResponse.json({
+        success: true,
+        data: {
+          ...safeAgentOrder,
+          pet: order.pet ? { ...order.pet, photos, age: ageInfo?.formatted } : null,
+        },
+      });
+    }
+
     return NextResponse.json({
       success: true,
       data: {

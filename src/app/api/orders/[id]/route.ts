@@ -123,6 +123,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         customerEmail: _ce,
         customerId: _cid,
         internalNotes: _in,
+        advancePaid: _ap,
+        paymentStatus: _ps,
+        paymentMode: _pm,
+        adCampaign: _ac,
+        orderSource: _os,
         refundAmount: _ra,
         refundRef: _rr,
         refundReason: _rs,
@@ -143,6 +148,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
       const sanitizedOrder = {
         ...restOrder,
+        pet: order.pet
+          ? {
+              ...order.pet,
+              status: ['READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(order.pet.status)
+                ? 'MEDICAL_APPROVED'
+                : order.pet.status,
+            }
+          : null,
         customerName: 'Furora Client (Protected)',
         customerContact: 'Furora Escrow Protected',
         deliveryAddress: 'Furora Partner Logistics Hub',
@@ -156,6 +169,44 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         vendorLifecycleStatus: isMedicalDone ? 'MEDICAL_APPROVED' : isAtMedical ? 'MEDICAL_CHECK' : order.status,
       };
       return NextResponse.json({ success: true, data: sanitizedOrder });
+    }
+
+    if (user.role === 'DELIVERY_AGENT') {
+      const {
+        procurementCost: _pc,
+        vendorPayoutStatus: _vps,
+        vendorPayoutRef: _vpr,
+        vendorPayoutAt: _vpa,
+        vendorPayoutNotes: _vpn,
+        refundAmount: _ra,
+        refundRef: _rr,
+        refundReason: _rs,
+        refundProofUrl: _rpu,
+        refundedAt: _rat,
+        internalNotes: _in,
+        vendor: _v,
+        ...rest
+      } = order as any;
+      return NextResponse.json({
+        success: true,
+        data: {
+          ...rest,
+          vendor: _v
+            ? {
+                id: _v.id,
+                name: _v.name,
+                phone: _v.phone,
+                address: _v.address,
+                mapUrl: _v.mapUrl,
+                secondaryAddress: _v.secondaryAddress,
+                secondaryMapUrl: _v.secondaryMapUrl,
+              }
+            : null,
+          documents: Array.isArray(order.documents)
+            ? order.documents.filter((d: any) => d.visibility !== 'ADMIN_ONLY')
+            : [],
+        },
+      });
     }
 
     if (user.role === 'CUSTOMER') {
@@ -573,8 +624,15 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can set quoted vendor price' }, { status: 403 });
       }
-      updateData.procurementCost =
-        body.procurementCost === '' || body.procurementCost === null ? null : Number(body.procurementCost);
+      if (body.procurementCost === '' || body.procurementCost === null) {
+        updateData.procurementCost = null;
+      } else {
+        const parsedCost = Number(body.procurementCost);
+        if (!Number.isFinite(parsedCost) || parsedCost < 0) {
+          return NextResponse.json({ error: 'Please enter a valid non-negative procurement amount.' }, { status: 400 });
+        }
+        updateData.procurementCost = parsedCost;
+      }
       if (body.vendorPayoutStatus === undefined && (!existingOrder.vendorPayoutStatus || existingOrder.vendorPayoutStatus === 'UNASSIGNED')) {
         updateData.vendorPayoutStatus = 'PENDING_PICKUP';
       }

@@ -109,10 +109,15 @@ model Pet {
   kciDocuments    String?        @default("[]") // JSON array
 
   // Ownership & Status
-  inventoryOwner  String         @default("FURORA") // FURORA, VENDOR
-  vendorId        String?
-  vendor          User?          @relation("VendorInventory", fields: [vendorId], references: [id])
-  status          String         @default("AVAILABLE") // AVAILABLE, RESERVED, ASSIGNED_TO_ORDER, etc.
+  inventoryOwner    String         @default("FURORA") // FURORA, VENDOR
+  vendorId          String?
+  vendor            User?          @relation("VendorInventory", fields: [vendorId], references: [id])
+  status            String         @default("AVAILABLE") // AVAILABLE, RESERVED, ASSIGNED_TO_ORDER, etc.
+
+  // Failed Pet Physical Return to Breeder Area Tracking
+  returnConfirmedAt DateTime?
+  returnConfirmedBy String?
+  returnNotes       String?
 
   createdById     String
   createdBy       User           @relation("PetCreator", fields: [createdById], references: [id])

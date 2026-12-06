@@ -24,6 +24,7 @@ import {
   DollarSign,
   Copy,
   Printer,
+  QrCode,
 } from 'lucide-react';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
 import { useSession } from '@/context/session-context';
@@ -1122,6 +1123,16 @@ function VendorOrdersContent() {
                       ) : (
                         <span className="text-[11px] text-slate-400 font-semibold">Fulfillment Locked</span>
                       )}
+                        {o.status !== 'VENDOR_ASSIGNED' && (
+                          <Link
+                            href={`/vendor?tab=qr&qr=${encodeURIComponent(o.orderId)}`}
+                            className="inline-flex items-center gap-1 ml-2 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[10px]"
+                            title="Open Breeder-Side Verification QR Pass"
+                          >
+                            <QrCode className="w-3 h-3" />
+                            <span>QR</span>
+                          </Link>
+                        )}
                     </td>
                   </tr>
                 ))

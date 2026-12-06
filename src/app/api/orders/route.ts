@@ -123,23 +123,71 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    // Redact sensitive vendor wholesale financials and escrow payout details for SALES role
+    // Redact sensitive vendor wholesale financials, bank details, and escrow payout details for SALES role
     if (user.role === 'SALES') {
       const sanitizedOrders = orders.map((o: any) => {
         const {
-          procurementCost,
-          vendorPayoutRef,
-          vendorPayoutStatus,
+          procurementCost: _pc,
+          vendorPayoutRef: _vpr,
+          vendorPayoutStatus: _vps,
+          vendorPayoutAt: _vpa,
+          vendorPayoutNotes: _vpn,
+          vendor: _v,
           ...safeOrder
         } = o;
-        return safeOrder;
+        return {
+          ...safeOrder,
+          vendor: _v ? { id: _v.id, name: _v.name } : null,
+          documents: Array.isArray(o.documents)
+            ? o.documents.filter((d: any) => !['ADMIN_ONLY', 'VENDOR_VISIBLE'].includes(d.visibility) || d.visibility === 'CUSTOMER_VISIBLE')
+            : [],
+        };
+      });
+      return NextResponse.json({ success: true, data: sanitizedOrders });
+    }
+
+    // Enforce logistics-only boundary for DELIVERY_AGENT role (hide breeder wholesale payouts/bank & customer refund/admin internals)
+    if (user.role === 'DELIVERY_AGENT') {
+      const sanitizedOrders = orders.map((o: any) => {
+        const {
+          procurementCost: _pc,
+          vendorPayoutStatus: _vps,
+          vendorPayoutRef: _vpr,
+          vendorPayoutAt: _vpa,
+          vendorPayoutNotes: _vpn,
+          refundAmount: _ra,
+          refundRef: _rr,
+          refundReason: _rs,
+          refundProofUrl: _rpu,
+          refundedAt: _rat,
+          internalNotes: _in,
+          vendor: _v,
+          ...restOrder
+        } = o;
+        return {
+          ...restOrder,
+          vendor: _v
+            ? {
+                id: _v.id,
+                name: _v.name,
+                phone: _v.phone,
+                address: _v.address,
+                mapUrl: _v.mapUrl,
+                secondaryAddress: _v.secondaryAddress,
+                secondaryMapUrl: _v.secondaryMapUrl,
+              }
+            : null,
+          documents: Array.isArray(o.documents)
+            ? o.documents.filter((d: any) => d.visibility !== 'ADMIN_ONLY')
+            : [],
+        };
       });
       return NextResponse.json({ success: true, data: sanitizedOrders });
     }
 
     // Enforce privacy and lifecycle boundary for VENDOR (Breeder / Seller) role:
-    // 1. Redact all customer identity, email, phone, address, internal notes, and post-medical POD/QR proofs
-    // 2. Stop breeder stage visibility cleanly at the Medical Clinic Area (no delivery tracking)
+    // 1. Redact all customer identity, email, phone, address, billing/advance, internal notes, and post-medical POD/QR proofs
+    // 2. Stop breeder stage & pet status visibility cleanly at the Medical Clinic Area (no delivery tracking)
     if (user.role === 'VENDOR') {
       const sanitizedOrders = orders.map((o: any) => {
         const isMedicalDone = [
@@ -153,6 +201,11 @@ export async function GET(req: NextRequest) {
           customerId: _cid,
           customerEmail: _ce,
           internalNotes: _in,
+          advancePaid: _ap,
+          paymentStatus: _ps,
+          paymentMode: _pm,
+          adCampaign: _ac,
+          orderSource: _os,
           refundAmount: _ra,
           refundRef: _rr,
           refundReason: _rs,
@@ -164,6 +217,15 @@ export async function GET(req: NextRequest) {
           ...restOrder
         } = o;
 
+        const cappedPet = o.pet
+          ? {
+              ...o.pet,
+              status: ['READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(o.pet.status)
+                ? 'MEDICAL_APPROVED'
+                : o.pet.status,
+            }
+          : null;
+
         const safeDocs = Array.isArray(o.documents)
           ? o.documents.filter(
               (d: any) =>
@@ -174,6 +236,7 @@ export async function GET(req: NextRequest) {
 
         return {
           ...restOrder,
+          pet: cappedPet,
           customerName: 'Furora Client (Protected)',
           customerContact: 'Furora Escrow Protected',
           deliveryAddress: 'Furora Partner Logistics Hub',

@@ -903,6 +903,8 @@ export default function AdminOrderOverwriteModal({
                     </select>
                     <input
                       type="number"
+                      step="any"
+                      min="0"
                       value={advancePaid}
                       onChange={(e) => setAdvancePaid(e.target.value)}
                       placeholder="Advance ₹"
@@ -1446,6 +1448,8 @@ export default function AdminOrderOverwriteModal({
                       <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Paid / Advance (₹)</label>
                       <input
                         type="number"
+                        step="any"
+                        min="0"
                         value={advancePaid}
                         onChange={(e) => setAdvancePaid(e.target.value)}
                         placeholder="e.g. 25000"
@@ -1474,6 +1478,8 @@ export default function AdminOrderOverwriteModal({
                       <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Discussed Payout (₹)</label>
                       <input
                         type="number"
+                        step="any"
+                        min="0"
                         value={procurementCost}
                         onChange={(e) => setProcurementCost(e.target.value)}
                         placeholder="e.g. 25000"
@@ -1547,6 +1553,8 @@ export default function AdminOrderOverwriteModal({
                       <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Refund Amount (₹)</label>
                       <input
                         type="number"
+                        step="any"
+                        min="0"
                         value={refundAmount}
                         onChange={(e) => setRefundAmount(e.target.value)}
                         placeholder="0"

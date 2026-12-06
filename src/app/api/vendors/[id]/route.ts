@@ -119,9 +119,25 @@ export async function GET(
             status: true,
             sex: true,
             colour: true,
+            dob: true,
+            photos: true,
             microchipNumber: true,
+            returnConfirmedAt: true,
+            returnConfirmedBy: true,
+            returnNotes: true,
             breed: { select: { name: true } },
             category: { select: { name: true } },
+            order: { select: { id: true, orderId: true, status: true } },
+            medicalRecords: {
+              orderBy: { timestamp: 'desc' },
+              take: 3,
+              select: { id: true, result: true, reason: true, proofDocs: true, timestamp: true },
+            },
+            inspections: {
+              orderBy: { timestamp: 'desc' },
+              take: 3,
+              select: { id: true, result: true, failureReason: true, photos: true, timestamp: true },
+            },
           },
         },
       },
@@ -131,8 +147,24 @@ export async function GET(
       return NextResponse.json({ success: false, error: 'Breeder / Seller partner not found' }, { status: 404 });
     }
 
+    const vendorAssignedCategories = safeJsonParse(vendor.assignedCategories, []);
+    const openPoolWhere: any = {
+      status: 'ORDER_RECEIVED',
+      vendorId: null,
+    };
+    if (Array.isArray(vendorAssignedCategories) && vendorAssignedCategories.length > 0) {
+      openPoolWhere.categoryId = { in: vendorAssignedCategories };
+    }
+    const unassignedPoolOrdersCount = await prisma.order.count({ where: openPoolWhere });
+
     const compliance = evaluateBreederCompliance(vendor);
     const voidStatuses = new Set(['VENDOR_REJECTED', 'INSPECTION_FAILED', 'MEDICAL_FAILED', 'CANCELLED_REFUNDED']);
+
+    let assignedOrdersCount = 0;
+    let awaitingAcceptanceCount = 0;
+    let acceptedOrdersCount = 0;
+    let declinedOrdersCount = 0;
+    let activeInProgressCount = 0;
 
     let totalDiscussed = 0;
     let totalActiveDiscussed = 0;
@@ -205,6 +237,18 @@ export async function GET(
       const monthKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
       const monthLabel = dt.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
+      assignedOrdersCount += 1;
+      if (o.status === 'VENDOR_ASSIGNED') {
+        awaitingAcceptanceCount += 1;
+      } else if (o.status === 'VENDOR_REJECTED') {
+        declinedOrdersCount += 1;
+      } else if (o.vendorAccepted || ['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED', 'INSPECTION_FAILED', 'MEDICAL_FAILED'].includes(o.status)) {
+        acceptedOrdersCount += 1;
+      }
+      if (['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status)) {
+        activeInProgressCount += 1;
+      }
+
       if (!monthlyMap.has(monthKey)) {
         monthlyMap.set(monthKey, {
           monthKey,
@@ -261,9 +305,28 @@ export async function GET(
         pet: o.pet
           ? {
               ...o.pet,
+              status:
+                actor.role === 'VENDOR' &&
+                ['READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(o.pet.status)
+                  ? 'MEDICAL_APPROVED'
+                  : o.pet.status,
+              rawReturnFlag: o.pet.status === 'RETURNED',
               photos: safeJsonParse(o.pet.photos, []),
             }
           : null,
+        petReturnInfo: {
+          hasFailure:
+            medicalOutcome === 'FAILED' ||
+            latestInspection?.result === 'FAIL' ||
+            o.status === 'MEDICAL_FAILED' ||
+            o.status === 'INSPECTION_FAILED' ||
+            o.pet?.status === 'RETURNED',
+          petMarkedReturned: o.pet?.status === 'RETURNED',
+          physicallyReturnedToBreeder: Boolean(o.pet?.returnConfirmedAt),
+          returnConfirmedAt: o.pet?.returnConfirmedAt || null,
+          returnConfirmedBy: o.pet?.returnConfirmedBy || null,
+          returnNotes: o.pet?.returnNotes || null,
+        },
         agent: o.agent,
         clinicInfo: {
           clinicId: o.clinicId,
@@ -334,28 +397,104 @@ export async function GET(
       .map((o: any) => ({
         orderId: o.orderId,
         id: o.id,
+        monthKey: o.monthKey,
         monthLabel: o.monthLabel,
         createdAt: o.createdAt,
         breedName: o.breed?.name || 'Pet',
         petId: o.pet?.petId || null,
         discussedAmount: o.discussedAmount,
         paidAmount: o.paidAmount,
+        receivedAmount: o.paidAmount,
         unpaidAmount: o.unpaidAmount,
+        pendingAmount: o.unpaidAmount,
         isVoided: o.isVoided,
+        vendorPayoutStatus: o.vendorPayoutStatus || 'UNASSIGNED',
+        vendorPayoutRef: o.vendorPayoutRef,
+        vendorPayoutAt: o.vendorPayoutAt,
+        vendorPayoutNotes: o.vendorPayoutNotes,
+        vendorDeclineReason: o.vendorDeclineReason,
+        category: o.category,
+        breed: o.breed,
+        pet: o.pet
+          ? {
+              id: o.pet.id,
+              petId: o.pet.petId,
+              sex: o.pet.sex,
+              colour: o.pet.colour,
+            }
+          : null,
         status: o.vendorPayoutStatus,
         ref: o.vendorPayoutRef,
         settledAt: o.vendorPayoutAt,
         notes: o.vendorPayoutNotes,
       }));
 
-    const { password: _pw, tempPassword: _tpw, certAlertLog: _cal, ...safeVendor } = vendor as any;
+    // Include select return fields on vendorPets & compute failed return records (even for pets unlinked after medical reassign)
+    const enrichedVendorPets = (vendor.vendorPets || []).map((p: any) => {
+      const cappedPetStatus =
+        actor.role === 'VENDOR' &&
+        ['READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(p.status)
+          ? 'MEDICAL_APPROVED'
+          : p.status;
+      const medFailRec = (p.medicalRecords || []).find((m: any) => m.result === 'FAILED') || null;
+      const inspFailRec = (p.inspections || []).find((i: any) => i.result === 'FAIL') || null;
+      const latestMedRec = p.medicalRecords?.[0] || null;
+      return {
+        ...p,
+        status: cappedPetStatus,
+        rawStatus: actor.role === 'ADMIN' ? p.status : undefined,
+        rawReturnFlag: p.status === 'RETURNED',
+        photos: safeJsonParse(p.photos, []),
+        order: p.order
+          ? {
+              id: p.order.id,
+              orderId: p.order.orderId,
+              status:
+                actor.role === 'VENDOR' &&
+                ['READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(p.order.status)
+                  ? 'MEDICAL_APPROVED'
+                  : p.order.status,
+            }
+          : null,
+        hasFailedHistory: Boolean(medFailRec || inspFailRec || p.status === 'RETURNED'),
+        failedReason: medFailRec?.reason || inspFailRec?.failureReason || null,
+        failedProofDocs: safeJsonParse(medFailRec?.proofDocs, []),
+        failedAt: medFailRec?.timestamp || inspFailRec?.timestamp || null,
+        latestMedicalResult: latestMedRec?.result || null,
+      };
+    });
+
+    const failedPetRecords = enrichedVendorPets.filter((p: any) => p.hasFailedHistory);
+    const failedPetsReturnedCount = failedPetRecords.filter((p: any) => Boolean(p.returnConfirmedAt)).length;
+    const failedPetsPendingReturnCount = failedPetRecords.filter((p: any) => !p.returnConfirmedAt).length;
+    const unassignedPetsCount = enrichedVendorPets.filter((p: any) => p.status === 'AVAILABLE' && !p.order).length;
+    const assignedPetsCount = enrichedVendorPets.length - unassignedPetsCount;
+
+    const { password: _pw, tempPassword: _tpw, certAlertLog: _cal, vendorPets: _vpRaw, ...safeVendor } = vendor as any;
 
     return NextResponse.json({
       success: true,
       data: {
         ...safeVendor,
+        vendorPets: enrichedVendorPets,
         vendorOrders: enrichedOrders,
+        failedPetRecords,
         compliance,
+        orderMetrics: {
+          assignedOrdersCount,
+          awaitingAcceptanceCount,
+          acceptedOrdersCount,
+          declinedOrdersCount,
+          activeInProgressCount,
+          totalPetsCount: enrichedVendorPets.length,
+          unassignedPetsCount,
+          assignedPetsCount,
+          unassignedPoolOrdersCount,
+          medicalCompletedCount: medicalApprovedCount,
+          medicalFailedCount,
+          failedPetsReturnedCount,
+          failedPetsPendingReturnCount,
+        },
         financialSummary: {
           totalDiscussed,
           totalActiveDiscussed,
