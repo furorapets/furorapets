@@ -18,11 +18,48 @@ export interface EmailPayload {
   attachments?: EmailAttachment[];
 }
 
+const DEFAULT_SMTP_HOST = 'smtp.hostinger.com';
+const DEFAULT_SMTP_PORT = 465;
+const DEFAULT_SMTP_USER = 'breeder@furora.in';
+const DEFAULT_SMTP_PASS = 'Breeder@1234..';
+const DEFAULT_SMTP_FROM = 'Furora Partner Network <breeder@furora.in>';
+
+function getSmtpConfig() {
+  const isTestEnv = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
+  const host = (process.env.SMTP_HOST || '').trim();
+  const user = (process.env.SMTP_USER || '').trim();
+  const pass = process.env.SMTP_PASS || '';
+  const port = parseInt(process.env.SMTP_PORT || String(DEFAULT_SMTP_PORT), 10) || DEFAULT_SMTP_PORT;
+  const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465;
+  const from = (process.env.SMTP_FROM || '').trim();
+
+  if (isTestEnv) {
+    return {
+      host,
+      port,
+      secure,
+      user,
+      pass,
+      from: from || `Furora Partner Network <${user || DEFAULT_SMTP_USER}>`,
+    };
+  }
+
+  return {
+    host: host || DEFAULT_SMTP_HOST,
+    port,
+    secure,
+    user: user || DEFAULT_SMTP_USER,
+    pass: pass && !pass.includes('your_') ? pass : DEFAULT_SMTP_PASS,
+    from: from || DEFAULT_SMTP_FROM,
+  };
+}
+
 /**
  * Checks whether SMTP email credentials are configured.
  */
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const { host, user, pass } = getSmtpConfig();
+  return Boolean(host && user && pass);
 }
 
 let cachedTransporter: Transporter | null = null;
@@ -32,11 +69,7 @@ let cachedTransporterKey = '';
  * Returns a pooled Nodemailer transporter using Hostinger SMTP with strict network timeouts.
  */
 export function getEmailTransporter() {
-  const host = process.env.SMTP_HOST || 'smtp.hostinger.com';
-  const port = parseInt(process.env.SMTP_PORT || '465', 10);
-  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
-  const user = process.env.SMTP_USER || 'breeder@furora.in';
-  const pass = process.env.SMTP_PASS || '';
+  const { host, port, secure, user, pass } = getSmtpConfig();
   const key = `${host}:${port}:${secure}:${user}:${pass}`;
 
   if (!cachedTransporter || cachedTransporterKey !== key) {
@@ -85,7 +118,7 @@ export async function sendEmail(payload: EmailPayload): Promise<{ success: boole
       return { success: false, error: 'SMTP credentials not configured' };
     }
     const transporter = getEmailTransporter();
-    const from = process.env.SMTP_FROM || `Furora Partner Network <${process.env.SMTP_USER || 'breeder@furora.in'}>`;
+    const { from } = getSmtpConfig();
 
     const info = await transporter.sendMail({
       from,

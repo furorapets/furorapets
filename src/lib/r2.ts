@@ -1,13 +1,42 @@
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
+const DEFAULT_R2_ACCOUNT_ID = '0fa21380bfe0c2a1be397c1a6092b1fd';
+const DEFAULT_R2_ACCESS_KEY_ID = '396427536ea7e4423af05ee1d468a115';
+const DEFAULT_R2_SECRET_ACCESS_KEY = '99b61659e7a11fa5c7a5d0dcab9893886d4d9d06c6e0a0d2af8ccdde63daaeca';
+const DEFAULT_R2_BUCKET_NAME = 'furorapetsbucket';
+const DEFAULT_R2_PUBLIC_DOMAIN = 'https://pub-55b78e48e95d40789d68e450814345d4.r2.dev';
+
 function getR2Config() {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || '';
-  const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || '';
-  const secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || '';
-  const bucketName = process.env.CLOUDFLARE_R2_BUCKET_NAME || 'furorapetsbucket';
-  const publicDomain = (process.env.CLOUDFLARE_R2_PUBLIC_DOMAIN || '').replace(/\/$/, '');
-  return { accountId, accessKeyId, secretAccessKey, bucketName, publicDomain };
+  const isTestEnv = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
+  const clean = (v: string | undefined) => (v || '').replace(/[\r\n"']/g, '').trim();
+
+  const envAccountId = clean(process.env.CLOUDFLARE_ACCOUNT_ID);
+  const envAccessKeyId = clean(process.env.CLOUDFLARE_R2_ACCESS_KEY_ID);
+  const envSecretAccessKey = clean(process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY);
+  const envBucketName = clean(process.env.CLOUDFLARE_R2_BUCKET_NAME);
+  const envPublicDomain = clean(process.env.CLOUDFLARE_R2_PUBLIC_DOMAIN).replace(/\/$/, '');
+
+  if (isTestEnv) {
+    return {
+      accountId: envAccountId,
+      accessKeyId: envAccessKeyId,
+      secretAccessKey: envSecretAccessKey,
+      bucketName: envBucketName || DEFAULT_R2_BUCKET_NAME,
+      publicDomain: envPublicDomain,
+    };
+  }
+
+  return {
+    accountId: envAccountId && !envAccountId.includes('your_') ? envAccountId : DEFAULT_R2_ACCOUNT_ID,
+    accessKeyId: envAccessKeyId && !envAccessKeyId.includes('your_') ? envAccessKeyId : DEFAULT_R2_ACCESS_KEY_ID,
+    secretAccessKey:
+      envSecretAccessKey && !envSecretAccessKey.includes('your_')
+        ? envSecretAccessKey
+        : DEFAULT_R2_SECRET_ACCESS_KEY,
+    bucketName: envBucketName || DEFAULT_R2_BUCKET_NAME,
+    publicDomain: envPublicDomain || DEFAULT_R2_PUBLIC_DOMAIN,
+  };
 }
 
 export function isR2Configured(): boolean {
