@@ -56,6 +56,7 @@ export async function POST(req: NextRequest) {
 
     // 2. Lookup account primarily by Email (silent fallback for legacy handles)
     let user: any = null;
+    let dbLookupFailed = false;
     const authSelect = {
       id: true,
       email: true,
@@ -94,7 +95,18 @@ export async function POST(req: NextRequest) {
         }
       } catch (rawErr) {
         console.error('[Login] Raw query fallback failed:', rawErr);
+        dbLookupFailed = true;
       }
+    }
+
+    if (dbLookupFailed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Authentication database is unavailable. Please verify Turso environment configuration.',
+        },
+        { status: 503 }
+      );
     }
 
     if (!user) {

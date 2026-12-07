@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { NextRequest } from 'next/server';
@@ -299,6 +299,34 @@ describe('SaaS Enterprise Security Hardening & Zero-Trust Verification', () => {
       expect(data.success).toBe(false);
       expect(data.error).toContain('Too many login attempts');
       expect(blockedRes.headers.get('Retry-After')).toBeDefined();
+    });
+
+    it('returns 503 instead of 401 when the authentication database is unavailable', async () => {
+      const { default: prisma } = await import('../src/lib/prisma');
+      const findSpy = vi.spyOn(prisma.user, 'findFirst').mockRejectedValueOnce(new Error('no such table: main.User'));
+      const rawSpy = vi.spyOn(prisma, '$queryRawUnsafe').mockRejectedValueOnce(new Error('no such table: main.User'));
+
+      try {
+        const dbErrId = `db_outage_${Date.now().toString(36)}`;
+        resetRateLimit(`${dbErrId}:unknown`);
+        const req = new NextRequest('http://localhost:3000/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: dbErrId,
+            password: 'any_password',
+          }),
+        });
+
+        const res = await loginHandler(req);
+        expect(res.status).toBe(503);
+        const data = await res.json();
+        expect(data.success).toBe(false);
+        expect(data.error).toContain('Authentication database is unavailable');
+      } finally {
+        findSpy.mockRestore();
+        rawSpy.mockRestore();
+      }
     });
   });
 });
