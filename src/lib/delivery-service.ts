@@ -4,6 +4,10 @@ import { assertAgentOrderAccess } from './rbac';
 import { sendCustomerDeliveryCompletedEmail } from './email';
 import { notifyAdminOrderOverwrite } from './breeder-compliance';
 import { verifyPassword } from './password';
+import { checkRateLimit, resetRateLimit } from './rate-limiter';
+import { generatePetCertificate } from './certificate-service';
+import { validateOrderTransition, mapOrderStatusToPetStatus } from './state-machine';
+import { OrderStatus } from '@/types';
 
 export interface SubmitDeliveryInput {
   orderId: string;
@@ -58,12 +62,43 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
   if (new Date(order.deliveryOtpExpiresAt).getTime() < Date.now()) {
     throw new Error('The Delivery Verification OTP has expired (valid 30 mins). Please send a fresh OTP.');
   }
+  const otpRate = checkRateLimit(`delivery_otp_verify:${order.id}`, 5, 10 * 60 * 1000);
+  if (!otpRate.allowed) {
+    await prisma.order
+      .update({
+        where: { id: order.id },
+        data: { deliveryOtpHash: null, deliveryOtpExpiresAt: null },
+      })
+      .catch(() => {});
+    throw new Error(
+      `Too many invalid Delivery OTP attempts. Existing OTP invalidated — please send a fresh OTP (retry in ${otpRate.retryAfterSeconds}s).`
+    );
+  }
   const otpCheck = await verifyPassword(cleanOtp, order.deliveryOtpHash);
   if (!otpCheck.valid) {
     throw new Error('Invalid 6-digit Delivery OTP. Please verify the code from the Customer or HQ Admin email.');
   }
+  resetRateLimit(`delivery_otp_verify:${order.id}`);
 
   const deliveryRecord = await prisma.$transaction(async (tx) => {
+    // 0. Atomically claim the order and consume OTP inside the transaction to prevent double completion
+    const claimed = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        status: 'READY_FOR_DELIVERY',
+        deliveryOtpHash: order.deliveryOtpHash,
+      },
+      data: {
+        status: 'DELIVERY_COMPLETED',
+        deliveryOtpVerifiedAt: new Date(),
+        deliveryOtpHash: null,
+        deliveryOtpExpiresAt: null,
+      },
+    });
+    if (claimed.count === 0) {
+      throw new Error('Concurrent delivery completion detected or OTP invalidated. Please refresh and try again.');
+    }
+
     // 1. Create Delivery Record
     const record = await tx.deliveryRecord.create({
       data: {
@@ -112,20 +147,17 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
       data: { status: 'DELIVERED' },
     });
 
-    // 4. Transition Order to DELIVERY_COMPLETED and consume OTP cleanly
-    const updatedOrder = await tx.order.update({
+    // 4. Reload updated Order for callers
+    const updatedOrder = await tx.order.findUniqueOrThrow({
       where: { id: order.id },
-      data: {
-        status: 'DELIVERY_COMPLETED',
-        deliveryOtpVerifiedAt: new Date(),
-        deliveryOtpHash: null,
-        deliveryOtpExpiresAt: null,
-      },
       include: { pet: true },
     });
 
     return { record, order: updatedOrder };
   });
+
+  // Automatically issue verifiable public certificate post-completion
+  await generatePetCertificate(order.id).catch(() => {});
 
   // Log audit
   await logAudit({
@@ -297,17 +329,19 @@ export async function overwriteDeliveryCompletion(input: OverwriteDeliveryInput)
       });
     }
 
-    const nextStatus = input.targetOrderStatus || 'DELIVERY_COMPLETED';
+    const nextStatus = (input.targetOrderStatus || 'DELIVERY_COMPLETED') as OrderStatus;
+    validateOrderTransition(order.status as OrderStatus, nextStatus, true);
     const updatedOrder = await tx.order.update({
       where: { id: order.id },
       data: { status: nextStatus },
       include: { pet: true, deliveryRecord: true },
     });
 
-    if (nextStatus === 'DELIVERY_COMPLETED') {
+    const syncedPetStatus = mapOrderStatusToPetStatus(nextStatus, order.pet?.status);
+    if (syncedPetStatus && order.pet?.status !== syncedPetStatus) {
       await tx.pet.update({
         where: { id: order.petId! },
-        data: { status: 'DELIVERED' },
+        data: { status: syncedPetStatus },
       });
     }
 

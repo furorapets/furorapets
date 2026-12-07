@@ -1,32 +1,83 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-export function middleware(request: NextRequest) {
+const SESSION_SECRET = process.env.SESSION_SECRET || 'furora_enterprise_saas_session_secret_2026';
+
+interface EdgeSessionPayload {
+  userId: string;
+  role: string;
+  exp: number;
+  iat?: number;
+}
+
+function base64UrlToUint8Array(base64url: string): Uint8Array {
+  const padded = base64url.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((base64url.length + 3) % 4);
+  const raw = atob(padded);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    bytes[i] = raw.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function verifyEdgeSessionToken(token: string | undefined): Promise<EdgeSessionPayload | null> {
+  if (!token || !token.includes('.')) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payloadStr, sigStr] = parts;
+  if (!payloadStr || !sigStr) return null;
+
+  try {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(SESSION_SECRET),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const sigBytes = base64UrlToUint8Array(sigStr);
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes.buffer as ArrayBuffer,
+      encoder.encode(payloadStr)
+    );
+    if (!valid) return null;
+
+    const payloadBytes = base64UrlToUint8Array(payloadStr);
+    const payload: EdgeSessionPayload = JSON.parse(new TextDecoder().decode(payloadBytes));
+    if (!payload.userId || !payload.role || !payload.exp || Date.now() > payload.exp) {
+      return null;
+    }
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function getRoleHomePath(role: string): string {
+  if (role === 'ADMIN') return '/admin';
+  if (role === 'VENDOR') return '/vendor';
+  if (role === 'SALES') return '/sales';
+  if (role === 'DELIVERY_AGENT') return '/agent';
+  if (role === 'CUSTOMER') return '/customer/order';
+  return '/login';
+}
+
+export async function middleware(request: NextRequest) {
   const host = request.headers.get('host') || '';
   const pathname = request.nextUrl.pathname;
 
-  const userId = request.cookies.get('furora_user_id')?.value;
-  const userRole = request.cookies.get('furora_user_role')?.value;
+  const sessionToken = request.cookies.get('furora_session')?.value;
+  const session = await verifyEdgeSessionToken(sessionToken);
+  const userId = session?.userId || null;
+  const userRole = session?.role || null;
 
   // 1. Root '/' path routing based on authentication & domain
   if (pathname === '/') {
-    if (userId) {
-      if (userRole === 'ADMIN') {
-        return NextResponse.redirect(new URL('/admin', request.url));
-      }
-      if (userRole === 'VENDOR') {
-        return NextResponse.redirect(new URL('/vendor', request.url));
-      }
-      if (userRole === 'SALES') {
-        return NextResponse.redirect(new URL('/sales', request.url));
-      }
-      if (userRole === 'DELIVERY_AGENT') {
-        return NextResponse.redirect(new URL('/agent', request.url));
-      }
-      if (userRole === 'CUSTOMER') {
-        return NextResponse.redirect(new URL('/customer/order', request.url));
-      }
-      return NextResponse.redirect(new URL('/vendor', request.url));
+    if (userId && userRole) {
+      return NextResponse.redirect(new URL(getRoleHomePath(userRole), request.url));
     }
 
     // Unauthenticated root visit:
@@ -39,63 +90,59 @@ export function middleware(request: NextRequest) {
 
   // 2. Strict Admin Security Guard: '/admin/*'
   if (pathname.startsWith('/admin')) {
-    if (!userId) {
+    if (!userId || !userRole) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }
 
-    // If logged in user is NOT an Admin, redirect to their role home
-    if (userRole && userRole !== 'ADMIN') {
-      if (userRole === 'VENDOR') return NextResponse.redirect(new URL('/vendor', request.url));
-      if (userRole === 'SALES') return NextResponse.redirect(new URL('/sales', request.url));
-      if (userRole === 'DELIVERY_AGENT') return NextResponse.redirect(new URL('/agent', request.url));
-      return NextResponse.redirect(new URL('/login', request.url));
+    if (userRole !== 'ADMIN') {
+      return NextResponse.redirect(new URL(getRoleHomePath(userRole), request.url));
     }
   }
 
   // 4. Vendor Route Guard: '/vendor/*'
   if (pathname.startsWith('/vendor')) {
-    if (!userId) {
+    if (!userId || !userRole) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }
 
-    if (userRole && userRole !== 'VENDOR' && userRole !== 'ADMIN') {
-      if (userRole === 'SALES') return NextResponse.redirect(new URL('/sales', request.url));
-      if (userRole === 'DELIVERY_AGENT') return NextResponse.redirect(new URL('/agent', request.url));
-      return NextResponse.redirect(new URL('/login', request.url));
+    if (userRole !== 'VENDOR' && userRole !== 'ADMIN') {
+      return NextResponse.redirect(new URL(getRoleHomePath(userRole), request.url));
     }
   }
 
-  // 5. Sales Route Guard: '/sales/*'
+  // 5. Sales Route Guard: '/sales/*' (strictly SALES or ADMIN only)
   if (pathname.startsWith('/sales')) {
-    if (!userId) {
+    if (!userId || !userRole) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
+    }
+
+    if (userRole !== 'SALES' && userRole !== 'ADMIN') {
+      return NextResponse.redirect(new URL(getRoleHomePath(userRole), request.url));
     }
   }
 
   // 6. Delivery Agent Route Guard: '/agent/*'
   if (pathname.startsWith('/agent')) {
-    if (!userId) {
+    if (!userId || !userRole) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }
 
-    if (userRole && userRole !== 'DELIVERY_AGENT' && userRole !== 'ADMIN') {
-      if (userRole === 'VENDOR') return NextResponse.redirect(new URL('/vendor', request.url));
-      if (userRole === 'SALES') return NextResponse.redirect(new URL('/sales', request.url));
-      return NextResponse.redirect(new URL('/login', request.url));
+    if (userRole !== 'DELIVERY_AGENT' && userRole !== 'ADMIN') {
+      return NextResponse.redirect(new URL(getRoleHomePath(userRole), request.url));
     }
   }
 
   // 7. Account Settings Route Guard: '/settings/*' (Accessible by all authenticated roles)
   if (pathname.startsWith('/settings')) {
-    if (!userId) {
+    if (!userId || !userRole) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);

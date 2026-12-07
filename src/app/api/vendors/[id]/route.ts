@@ -13,6 +13,7 @@ import {
   checkAndSendBreederExpiryAlerts,
   getActiveAdminEmails,
 } from '@/lib/breeder-compliance';
+import { VENDOR_ALLOWED_AUDIT_ACTIONS } from '@/lib/state-machine';
 
 export const dynamic = 'force-dynamic';
 
@@ -242,10 +243,10 @@ export async function GET(
         awaitingAcceptanceCount += 1;
       } else if (o.status === 'VENDOR_REJECTED') {
         declinedOrdersCount += 1;
-      } else if (o.vendorAccepted || ['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED', 'INSPECTION_FAILED', 'MEDICAL_FAILED'].includes(o.status)) {
+      } else if (o.vendorAccepted || ['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED', 'INSPECTION_FAILED', 'MEDICAL_FAILED'].includes(o.status)) {
         acceptedOrdersCount += 1;
       }
-      if (['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status)) {
+      if (['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status)) {
         activeInProgressCount += 1;
       }
 
@@ -362,8 +363,7 @@ export async function GET(
         documents: filteredDocs,
         milestones: (o.auditLogs || [])
           .filter((log: any) =>
-            actor.role === 'ADMIN' ||
-            !['DELIVERY_COMPLETED', 'CUSTOMER_REFUNDED'].includes(log.action)
+            actor.role === 'ADMIN' || VENDOR_ALLOWED_AUDIT_ACTIONS.has(log.action)
           )
           .map((log: any) => ({
             id: log.id,

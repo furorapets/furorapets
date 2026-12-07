@@ -221,13 +221,13 @@ export default function TrackOrderPage() {
           </div>
         </div>
 
-        {/* Back Link to Admin */}
+        {/* Staff Login Link */}
         <div className="text-center pt-2">
           <Link
-            href="/admin/orders"
+            href="/login"
             className="text-xs text-slate-500 hover:text-slate-900 font-semibold transition"
           >
-            Are you a Furora Staff member? Return to Operations Dashboard &rarr;
+            Are you a Furora Staff member? Sign in to Operations Portal &rarr;
           </Link>
         </div>
       </div>

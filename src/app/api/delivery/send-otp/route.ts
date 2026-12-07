@@ -6,6 +6,7 @@ import { hashPassword } from '@/lib/password';
 import { sendDeliveryHandoverOtpEmail } from '@/lib/email';
 import { getActiveAdminEmails } from '@/lib/breeder-compliance';
 import { logAudit } from '@/lib/audit';
+import { checkOtpRateLimit, resetRateLimit } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,9 +58,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const otp = crypto.randomInt(100000, 999999).toString();
+    const rateCheck = checkOtpRateLimit(`delivery_otp:${order.id}`);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many OTP requests for this order. Wait ${rateCheck.retryAfterSeconds}s before resending.`,
+        },
+        { status: 429 }
+      );
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const deliveryOtpHash = await hashPassword(otp);
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes validity
+    resetRateLimit(`delivery_verify:${order.id}`);
 
     await prisma.order.update({
       where: { id: order.id },
@@ -114,7 +126,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await Promise.all(dispatchPromises);
+    const dispatchResults = await Promise.all(dispatchPromises);
+    const emailDelivered = dispatchResults.some((r) => r?.success);
 
     await logAudit({
       orderId: order.id,
@@ -135,6 +148,7 @@ export async function POST(req: NextRequest) {
       data: {
         orderId: order.orderId,
         expiresAt: expiresAt.toISOString(),
+        emailDelivered,
         sentToCustomer: Boolean(customerEmail),
         customerEmailMasked: customerEmail ? maskEmail(customerEmail) : null,
         adminRecipientsCount: adminEmails.length,

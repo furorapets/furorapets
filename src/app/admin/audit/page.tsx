@@ -181,8 +181,12 @@ export default function AdminAuditPage() {
               <option value="PET_CREATED">Pet Created</option>
               <option value="PET_STATUS_TRANSITION">Pet Status Transition</option>
               <option value="INVENTORY_OWNERSHIP_MOVE">Inventory Transfer</option>
-              <option value="ORDER_STATUS_TRANSITION">Order Transition</option>
+              <option value="ORDER_ADMIN_OVERWRITTEN">Admin Overwrite</option>
+              <option value="MEDICAL_EXAM_APPROVED">Medical Approved</option>
+              <option value="MEDICAL_EXAM_FAILED">Medical Failed</option>
+              <option value="DELIVERY_COMPLETED">Delivery Completed</option>
               <option value="DOCUMENT_UPLOADED">Document Upload</option>
+              <option value="USER_PASSWORD_CHANGED_SETTINGS">Password Changed</option>
             </select>
           </div>
         </div>

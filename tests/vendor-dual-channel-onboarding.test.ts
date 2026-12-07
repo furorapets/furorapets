@@ -1,19 +1,27 @@
-import { describe, it, expect, beforeAll } from 'vitest';
-import prisma from '../src/lib/prisma';
-import { GET as getVendors, POST as postVendor } from '../src/app/api/vendors/route';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { POST as postVendor } from '../src/app/api/vendors/route';
 import { PUT as updateVendor } from '../src/app/api/vendors/[id]/route';
 import { GET as checkPartnerStatus, POST as submitPartnerApplication } from '../src/app/api/vendor-onboarding/route';
-import { NextRequest } from 'next/server';
+import { TestSuiteContext } from './helpers/test-fixtures';
 
 describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
+  const ctx = new TestSuiteContext('dual_onb');
   const testPartnerEmail = `partner_${Date.now()}@furoratest.com`;
   let partnerId = '';
 
-  it('Channel 2 (Public Partner Landing Page): should allow a breeder kennel to submit an onboarding application with 5 compliance documents', async () => {
+  beforeAll(async () => {
+    await ctx.init();
+  });
+
+  afterAll(async () => {
+    await ctx.cleanup();
+  });
+
+  it('Channel 2 (Public Partner Landing Page): breeder submits onboarding application with compliance documents', async () => {
     const payload = {
       name: 'Blue Ridge K9 Academy & Kennel',
       email: testPartnerEmail,
-      phone: '+91 9988776655',
+      phone: `+91 99${Math.floor(10000000 + Math.random() * 89999999)}`,
       address: 'Plot 42, Devanahalli Highway, Bangalore',
       kennelRegNumber: 'KCI-BREED-2026-9901',
       kennelRegDoc: 'https://docs.furora.com/kci-cert-blueridge.pdf',
@@ -24,11 +32,7 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
       ethicalDeclaration: true,
     };
 
-    const req = new NextRequest('http://localhost:3000/api/vendor-onboarding', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-
+    const req = ctx.authRequest('http://localhost:3000/api/vendor-onboarding', 'POST', payload);
     const res = await submitPartnerApplication(req);
     const json = await res.json();
 
@@ -37,31 +41,48 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     expect(json.data.onboardingStatus).toBe('PENDING');
     expect(json.data.kennelRegNumber).toBe('KCI-BREED-2026-9901');
     partnerId = json.data.id;
+    ctx.trackUser(partnerId);
   });
 
-  it('Partner Status Tracking: applicant should be able to query their status via email', async () => {
-    const req = new NextRequest(`http://localhost:3000/api/vendor-onboarding?email=${encodeURIComponent(testPartnerEmail)}`, {
-      method: 'GET',
-    });
-
-    const res = await checkPartnerStatus(req);
+  it('Partner Status Tracking: unauthenticated GET redacts PII/bank fields; Admin GET returns full profile', async () => {
+    const unauthReq = ctx.authRequest(
+      `http://localhost:3000/api/vendor-onboarding?email=${encodeURIComponent(testPartnerEmail)}`,
+      'GET'
+    );
+    const res = await checkPartnerStatus(unauthReq);
     const json = await res.json();
 
     expect(res.status).toBe(200);
     expect(json.success).toBe(true);
-    expect(json.data.email).toBe(testPartnerEmail);
     expect(json.data.onboardingStatus).toBe('PENDING');
+    expect(json.data.kennelRegNumber).toBe('KCI-BREED-2026-9901');
+    expect(json.data.email).toBeUndefined();
+    expect(json.data.phone).toBeUndefined();
+    expect(json.data.govIdDoc).toBeUndefined();
+    expect(json.data.bankAccountNumber).toBeUndefined();
+
+    const adminReq = ctx.authRequest(
+      `http://localhost:3000/api/vendor-onboarding?email=${encodeURIComponent(testPartnerEmail)}`,
+      'GET',
+      undefined,
+      ctx.admin
+    );
+    const adminRes = await checkPartnerStatus(adminReq);
+    const adminJson = await adminRes.json();
+    expect(adminRes.status).toBe(200);
+    expect(adminJson.data.email).toBe(testPartnerEmail);
   });
 
   it('Admin Review & Feedback: Admin inspects documents and requests re-submission with feedback notes', async () => {
-    const req = new NextRequest(`http://localhost:3000/api/vendors/${partnerId}`, {
-      method: 'PUT',
-      headers: { 'x-furora-user-id': 'usr_admin' },
-      body: JSON.stringify({
+    const req = ctx.authRequest(
+      `http://localhost:3000/api/vendors/${partnerId}`,
+      'PUT',
+      {
         action: 'REQUEST_CHANGES',
         onboardingNotes: 'Govt ID Aadhaar scan is partially blurred and Vet MoU expired on October 2026. Please upload clear, updated copies.',
-      }),
-    });
+      },
+      ctx.admin
+    );
 
     const res = await updateVendor(req, { params: Promise.resolve({ id: partnerId }) });
     const json = await res.json();
@@ -73,10 +94,18 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
   });
 
   it('Partner Re-submission: Partner updates flagged documents via public onboarding endpoint, resetting status to PENDING', async () => {
+    const adminGetReq = ctx.authRequest(
+      `http://localhost:3000/api/vendor-onboarding?email=${encodeURIComponent(testPartnerEmail)}`,
+      'GET',
+      undefined,
+      ctx.admin
+    );
+    const existingProfile = (await (await checkPartnerStatus(adminGetReq)).json()).data;
+
     const updatePayload = {
       name: 'Blue Ridge K9 Academy & Kennel',
       email: testPartnerEmail,
-      phone: '+91 9988776655',
+      phone: existingProfile.phone,
       address: 'Plot 42, Devanahalli Highway, Bangalore',
       kennelRegNumber: 'KCI-BREED-2026-9901',
       kennelRegDoc: 'https://docs.furora.com/kci-cert-blueridge.pdf',
@@ -88,11 +117,7 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
       isResubmission: true,
     };
 
-    const req = new NextRequest('http://localhost:3000/api/vendor-onboarding', {
-      method: 'POST',
-      body: JSON.stringify(updatePayload),
-    });
-
+    const req = ctx.authRequest('http://localhost:3000/api/vendor-onboarding', 'POST', updatePayload);
     const res = await submitPartnerApplication(req);
     const json = await res.json();
 
@@ -103,14 +128,15 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
   });
 
   it('Admin Approval: Admin verifies renewed documents and approves the kennel partner', async () => {
-    const req = new NextRequest(`http://localhost:3000/api/vendors/${partnerId}`, {
-      method: 'PUT',
-      headers: { 'x-furora-user-id': 'usr_admin' },
-      body: JSON.stringify({
+    const req = ctx.authRequest(
+      `http://localhost:3000/api/vendors/${partnerId}`,
+      'PUT',
+      {
         action: 'APPROVE',
         onboardingNotes: 'All 5 documents verified and compliant with Furora ethical breeding standard.',
-      }),
-    });
+      },
+      ctx.admin
+    );
 
     const res = await updateVendor(req, { params: Promise.resolve({ id: partnerId }) });
     const json = await res.json();
@@ -125,7 +151,7 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     const payload = {
       name: 'Grand Champion Siberian Kennels',
       email: directEmail,
-      phone: '+91 9123456789',
+      phone: `+91 91${Math.floor(10000000 + Math.random() * 89999999)}`,
       address: 'Sector 5, Alkapuri, Vadodara',
       kennelRegNumber: 'KCI-KEN-2026-4412',
       kennelRegDoc: 'https://docs.furora.com/kci-direct-cert.pdf',
@@ -136,12 +162,7 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
       onboardingStatus: 'APPROVED',
     };
 
-    const req = new NextRequest('http://localhost:3000/api/vendors', {
-      method: 'POST',
-      headers: { 'x-furora-user-id': 'usr_admin' },
-      body: JSON.stringify(payload),
-    });
-
+    const req = ctx.authRequest('http://localhost:3000/api/vendors', 'POST', payload, ctx.admin);
     const res = await postVendor(req);
     const json = await res.json();
 
@@ -149,5 +170,6 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     expect(json.success).toBe(true);
     expect(json.data.onboardingStatus).toBe('APPROVED');
     expect(json.data.role).toBe('VENDOR');
+    ctx.trackUser(json.data.id);
   });
 });

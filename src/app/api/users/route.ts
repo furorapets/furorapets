@@ -38,6 +38,20 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    const currentUser = await getCurrentUser(req);
+    if (!currentUser) {
+      return NextResponse.json(
+        { success: false, error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+    if (currentUser.role !== 'ADMIN') {
+      return NextResponse.json(
+        { success: false, error: 'Only Furora Admins can list staff and customer accounts' },
+        { status: 403 }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const role = searchParams.get('role');
     const type = searchParams.get('type');
@@ -67,9 +81,6 @@ export async function GET(req: NextRequest) {
         },
       },
     });
-
-    const currentUser = await getCurrentUser(req);
-    const isAdmin = currentUser?.role === 'ADMIN';
 
     // Never expose raw password hashes or tempPassword fields over API responses
     const sanitizedUsers = users.map((u) => {

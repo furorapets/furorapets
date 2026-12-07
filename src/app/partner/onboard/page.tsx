@@ -405,8 +405,9 @@ export default function PartnerOnboardPage() {
         secondaryMapUrl: data.data.secondaryMapUrl || '',
       }));
 
-      // If changes are requested or draft, or forceWizard is true, allow immediate transition into wizard!
-      if (forceWizard || data.data.onboardingStatus === 'CHANGES_REQUESTED' || data.data.onboardingStatus === 'DRAFT') {
+      // Only jump straight into WIZARD if full authenticated profile (with phone) was returned;
+      // otherwise show TRACK mode with OTP / Sign-In prompt so privacy-redacted GETs don't submit blank fields.
+      if (data.data.phone && (forceWizard || data.data.onboardingStatus === 'CHANGES_REQUESTED' || data.data.onboardingStatus === 'DRAFT')) {
         setPageMode('WIZARD');
         setWizardStep(1);
       } else {
@@ -2145,7 +2146,13 @@ export default function PartnerOnboardPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-black text-slate-900">{trackResult.name}</h3>
-                    <p className="text-xs text-slate-500">{trackResult.email} &bull; {trackResult.phone}</p>
+                    {trackResult.email || trackResult.phone ? (
+                      <p className="text-xs text-slate-500">
+                        {[trackResult.email, trackResult.phone].filter(Boolean).join(' • ')}
+                      </p>
+                    ) : trackResult.kennelRegNumber ? (
+                      <p className="text-xs text-slate-500 font-mono">Reg #{trackResult.kennelRegNumber}</p>
+                    ) : null}
                   </div>
                   <div>
                     {trackResult.onboardingStatus === 'APPROVED' ? (
@@ -2187,13 +2194,24 @@ export default function PartnerOnboardPage() {
                     <p className="whitespace-pre-wrap">{trackResult.onboardingNotes}</p>
                     <button
                       onClick={() => {
-                        setRegisteredVendor(trackResult);
-                        setPageMode('WIZARD');
-                        setWizardStep(1);
+                        if (trackResult.phone && trackResult.email) {
+                          setRegisteredVendor(trackResult);
+                          setPageMode('WIZARD');
+                          setWizardStep(1);
+                        } else {
+                          if (trackEmail.includes('@')) {
+                            setRegForm((prev) => ({
+                              ...prev,
+                              email: trackEmail.trim(),
+                              kennelName: trackResult.name || prev.kennelName,
+                            }));
+                          }
+                          setPageMode('LANDING');
+                        }
                       }}
                       className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold transition flex items-center gap-1.5"
                     >
-                      <span>Update Flagged Documents Now</span>
+                      <span>{trackResult.phone ? 'Update Flagged Documents Now' : 'Verify Email & Resume Application'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -2205,13 +2223,24 @@ export default function PartnerOnboardPage() {
                     <p className="mt-0.5">Please upload your compliance documents to submit for approval.</p>
                     <button
                       onClick={() => {
-                        setRegisteredVendor(trackResult);
-                        setPageMode('WIZARD');
-                        setWizardStep(1);
+                        if (trackResult.phone && trackResult.email) {
+                          setRegisteredVendor(trackResult);
+                          setPageMode('WIZARD');
+                          setWizardStep(1);
+                        } else {
+                          if (trackEmail.includes('@')) {
+                            setRegForm((prev) => ({
+                              ...prev,
+                              email: trackEmail.trim(),
+                              kennelName: trackResult.name || prev.kennelName,
+                            }));
+                          }
+                          setPageMode('LANDING');
+                        }
                       }}
                       className="mt-3 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold transition flex items-center gap-1.5"
                     >
-                      <span>Continue Filling Documents</span>
+                      <span>{trackResult.phone ? 'Continue Filling Documents' : 'Verify Email & Continue'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>

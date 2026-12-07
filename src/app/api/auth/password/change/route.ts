@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { verifyOtp } from '@/lib/otp';
 import { hashPassword } from '@/lib/password';
 import { sendPasswordUpdatedNotificationEmail } from '@/lib/email';
+import { checkRateLimit, resetRateLimit } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,6 +50,18 @@ export async function POST(req: NextRequest) {
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanPassword = newPassword.trim();
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const verifyLimitKey = `pw_verify:${cleanEmail}:${ip}`;
+    const verifyLimit = checkRateLimit(verifyLimitKey, 5, 10 * 60 * 1000);
+    if (!verifyLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Too many invalid verification attempts. Please wait ${verifyLimit.retryAfterSeconds}s or request a new OTP.`,
+        },
+        { status: 429 }
+      );
+    }
 
     // 2. Cryptographic OTP Verification
     const otpCheck = verifyOtp(otpToken, cleanEmail, otp, 'PASSWORD_CHANGE');
@@ -58,6 +71,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    resetRateLimit(verifyLimitKey);
 
     // 3. User Lookup
     const user = await prisma.user.findUnique({

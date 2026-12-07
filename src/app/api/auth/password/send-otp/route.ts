@@ -60,8 +60,6 @@ export async function POST(req: NextRequest) {
     // 1. Generate 6-digit OTP scoped for PASSWORD_CHANGE
     const { otp, token } = generateOtp(targetEmail, 'PASSWORD_CHANGE');
 
-    console.log(`[PASSWORD_OTP] Generated OTP for ${targetEmail} (${targetUser.role}): ${otp}`);
-
     // 2. Send email via Hostinger SMTP
     const emailResult = await sendPasswordChangeOtpEmail(
       targetEmail,
@@ -80,18 +78,6 @@ export async function POST(req: NextRequest) {
 
     if (!emailResult.success) {
       console.error('[PASSWORD_OTP] SMTP dispatch failed:', emailResult.error);
-      // If running locally in development or SMTP fails, provide the token and dev preview so testing isn't blocked
-      if (process.env.NODE_ENV === 'development') {
-        return NextResponse.json({
-          success: true,
-          otpToken: token,
-          email: targetEmail,
-          maskedEmail,
-          devOtp: otp,
-          message: `Verification code generated (Dev Preview: ${otp}). SMTP error: ${emailResult.error}`,
-        });
-      }
-
       return NextResponse.json(
         {
           success: false,
@@ -107,7 +93,6 @@ export async function POST(req: NextRequest) {
       email: targetEmail,
       maskedEmail,
       message: `A 6-digit verification code has been sent to ${maskedEmail}.`,
-      ...(process.env.NODE_ENV === 'development' ? { devOtp: otp } : {}),
     });
   } catch (error: any) {
     console.error('[PASSWORD_OTP_ERROR]:', error);

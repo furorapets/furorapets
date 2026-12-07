@@ -1,6 +1,8 @@
 import prisma from './prisma';
 import { logAudit } from './audit';
 import { linkPetToOrder } from './order-service';
+import { assertAgentOrderAccess } from './rbac';
+import { generatePetCertificate } from './certificate-service';
 import {
   sendCustomerOrderRefundEmail,
   sendCustomerPetReassignedEmail,
@@ -16,13 +18,17 @@ import {
 
 export interface SubmitMedicalInput {
   orderId: string;
-  petId: string;
+  petId?: string;
   actorId: string;
   result: 'APPROVED' | 'FAILED';
   reason?: string | null;
   proofDocs?: string[];
   vetClinicName?: string | null;
   vetDoctorName?: string | null;
+  parvoTestResult?: string | null;
+  distemperTestResult?: string | null;
+  coronaTestResult?: string | null;
+  medicalNotes?: string | null;
   documents?: Array<{
     type: string;
     visibility: string;
@@ -34,14 +40,37 @@ export interface SubmitMedicalInput {
 export async function submitMedicalExamination(input: SubmitMedicalInput) {
   const order = await prisma.order.findFirst({
     where: { OR: [{ id: input.orderId }, { orderId: input.orderId }] },
-    include: { pet: true, vendor: true, breed: true, agent: { select: { name: true, phone: true } } },
+    include: {
+      pet: true,
+      vendor: true,
+      breed: true,
+      agent: { select: { name: true, phone: true } },
+      customer: { select: { email: true } },
+    },
   });
 
   if (!order) throw new Error('Order not found');
   if (!order.petId) throw new Error('Order has no linked pet');
 
-  if (input.result === 'FAILED' && !input.reason) {
+  await assertAgentOrderAccess(input.actorId, order.id);
+
+  if (!['PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(order.status)) {
+    throw new Error(
+      `Medical examination is not allowed in order status '${order.status}'. Order must be in 'PICKUP_ACCEPTED' or 'MEDICAL_CHECK'.`
+    );
+  }
+
+  if (input.result === 'FAILED' && !input.reason?.trim()) {
     throw new Error('Mandatory reason and proof documentation required when failing medical examination');
+  }
+
+  if (
+    input.result === 'APPROVED' &&
+    [input.parvoTestResult, input.distemperTestResult, input.coronaTestResult].some(
+      (v) => String(v || '').toUpperCase() === 'POSITIVE'
+    )
+  ) {
+    throw new Error('Cannot approve medical clearance when Parvo, Corona, or Distemper screen is POSITIVE.');
   }
 
   const result = await prisma.$transaction(async (tx) => {
@@ -84,27 +113,31 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
     }
 
     if (input.result === 'APPROVED') {
-      // Pass Branch: Order -> MEDICAL_APPROVED -> READY_FOR_DELIVERY
+      // Pass Branch: Order -> MEDICAL_APPROVED (exact diagram milestone), Pet -> MEDICAL_APPROVED
       await tx.pet.update({
         where: { id: order.petId! },
         data: { status: 'MEDICAL_APPROVED' },
       });
 
+      const resolvedClinicName = input.vetClinicName?.trim() || order.vetClinicName || null;
+      const resolvedDoctorName = input.vetDoctorName?.trim() || order.vetDoctorName || null;
+
       const updatedOrder = await tx.order.update({
         where: { id: order.id },
         data: {
-          status: 'READY_FOR_DELIVERY',
-          medicalCertUrl: input.proofDocs?.[0] || null,
-          vetClinicName: input.vetClinicName || 'Crown Vet Specialty Animal Hospital & Diagnostics',
-          vetDoctorName: input.vetDoctorName || 'Dr. Aditi Mukherjee, BVSc & AH (Reg #VCI-2018-9941)',
-          vendorPayoutStatus: 'APPROVED_FOR_PAYOUT', // Escrow payout unlocked upon passing medical check!
+          status: 'MEDICAL_APPROVED',
+          medicalCertUrl: input.proofDocs?.[0] || order.medicalCertUrl || null,
+          ...(resolvedClinicName ? { vetClinicName: resolvedClinicName } : {}),
+          ...(resolvedDoctorName ? { vetDoctorName: resolvedDoctorName } : {}),
+          estimatedDeliveryTime: 'CLINICALLY_CLEARED',
+          vendorPayoutStatus: order.vendorId && order.vendorPayoutStatus !== 'SETTLED' ? 'ELIGIBLE_FOR_PAYOUT' : order.vendorPayoutStatus,
         },
         include: { pet: true },
       });
 
       return { medRecord, order: updatedOrder };
     } else {
-      // Failed Branch: Order -> MEDICAL_FAILED, Pet -> RETURNED to vendor
+      // Failed Branch: Order -> MEDICAL_FAILED, Pet -> RETURNED to vendor area
       await tx.pet.update({
         where: { id: order.petId! },
         data: { status: 'RETURNED' },
@@ -114,7 +147,8 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
         where: { id: order.id },
         data: {
           status: 'MEDICAL_FAILED',
-          vendorPayoutStatus: 'REFUNDED', // Zero payout released to vendor if pet fails health inspection!
+          vendorPayoutStatus: order.vendorId ? 'REFUNDED' : order.vendorPayoutStatus, // Zero payout released to vendor if pet fails health inspection!
+          estimatedDeliveryTime: null,
         },
         include: { pet: true },
       });
@@ -123,16 +157,37 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
     }
   });
 
+  if (input.result === 'APPROVED') {
+    generatePetCertificate(order.id).catch(() => {});
+  } else {
+    const targetCustomerEmail =
+      order.customerEmail ||
+      (order.customerContact?.includes('@') ? order.customerContact : null) ||
+      (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in') ? order.customer.email : null);
+    if (targetCustomerEmail) {
+      sendCustomerPetReassignedEmail({
+        customerEmail: targetCustomerEmail,
+        customerName: order.customerName,
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+      }).catch(() => {});
+    }
+  }
+
   // Log audit
   await logAudit({
     orderId: order.id,
     userId: input.actorId,
     action: input.result === 'APPROVED' ? 'MEDICAL_EXAM_APPROVED' : 'MEDICAL_EXAM_FAILED',
     fromState: order.status,
-    toState: input.result === 'APPROVED' ? 'READY_FOR_DELIVERY' : 'MEDICAL_FAILED',
+    toState: result.order.status,
     metadata: {
       result: input.result,
       reason: input.reason,
+      notes: input.medicalNotes || null,
+      parvoTestResult: input.parvoTestResult || null,
+      distemperTestResult: input.distemperTestResult || null,
+      coronaTestResult: input.coronaTestResult || null,
       vendorNotified: input.result === 'FAILED' ? order.vendor?.email : null,
     },
   });
@@ -203,6 +258,20 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       `Cannot resolve order in status '${order.status}'. Only failed orders (${allowedStatuses.join(', ')}) or forced Admin recovery are permitted.`
     );
   }
+  if (order.status === 'DELIVERY_COMPLETED') {
+    throw new Error('Cannot resolve a completed order (DELIVERY_COMPLETED) via failure recovery.');
+  }
+
+  if (input.procurementCost !== undefined && input.procurementCost !== null) {
+    if (!Number.isFinite(Number(input.procurementCost)) || Number(input.procurementCost) < 0) {
+      throw new Error('Procurement cost must be a valid non-negative number.');
+    }
+  }
+  if (input.refundAmount !== undefined && input.refundAmount !== null) {
+    if (!Number.isFinite(Number(input.refundAmount)) || Number(input.refundAmount) < 0) {
+      throw new Error('Refund amount must be a valid non-negative number.');
+    }
+  }
 
   const targetCustomerEmail =
     order.customerEmail ||
@@ -216,19 +285,7 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       throw new Error('Select a replacement Pet or a new Vendor when reassigning an order');
     }
 
-    // Release previously linked failed pet cleanly
-    if (order.petId && order.petId !== input.newPetId) {
-      await prisma.pet.update({
-        where: { id: order.petId },
-        data: {
-          status: ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(order.status)
-            ? 'RETURNED'
-            : 'AVAILABLE',
-        },
-      });
-    }
-
-    // Enforce unexpired breeder certificate on reassignment target
+    // Enforce unexpired breeder certificate on reassignment target BEFORE modifying order
     if (input.newVendorId) {
       await assertBreederAssignable(input.newVendorId);
     }
@@ -237,49 +294,97 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
     if (input.newPetId) {
       const targetPetInfo = await prisma.pet.findFirst({
         where: { OR: [{ id: input.newPetId }, { petId: input.newPetId }] },
-        select: { id: true, vendorId: true },
+        select: { id: true, petId: true, status: true, vendorId: true },
       });
-      if (targetPetInfo?.vendorId) {
+      if (!targetPetInfo) {
+        throw new Error('Replacement pet not found');
+      }
+      if (targetPetInfo.status !== 'AVAILABLE') {
+        throw new Error(`Replacement pet ${targetPetInfo.petId} is '${targetPetInfo.status}' and unavailable.`);
+      }
+      if (targetPetInfo.vendorId) {
         await assertBreederAssignable(targetPetInfo.vendorId);
       }
 
-      const updated = await linkPetToOrder(order.id, input.newPetId, input.adminId, true);
-      const nextStatusForPetSwap =
-        input.newAgentId !== undefined && input.newAgentId ? 'PICKUP_ASSIGNED' : 'PET_ASSIGNED';
+      const resolvedVendorId = input.newVendorId || targetPetInfo.vendorId || null;
+      const shouldKeepAccepted = Boolean(
+        !resolvedVendorId || (resolvedVendorId === order.vendorId && order.vendorAccepted)
+      );
+      const canDispatchAgentNow = Boolean(input.newAgentId) && shouldKeepAccepted;
+      const nextStatusForPetSwap = canDispatchAgentNow ? 'PICKUP_ASSIGNED' : 'PET_ASSIGNED';
 
-      const reassignExtras: Record<string, any> = {
-        petPhotoAtPickup: null,
-        medicalCertUrl: null,
-        estimatedDeliveryTime: null,
-        deliveryOtpHash: null,
-        deliveryOtpExpiresAt: null,
-        deliveryOtpVerifiedAt: null,
-        vendorAccepted: true,
-        vendorDeclineReason: null,
-        vendorPayoutStatus: 'PENDING_PICKUP',
-        vendorPayoutRef: null,
-        vendorPayoutAt: null,
-        status: nextStatusForPetSwap,
-      };
-      if (input.newVendorId) reassignExtras.vendorId = input.newVendorId;
-      if (input.newAgentId !== undefined) reassignExtras.agentId = input.newAgentId || null;
-      if (input.procurementCost !== undefined && input.procurementCost !== null) {
-        reassignExtras.procurementCost = Number(input.procurementCost);
-      }
+      const finalReassigned = await prisma.$transaction(async (tx) => {
+        const txOrder = await tx.order.findUnique({ where: { id: order.id } });
+        if (!txOrder) throw new Error('Order not found');
+        if (!input.forceRecovery && !allowedStatuses.includes(txOrder.status)) {
+          throw new Error(`Order status changed concurrently to '${txOrder.status}'.`);
+        }
 
-      if (nextStatusForPetSwap === 'PICKUP_ASSIGNED' && updated.petId) {
-        await prisma.pet
-          .update({
-            where: { id: updated.petId },
-            data: { status: 'PICKUP_PENDING' },
-          })
-          .catch(() => {});
-      }
+        const txPet = await tx.pet.findUnique({ where: { id: targetPetInfo.id } });
+        if (!txPet || txPet.status !== 'AVAILABLE') {
+          throw new Error(`Replacement pet ${targetPetInfo.petId} was claimed concurrently.`);
+        }
 
-      const finalReassigned = await prisma.order.update({
-        where: { id: order.id },
-        data: reassignExtras,
-        include: { pet: true, vendor: true, agent: true, breed: true },
+        // Release previously linked pet safely
+        if (txOrder.petId && txOrder.petId !== txPet.id) {
+          await tx.pet.update({
+            where: { id: txOrder.petId },
+            data: {
+              status: ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(txOrder.status) ? 'RETURNED' : 'AVAILABLE',
+            },
+          });
+        }
+
+        // Clear any stale POD/Certificate from prior attempts
+        await tx.deliveryRecord.deleteMany({ where: { orderId: txOrder.id } });
+        await tx.certificate.deleteMany({ where: { orderId: txOrder.id } });
+
+        await tx.pet.update({
+          where: { id: txPet.id },
+          data: { status: nextStatusForPetSwap === 'PICKUP_ASSIGNED' ? 'PICKUP_PENDING' : 'ASSIGNED_TO_ORDER' },
+        });
+
+        const reassignExtras: Record<string, any> = {
+          petId: txPet.id,
+          vendorId: resolvedVendorId,
+          agentId: canDispatchAgentNow ? input.newAgentId : null,
+          petPhotoAtPickup: null,
+          medicalCertUrl: null,
+          estimatedDeliveryTime: null,
+          deliveryOtpHash: null,
+          deliveryOtpExpiresAt: null,
+          deliveryOtpVerifiedAt: null,
+          vendorAccepted: shouldKeepAccepted,
+          vendorDeclineReason: null,
+          vendorPayoutStatus: 'PENDING_PICKUP',
+          vendorPayoutRef: null,
+          vendorPayoutAt: null,
+          status: nextStatusForPetSwap,
+        };
+        if (input.procurementCost !== undefined && input.procurementCost !== null) {
+          reassignExtras.procurementCost = Number(input.procurementCost);
+        }
+
+        return tx.order.update({
+          where: { id: txOrder.id },
+          data: reassignExtras,
+          include: { pet: true, vendor: true, agent: true, breed: true },
+        });
+      });
+
+      await logAudit({
+        orderId: order.id,
+        userId: input.adminId,
+        action: 'ORDER_PET_REASSIGNED_POST_FAILURE',
+        fromState: order.status,
+        toState: finalReassigned.status,
+        metadata: {
+          previousPetId: order.petId,
+          newPetId: finalReassigned.petId,
+          newVendorId: finalReassigned.vendorId,
+          newAgentId: finalReassigned.agentId,
+          notes: input.notes || 'Replacement pet assigned post failure',
+        },
       });
 
       if (order.vendorId && finalReassigned.vendorId && order.vendorId !== finalReassigned.vendorId) {
@@ -344,31 +449,51 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
     }
 
     // Mode B: Reassign order directly to Breeder (awaiting Breeder acceptance & new pet allocation before Agent dispatch)
-    const vendorUpdateData: any = {
-      petId: null,
-      vendorId: input.newVendorId,
-      agentId: null, // Recall delivery agent until Breeder accepts replacement request
-      vendorAccepted: null,
-      vendorDeclineReason: null,
-      petPhotoAtPickup: null,
-      medicalCertUrl: null,
-      estimatedDeliveryTime: null,
-      deliveryOtpHash: null,
-      deliveryOtpExpiresAt: null,
-      deliveryOtpVerifiedAt: null,
-      vendorPayoutStatus: 'PENDING_PICKUP',
-      vendorPayoutRef: null,
-      vendorPayoutAt: null,
-      status: 'VENDOR_ASSIGNED',
-    };
-    if (input.procurementCost !== undefined && input.procurementCost !== null) {
-      vendorUpdateData.procurementCost = Number(input.procurementCost);
-    }
+    const updated = await prisma.$transaction(async (tx) => {
+      const txOrder = await tx.order.findUnique({ where: { id: order.id } });
+      if (!txOrder) throw new Error('Order not found');
+      if (!input.forceRecovery && !allowedStatuses.includes(txOrder.status)) {
+        throw new Error(`Order status changed concurrently to '${txOrder.status}'.`);
+      }
 
-    const updated = await prisma.order.update({
-      where: { id: order.id },
-      data: vendorUpdateData,
-      include: { pet: true, vendor: true, agent: true, breed: true },
+      if (txOrder.petId) {
+        await tx.pet.update({
+          where: { id: txOrder.petId },
+          data: {
+            status: ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(txOrder.status) ? 'RETURNED' : 'AVAILABLE',
+          },
+        });
+      }
+
+      await tx.deliveryRecord.deleteMany({ where: { orderId: txOrder.id } });
+      await tx.certificate.deleteMany({ where: { orderId: txOrder.id } });
+
+      const vendorUpdateData: any = {
+        petId: null,
+        vendorId: input.newVendorId,
+        agentId: null, // Recall delivery agent until Breeder accepts replacement request
+        vendorAccepted: null,
+        vendorDeclineReason: null,
+        petPhotoAtPickup: null,
+        medicalCertUrl: null,
+        estimatedDeliveryTime: null,
+        deliveryOtpHash: null,
+        deliveryOtpExpiresAt: null,
+        deliveryOtpVerifiedAt: null,
+        vendorPayoutStatus: 'PENDING_PICKUP',
+        vendorPayoutRef: null,
+        vendorPayoutAt: null,
+        status: 'VENDOR_ASSIGNED',
+      };
+      if (input.procurementCost !== undefined && input.procurementCost !== null) {
+        vendorUpdateData.procurementCost = Number(input.procurementCost);
+      }
+
+      return tx.order.update({
+        where: { id: txOrder.id },
+        data: vendorUpdateData,
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
     });
 
     await logAudit({
@@ -440,39 +565,51 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
   }
 
   if (input.decision === 'CANCEL_REFUND') {
-    if (order.petId) {
-      await prisma.pet.update({
-        where: { id: order.petId },
-        data: {
-          status: ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(order.status)
-            ? 'RETURNED'
-            : 'AVAILABLE',
-        },
-      });
-    }
-
     const resolvedRefundAmount =
       input.refundAmount !== undefined && input.refundAmount !== null
         ? Number(input.refundAmount)
         : Number(order.advancePaid || 0);
 
-    const updated = await prisma.order.update({
-      where: { id: order.id },
-      data: {
-        status: 'CANCELLED_REFUNDED',
-        paymentStatus: 'REFUNDED',
-        vendorPayoutStatus: order.vendorId ? 'REFUNDED' : order.vendorPayoutStatus,
-        estimatedDeliveryTime: null,
-        deliveryOtpHash: null,
-        deliveryOtpExpiresAt: null,
-        deliveryOtpVerifiedAt: null,
-        refundAmount: resolvedRefundAmount,
-        refundRef: input.refundRef?.trim() || null,
-        refundReason: input.notes?.trim() || 'Admin cancelled & refunded post-inspection failure',
-        refundProofUrl: input.refundProofUrl?.trim() || null,
-        refundedAt: new Date(),
-      },
-      include: { pet: true, vendor: true, agent: true, breed: true },
+    const updated = await prisma.$transaction(async (tx) => {
+      const txOrder = await tx.order.findUnique({ where: { id: order.id } });
+      if (!txOrder) throw new Error('Order not found');
+      if (txOrder.status === 'DELIVERY_COMPLETED') {
+        throw new Error('Cannot cancel/refund an already delivered order.');
+      }
+
+      if (txOrder.petId) {
+        await tx.pet.update({
+          where: { id: txOrder.petId },
+          data: {
+            status: ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(txOrder.status)
+              ? 'RETURNED'
+              : 'AVAILABLE',
+          },
+        });
+      }
+
+      await tx.deliveryRecord.deleteMany({ where: { orderId: txOrder.id } });
+      await tx.certificate.deleteMany({ where: { orderId: txOrder.id } });
+
+      return tx.order.update({
+        where: { id: txOrder.id },
+        data: {
+          petId: null, // Unlink pet cleanly so AVAILABLE pets are bookable & returned pets remain decoupled
+          status: 'CANCELLED_REFUNDED',
+          paymentStatus: 'REFUNDED',
+          vendorPayoutStatus: txOrder.vendorId ? 'REFUNDED' : txOrder.vendorPayoutStatus,
+          estimatedDeliveryTime: null,
+          deliveryOtpHash: null,
+          deliveryOtpExpiresAt: null,
+          deliveryOtpVerifiedAt: null,
+          refundAmount: resolvedRefundAmount,
+          refundRef: input.refundRef?.trim() || null,
+          refundReason: input.notes?.trim() || 'Admin cancelled & refunded post-inspection failure',
+          refundProofUrl: input.refundProofUrl?.trim() || null,
+          refundedAt: new Date(),
+        },
+        include: { pet: true, vendor: true, agent: true, breed: true },
+      });
     });
 
     if (order.vendorId) {
@@ -674,7 +811,7 @@ export async function overwriteMedicalExamination(input: OverwriteMedicalInput) 
     if (input.medicalCertUrl !== undefined) orderUpdateData.medicalCertUrl = input.medicalCertUrl || null;
 
     if (order.vendorPayoutStatus !== 'SETTLED') {
-      if (input.result === 'APPROVED') orderUpdateData.vendorPayoutStatus = 'APPROVED_FOR_PAYOUT';
+      if (input.result === 'APPROVED') orderUpdateData.vendorPayoutStatus = 'ELIGIBLE_FOR_PAYOUT';
       else if (input.result === 'FAILED') orderUpdateData.vendorPayoutStatus = 'REFUNDED';
     }
 

@@ -4,6 +4,19 @@ import { getCurrentUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
+const ALLOWED_UPLOAD_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+  'application/pdf',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+]);
+
 export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);
@@ -21,13 +34,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Clean filename and generate unique S3 key
-    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const uniqueKey = `${folder}/${Date.now()}-${sanitizedFileName}`;
+    const normalizedMime = String(fileType).trim().toLowerCase();
+    if (!ALLOWED_UPLOAD_TYPES.has(normalizedMime)) {
+      return NextResponse.json(
+        { success: false, error: `Unsupported file type '${normalizedMime}'. Allowed: JPG, PNG, WEBP, PDF, MP4, MOV.` },
+        { status: 400 }
+      );
+    }
+
+    const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, '') || 'uploads';
+    const sanitizedFileName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const uniqueKey = `${safeFolder}/${Date.now()}-${sanitizedFileName}`;
 
     // If Cloudflare R2 is configured, return true presigned S3 upload URL
     if (isR2Configured()) {
-      const { uploadUrl, fileUrl, key } = await getPresignedUploadUrl(uniqueKey, fileType, 3600);
+      const { uploadUrl, fileUrl, key } = await getPresignedUploadUrl(uniqueKey, normalizedMime, 3600);
       return NextResponse.json({
         success: true,
         data: {
@@ -39,7 +60,14 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Fallback in dev/local mode when R2 keys haven't been added yet
+    if (process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test') {
+      return NextResponse.json(
+        { success: false, error: 'Cloud object storage is not configured on this server.' },
+        { status: 503 }
+      );
+    }
+
+    // Fallback in dev/test mode only
     const fallbackUrl = `https://r2-mock.furora.com/${uniqueKey}`;
     return NextResponse.json({
       success: true,

@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import crypto from 'crypto';
 import prisma from './prisma';
 import { Role, SessionUser } from '@/types';
-import { evaluateBreederCompliance, checkAndSendBreederExpiryAlerts } from './breeder-compliance';
+import { evaluateBreederCompliance } from './breeder-compliance';
 
 const SESSION_SECRET = process.env.SESSION_SECRET || 'furora_enterprise_saas_session_secret_2026';
 
@@ -96,19 +96,16 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
     }
   }
 
-  // 2. Read and verify signed cryptographic session cookie
+  // 2. Read and verify signed cryptographic session cookie (no unsigned cookie fallback)
   if (!userId) {
     let sessionCookie: string | undefined;
-    let legacyUserIdCookie: string | undefined;
 
     if (req) {
       sessionCookie = req.cookies.get('furora_session')?.value;
-      legacyUserIdCookie = req.cookies.get('furora_user_id')?.value;
     } else {
       try {
         const cookieStore = cookies();
         sessionCookie = cookieStore.get('furora_session')?.value;
-        legacyUserIdCookie = cookieStore.get('furora_user_id')?.value;
       } catch {
         // Outside of request scope
       }
@@ -119,9 +116,6 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
       if (verified) {
         userId = verified.userId;
       }
-    } else if (legacyUserIdCookie) {
-      // Temporary backward-compatibility bridge during initial rollout
-      userId = legacyUserIdCookie;
     }
   }
 
@@ -194,9 +188,6 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
   let breederCompliance: SessionUser['breederCompliance'] | undefined;
   if (user.role === 'VENDOR') {
     breederCompliance = evaluateBreederCompliance(user);
-    checkAndSendBreederExpiryAlerts({ vendorId: user.id }).catch(() => {});
-  } else if (user.role === 'ADMIN') {
-    checkAndSendBreederExpiryAlerts().catch(() => {});
   }
 
   return {

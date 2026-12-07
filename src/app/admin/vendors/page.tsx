@@ -972,7 +972,7 @@ function VendorsContent() {
                           {getStatusBadge(v.onboardingStatus)}
                           {v.onboardingNotes && v.onboardingStatus === 'CHANGES_REQUESTED' && (
                             <p className="text-[9px] text-amber-700 line-clamp-1 italic max-w-[130px]">
-                              "{v.onboardingNotes}"
+                              &ldquo;{v.onboardingNotes}&rdquo;
                             </p>
                           )}
                         </div>

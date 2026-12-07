@@ -51,8 +51,8 @@ const ALL_PET_STATUSES = [
 const VALID_PET_TRANSITIONS: Record<string, string[]> = {
   AVAILABLE: ['RESERVED', 'ASSIGNED_TO_ORDER', 'UNAVAILABLE'],
   RESERVED: ['AVAILABLE', 'ASSIGNED_TO_ORDER', 'UNAVAILABLE'],
-  ASSIGNED_TO_ORDER: ['PICKUP_PENDING', 'AVAILABLE'],
-  PICKUP_PENDING: ['IN_TRANSIT', 'RETURNED', 'AVAILABLE'],
+  ASSIGNED_TO_ORDER: ['PICKUP_PENDING', 'RETURNED', 'AVAILABLE'],
+  PICKUP_PENDING: ['IN_TRANSIT', 'MEDICAL_PENDING', 'RETURNED', 'AVAILABLE'],
   IN_TRANSIT: ['MEDICAL_PENDING', 'RETURNED'],
   MEDICAL_PENDING: ['MEDICAL_APPROVED', 'MEDICAL_FAILED'],
   MEDICAL_APPROVED: ['DELIVERED', 'RETURNED'],
@@ -61,11 +61,6 @@ const VALID_PET_TRANSITIONS: Record<string, string[]> = {
   RETURNED: ['AVAILABLE', 'UNAVAILABLE'],
   UNAVAILABLE: ['AVAILABLE'],
 };
-
-const AVAILABLE_VENDORS = [
-  { id: 'usr_vendor_1', name: 'Pet World Breeders', location: 'Pune Facility' },
-  { id: 'usr_vendor_2', name: 'Furry Friends Kennel', location: 'Bangalore Facility' },
-];
 
 const getPetStatusBadge = (status: string) => {
   if (status === 'AVAILABLE' || status === 'DELIVERED' || status === 'MEDICAL_APPROVED') {
@@ -141,6 +136,7 @@ function CategoriesContent() {
   const [newBreedName, setNewBreedName] = useState('');
   const [breedSubmitting, setBreedSubmitting] = useState(false);
 
+  const [vendors, setVendors] = useState<any[]>([]);
   // Modals: Add / Edit Pet Profile
   const [creatingPet, setCreatingPet] = useState(false);
   const [editingPet, setEditingPet] = useState<any | null>(null);
@@ -166,7 +162,7 @@ function CategoriesContent() {
     kciRegistered: false,
     kciDocuments: [] as string[],
     inventoryOwner: 'FURORA',
-    vendorId: 'usr_vendor_1',
+    vendorId: '',
     status: 'AVAILABLE',
   });
 
@@ -178,7 +174,7 @@ function CategoriesContent() {
   // Modals: Move Inventory Ownership (Module C)
   const [transferringPet, setTransferringPet] = useState<any | null>(null);
   const [targetOwner, setTargetOwner] = useState<'FURORA' | 'VENDOR'>('FURORA');
-  const [targetVendorId, setTargetVendorId] = useState('usr_vendor_1');
+  const [targetVendorId, setTargetVendorId] = useState('');
   const [transferReason, setTransferReason] = useState('');
   const [transferSubmitting, setTransferSubmitting] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
@@ -194,6 +190,7 @@ function CategoriesContent() {
   // Modals: QR Code Viewer
   const [viewingQrPet, setViewingQrPet] = useState<any | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [qrVerificationUrl, setQrVerificationUrl] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Modals: 2-Factor Deletion (Category, Breed, or Pet Profile)
@@ -239,11 +236,22 @@ function CategoriesContent() {
     async function initializeCategories() {
       try {
         setLoading(true);
-        const res = await fetch('/api/categories');
+        const [res, vendRes] = await Promise.all([
+          fetch('/api/categories'),
+          fetch('/api/vendors'),
+        ]);
         const data = await res.json();
+        const vendData = vendRes.ok ? await vendRes.json() : null;
         const cats = data.data || [];
         if (isCancelled) return;
         setCategories(cats);
+        if (vendData?.success && Array.isArray(vendData.data)) {
+          setVendors(vendData.data);
+          if (vendData.data.length > 0) {
+            setTargetVendorId((prev) => prev || vendData.data[0].id);
+            setPetFormData((prev) => ({ ...prev, vendorId: prev.vendorId || vendData.data[0].id }));
+          }
+        }
 
         let targetCatId = '';
         let targetBreedId = '';
@@ -518,7 +526,7 @@ function CategoriesContent() {
       kciRegistered: false,
       kciDocuments: [],
       inventoryOwner: 'FURORA',
-      vendorId: 'usr_vendor_1',
+      vendorId: vendors[0]?.id || '',
       status: 'AVAILABLE',
     });
     setCreatingPet(true);
@@ -560,7 +568,7 @@ function CategoriesContent() {
       kciRegistered: Boolean(pet.kciRegistered),
       kciDocuments: safeParse(pet.kciDocuments),
       inventoryOwner: pet.inventoryOwner || 'FURORA',
-      vendorId: pet.vendorId || 'usr_vendor_1',
+      vendorId: pet.vendorId || vendors[0]?.id || '',
       status: pet.status || 'AVAILABLE',
     });
     setCreatingPet(true);
@@ -570,7 +578,7 @@ function CategoriesContent() {
   const openTransferModal = (pet: any) => {
     setTransferringPet(pet);
     setTargetOwner(pet.inventoryOwner === 'FURORA' ? 'VENDOR' : 'FURORA');
-    setTargetVendorId(pet.vendorId || 'usr_vendor_1');
+    setTargetVendorId(pet.vendorId || vendors[0]?.id || '');
     setTransferReason('');
     setTransferError(null);
   };
@@ -649,13 +657,14 @@ function CategoriesContent() {
 
   const openQrModal = async (p: any) => {
     setViewingQrPet(p);
+    setQrVerificationUrl('');
     setCopiedLink(false);
     try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      const res = await fetch(`/api/pets/${p.id}?baseUrl=${encodeURIComponent(origin)}`);
+      const res = await fetch(`/api/pets/${p.id}`);
       const data = await res.json();
       if (data.success && data.data?.qrCodeUrl) {
         setQrCodeDataUrl(data.data.qrCodeUrl);
+        if (data.data.verificationUrl) setQrVerificationUrl(data.data.verificationUrl);
       }
     } catch (e) {
       console.error('Error fetching QR data', e);
@@ -692,7 +701,7 @@ function CategoriesContent() {
         kciRegistered: petFormData.kciRegistered,
         kciDocuments: petFormData.kciDocuments,
         inventoryOwner: petFormData.inventoryOwner,
-        vendorId: petFormData.inventoryOwner === 'VENDOR' ? petFormData.vendorId || 'usr_vendor_1' : null,
+        vendorId: petFormData.inventoryOwner === 'VENDOR' ? petFormData.vendorId || vendors[0]?.id || null : null,
         status: petFormData.status,
       };
 
@@ -776,7 +785,7 @@ function CategoriesContent() {
   const copyCustomerLink = () => {
     if (!viewingQrPet) return;
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://breeder.furora.in';
-    const link = `${origin}/pets/${viewingQrPet.petId}`;
+    const link = qrVerificationUrl || `${origin}/pets/${viewingQrPet.petId}`;
     navigator.clipboard.writeText(link);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
@@ -1736,13 +1745,14 @@ function CategoriesContent() {
                         Select Vendor Kennel *
                       </label>
                       <select
-                        value={petFormData.vendorId || 'usr_vendor_1'}
+                        value={petFormData.vendorId || ''}
                         onChange={(e) => setPetFormData({ ...petFormData, vendorId: e.target.value })}
                         className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
                       >
-                        {AVAILABLE_VENDORS.map((v) => (
+                        <option value="">-- Select Breeder / Seller --</option>
+                        {vendors.map((v: any) => (
                           <option key={v.id} value={v.id}>
-                            {v.name} ({v.location})
+                            {v.name}{v.address ? ` (${v.address})` : ''}
                           </option>
                         ))}
                       </select>
@@ -1951,7 +1961,7 @@ function CategoriesContent() {
               </div>
 
               <Link
-                href={`/pets/${viewingQrPet.petId}`}
+                href={qrVerificationUrl || `/pets/${viewingQrPet.petId}`}
                 target="_blank"
                 className="w-full py-2 px-3 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition flex items-center justify-center space-x-1.5 shadow-2xs block"
               >
@@ -2145,9 +2155,10 @@ function CategoriesContent() {
                     onChange={(e) => setTargetVendorId(e.target.value)}
                     className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
                   >
-                    {AVAILABLE_VENDORS.map((v) => (
+                    <option value="">-- Select Breeder / Seller --</option>
+                    {vendors.map((v: any) => (
                       <option key={v.id} value={v.id}>
-                        {v.name} ({v.location})
+                        {v.name}{v.address ? ` (${v.address})` : ''}
                       </option>
                     ))}
                   </select>

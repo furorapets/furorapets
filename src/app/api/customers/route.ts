@@ -120,7 +120,7 @@ function collectEndToEndDocuments(ord: any): CollectedDocItem[] {
 
   // 6. Refund Proof
   if (ord.refundProofUrl) {
-    addItem({ stage: 'REFUND', label: 'Customer Refund Receipt', url: ord.refundProofUrl, timestamp: ord.refundedAt });
+    addItem({ stage: 'REFUND', label: 'Customer Refund Receipt', url: ord.refundProofUrl, visibility: 'ADMIN_ONLY', timestamp: ord.refundedAt });
   }
 
   return items;

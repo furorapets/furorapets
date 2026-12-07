@@ -294,22 +294,17 @@ export default function VerifiedCustomerRecordPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-4 py-6 px-4 select-none">
-      {/* Top Breadcrumb & Return Bar */}
+      {/* Top Breadcrumb & Return Bar (Public-safe customer navigation; no internal Admin links) */}
       <div className="flex items-center justify-between text-xs px-1">
         <Link
-          href={`/admin/orders?q=${record.orderId}`}
+          href={`/track?orderId=${encodeURIComponent(record.orderId)}`}
           className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 font-semibold transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Orders & Dispatch</span>
+          <span>Live Order Tracker</span>
         </Link>
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/admin/customers?q=${encodeURIComponent(record.customerName)}`}
-            className="text-slate-500 hover:text-slate-900 font-semibold transition text-[11px]"
-          >
-            Buyer: <strong>{record.customerName}</strong> &rarr;
-          </Link>
+        <div className="text-slate-500 font-semibold text-[11px]">
+          Custodian: <strong>{record.customerName}</strong>
         </div>
       </div>
 
@@ -338,6 +333,9 @@ export default function VerifiedCustomerRecordPage() {
             </h1>
             <p className="text-xs text-slate-300 font-medium mt-1">
               Order: <span className="font-mono font-bold text-white">{record.orderId}</span> &bull; Pet ID: <span className="font-mono font-bold text-emerald-400">{pet.petId}</span>
+              {pet.microchipNumber && (
+                <> &bull; Microchip: <span className="font-mono font-bold text-amber-300">{pet.microchipNumber}</span></>
+              )}
             </p>
           </div>
 
@@ -525,9 +523,19 @@ export default function VerifiedCustomerRecordPage() {
                     {record.liveTracking.checkpoints.medical.clinicAddress}
                   </p>
                 )}
-                <div className="mt-2 text-[10px] font-semibold text-teal-700 flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3 text-teal-600" />
-                  Health & Viral Tests Passed
+                <div className={`mt-2 text-[10px] font-semibold flex items-center gap-1 ${
+                  record.medicalStatus === 'FAILED'
+                    ? 'text-rose-700'
+                    : record.medicalStatus === 'APPROVED'
+                    ? 'text-teal-700'
+                    : 'text-amber-700'
+                }`}>
+                  <ShieldCheck className="w-3 h-3" />
+                  {record.medicalStatus === 'FAILED'
+                    ? 'Clinical Screening Failed'
+                    : record.medicalStatus === 'APPROVED'
+                    ? 'Health & Viral Tests Passed'
+                    : 'Veterinary Clearance Pending'}
                 </div>
               </div>
 
@@ -576,11 +584,22 @@ export default function VerifiedCustomerRecordPage() {
           <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div className="relative">
-                <img
-                  src={record.liveTracking.deliveryPartner.avatar}
-                  alt={record.liveTracking.deliveryPartner.name}
-                  className="w-12 h-12 rounded-2xl object-cover border-2 border-white shadow-xs"
-                />
+                {record.liveTracking.deliveryPartner.avatar ? (
+                  <img
+                    src={record.liveTracking.deliveryPartner.avatar}
+                    alt={record.liveTracking.deliveryPartner.name}
+                    className="w-12 h-12 rounded-2xl object-cover border-2 border-white shadow-xs"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center border-2 border-white shadow-xs">
+                    {(record.liveTracking.deliveryPartner.name || 'FD')
+                      .split(' ')
+                      .map((w: string) => w[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </div>
+                )}
                 <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center">
                   <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
                 </span>
@@ -694,6 +713,12 @@ export default function VerifiedCustomerRecordPage() {
                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Pedigree</span>
                 <span className="font-bold text-slate-800">{pet.kciRegistered ? 'Verified KCI' : 'Standard'}</span>
               </div>
+              {pet.microchipNumber && (
+                <div className="col-span-2 p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-700">ISO Microchip ID</span>
+                  <span className="font-mono font-bold text-emerald-950">{pet.microchipNumber}</span>
+                </div>
+              )}
             </div>
 
             {/* Parent Provenance */}
@@ -748,14 +773,29 @@ export default function VerifiedCustomerRecordPage() {
                     </h4>
                   </div>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                  <Check className="w-3 h-3" /> Origin Verified
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
+                  latestInspection?.result === 'FAIL'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : latestInspection?.result === 'ACCEPT' || record.liveTracking.checkpoints.kennel.inspectionPassed
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                }`}>
+                  <Check className="w-3 h-3" />{' '}
+                  {latestInspection?.result === 'FAIL'
+                    ? 'Inspection Failed'
+                    : latestInspection?.result === 'ACCEPT' || record.liveTracking.checkpoints.kennel.inspectionPassed
+                    ? 'Origin Verified'
+                    : 'Inspection Pending'}
                 </span>
               </div>
 
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                <span>Furora Companion Care Facility • Rigorous Pre-Transit Health Verification Passed</span>
+                <span>
+                  {latestInspection?.result === 'FAIL'
+                    ? 'Pre-transit physical screening recorded issues — resolution active'
+                    : 'Furora Companion Care Facility • Standardized Physical & Record Verification'}
+                </span>
               </div>
 
               {latestInspection && (
@@ -847,23 +887,29 @@ export default function VerifiedCustomerRecordPage() {
                     )}
                   </div>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> {record.medicalStatus || 'APPROVED'}
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
+                  record.medicalStatus === 'FAILED'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : record.medicalStatus === 'APPROVED'
+                    ? 'bg-teal-50 text-teal-700 border-teal-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                }`}>
+                  <ShieldCheck className="w-3 h-3" /> {record.medicalStatus || 'PENDING'}
                 </span>
               </div>
 
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Comprehensive physical and clinical evaluation by licensed veterinary surgeons. Clearance granted for vaccination status, organ wellness, and transit fitness.
+                Comprehensive physical and clinical evaluation by licensed veterinary surgeons for vaccination status, viral panels, and transit fitness.
               </p>
 
-              {/* Customer Visible Medical Documents */}
+              {/* Customer Visible Medical Documents (strictly Veterinary docs only — never fallback to kennel docs) */}
               <div className="space-y-1.5 pt-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Veterinary Medical Certificates & Test Clearances ({vetDocs.length > 0 ? vetDocs.length : record.verifiedDocuments?.length || 0})
+                  Veterinary Medical Certificates &amp; Test Clearances ({vetDocs.length})
                 </span>
 
-                {(vetDocs.length > 0 ? vetDocs : record.verifiedDocuments || []).length > 0 ? (
-                  (vetDocs.length > 0 ? vetDocs : record.verifiedDocuments || []).map((doc: any) => (
+                {vetDocs.length > 0 ? (
+                  vetDocs.map((doc: any) => (
                     <div
                       key={doc.id}
                       className="p-2.5 rounded-xl border border-slate-100 bg-slate-50/80 flex items-center justify-between text-xs hover:bg-slate-100/60 transition"
@@ -887,7 +933,7 @@ export default function VerifiedCustomerRecordPage() {
                   ))
                 ) : (
                   <div className="p-2.5 rounded-xl border border-dashed border-slate-200 text-[11px] text-slate-400 text-center">
-                    Verified digital vaccination records and health clearance documents attached to this order.
+                    No veterinary clearance PDF uploaded yet. Medical certificates will appear here once issued by the clinic.
                   </div>
                 )}
               </div>

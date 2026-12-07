@@ -10,12 +10,27 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    const currentUser = await getCurrentUser(req);
+    if (!currentUser) {
+      return NextResponse.json(
+        { success: false, error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+    if (!['ADMIN', 'SALES', 'DELIVERY_AGENT', 'VENDOR'].includes(currentUser.role)) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized to browse breeder directory' },
+        { status: 403 }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
     const search = searchParams.get('q');
 
     const where: any = {
       role: 'VENDOR',
+      ...(currentUser.role === 'VENDOR' ? { id: currentUser.id } : {}),
     };
 
     if (status && status !== 'ALL') {
@@ -48,18 +63,36 @@ export async function GET(req: NextRequest) {
     });
 
     const sanitizedVendors = vendors.map((v: any) => {
-      const { password: _pw, tempPassword: _tpw, ...rest } = v;
+      const {
+        password: _pw,
+        tempPassword: _tpw,
+        bankAccountNumber: _ban,
+        bankAccountName: _banm,
+        bankIfsc: _bi,
+        bankName: _bn,
+        bankDetailsDoc: _bdd,
+        govIdDoc: _gid,
+        ...rest
+      } = v;
       const compliance = evaluateBreederCompliance(v);
+      const canViewSensitive = currentUser.role === 'ADMIN' || currentUser.id === v.id;
       return {
         ...rest,
+        ...(canViewSensitive
+          ? {
+              bankAccountNumber: _ban,
+              bankAccountName: _banm,
+              bankIfsc: _bi,
+              bankName: _bn,
+              bankDetailsDoc: _bdd,
+              govIdDoc: _gid,
+            }
+          : {}),
         hasPassword: Boolean(_pw),
         isPasswordEncrypted: Boolean(_pw && String(_pw).startsWith('scrypt$')),
         compliance,
       };
     });
-
-    // Non-blocking expiry sweep (7-day pre-expiry & on-date expired emails to Admin & Breeder)
-    checkAndSendBreederExpiryAlerts().catch(() => {});
 
     return NextResponse.json({
       success: true,

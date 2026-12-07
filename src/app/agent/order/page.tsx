@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import {
   Truck,
   ShieldAlert,
@@ -586,9 +586,14 @@ function AgentOrderWorkflowContent() {
   const [pedigreeDocName, setPedigreeDocName] = useState('');
   const [pickupFailureReason, setPickupFailureReason] = useState('');
 
+  const hydratedOrderKeyRef = useRef('');
+  const selectedOrderIdRef = useRef<string | null>(null);
+  const [availableClinics, setAvailableClinics] = useState<any[]>([]);
+  const [selectedClinicId, setSelectedClinicId] = useState('');
+
   // Stage 3: Medical Center Form State - CLEAN BY DEFAULT
-  const [vetClinicName, setVetClinicName] = useState('Crown Vet Specialty Animal Hospital & Diagnostics');
-  const [vetDoctorName, setVetDoctorName] = useState('Dr. Aditi Mukherjee, BVSc & AH (Reg #VCI-2018-9941)');
+  const [vetClinicName, setVetClinicName] = useState('');
+  const [vetDoctorName, setVetDoctorName] = useState('');
   const [parvoTestResult, setParvoTestResult] = useState<'NEGATIVE' | 'POSITIVE'>('NEGATIVE');
   const [distemperTestResult, setDistemperTestResult] = useState<'NEGATIVE' | 'POSITIVE'>('NEGATIVE');
   const [coronaTestResult, setCoronaTestResult] = useState<'NEGATIVE' | 'POSITIVE'>('NEGATIVE');
@@ -615,6 +620,22 @@ function AgentOrderWorkflowContent() {
   const [stageQrData, setStageQrData] = useState<{ qrCodeUrl: string; verificationUrl: string } | null>(null);
 
   // Load agent orders (auto-clears stale selectedOrder when reverted/reassigned by Admin)
+  const loadClinics = async () => {
+    try {
+      const res = await fetch('/api/clinics?activeOnly=true');
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        setAvailableClinics(data.data);
+      }
+    } catch {
+      // ignore non-fatal clinic list errors
+    }
+  };
+
+  useEffect(() => {
+    loadClinics();
+  }, []);
+
   const loadData = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -626,32 +647,39 @@ function AgentOrderWorkflowContent() {
 
         if (data.data.length === 0) {
           setSelectedOrder(null);
+          selectedOrderIdRef.current = null;
           return;
         }
 
+        let chosen: any = null;
+
+        // Preserve currently selected order across silent refreshes
+        if (selectedOrderIdRef.current) {
+          chosen = data.data.find((o: any) => o.id === selectedOrderIdRef.current) || null;
+        }
+
         // Pre-select order if query param supplied
-        if (targetOrderId) {
-          const match = data.data.find(
-            (o: any) => o.id === targetOrderId || o.orderId === targetOrderId
-          );
-          if (match) {
-            setSelectedOrder(match);
-            syncOrderState(match);
-            return;
-          }
+        if (!chosen && targetOrderId) {
+          chosen =
+            data.data.find(
+              (o: any) => o.id === targetOrderId || o.orderId === targetOrderId
+            ) || null;
         }
 
         // Default to active order in progress
-        const active = data.data.find(
-          (o: any) =>
-            o.status !== 'DELIVERY_COMPLETED' && o.status !== 'CANCELLED_REFUNDED'
-        );
-        if (active) {
-          setSelectedOrder(active);
-          syncOrderState(active);
-        } else {
-          setSelectedOrder(data.data[0]);
-          syncOrderState(data.data[0]);
+        if (!chosen) {
+          chosen =
+            data.data.find(
+              (o: any) =>
+                o.status !== 'DELIVERY_COMPLETED' && o.status !== 'CANCELLED_REFUNDED'
+            ) || data.data[0];
+        }
+
+        setSelectedOrder(chosen);
+        selectedOrderIdRef.current = chosen.id;
+        const orderKey = `${chosen.id}:${chosen.status}`;
+        if (!silent || hydratedOrderKeyRef.current !== orderKey) {
+          syncOrderState(chosen);
         }
       }
     } catch (e) {
@@ -662,6 +690,9 @@ function AgentOrderWorkflowContent() {
   };
 
   const syncOrderState = (order: any) => {
+    hydratedOrderKeyRef.current = `${order?.id || ''}:${order?.status || ''}`;
+    selectedOrderIdRef.current = order?.id || null;
+    setSelectedClinicId(order?.clinicId || '');
     setActiveStageTab(null);
     if (order?.pet?.microchipNumber) {
       setMicrochipNumber(order.pet.microchipNumber);
@@ -672,8 +703,8 @@ function AgentOrderWorkflowContent() {
     }
 
     setPickupPhotoUrl(order?.petPhotoAtPickup || '');
-    setVetClinicName(order?.vetClinicName || 'Crown Vet Specialty Animal Hospital & Diagnostics');
-    setVetDoctorName(order?.vetDoctorName || 'Dr. Aditi Mukherjee, BVSc & AH (Reg #VCI-2018-9941)');
+    setVetClinicName(order?.vetClinicName || '');
+    setVetDoctorName(order?.vetDoctorName || '');
     setMedicalCertUrl(order?.medicalCertUrl || '');
 
     // Check documents if present on order
@@ -696,7 +727,9 @@ function AgentOrderWorkflowContent() {
         setDewormingRecordName('');
       }
 
-      const ped = order.documents.find((d: any) => d.type === 'KENNEL_PEDIGREE_CERTIFICATE');
+      const ped = order.documents.find(
+        (d: any) => d.type === 'KENNEL_KCI_PEDIGREE' || d.type === 'KENNEL_PEDIGREE_CERTIFICATE'
+      );
       if (ped) {
         setPedigreeDocUrl(ped.fileUrl);
         setPedigreeDocName(ped.fileName);
@@ -729,17 +762,14 @@ function AgentOrderWorkflowContent() {
 
     setDeliveryOtp('');
     setOtpStatusMsg('');
-    setDeliveryPhoto(order?.deliveryRecord?.photo || '');
-    setDeliverySignature(order?.deliveryRecord?.signedDeliveryReport || '');
-    setDeliverySignatureName(order?.deliveryRecord?.signedDeliveryReport ? 'Signed Handover Document' : '');
-    setDeliveryCustId(order?.deliveryRecord?.customerIdCaptured || '');
     setStageQrData(null);
 
     if (
       order?.orderId &&
       ['READY_FOR_DELIVERY', 'MEDICAL_APPROVED', 'DELIVERY_COMPLETED'].includes(order.status)
     ) {
-      fetch(`/api/records/${encodeURIComponent(order.orderId)}`)
+      const tokenQuery = order?.qrAccessToken ? `?t=${encodeURIComponent(order.qrAccessToken)}` : '';
+      fetch(`/api/records/${encodeURIComponent(order.orderId)}${tokenQuery}`)
         .then((r) => r.json())
         .then((resData) => {
           if (resData?.success && resData?.data?.certificate) {
@@ -753,12 +783,23 @@ function AgentOrderWorkflowContent() {
     }
 
     if (Array.isArray(order?.inspections) && order.inspections.length > 0) {
-      const latestInsp = order.inspections[order.inspections.length - 1];
+      const latestInsp = order.inspections[0];
       if (latestInsp.physicalCondition) setPhysicalCondition(latestInsp.physicalCondition);
       if (latestInsp.notes) setPickupNotes(latestInsp.notes);
       if (latestInsp.failureReason) setPickupFailureReason(latestInsp.failureReason);
-      if (Array.isArray(latestInsp.photos) && latestInsp.photos.length > 0 && !order?.petPhotoAtPickup) {
-        setPickupPhotoUrl(latestInsp.photos[0]);
+      let inspPhotos: string[] = [];
+      if (Array.isArray(latestInsp.photos)) {
+        inspPhotos = latestInsp.photos;
+      } else if (typeof latestInsp.photos === 'string') {
+        try {
+          const parsed = JSON.parse(latestInsp.photos);
+          if (Array.isArray(parsed)) inspPhotos = parsed;
+        } catch {
+          // ignore invalid JSON
+        }
+      }
+      if (inspPhotos.length > 0 && !order?.petPhotoAtPickup) {
+        setPickupPhotoUrl(inspPhotos[0]);
       }
       // Always initialize all 10 checklist points to UNCHECKED (false) by default per operational mandate so agent manually inspects each item
       const allUnchecked: Record<number, boolean> = {};
@@ -781,12 +822,14 @@ function AgentOrderWorkflowContent() {
       setDeliveryPhoto(order.deliveryRecord.photo || '');
       setDeliveryCustId(order.deliveryRecord.customerIdCaptured || '');
       setDeliverySignature(order.deliveryRecord.signedDeliveryReport || '');
+      setDeliverySignatureName(order.deliveryRecord.signedDeliveryReport ? 'Signed Handover Document' : '');
       setDeliveryAck(order.deliveryRecord.customerAcknowledgement || '');
     } else {
       setDeliveryPhoto('');
       setDeliveryCustId('');
       setDeliverySignature('');
-      setDeliveryAck('');
+      setDeliverySignatureName('');
+      setDeliveryAck('Customer inspected companion, verified microchip & medical records, and signed handover acknowledgement.');
     }
   };
 
@@ -888,6 +931,63 @@ function AgentOrderWorkflowContent() {
     }
   };
 
+  // Stage 3A Action: Check-In at Veterinary Clinic (PICKUP_ACCEPTED -> MEDICAL_CHECK)
+  const handleArriveAtClinic = async () => {
+    if (!selectedOrder) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/orders/${selectedOrder.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'AGENT_ARRIVE_CLINIC',
+          ...(selectedClinicId ? { clinicId: selectedClinicId } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to record clinic check-in');
+
+      setSelectedOrder((prev: any) =>
+        prev ? { ...prev, status: data?.data?.status || 'MEDICAL_CHECK', ...(selectedClinicId ? { clinicId: selectedClinicId } : {}) } : prev
+      );
+      setActiveStageTab(3);
+      alert('Checked in at Partner Veterinary Clinic! Medical examination is now active.');
+      await loadData();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Stage 4A Action: Depart Clinic for Doorstep Delivery (MEDICAL_APPROVED -> READY_FOR_DELIVERY)
+  const handleDepartForDelivery = async () => {
+    if (!selectedOrder) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/orders/${selectedOrder.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'AGENT_DEPART_DELIVERY',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to mark departure for customer delivery');
+
+      setSelectedOrder((prev: any) =>
+        prev ? { ...prev, status: data?.data?.status || 'READY_FOR_DELIVERY' } : prev
+      );
+      setActiveStageTab(4);
+      alert('Confirmed departure from Veterinary Clinic! You may now dispatch Customer Handover OTP.');
+      await loadData();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   // Stage 2 Action: Complete Pickup & Collect Documents
   const handleInspection = async (result: 'ACCEPT' | 'FAIL') => {
     if (!selectedOrder) return;
@@ -923,7 +1023,7 @@ function AgentOrderWorkflowContent() {
       }
       if (pedigreeDocUrl) {
         documentsPayload.push({
-          type: 'KENNEL_PEDIGREE_CERTIFICATE',
+          type: 'KENNEL_KCI_PEDIGREE',
           visibility: 'CUSTOMER_VISIBLE',
           fileUrl: pedigreeDocUrl,
           fileName: pedigreeDocName || `Official Pedigree & Lineage Document - ${selectedOrder.breed?.name || 'Pet'}.pdf`,
@@ -967,6 +1067,16 @@ function AgentOrderWorkflowContent() {
   // Stage 3 Action: Complete Medical Examination & Clearance
   const handleMedicalClearance = async (result: 'APPROVED' | 'FAILED', customReason?: string) => {
     if (!selectedOrder) return;
+    if (result === 'APPROVED') {
+      if (!vetClinicName.trim() || !vetDoctorName.trim()) {
+        alert('Veterinary Clinic name and Veterinarian details are mandatory before issuing Medical Clearance.');
+        return;
+      }
+      if ([parvoTestResult, coronaTestResult, distemperTestResult].includes('POSITIVE')) {
+        alert('Medical Clearance cannot be approved when any rapid viral test (CPV, CCV, CDV) is POSITIVE. Record failure instead.');
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const failReason = customReason || medicalFailReason || 'Veterinary medical examination failed';
@@ -978,8 +1088,10 @@ function AgentOrderWorkflowContent() {
         body: JSON.stringify({
           orderId: selectedOrder.id,
           petId: selectedOrder.petId,
+          clinicId: selectedClinicId || selectedOrder.clinicId || undefined,
           result,
           reason: result === 'FAILED' ? failReason : null,
+          notes: medicalNotes.trim() || undefined,
           proofDocs,
           vetClinicName,
           vetDoctorName,
@@ -1102,9 +1214,10 @@ function AgentOrderWorkflowContent() {
   // Copy signed scannable QR link helper
   const handleCopyLink = () => {
     if (!selectedOrder) return;
+    const tokenQuery = selectedOrder.qrAccessToken ? `?t=${encodeURIComponent(selectedOrder.qrAccessToken)}` : '';
     const url =
       stageQrData?.verificationUrl ||
-      `${window.location.origin}/records/${selectedOrder.orderId}`;
+      `${window.location.origin}/records/${selectedOrder.orderId}${tokenQuery}`;
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
@@ -1167,18 +1280,15 @@ function AgentOrderWorkflowContent() {
       selectedOrder?.estimatedDeliveryTime === 'EN_ROUTE_TO_BREEDER') ||
     Boolean(selectedOrder?.id && localEnRouteOrders[selectedOrder.id]);
 
+  const tokenQuery = selectedOrder?.qrAccessToken
+    ? `?t=${encodeURIComponent(selectedOrder.qrAccessToken)}`
+    : '';
   const publicRecordUrl =
     stageQrData?.verificationUrl ||
     (selectedOrder
-      ? `${typeof window !== 'undefined' ? window.location.origin : ''}/records/${selectedOrder.orderId}`
+      ? `${typeof window !== 'undefined' ? window.location.origin : ''}/records/${selectedOrder.orderId}${tokenQuery}`
       : '');
-  const qrImageUrl = stageQrData?.qrCodeUrl
-    ? stageQrData.qrCodeUrl
-    : selectedOrder
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=${encodeURIComponent(
-        publicRecordUrl
-      )}`
-    : '';
+  const qrImageUrl = stageQrData?.qrCodeUrl || '';
 
   return (
     <div className="w-full pb-16 space-y-5 animate-fadeIn max-w-7xl mx-auto">
@@ -1467,7 +1577,7 @@ function AgentOrderWorkflowContent() {
                     {selectedOrder.vendor?.name || 'Authorized Breeder Kennel'}
                   </div>
                   <div className="text-slate-500 text-[11px]">
-                    {selectedOrder.vendor?.address || 'Plot 45, Green Meadows, Pune'}
+                    {selectedOrder.vendor?.address || 'Kennel address on file'}
                   </div>
                   {(selectedOrder.vendor?.mapUrl || selectedOrder.vendor?.address) && (
                     <a
@@ -1502,7 +1612,7 @@ function AgentOrderWorkflowContent() {
                     </div>
                   )}
                   <div className="text-slate-400 text-[11px] pt-1">
-                    Contact: {selectedOrder.vendor?.phone || selectedOrder.vendor?.email || '+91 9876543212'}
+                    Contact: {selectedOrder.vendor?.phone || selectedOrder.vendor?.email || 'Contact on file'}
                   </div>
                 </div>
               </div>
@@ -1514,10 +1624,10 @@ function AgentOrderWorkflowContent() {
                 </span>
                 <div className="bg-slate-50/50 p-3 rounded-xl border border-slate-100 text-xs space-y-1">
                   <div className="font-bold text-slate-900">
-                    {selectedOrder.vetClinicName || vetClinicName}
+                    {selectedOrder.vetClinicName || vetClinicName || 'Assigned in Stage 3'}
                   </div>
                   <div className="text-slate-500 text-[11px]">
-                    {selectedOrder.vetDoctorName || vetDoctorName}
+                    {selectedOrder.vetDoctorName || vetDoctorName || 'Duty Veterinarian'}
                   </div>
                 </div>
               </div>
@@ -1555,7 +1665,7 @@ function AgentOrderWorkflowContent() {
                     Updates live on every upload you complete across the 4 stages.
                   </p>
                   <Link
-                    href={`/records/${selectedOrder.orderId}`}
+                    href={publicRecordUrl || `/records/${selectedOrder.orderId}${tokenQuery}`}
                     target="_blank"
                     className="inline-flex items-center text-[11px] font-bold text-emerald-400 hover:underline gap-1"
                   >
@@ -1637,7 +1747,7 @@ function AgentOrderWorkflowContent() {
                             {selectedOrder.vendor?.name || 'Authorized Breeder Kennel'}
                           </strong>
                           <div className="text-slate-600 text-xs mt-0.5">
-                            {selectedOrder.vendor?.address || 'Plot 45, Green Meadows, Pune'}
+                            {selectedOrder.vendor?.address || 'Kennel address on file'}
                           </div>
                           {selectedOrder.vendor?.secondaryAddress && (
                             <div className="text-slate-500 text-[11px] mt-1">
@@ -1702,7 +1812,7 @@ function AgentOrderWorkflowContent() {
                             Breeder Kennel:
                           </span>
                           <strong className="text-slate-900 text-xs">
-                            {selectedOrder.vendor?.name || 'Pet World Breeders'}
+                            {selectedOrder.vendor?.name || 'Assigned Breeder Kennel'}
                           </strong>
                           <div className="text-[11px] text-slate-500">{selectedOrder.vendor?.address}</div>
                           {selectedOrder.vendor?.mapUrl && (
@@ -2093,13 +2203,13 @@ function AgentOrderWorkflowContent() {
                         Assigned Veterinary Hospital & Medical Hub
                       </span>
                       <strong className="text-slate-900 text-sm block">
-                        {selectedOrder.vetClinicName || selectedOrder.clinic?.name || vetClinicName}
+                        {selectedOrder.vetClinicName || selectedOrder.clinic?.name || vetClinicName || 'Partner Veterinary Hospital'}
                       </strong>
                       <div className="text-slate-600 text-[11px] mt-0.5">
                         {selectedOrder.clinicAddress || selectedOrder.clinic?.address || 'Veterinary Facility on file'}
                       </div>
                       <div className="text-slate-500 text-[11px] mt-0.5">
-                        Doctor: <strong>{selectedOrder.vetDoctorName || selectedOrder.clinic?.doctorName || vetDoctorName}</strong>
+                        Doctor: <strong>{selectedOrder.vetDoctorName || selectedOrder.clinic?.doctorName || vetDoctorName || 'Select clinic preset below'}</strong>
                       </div>
                     </div>
 
@@ -2124,6 +2234,28 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
+                {selectedOrder.status === 'PICKUP_ACCEPTED' && (
+                  <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div>
+                      <span className="font-extrabold text-indigo-950 block">
+                        Arrived at Veterinary Hospital?
+                      </span>
+                      <span className="text-[11px] text-indigo-800">
+                        Check in the companion at the partner clinic before conducting medical screening.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleArriveAtClinic}
+                      disabled={submitting}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition shadow-sm shrink-0 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Stethoscope className="w-3.5 h-3.5" />
+                      <span>{submitting ? 'Checking In...' : 'Confirm Check-In at Clinic →'}</span>
+                    </button>
+                  </div>
+                )}
+
                 {selectedOrder.status === 'MEDICAL_FAILED' && (
                   <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 text-xs space-y-1">
                     <span className="font-extrabold text-rose-900 block flex items-center gap-1.5 text-sm">
@@ -2138,6 +2270,33 @@ function AgentOrderWorkflowContent() {
 
                 {/* Clinical Form Fields */}
                 <div className="space-y-4 text-xs">
+                  {availableClinics.length > 0 && (
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                        Select Approved Partner Clinic Preset
+                      </label>
+                      <select
+                        value={selectedClinicId}
+                        onChange={(e) => {
+                          const cid = e.target.value;
+                          setSelectedClinicId(cid);
+                          const c = availableClinics.find((item) => item.id === cid);
+                          if (c) {
+                            setVetClinicName(c.name || '');
+                            setVetDoctorName(c.doctorName || '');
+                          }
+                        }}
+                        className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      >
+                        <option value="">-- Choose Registered Veterinary Clinic --</option>
+                        {availableClinics.map((c: any) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} {c.doctorName ? `(${c.doctorName})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -2254,8 +2413,8 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-2.5">
-                  {selectedOrder.status !== 'MEDICAL_FAILED' && (
+                {selectedOrder.status !== 'MEDICAL_FAILED' && (
+                  <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-2.5">
                     <button
                       type="button"
                       onClick={() => setIsMedicalFailModalOpen(true)}
@@ -2264,20 +2423,20 @@ function AgentOrderWorkflowContent() {
                     >
                       <XCircle className="w-3.5 h-3.5 mr-1.5" /> Fail Medical Check (Quarantine)
                     </button>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => handleMedicalClearance('APPROVED')}
-                    disabled={submitting}
-                    className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition disabled:opacity-50 cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
-                    {tripMaxStage >= 4
-                      ? 'Update Medical Clearance & Retain Ready Status'
-                      : 'Issue Medical Clearance & Advance to Handover'}
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => handleMedicalClearance('APPROVED')}
+                      disabled={submitting}
+                      className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition disabled:opacity-50 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
+                      {tripMaxStage >= 4
+                        ? 'Update Medical Clearance & Retain Ready Status'
+                        : 'Issue Medical Clearance & Advance to Handover'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -2313,12 +2472,19 @@ function AgentOrderWorkflowContent() {
 
                 {/* Prominent Live Verifiable QR Code Section */}
                 <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl shadow-md flex flex-col md:flex-row items-center gap-6">
-                  <div className="bg-white p-3 rounded-xl shadow-lg flex-shrink-0">
-                    <img
-                      src={qrImageUrl}
-                      alt="Customer Handover QR Code"
-                      className="w-44 h-44 object-contain"
-                    />
+                  <div className="bg-white p-3 rounded-xl shadow-lg flex-shrink-0 flex items-center justify-center w-44 h-44">
+                    {qrImageUrl ? (
+                      <img
+                        src={qrImageUrl}
+                        alt="Customer Handover QR Code"
+                        className="w-40 h-40 object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-slate-400 text-center px-2">
+                        <QrCode className="w-16 h-16 mb-2 text-slate-500" />
+                        <span className="text-[10px] font-semibold">Passport QR active on record link</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-3 flex-1 text-center md:text-left">
@@ -2352,6 +2518,29 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
+                {selectedOrder.status === 'MEDICAL_APPROVED' ? (
+                  <div className="p-5 rounded-2xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                    <div className="space-y-1">
+                      <span className="font-extrabold text-teal-950 text-sm flex items-center gap-1.5">
+                        <Truck className="w-4 h-4 text-teal-700" />
+                        Vet Clearance Approved — Ready to Depart Clinic
+                      </span>
+                      <p className="text-[11px] text-teal-800 leading-relaxed">
+                        Confirm departure from the Veterinary Hospital to mark the companion out for customer delivery and enable doorstep Email OTP handover.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleDepartForDelivery}
+                      disabled={submitting}
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition shrink-0 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Truck className="w-4 h-4 text-emerald-400" />
+                      <span>{submitting ? 'Updating...' : 'Depart Clinic for Customer Delivery →'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <>
                 {/* Doorstep Handover Email OTP Dispatch Box (Sent to Customer + HQ Admin Fallback) */}
                 <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2448,7 +2637,11 @@ function AgentOrderWorkflowContent() {
                       <div className="pt-1 border-t border-slate-100">
                         <AgentCameraPhotoUpload
                           label="Or Snap Camera Photo of Signed Page"
-                          value={deliverySignature}
+                          value={
+                            deliverySignature && !/\.pdf(\?|$)/i.test(deliverySignature)
+                              ? deliverySignature
+                              : ''
+                          }
                           onChange={(url) => {
                             setDeliverySignature(url);
                             setDeliverySignatureName('Signed_Handover_Camera.jpg');
@@ -2485,6 +2678,8 @@ function AgentOrderWorkflowContent() {
                     </button>
                   </div>
                 </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -2530,7 +2725,7 @@ function AgentOrderWorkflowContent() {
             )}
 
             {/* Stage: Medical Failed View */}
-            {selectedOrder.status === 'MEDICAL_FAILED' && (
+            {selectedOrder.status === 'MEDICAL_FAILED' && currentStage !== 3 && (
               <div className="card-clean p-8 text-center space-y-3 rounded-2xl bg-rose-50/40 border border-rose-200">
                 <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center">
                   <AlertTriangle className="w-6 h-6" />

@@ -1,97 +1,82 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import prisma from '../src/lib/prisma';
 import { createOrder, linkPetToOrder } from '../src/lib/order-service';
-import { submitDeliveryCompletion } from '../src/lib/delivery-service';
 import { POST as deliveryHandler } from '../src/app/api/delivery/route';
-import { NextRequest } from 'next/server';
-
-function createMockRequest(url: string, method: string, body?: any, userId = 'usr_agent_1') {
-  return new NextRequest(new URL(url, 'http://localhost:3000'), {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-furora-user-id': userId,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-}
+import { hashPassword } from '../src/lib/password';
+import { TestSuiteContext } from './helpers/test-fixtures';
 
 describe('Phase 9: Delivery Workflow & Proof of Delivery Report', () => {
-  let activeBreed: any;
+  const ctx = new TestSuiteContext('p9');
   let testPet: any;
   let testOrder: any;
+  const testOtp = '654321';
 
   beforeAll(async () => {
-    await prisma.$connect();
-    activeBreed = await prisma.breed.findFirst({ where: { active: true } });
+    await ctx.init();
 
-    testPet = await prisma.pet.create({
-      data: {
-        petId: `FUR-PET-DELIV-${Date.now().toString().slice(-4)}`,
-        categoryId: activeBreed.categoryId,
-        breedId: activeBreed.id,
-        dob: new Date('2026-05-01'),
-        sex: 'Male',
-        colour: 'Chocolate',
-        status: 'AVAILABLE',
-        inventoryOwner: 'VENDOR',
-        vendorId: 'usr_vendor_1',
-        createdById: 'usr_vendor_1',
-      },
+    testPet = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Male',
+      colour: 'Chocolate',
     });
 
     testOrder = await createOrder({
-      customerId: 'usr_cust_1',
-      customerName: 'Ananya Sharma',
+      customerId: ctx.customer1.id,
+      customerName: ctx.customer1.name,
       customerContact: '+91 9876543216',
       deliveryAddress: 'Indiranagar, Bangalore',
-      categoryId: activeBreed.categoryId,
-      breedId: activeBreed.id,
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
       productOrPackage: 'Standard Package',
     });
+    ctx.trackOrder(testOrder.id);
 
-    await linkPetToOrder(testOrder.id, testPet.id, 'usr_admin');
+    await prisma.order.update({
+      where: { id: testOrder.id },
+      data: { vendorId: ctx.vendor1.id, vendorAccepted: true },
+    });
+    await linkPetToOrder(testOrder.id, testPet.id, ctx.admin.id);
     await prisma.order.update({
       where: { id: testOrder.id },
       data: {
-        agentId: 'usr_agent_1',
-        vendorId: 'usr_vendor_1',
+        agentId: ctx.agent1.id,
         status: 'READY_FOR_DELIVERY',
+        deliveryOtpHash: await hashPassword(testOtp),
+        deliveryOtpExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
       },
     });
   });
 
   afterAll(async () => {
-    await prisma.$disconnect();
+    await ctx.cleanup();
   });
 
-  it('should reject delivery submission if mandatory fields are missing', async () => {
-    const req = createMockRequest(
+  it('should reject delivery submission if mandatory fields or OTP are missing', async () => {
+    const req = ctx.authRequest(
       'http://localhost:3000/api/delivery',
       'POST',
-      {
-        orderId: testOrder.id,
-        // Missing photo, customerId, signed report
-      },
-      'usr_agent_1'
+      { orderId: testOrder.id },
+      ctx.agent1
     );
     const res = await deliveryHandler(req);
-    expect(res.status).toBe(500); // Throws mandatory fields error in service
+    expect(res.status).toBe(400);
   });
 
-  it('should complete delivery, advance statuses to DELIVERY_COMPLETED and DELIVERED, and save DeliveryRecord', async () => {
-    const req = createMockRequest(
+  it('should complete delivery with valid OTP, advance statuses to DELIVERY_COMPLETED and DELIVERED, and save DeliveryRecord', async () => {
+    const req = ctx.authRequest(
       'http://localhost:3000/api/delivery',
       'POST',
       {
         orderId: testOrder.id,
         photo: 'https://storage.furora.com/delivery/handoff.jpg',
         customerIdCaptured: 'AADHAAR-8833-2211',
-        signedDeliveryReport: 'DIGITAL-SIGN-HASH-XYZ',
+        signedDeliveryReport: 'https://storage.furora.com/delivery/signed-report.pdf',
         customerAcknowledgement: 'Customer verified pet health and accepted delivery.',
         photoWithCustomer: 'https://storage.furora.com/delivery/customer_pet.jpg',
+        deliveryOtp: testOtp,
       },
-      'usr_agent_1'
+      ctx.agent1
     );
 
     const res = await deliveryHandler(req);
@@ -100,7 +85,6 @@ describe('Phase 9: Delivery Workflow & Proof of Delivery Report', () => {
     expect(body.success).toBe(true);
     expect(body.data.order.status).toBe('DELIVERY_COMPLETED');
 
-    // Verify DB
     const refreshedOrder = await prisma.order.findUnique({
       where: { id: testOrder.id },
       include: { deliveryRecord: true },

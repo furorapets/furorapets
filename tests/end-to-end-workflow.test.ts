@@ -1,55 +1,40 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import prisma from '@/lib/prisma';
 import { createOrder, linkPetToOrder } from '@/lib/order-service';
 import { submitPickupInspection } from '@/lib/inspection-service';
 import { submitMedicalExamination } from '@/lib/medical-service';
 import { submitDeliveryCompletion } from '@/lib/delivery-service';
+import { PUT as updateOrderHandler } from '@/app/api/orders/[id]/route';
+import { POST as vendorResponseHandler } from '@/app/api/orders/[id]/vendor-response/route';
 import { hashPassword } from '@/lib/password';
+import { TestSuiteContext } from './helpers/test-fixtures';
 
-describe('End-to-End Correct Operational Workflow', () => {
-  let adminUser: any;
-  let vendorUser: any;
-  let agentUser: any;
-  let customerUser: any;
-  let category: any;
-  let breed: any;
-  let pet: any;
+describe('End-to-End 11-Step Order Status Flow', () => {
+  const ctx = new TestSuiteContext('e2e');
+  let pet1: any;
 
   beforeAll(async () => {
-    // 1. Fetch or create test actors
-    adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
-    vendorUser = await prisma.user.findFirst({ where: { role: 'VENDOR', onboardingStatus: 'APPROVED' } });
-    agentUser = await prisma.user.findFirst({ where: { role: 'DELIVERY_AGENT' } });
-    customerUser = await prisma.user.findFirst({ where: { role: 'CUSTOMER' } });
-    category = await prisma.category.findFirst({ where: { active: true } });
-    breed = await prisma.breed.findFirst({ where: { categoryId: category.id, active: true } });
-
-    // 2. Create an in-stock pet for the vendor
-    pet = await prisma.pet.create({
-      data: {
-        petId: `FUR-TEST-PET-${Date.now()}`,
-        categoryId: category.id,
-        breedId: breed.id,
-        dob: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000), // 60 days old
-        sex: 'Male',
-        colour: 'Golden / White',
-        photos: JSON.stringify(['https://images.unsplash.com/photo-1543466835-00a7907e9de1']),
-        inventoryOwner: 'VENDOR',
-        vendorId: vendorUser.id,
-        createdById: vendorUser.id,
-        status: 'AVAILABLE',
-      },
+    await ctx.init();
+    pet1 = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Male',
+      colour: 'Golden / White',
     });
   });
 
-  it('1. should create an Ad Campaign order with marketing attribution and advance payment', async () => {
+  afterAll(async () => {
+    await ctx.cleanup();
+  });
+
+  it('1. should create an Ad Campaign order (ORDER_RECEIVED) and assign breeder (VENDOR_ASSIGNED)', async () => {
     const order = await createOrder({
-      customerId: customerUser.id,
+      customerId: ctx.customer1.id,
       customerName: 'Rohit Verma',
       customerContact: '+91 9988776655',
       deliveryAddress: 'Flat 402, Marvel Heights, Indiranagar, Bangalore',
-      categoryId: category.id,
-      breedId: breed.id,
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
       productOrPackage: 'Show Quality Pedigree Puppy Package',
       orderSource: 'AD_CAMPAIGN',
       adCampaign: 'Instagram PuppyFest #2',
@@ -57,6 +42,7 @@ describe('End-to-End Correct Operational Workflow', () => {
       paymentMode: 'ADVANCE_COD',
       paymentStatus: 'PAID',
     });
+    ctx.trackOrder(order.id);
 
     expect(order.orderId).toBeDefined();
     expect(order.status).toBe('ORDER_RECEIVED');
@@ -65,104 +51,139 @@ describe('End-to-End Correct Operational Workflow', () => {
     expect(order.advancePaid).toBe(15000);
     expect(order.paymentMode).toBe('ADVANCE_COD');
 
-    // Assign to vendor kennel
-    const assignedOrder = await prisma.order.update({
-      where: { id: order.id },
-      data: { vendorId: vendorUser.id, status: 'VENDOR_ASSIGNED' },
-    });
-    expect(assignedOrder.status).toBe('VENDOR_ASSIGNED');
+    const assignRes = await updateOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${order.id}`,
+        'PUT',
+        { vendorId: ctx.vendor1.id, procurementCost: 22000 },
+        ctx.admin
+      ),
+      { params: { id: order.id } }
+    );
+    expect(assignRes.status).toBe(200);
+    expect((await assignRes.json()).data.status).toBe('VENDOR_ASSIGNED');
   });
 
-  it('2. should allow vendor to accept order, permanently allocate pet, and attach kennel origin documents', async () => {
+  it('2. should allow breeder 2-step acceptance (VENDOR_ACCEPTED -> PET_ASSIGNED) with kennel docs', async () => {
     const order = await createOrder({
-      customerId: customerUser.id,
+      customerId: ctx.customer1.id,
       customerName: 'Priya Sundaram',
       customerContact: '+91 9123456789',
       deliveryAddress: 'HSR Layout Sector 2, Bangalore',
-      categoryId: category.id,
-      breedId: breed.id,
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
       productOrPackage: 'Companion Animal Standard Package',
       orderSource: 'AD_CAMPAIGN',
       adCampaign: 'Google Ads Bangalore',
     });
+    ctx.trackOrder(order.id);
 
-    // Vendor accepts order & allocates pet
-    const linked = await linkPetToOrder(order.id, pet.id, vendorUser.id);
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { vendorId: ctx.vendor1.id, status: 'VENDOR_ASSIGNED', procurementCost: 20000 },
+    });
+
+    // Step 3: VENDOR_ACCEPTED
+    const acceptRes = await vendorResponseHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${order.id}/vendor-response`,
+        'POST',
+        { action: 'ACCEPT' },
+        ctx.vendor1
+      ),
+      { params: { id: order.id } }
+    );
+    expect(acceptRes.status).toBe(200);
+    expect((await acceptRes.json()).data.status).toBe('VENDOR_ACCEPTED');
+
+    // Step 4: PET_ASSIGNED
+    const linked = await linkPetToOrder(order.id, pet1.id, ctx.vendor1.id);
     expect(linked.status).toBe('PET_ASSIGNED');
-    expect(linked.petId).toBe(pet.id);
+    expect(linked.petId).toBe(pet1.id);
 
-    // Register Breeder Kennel Origin Documents
-    const vacDoc = await prisma.document.create({
+    await prisma.document.create({
       data: {
-        petId: pet.id,
+        petId: pet1.id,
         orderId: order.id,
         type: 'KENNEL_VACCINATION_CARD',
         visibility: 'CUSTOMER_VISIBLE',
         fileName: 'Breeder Puppy Vaccination Card.pdf',
         fileUrl: 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289',
-        uploadedById: vendorUser.id,
+        uploadedById: ctx.vendor1.id,
       },
     });
-
-    const dewormDoc = await prisma.document.create({
+    await prisma.document.create({
       data: {
-        petId: pet.id,
+        petId: pet1.id,
         orderId: order.id,
         type: 'KENNEL_DEWORMING_RECORD',
         visibility: 'CUSTOMER_VISIBLE',
         fileName: 'Breeder Deworming Schedule.pdf',
         fileUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982',
-        uploadedById: vendorUser.id,
+        uploadedById: ctx.vendor1.id,
       },
     });
 
-    expect(vacDoc.id).toBeDefined();
-    expect(dewormDoc.id).toBeDefined();
-
-    // Verify documents attached to order
     const docs = await prisma.document.findMany({ where: { orderId: order.id } });
     expect(docs.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('3. should complete the 3-location physical custody chain: Pickup -> Vet Clearance -> Doorstep Handover', async () => {
-    // Create dedicated pet for this order
-    const dedicatedPet = await prisma.pet.create({
-      data: {
-        petId: `FUR-CUSTODY-PET-${Date.now()}`,
-        categoryId: category.id,
-        breedId: breed.id,
-        dob: new Date(Date.now() - 75 * 24 * 60 * 60 * 1000),
-        sex: 'Female',
-        colour: 'Pure White',
-        photos: JSON.stringify(['https://images.unsplash.com/photo-1543466835-00a7907e9de1']),
-        inventoryOwner: 'VENDOR',
-        vendorId: vendorUser.id,
-        createdById: vendorUser.id,
-        status: 'AVAILABLE',
-      },
+  it('3. should execute the full 11-step custody chain: Pickup -> Clinic -> Clearance -> Ready -> Handover', async () => {
+    const dedicatedPet = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Female',
+      colour: 'Pure White',
     });
 
     const order = await createOrder({
-      customerId: customerUser.id,
+      customerId: ctx.customer1.id,
       customerName: 'Sunil Nair',
       customerContact: '+91 9888877777',
       deliveryAddress: 'Koramangala 4th Block, Bangalore',
-      categoryId: category.id,
-      breedId: breed.id,
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
       productOrPackage: 'Full Health Guarantee Package',
     });
+    ctx.trackOrder(order.id);
 
-    // 1. Permanent link pet & assign agent
-    await linkPetToOrder(order.id, dedicatedPet.id, vendorUser.id);
+    // Step 2-4: VENDOR_ASSIGNED -> VENDOR_ACCEPTED -> PET_ASSIGNED
     await prisma.order.update({
       where: { id: order.id },
-      data: { agentId: agentUser.id, status: 'PICKUP_ASSIGNED' },
+      data: { vendorId: ctx.vendor1.id, vendorAccepted: true, procurementCost: 24000, status: 'VENDOR_ACCEPTED' },
     });
+    await linkPetToOrder(order.id, dedicatedPet.id, ctx.vendor1.id);
 
-    // 2. Milestone 1: Physical Pickup at Breeder Kennel
+    // Step 5: PICKUP_ASSIGNED
+    const resPickupAssign = await updateOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${order.id}`,
+        'PUT',
+        { agentId: ctx.agent1.id },
+        ctx.admin
+      ),
+      { params: { id: order.id } }
+    );
+    expect(resPickupAssign.status).toBe(200);
+    expect((await resPickupAssign.json()).data.status).toBe('PICKUP_ASSIGNED');
+
+    // Step 6: PICKUP_INSPECTION
+    const resArriveKennel = await updateOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${order.id}`,
+        'PUT',
+        { action: 'AGENT_ARRIVE_KENNEL' },
+        ctx.agent1
+      ),
+      { params: { id: order.id } }
+    );
+    expect(resArriveKennel.status).toBe(200);
+    expect((await resArriveKennel.json()).data.status).toBe('PICKUP_INSPECTION');
+
+    // Step 7: PICKUP_ACCEPTED (payout still HELD/PENDING_PICKUP until MEDICAL_APPROVED)
     const inspection = await submitPickupInspection({
       orderId: order.id,
-      agentId: agentUser.id,
+      agentId: ctx.agent1.id,
       photos: ['https://images.unsplash.com/photo-1543466835-00a7907e9de1'],
       notes: 'Kennel pickup inspected. Microchip verified, puppy is energetic.',
       physicalCondition: '10/10 health points verified at breeding facility',
@@ -171,33 +192,63 @@ describe('End-to-End Correct Operational Workflow', () => {
     expect(inspection.result).toBe('ACCEPT');
 
     const orderPostPickup = await prisma.order.findUnique({ where: { id: order.id } });
-    expect(orderPostPickup?.status).toBe('MEDICAL_CHECK');
+    expect(orderPostPickup?.status).toBe('PICKUP_ACCEPTED');
+    expect(orderPostPickup?.vendorPayoutStatus).not.toBe('ELIGIBLE_FOR_PAYOUT');
 
-    // 3. Milestone 2: Veterinary Medical Center Clearance
+    // Step 8: MEDICAL_CHECK
+    const resArriveClinic = await updateOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${order.id}`,
+        'PUT',
+        { action: 'AGENT_ARRIVE_CLINIC' },
+        ctx.agent1
+      ),
+      { params: { id: order.id } }
+    );
+    expect(resArriveClinic.status).toBe(200);
+    expect((await resArriveClinic.json()).data.status).toBe('MEDICAL_CHECK');
+
+    // Step 9: MEDICAL_APPROVED (unlocks vendor payout)
     const medResult = await submitMedicalExamination({
       orderId: order.id,
       petId: dedicatedPet.id,
-      actorId: agentUser.id,
+      actorId: ctx.agent1.id,
       result: 'APPROVED',
+      vetClinicName: 'Partner Specialty Clinic',
+      vetDoctorName: 'Dr. Duty Officer',
       proofDocs: ['https://images.unsplash.com/photo-1576765608535-5f04d1e3f289'],
       documents: [
         {
           type: 'VET_MEDICAL_CERTIFICATE',
           visibility: 'CUSTOMER_VISIBLE',
-          fileName: 'Veterinary Medical Clearance - Crown Vet Animal Hospital.pdf',
+          fileName: 'Veterinary Medical Clearance.pdf',
           fileUrl: 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289',
         },
         {
           type: 'VET_VIRAL_TEST_REPORT',
           visibility: 'CUSTOMER_VISIBLE',
-          fileName: 'Rapid Viral Antigen Screening (Parvo: NEGATIVE, Distemper: NEGATIVE).pdf',
+          fileName: 'Rapid Viral Antigen Screening.pdf',
           fileUrl: 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289',
         },
       ],
     });
-    expect(medResult.order.status).toBe('READY_FOR_DELIVERY');
+    expect(medResult.order.status).toBe('MEDICAL_APPROVED');
+    expect(medResult.order.vendorPayoutStatus).toBe('ELIGIBLE_FOR_PAYOUT');
 
-    // 4. Milestone 3: Customer Doorstep Handover OTP + Signed Doc POD
+    // Step 10: READY_FOR_DELIVERY
+    const resDepart = await updateOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${order.id}`,
+        'PUT',
+        { action: 'AGENT_DEPART_DELIVERY' },
+        ctx.agent1
+      ),
+      { params: { id: order.id } }
+    );
+    expect(resDepart.status).toBe(200);
+    expect((await resDepart.json()).data.status).toBe('READY_FOR_DELIVERY');
+
+    // Step 11: DELIVERY_COMPLETED
     const testOtp = '654321';
     await prisma.order.update({
       where: { id: order.id },
@@ -209,7 +260,7 @@ describe('End-to-End Correct Operational Workflow', () => {
 
     const pod = await submitDeliveryCompletion({
       orderId: order.id,
-      agentId: agentUser.id,
+      agentId: ctx.agent1.id,
       photo: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1',
       photoWithCustomer: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1',
       customerIdCaptured: 'GOV-AADHAAR-99881122',
@@ -219,10 +270,9 @@ describe('End-to-End Correct Operational Workflow', () => {
     });
     expect(pod.order.status).toBe('DELIVERY_COMPLETED');
 
-    // 5. Verify that all documents across all 3 locations are stored on the order
     const orderDocs = await prisma.document.findMany({
       where: { orderId: order.id, visibility: 'CUSTOMER_VISIBLE' },
     });
-    expect(orderDocs.length).toBeGreaterThanOrEqual(4); // Vet Cert + Vet Viral + Delivery Photo + Delivery Report
+    expect(orderDocs.length).toBeGreaterThanOrEqual(4);
   });
 });

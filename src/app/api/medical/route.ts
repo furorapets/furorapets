@@ -20,6 +20,10 @@ export async function POST(req: NextRequest) {
       documents = [],
       vetClinicName,
       vetDoctorName,
+      parvoTestResult,
+      distemperTestResult,
+      coronaTestResult,
+      medicalNotes,
     } = body;
 
     if (!orderId || !result) {
@@ -36,11 +40,18 @@ export async function POST(req: NextRequest) {
       documents,
       vetClinicName,
       vetDoctorName,
+      parvoTestResult,
+      distemperTestResult,
+      coronaTestResult,
+      medicalNotes,
     });
 
     return NextResponse.json({ success: true, data: res }, { status: 201 });
   } catch (error: any) {
-    return rbacErrorResponse(error);
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
+    return NextResponse.json({ error: error?.message || 'Medical examination failed' }, { status: 400 });
   }
 }
 
@@ -89,6 +100,9 @@ export async function PUT(req: NextRequest) {
       message: 'Medical examination record overwritten by Admin',
     });
   } catch (error: any) {
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to overwrite medical record' },
       { status: 400 }

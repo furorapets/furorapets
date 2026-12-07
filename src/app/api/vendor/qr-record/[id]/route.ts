@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { assertRole, rbacErrorResponse } from '@/lib/rbac';
 import { calculateAge } from '@/lib/age-calculator';
+import { VENDOR_ALLOWED_AUDIT_ACTIONS } from '@/lib/state-machine';
 import QRCode from 'qrcode';
 
 export const dynamic = 'force-dynamic';
@@ -231,8 +232,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
               vendorAccepted: order.vendorAccepted,
               vendorDeclineReason: order.vendorDeclineReason,
               agent: order.agent,
-              milestones: (order.auditLogs || []).filter(
-                (log: any) => !['DELIVERY_COMPLETED', 'CUSTOMER_REFUNDED'].includes(log.action)
+              milestones: (order.auditLogs || []).filter((log: any) =>
+                VENDOR_ALLOWED_AUDIT_ACTIONS.has(log.action)
               ),
             }
           : null,

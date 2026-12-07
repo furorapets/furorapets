@@ -58,10 +58,10 @@ type PetStatusType = (typeof ALL_STATUSES)[number];
 const VALID_PET_TRANSITIONS: Record<string, string[]> = {
   AVAILABLE: ['RESERVED', 'ASSIGNED_TO_ORDER', 'UNAVAILABLE'],
   RESERVED: ['AVAILABLE', 'ASSIGNED_TO_ORDER', 'UNAVAILABLE'],
-  ASSIGNED_TO_ORDER: ['PICKUP_PENDING', 'AVAILABLE'],
-  PICKUP_PENDING: ['IN_TRANSIT', 'RETURNED', 'AVAILABLE'],
-  IN_TRANSIT: ['MEDICAL_PENDING', 'RETURNED'],
-  MEDICAL_PENDING: ['MEDICAL_APPROVED', 'MEDICAL_FAILED'],
+  ASSIGNED_TO_ORDER: ['PICKUP_PENDING', 'RETURNED', 'AVAILABLE'],
+  PICKUP_PENDING: ['IN_TRANSIT', 'MEDICAL_PENDING', 'RETURNED', 'AVAILABLE'],
+  IN_TRANSIT: ['MEDICAL_PENDING', 'MEDICAL_FAILED', 'RETURNED'],
+  MEDICAL_PENDING: ['MEDICAL_APPROVED', 'MEDICAL_FAILED', 'RETURNED'],
   MEDICAL_APPROVED: ['DELIVERED', 'RETURNED'],
   MEDICAL_FAILED: ['RETURNED', 'AVAILABLE', 'UNAVAILABLE'],
   DELIVERED: [],
@@ -73,6 +73,7 @@ export default function AdminInventoryPage() {
   const { currentUser } = useSession();
   const [pets, setPets] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [vendors, setVendors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -122,7 +123,7 @@ export default function AdminInventoryPage() {
 
   const [transferringPet, setTransferringPet] = useState<any | null>(null);
   const [targetOwner, setTargetOwner] = useState<'FURORA' | 'VENDOR'>('FURORA');
-  const [targetVendorId, setTargetVendorId] = useState('usr_vendor_1');
+  const [targetVendorId, setTargetVendorId] = useState('');
   const [transferReason, setTransferReason] = useState('');
   const [transferSubmitting, setTransferSubmitting] = useState(false);
 
@@ -138,7 +139,7 @@ export default function AdminInventoryPage() {
   const [newVideos, setNewVideos] = useState<string[]>([]);
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
   const [newOwner, setNewOwner] = useState<'FURORA' | 'VENDOR'>('FURORA');
-  const [newVendorId, setNewVendorId] = useState('usr_vendor_1');
+  const [newVendorId, setNewVendorId] = useState('');
   const [newFatherName, setNewFatherName] = useState('');
   const [newFatherPhoto, setNewFatherPhoto] = useState('');
   const [newFatherDocs, setNewFatherDocs] = useState<string[]>([]);
@@ -172,16 +173,25 @@ export default function AdminInventoryPage() {
       if (categoryFilter) url += `categoryId=${encodeURIComponent(categoryFilter)}&`;
       if (breedFilter) url += `breedId=${encodeURIComponent(breedFilter)}&`;
 
-      const [petsRes, catRes] = await Promise.all([
+      const [petsRes, catRes, vendRes] = await Promise.all([
         fetch(url),
         fetch('/api/categories'),
+        fetch('/api/vendors'),
       ]);
 
       const petsData = await petsRes.json();
       const catData = await catRes.json();
+      const vendData = vendRes.ok ? await vendRes.json() : null;
 
       if (petsData.success) {
         setPets(petsData.data);
+      }
+      if (vendData?.success && Array.isArray(vendData.data)) {
+        setVendors(vendData.data);
+        if (vendData.data.length > 0) {
+          setNewVendorId((prev) => prev || vendData.data[0].id);
+          setTargetVendorId((prev) => prev || vendData.data[0].id);
+        }
       }
       if (catData.success) {
         setCategories(catData.data);
@@ -1795,8 +1805,12 @@ export default function AdminInventoryPage() {
                     onChange={(e) => setTargetVendorId(e.target.value)}
                     className="w-full border rounded-xl p-2.5 bg-slate-50 font-medium focus:bg-white"
                   >
-                    <option value="usr_vendor_1">Pet World Breeders (Pune Facility)</option>
-                    <option value="usr_vendor_2">Furry Friends Kennel (Bangalore Facility)</option>
+                    <option value="">-- Select Breeder / Seller --</option>
+                    {vendors.map((v: any) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}{v.address ? ` (${v.address})` : ''}
+                      </option>
+                    ))}
                   </select>
                 </div>
               )}
@@ -1957,8 +1971,12 @@ export default function AdminInventoryPage() {
                       onChange={(e) => setNewVendorId(e.target.value)}
                       className="w-full border rounded-xl p-2.5 bg-slate-50 font-medium"
                     >
-                      <option value="usr_vendor_1">Pet World Breeders (Pune)</option>
-                      <option value="usr_vendor_2">Furry Friends Kennel (Bangalore)</option>
+                      <option value="">-- Select Breeder / Seller --</option>
+                      {vendors.map((v: any) => (
+                        <option key={v.id} value={v.id}>
+                          {v.name}{v.address ? ` (${v.address})` : ''}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 )}

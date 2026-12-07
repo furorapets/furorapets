@@ -34,11 +34,17 @@ function CustomerOrderContent() {
   const [selectedCatId, setSelectedCatId] = useState('');
   const [selectedBreedId, setSelectedBreedId] = useState('');
   const [productPackage, setProductPackage] = useState('Furora Premium Pet Care & Delivery Package');
-  const [customerName, setCustomerName] = useState(currentUser?.name || 'Ananya Sharma');
-  const [customerContact, setCustomerContact] = useState('+91 9876543216');
-  const [deliveryAddress, setDeliveryAddress] = useState('Flat 402, Sunshine Heights, Indiranagar, Bangalore');
+  const [customerName, setCustomerName] = useState(currentUser?.name || '');
+  const [customerContact, setCustomerContact] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<any | null>(null);
+
+  useEffect(() => {
+    if (currentUser?.name && !customerName) {
+      setCustomerName(currentUser.name);
+    }
+  }, [currentUser]);
 
   // Search in orders history
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -121,7 +127,7 @@ function CustomerOrderContent() {
           customerName,
           customerContact,
           deliveryAddress,
-          paymentStatus: 'PAID',
+          paymentStatus: 'PENDING',
         }),
       });
 

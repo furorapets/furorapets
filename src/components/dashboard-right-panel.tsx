@@ -33,36 +33,15 @@ export default function DashboardRightPanel({ currentUser }: DashboardRightPanel
     fetchRecentLogs();
   }, [currentUser]);
 
-  // Verified system events
-  const defaultActivities = [
-    {
-      id: '1',
-      actor: 'Rahul Agent',
-      role: 'DELIVERY_AGENT',
-      time: '10:15 AM',
-      action: 'Verified pickup inspection',
-      summary: 'Pickup complete at Pet World facility. Pet healthy & active.',
-    },
-    {
-      id: '2',
-      actor: 'Furora Health Lab',
-      role: 'ADMIN',
-      time: '09:40 AM',
-      action: 'Uploaded clearance document',
-      attachment: {
-        name: 'Medical_Clearance_Cert.pdf',
-        size: '2.4 Mb',
-      },
-    },
-    {
-      id: '3',
-      actor: 'Ananya Sharma',
-      role: 'CUSTOMER',
-      time: 'Yesterday',
-      action: 'Order FUR-ORD-001025 placed',
-      summary: 'Golden Retriever order confirmed with verified payment.',
-    },
-  ];
+  const defaultActivities: Array<{
+    id: string;
+    actor: string;
+    role: string;
+    time: string;
+    action: string;
+    summary?: string;
+    attachment?: { name: string; size: string };
+  }> = [];
 
   const getRoleBadgeStyle = (role?: string) => {
     if (role === 'ADMIN') {
@@ -88,7 +67,7 @@ export default function DashboardRightPanel({ currentUser }: DashboardRightPanel
             {currentUser?.name || 'Furora Admin'}
           </h3>
           <p className="text-xs text-slate-400 font-medium mt-0.5">
-            {currentUser?.email || 'admin@furora.com'}
+            {currentUser?.email || ''}
           </p>
 
           <div className="flex justify-center mt-3">

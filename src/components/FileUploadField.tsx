@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
 import {
   Upload,
@@ -39,7 +39,7 @@ export default function FileUploadField({
   fileName,
   onChange,
   required = true,
-  sampleUrl = 'https://r2.furora.com/compliance/verified-sample-document.pdf',
+  sampleUrl = '',
   sampleName = 'Sample-Document.pdf',
   folder = 'compliance',
   complianceStatus = 'NONE',
@@ -49,7 +49,19 @@ export default function FileUploadField({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [isDragging, setIsDragging] = useState(false);
-  const [currentFileName, setCurrentFileName] = useState(fileName || (value ? value.split('/').pop() || 'Document.pdf' : ''));
+  const [currentFileName, setCurrentFileName] = useState(
+    fileName || (value ? value.split('/').pop() || 'Document.pdf' : '')
+  );
+
+  useEffect(() => {
+    if (fileName) {
+      setCurrentFileName(fileName);
+    } else if (value) {
+      setCurrentFileName(value.split('/').pop() || 'Document.pdf');
+    } else {
+      setCurrentFileName('');
+    }
+  }, [fileName, value]);
 
   const handleFileChange = async (file: File) => {
     if (!file) return;

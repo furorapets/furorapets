@@ -1,5 +1,12 @@
+const crypto = require('crypto');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+
+function hashScrypt(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
 
 async function main() {
   console.log('Resetting and seeding pristine Furora database...');
@@ -20,14 +27,15 @@ async function main() {
     where: { id: { not: 'usr_admin' } },
   });
 
-  // 2. Primary System Administrator Account (Password: Furora@2026)
+  // 2. Primary System Administrator Account (Single Admin Policy)
+  const adminPasswordHash = hashScrypt(process.env.SEED_ADMIN_PASSWORD || 'Furora@2026');
   const adminUser = {
     id: 'usr_admin',
     email: 'admin@furora.com',
     username: 'admin',
-    password: 'Furora@2026',
-    tempPassword: 'Furora@2026',
-    name: 'Furora Admin',
+    password: adminPasswordHash,
+    tempPassword: null,
+    name: 'Furora Admin (HQ)',
     role: 'ADMIN',
     phone: '+91 9876543210',
     address: 'Furora HQ, Chennai',

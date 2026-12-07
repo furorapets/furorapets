@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { calculateAge } from '@/lib/age-calculator';
 import { appendQrToken, verifyQrAccessToken } from '@/lib/qr-auth';
+import { resolveBaseUrl } from '@/lib/pet-qr';
 import QRCode from 'qrcode';
 
 export const dynamic = 'force-dynamic';
@@ -76,6 +77,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
             photos: true,
             video: true,
             notes: true,
+            failureReason: true,
             physicalCondition: true,
             result: true,
             timestamp: true,
@@ -210,13 +212,10 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       return true;
     });
 
-    // Generate or use certificate QR code
-    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl?.host;
+    // Generate or use certificate QR code strictly anchored to allowlisted origins
+    const host = req.headers.get('host') || req.nextUrl?.host;
     const proto = req.headers.get('x-forwarded-proto') || 'https';
-    let baseUrl = host ? `${proto}://${host}` : (req.nextUrl?.origin || 'https://breeder.furora.in');
-    if (baseUrl.includes('localhost') && (process.env.VERCEL || process.env.NODE_ENV === 'production' || host?.includes('furora.in'))) {
-      baseUrl = 'https://breeder.furora.in';
-    }
+    const baseUrl = resolveBaseUrl(host ? `${proto}://${host}` : req.nextUrl?.origin);
     const verificationUrl = appendQrToken(`${baseUrl}/records/${order.orderId}`, order.orderId, 'RECORD');
     const hasSignedStoredQr = Boolean(order.certificate?.qrCodeUrl && order.certificate?.verificationUrl?.includes('t='));
     let qrCodeUrl = hasSignedStoredQr ? order.certificate?.qrCodeUrl : '';
@@ -251,14 +250,36 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       };
     });
 
-    // Compute Swiggy/Zomato style Live Journey & Tracking Milestone
+    // Compute accurate Live Journey & Tracking Milestone across all 11 lifecycle states + failure branches
     let currentMilestone = 0;
     let statusHeadline = 'Order Placed & Confirmed';
-    let statusSubtext = 'Your companion animal order is confirmed. Awaiting kennel sourcing and pickup dispatch.';
+    let statusSubtext = 'Your companion animal order is confirmed. Awaiting companion verification and dispatch.';
     let etaText = 'Estimated dispatch within 24 hours';
 
     const status = order.status;
-    if (['VENDOR_ASSIGNED', 'VENDOR_ACCEPTED'].includes(status)) {
+    const latestMed = order.medicalRecords?.[0] || null;
+    const latestInsp = processedInspections[0] || null;
+    const isInspFailed = status === 'INSPECTION_FAILED' || latestInsp?.result === 'FAIL';
+    const isMedFailed = status === 'MEDICAL_FAILED' || latestMed?.result === 'FAILED';
+    const isMedApproved =
+      latestMed?.result === 'APPROVED' ||
+      ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(status);
+
+    if (status === 'INSPECTION_FAILED') {
+      currentMilestone = 1;
+      statusHeadline = 'Pre-Transit Physical Inspection Failed — Resolution Active';
+      statusSubtext =
+        latestInsp?.failureReason ||
+        'Our Furora Care Specialist rejected pickup during physical screening. Coordinating replacement companion or full refund.';
+      etaText = 'Awaiting Replacement / Refund Resolution';
+    } else if (status === 'MEDICAL_FAILED') {
+      currentMilestone = 2;
+      statusHeadline = 'Veterinary Medical Screening Failed — Resolution Active';
+      statusSubtext =
+        latestMed?.reason ||
+        'Veterinary clinic flagged health screening concerns. Coordinating a healthy replacement or full refund cleanly.';
+      etaText = 'Awaiting Replacement / Refund Resolution';
+    } else if (['VENDOR_ASSIGNED', 'VENDOR_ACCEPTED'].includes(status)) {
       currentMilestone = 1;
       statusHeadline = 'Furora Companion Sourcing Confirmed';
       statusSubtext = 'Your companion has been matched within the Furora Certified Companion Network.';
@@ -273,12 +294,17 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       statusHeadline = 'Physical & Document Verification Underway';
       statusSubtext = `${order.agent?.name || 'Delivery Agent'} is conducting 10-point physical verification and collecting Furora compliance records.`;
       etaText = 'Inspection & document collection underway';
-    } else if (['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'PICKUP_INSPECTION_PENDING', 'INSPECTION_PASSED'].includes(status)) {
+    } else if (status === 'PICKUP_ACCEPTED') {
       currentMilestone = 2;
-      statusHeadline = 'Verified & Arrived at Partner Veterinary Clinic';
-      statusSubtext = `Companion passed 10/10 physical check and arrived at ${order.vetClinicName || clinicDetails?.name || 'our Partner Veterinary Clinic'} for health clearance.`;
+      statusHeadline = 'Pickup Passed — In Transit to Partner Veterinary Clinic';
+      statusSubtext = `10/10 physical check passed. Proceeding to ${order.vetClinicName || clinicDetails?.name || 'Partner Veterinary Clinic'} for health clearance.`;
+      etaText = 'En route to Veterinary Clinic';
+    } else if (['MEDICAL_CHECK', 'PICKUP_INSPECTION_PENDING', 'INSPECTION_PASSED', 'MEDICAL_PENDING'].includes(status)) {
+      currentMilestone = 2;
+      statusHeadline = 'Checked In at Partner Veterinary Clinic';
+      statusSubtext = `Currently under comprehensive veterinary evaluation at ${order.vetClinicName || clinicDetails?.name || 'our Partner Veterinary Clinic'}.`;
       etaText = 'Veterinary examination in progress';
-    } else if (['MEDICAL_PENDING', 'MEDICAL_APPROVED'].includes(status)) {
+    } else if (status === 'MEDICAL_APPROVED') {
       currentMilestone = 3;
       statusHeadline = 'Medical Examination & Health Clearance Passed';
       statusSubtext = `Examined at ${order.vetClinicName || clinicDetails?.name || 'Furora Certified Veterinary Clinic'}. Health screening approved.`;
@@ -311,20 +337,45 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       )
     );
 
+    const medicalTests = isMedApproved
+      ? [
+          { name: 'Canine / Feline Parvovirus Antigen', result: 'NEGATIVE', verified: true },
+          { name: 'Canine Distemper Virus (CDV) Screen', result: 'NEGATIVE', verified: true },
+          { name: '10-Point Systemic Physical Exam', result: 'PASSED (10/10)', verified: true },
+        ]
+      : isMedFailed
+      ? [
+          { name: 'Veterinary Viral & Physical Clearance', result: `FAILED${latestMed?.reason ? ` — ${latestMed.reason}` : ''}`, verified: false },
+        ]
+      : [
+          { name: 'Veterinary Viral & Physical Screening', result: 'PENDING EXAM', verified: false },
+        ];
+
     const liveTracking = {
       currentMilestone, // 0 = Order Confirmed, 1 = Furora Intake, 2 = Clinic Check, 3 = Out for Delivery, 4 = Delivered
       statusHeadline,
       statusSubtext,
       etaText,
-      progressPercentage: currentMilestone === 0 ? 15 : currentMilestone === 1 ? 40 : currentMilestone === 2 ? 65 : currentMilestone === 3 ? 88 : 100,
+      progressPercentage:
+        status === 'INSPECTION_FAILED' || status === 'CANCELLED_REFUNDED'
+          ? 20
+          : currentMilestone === 0
+          ? 15
+          : currentMilestone === 1
+          ? 40
+          : currentMilestone === 2
+          ? 65
+          : currentMilestone === 3
+          ? 88
+          : 100,
       deliveryPartner: {
         name: order.agent?.name || 'Furora Delivery Specialist',
-        phone: order.agent?.phone || '+91 99887 76655',
+        phone: order.agent?.phone || null,
         role: 'Certified Pet Care Specialist',
         rating: '4.95 ★ (Safe Deliveries)',
         vehicle: 'Climate-Controlled Sanitized Pet Transit Van',
         vehicleNumber: 'FURORA-TRANSIT',
-        avatar: '',
+        avatar: null,
         safetyBadges: ['GPS Live Tracked', 'Certified Pet First Responder', 'Hydration Regulated'],
       },
       checkpoints: {
@@ -333,9 +384,10 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
           facilityName: 'Furora Certified Companion Network',
           address: 'Furora Partner Care Network • Quality Verified',
           regNumber: 'FURORA-VERIFIED',
-          completed: currentMilestone >= 2,
+          completed: currentMilestone >= 2 && !isInspFailed,
           petPhotoUrl: pickupPhoto,
-          inspectionPassed: currentMilestone >= 2,
+          inspectionPassed: latestInsp ? latestInsp.result === 'ACCEPT' : currentMilestone >= 2 && !isInspFailed,
+          inspectionResult: latestInsp?.result || (currentMilestone >= 2 ? 'ACCEPT' : 'PENDING'),
         },
         medical: {
           title: 'Location 2: Partner Veterinary Clinic',
@@ -344,22 +396,19 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
           clinicMapUrl: order.clinicMapUrl || clinicDetails?.mapUrl || null,
           certificateNumber: clinicDetails?.licenseNumber || null,
           doctorName: order.vetDoctorName || clinicDetails?.doctorName || 'Licensed Veterinary Surgeon',
-          completed: currentMilestone >= 3,
+          completed: isMedApproved,
+          failed: isMedFailed,
           medicalCertUrl: order.medicalCertUrl || '',
-          tests: [
-            { name: 'Canine / Feline Parvovirus Antigen', result: 'NEGATIVE', verified: true },
-            { name: 'Canine Distemper Virus (CDV) Screen', result: 'NEGATIVE', verified: true },
-            { name: '10-Point Systemic Physical Exam', result: 'PASSED (10/10)', verified: true },
-          ],
+          tests: medicalTests,
         },
         delivery: {
           title: 'Location 3: Customer Doorstep Handover',
           customerName: order.customerName,
           deliveryAddress: canViewFullPii ? order.deliveryAddress : maskAddressForQr(order.deliveryAddress),
           completed: currentMilestone === 4,
-          podPhotoUrl: order.deliveryRecord?.photo || (currentMilestone === 4 ? pickupPhoto : null),
-          signedReceipt: order.deliveryRecord?.signedDeliveryReport || (currentMilestone === 4 ? 'SIGN-HASH-VERIFIED-HANDOVER-OK' : null),
-          customerAck: order.deliveryRecord?.customerAcknowledgement,
+          podPhotoUrl: order.deliveryRecord?.photo || null,
+          signedReceipt: order.deliveryRecord?.signedDeliveryReport || null,
+          customerAck: order.deliveryRecord?.customerAcknowledgement || null,
         },
       },
     };
@@ -401,6 +450,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
         age: ageInfo.formatted,
         sex: order.pet.sex,
         colour: order.pet.colour,
+        microchipNumber: order.pet.microchipNumber || null,
         photos: mergedPetPhotos,
         videos,
         fatherName: order.pet.fatherName,
@@ -415,11 +465,12 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
         age: 'Sourcing in Progress',
         sex: 'Standard',
         colour: 'Standard',
+        microchipNumber: null,
         photos: [],
         videos: [],
         fatherName: null,
         motherName: null,
-        kciRegistered: true,
+        kciRegistered: false,
       },
       certificate: {
         certificateId,

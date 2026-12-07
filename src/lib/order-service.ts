@@ -255,9 +255,14 @@ export async function createOrder(input: CreateOrderInput) {
 
 /**
  * Links a Pet to an Order permanently (PRD §5 Module F & §6 Rule 2).
- * Link is permanent once set. Reassignment only allowed if order status is MEDICAL_FAILED.
+ * Reassignment only permitted from MEDICAL_FAILED or INSPECTION_FAILED (or explicit medical replacement).
  */
-export async function linkPetToOrder(orderIdOrDbId: string, petIdOrDbId: string, actorId: string, isMedicalReassignment = false) {
+export async function linkPetToOrder(
+  orderIdOrDbId: string,
+  petIdOrDbId: string,
+  actorId: string,
+  isFailureReassignment = false
+) {
   const order = await prisma.order.findFirst({
     where: { OR: [{ id: orderIdOrDbId }, { orderId: orderIdOrDbId }] },
     include: { pet: true },
@@ -271,47 +276,69 @@ export async function linkPetToOrder(orderIdOrDbId: string, petIdOrDbId: string,
 
   if (!pet) throw new Error('Pet not found');
 
+  const inFailureRecovery = ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(order.status);
+
   // Enforce Permanent Link Rule (PRD §6.2)
   if (order.petId && order.petId !== pet.id) {
-    if (!isMedicalReassignment && order.status !== 'MEDICAL_FAILED') {
+    if (!isFailureReassignment && !inFailureRecovery) {
       throw new OrderPetLinkImmutableError(order.orderId, order.pet?.petId || order.petId);
     }
   }
 
-  // Atomic availability check: verify pet.status === 'AVAILABLE' (or order.status === 'MEDICAL_FAILED' for reassignment)
-  const isReassignment = isMedicalReassignment || order.status === 'MEDICAL_FAILED';
-  if (!isReassignment && pet.status !== 'AVAILABLE') {
-    throw new Error(`Pet ${pet.petId} is already booked or reserved. Double booking is strictly prohibited.`);
+  // Strictly forbid linking a pet that is already ASSIGNED/RETURNED/DELIVERED (no double booking)
+  if (pet.status !== 'AVAILABLE' && !(order.petId === pet.id && pet.status === 'ASSIGNED_TO_ORDER')) {
+    throw new Error(`Pet ${pet.petId} is currently '${pet.status}' and unavailable for assignment. Double booking is strictly prohibited.`);
   }
 
-  // Link pet and transition statuses
+  if (order.vendorId && pet.vendorId && pet.vendorId !== order.vendorId && !isFailureReassignment && !inFailureRecovery) {
+    throw new Error('Selected pet belongs to a different breeder than the one assigned to this order.');
+  }
+
+  // Link pet and transition statuses atomically (re-verifying BOTH Order and Pet inside transaction)
   const updatedOrder = await prisma.$transaction(async (tx) => {
-    // Atomic check inside transaction to prevent concurrent race conditions
-    const txPet = await tx.pet.findUnique({
-      where: { id: pet.id },
-    });
+    const txOrder = await tx.order.findUnique({ where: { id: order.id } });
+    if (!txOrder) throw new Error('Order not found');
+    if (['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED', 'VENDOR_REJECTED'].includes(txOrder.status)) {
+      throw new Error(`Cannot allocate pet to order in status '${txOrder.status}'.`);
+    }
+    if (txOrder.petId && txOrder.petId !== pet.id && !isFailureReassignment && !['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(txOrder.status)) {
+      throw new OrderPetLinkImmutableError(txOrder.orderId, txOrder.petId);
+    }
+
+    const txPet = await tx.pet.findUnique({ where: { id: pet.id } });
     if (!txPet) throw new Error('Pet not found');
-    if (!isReassignment && txPet.status !== 'AVAILABLE') {
-      throw new Error(`Pet ${txPet.petId} is already booked or reserved. Double booking is strictly prohibited.`);
+    if (txPet.status !== 'AVAILABLE' && !(txOrder.petId === txPet.id && txPet.status === 'ASSIGNED_TO_ORDER')) {
+      throw new Error(`Pet ${txPet.petId} is already booked or reserved ('${txPet.status}'). Double booking is strictly prohibited.`);
+    }
+
+    // Release previous failed pet if replacing an attached pet
+    if (txOrder.petId && txOrder.petId !== txPet.id) {
+      await tx.pet.update({
+        where: { id: txOrder.petId },
+        data: {
+          status: ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(txOrder.status) ? 'RETURNED' : 'AVAILABLE',
+        },
+      });
     }
 
     // 1. Update pet to ASSIGNED_TO_ORDER
     await tx.pet.update({
-      where: { id: pet.id },
+      where: { id: txPet.id },
       data: { status: 'ASSIGNED_TO_ORDER' },
     });
 
-    // 2. Link pet to order and advance status
+    // 2. Link pet to order and advance status to PET_ASSIGNED
     const o = await tx.order.update({
-      where: { id: order.id },
+      where: { id: txOrder.id },
       data: {
-        petId: pet.id,
-        vendorId: pet.vendorId || order.vendorId,
+        petId: txPet.id,
+        vendorId: txPet.vendorId || txOrder.vendorId,
+        vendorAccepted: txOrder.vendorAccepted || Boolean(txPet.vendorId && txPet.vendorId === txOrder.vendorId),
         status: 'PET_ASSIGNED',
       },
       include: {
         pet: true,
-        vendor: true,
+        vendor: { select: { id: true, name: true, email: true, phone: true, address: true } },
         category: true,
         breed: true,
       },
@@ -323,7 +350,7 @@ export async function linkPetToOrder(orderIdOrDbId: string, petIdOrDbId: string,
   await logAudit({
     orderId: order.id,
     userId: actorId,
-    action: isMedicalReassignment ? 'ORDER_PET_REASSIGNED_POST_MEDICAL' : 'ORDER_PET_LINKED_PERMANENT',
+    action: isFailureReassignment || inFailureRecovery ? 'ORDER_PET_REASSIGNED_POST_FAILURE' : 'ORDER_PET_LINKED_PERMANENT',
     fromState: order.status,
     toState: 'PET_ASSIGNED',
     metadata: {

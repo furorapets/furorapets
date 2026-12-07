@@ -537,6 +537,11 @@ function CustomersContent() {
       const data = await res.json();
       if (data.success && data.data?.certificate?.qrCodeUrl) {
         setQrCodeDataUrl(data.data.certificate.qrCodeUrl);
+        if (data.data?.certificate?.verificationUrl) {
+          setPreviewingQrOrder((prev: any) =>
+            prev ? { ...prev, qrVerificationUrl: data.data.certificate.verificationUrl } : prev
+          );
+        }
       }
     } catch (e) {
       console.error(e);
@@ -1935,7 +1940,7 @@ function CustomersContent() {
 
             <div className="flex gap-2 pt-2">
               <Link
-                href={`/records/${previewingQrOrder.orderId}`}
+                href={previewingQrOrder.qrVerificationUrl || `/records/${previewingQrOrder.orderId}`}
                 target="_blank"
                 className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
               >
@@ -1943,7 +1948,7 @@ function CustomersContent() {
                 Open Verified Record
               </Link>
               <Link
-                href={`/certificate/${previewingQrOrder.orderId}`}
+                href={`/certificate/${previewingQrOrder.orderId}${previewingQrOrder.qrVerificationUrl?.includes('t=') ? `?t=${encodeURIComponent(new URL(previewingQrOrder.qrVerificationUrl).searchParams.get('t') || '')}` : ''}`}
                 target="_blank"
                 className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 bg-white border border-slate-200 text-slate-800 rounded-xl text-xs font-bold hover:bg-slate-50 transition"
               >
@@ -2094,8 +2099,7 @@ function CustomersContent() {
                     }
                     folder="medical"
                     required={true}
-                    sampleUrl="https://r2.furora.com/medical/sample-vet-fitness-certificate.pdf"
-                    sampleName="Sample-Vet-Health-Clearance.pdf"
+                    sampleName="Vet-Health-Clearance-Template.pdf"
                   />
 
                   <FileUploadField
@@ -2114,8 +2118,7 @@ function CustomersContent() {
                     }
                     folder="medical"
                     required={true}
-                    sampleUrl="https://r2.furora.com/medical/sample-immunization-card.pdf"
-                    sampleName="Sample-Immunization-Record.pdf"
+                    sampleName="Immunization-Record-Template.pdf"
                   />
 
                   <div>
@@ -2172,8 +2175,7 @@ function CustomersContent() {
                     }
                     folder="deliveries"
                     required={true}
-                    sampleUrl="https://r2.furora.com/deliveries/sample-signed-delivery-pod.pdf"
-                    sampleName="Sample-Signed-Delivery-POD.pdf"
+                    sampleName="Signed-Delivery-POD-Template.pdf"
                   />
 
                   <div>

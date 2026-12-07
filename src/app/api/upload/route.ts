@@ -1,24 +1,88 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isR2Configured, uploadToR2 } from '@/lib/r2';
 import { isOptimizableImage, optimizeImage } from '@/lib/image-optimizer';
+import { getCurrentUser } from '@/lib/auth';
+import { checkPublicSubmissionRateLimit } from '@/lib/rate-limiter';
 import path from 'path';
 import fs from 'fs';
 
 export const dynamic = 'force-dynamic';
 
+const MAX_STANDARD_BYTES = 20 * 1024 * 1024; // 20 MB images / PDFs
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024; // 100 MB video clips
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+  'application/pdf',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+]);
+const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.pdf', '.mp4', '.webm', '.mov']);
+const PUBLIC_ONBOARDING_FOLDERS = new Set(['compliance', 'onboarding', 'vendor-onboarding']);
+
 export async function POST(req: NextRequest) {
   try {
+    const user = await getCurrentUser(req);
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
-    const folder = (formData.get('folder') as string) || 'compliance';
+    const rawFolder = (formData.get('folder') as string) || 'compliance';
+    const folder = rawFolder
+      .split('/')
+      .map((seg) => seg.replace(/[^a-zA-Z0-9_-]/g, ''))
+      .filter(Boolean)
+      .join('/') || 'compliance';
+    const rootFolder = folder.split('/')[0];
+
+    if (!user) {
+      if (!PUBLIC_ONBOARDING_FOLDERS.has(rootFolder)) {
+        return NextResponse.json(
+          { success: false, error: 'Authentication required to upload files to this folder.' },
+          { status: 401 }
+        );
+      }
+      const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+      const rate = checkPublicSubmissionRateLimit(`upload:${ip}`);
+      if (!rate.allowed) {
+        return NextResponse.json(
+          { success: false, error: `Too many uploads from this IP. Retry in ${rate.retryAfterSeconds}s.` },
+          { status: 429 }
+        );
+      }
+    }
 
     if (!file) {
       return NextResponse.json({ success: false, error: 'No file uploaded' }, { status: 400 });
     }
 
     let buffer: any = Buffer.from(await file.arrayBuffer());
-    let mimeType = file.type || 'application/octet-stream';
-    let originalName = file.name;
+    let mimeType = (file.type || 'application/octet-stream').toLowerCase();
+    let originalName = file.name || 'upload';
+    const ext = path.extname(originalName).toLowerCase();
+
+    if (
+      (mimeType && mimeType !== 'application/octet-stream' && !ALLOWED_MIME_TYPES.has(mimeType)) ||
+      (ext && !ALLOWED_EXTENSIONS.has(ext))
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'Unsupported file format. Only JPG, PNG, WEBP, HEIC, PDF, MP4, WEBM, and MOV files are allowed.' },
+        { status: 400 }
+      );
+    }
+
+    const isVideo = mimeType.startsWith('video/') || ['.mp4', '.webm', '.mov'].includes(ext);
+    const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_STANDARD_BYTES;
+    if (file.size > maxBytes) {
+      return NextResponse.json(
+        { success: false, error: `File size exceeds maximum limit (${isVideo ? '100 MB' : '20 MB'}).` },
+        { status: 413 }
+      );
+    }
+
     const originalSize = buffer.length;
     let savingsPercent = 0;
     let isOptimized = false;

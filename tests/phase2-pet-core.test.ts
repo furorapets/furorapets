@@ -3,29 +3,19 @@ import prisma from '../src/lib/prisma';
 import { generatePetId } from '../src/lib/id-generator';
 import { calculateAge } from '../src/lib/age-calculator';
 import { validatePetTransition } from '../src/lib/state-machine';
-import { POST as createPetHandler, GET as listPetsHandler } from '../src/app/api/pets/route';
-import { PUT as updatePetHandler } from '../src/app/api/pets/[id]/route';
+import { POST as createPetHandler } from '../src/app/api/pets/route';
 import { POST as transferPetHandler } from '../src/app/api/pets/[id]/transfer/route';
-import { NextRequest } from 'next/server';
-
-function createMockRequest(url: string, method: string, body?: any, userId = 'usr_admin') {
-  return new NextRequest(new URL(url, 'http://localhost:3000'), {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-furora-user-id': userId,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-}
+import { TestSuiteContext } from './helpers/test-fixtures';
 
 describe('Phase 2: Pet Core — ID Gen, Profile, Dynamic Age, & State Machine', () => {
+  const ctx = new TestSuiteContext('p2');
+
   beforeAll(async () => {
-    await prisma.$connect();
+    await ctx.init();
   });
 
   afterAll(async () => {
-    await prisma.$disconnect();
+    await ctx.cleanup();
   });
 
   it('should generate sequential Pet IDs with FUR-PET-###### format', async () => {
@@ -37,7 +27,6 @@ describe('Phase 2: Pet Core — ID Gen, Profile, Dynamic Age, & State Machine', 
   });
 
   it('should correctly calculate age from DOB', () => {
-    // 3 months ago
     const threeMonthsAgo = new Date();
     threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
     const age = calculateAge(threeMonthsAgo);
@@ -46,20 +35,20 @@ describe('Phase 2: Pet Core — ID Gen, Profile, Dynamic Age, & State Machine', 
   });
 
   it('should reject pet creation for inactive breed', async () => {
-    const inactiveBreed = await prisma.breed.findFirst({ where: { active: false } });
+    const inactiveBreed = ctx.inactiveBreed!;
     expect(inactiveBreed).toBeTruthy();
 
-    const req = createMockRequest(
+    const req = ctx.authRequest(
       'http://localhost:3000/api/pets',
       'POST',
       {
-        categoryId: inactiveBreed!.categoryId,
-        breedId: inactiveBreed!.id,
+        categoryId: inactiveBreed.categoryId,
+        breedId: inactiveBreed.id,
         dob: '2026-05-01',
         sex: 'Male',
         colour: 'Fawn',
       },
-      'usr_admin'
+      ctx.admin
     );
 
     const res = await createPetHandler(req);
@@ -69,16 +58,12 @@ describe('Phase 2: Pet Core — ID Gen, Profile, Dynamic Age, & State Machine', 
   });
 
   it('should create pet with auto-generated ID and enforce Vendor ownership scoping', async () => {
-    const activeBreed = await prisma.breed.findFirst({ where: { active: true } });
-    expect(activeBreed).toBeTruthy();
-
-    // Vendor 1 creates pet
-    const req = createMockRequest(
+    const req = ctx.authRequest(
       'http://localhost:3000/api/pets',
       'POST',
       {
-        categoryId: activeBreed!.categoryId,
-        breedId: activeBreed!.id,
+        categoryId: ctx.category.id,
+        breedId: ctx.breed.id,
         dob: '2026-06-01',
         sex: 'Female',
         colour: 'White',
@@ -86,68 +71,65 @@ describe('Phase 2: Pet Core — ID Gen, Profile, Dynamic Age, & State Machine', 
         motherName: 'Bella',
         kciRegistered: true,
       },
-      'usr_vendor_1'
+      ctx.vendor1
     );
 
     const res = await createPetHandler(req);
     expect(res.status).toBe(201);
     const body = await res.json();
+    ctx.trackPet(body.data.id);
     expect(body.data.petId).toMatch(/^FUR-PET-\d{6}$/);
     expect(body.data.inventoryOwner).toBe('VENDOR');
-    expect(body.data.vendorId).toBe('usr_vendor_1');
+    expect(body.data.vendorId).toBe(ctx.vendor1.id);
     expect(body.data.kciRegistered).toBe(true);
   });
 
   it('should validate status transitions according to the state machine', () => {
-    // Valid transitions
     expect(validatePetTransition('AVAILABLE', 'RESERVED')).toBe(true);
     expect(validatePetTransition('AVAILABLE', 'ASSIGNED_TO_ORDER')).toBe(true);
     expect(validatePetTransition('ASSIGNED_TO_ORDER', 'PICKUP_PENDING')).toBe(true);
+    expect(validatePetTransition('ASSIGNED_TO_ORDER', 'RETURNED')).toBe(true);
 
-    // Invalid transition: AVAILABLE directly to DELIVERED
     expect(() => validatePetTransition('AVAILABLE', 'DELIVERED')).toThrow(
       /Invalid Pet status transition/
     );
   });
 
   it('should allow Admin to transfer ownership between Furora and Vendor and log audit trail', async () => {
-    // Create a Furora-owned pet
-    const activeBreed = await prisma.breed.findFirst({ where: { active: true } });
-    const createReq = createMockRequest(
+    const createReq = ctx.authRequest(
       'http://localhost:3000/api/pets',
       'POST',
       {
-        categoryId: activeBreed!.categoryId,
-        breedId: activeBreed!.id,
+        categoryId: ctx.category.id,
+        breedId: ctx.breed.id,
         dob: '2026-06-01',
         sex: 'Male',
         colour: 'Black',
         inventoryOwner: 'FURORA',
       },
-      'usr_admin'
+      ctx.admin
     );
     const createRes = await createPetHandler(createReq);
     const newPet = (await createRes.json()).data;
+    ctx.trackPet(newPet.id);
 
-    // Admin transfers pet to Vendor 2
-    const transferReq = createMockRequest(
+    const transferReq = ctx.authRequest(
       `http://localhost:3000/api/pets/${newPet.id}/transfer`,
       'POST',
       {
         targetOwner: 'VENDOR',
-        targetVendorId: 'usr_vendor_2',
-        reason: 'Consignment to Furry Friends Kennel',
+        targetVendorId: ctx.vendor2.id,
+        reason: 'Consignment to partner kennel',
       },
-      'usr_admin'
+      ctx.admin
     );
     const transferRes = await transferPetHandler(transferReq, { params: { id: newPet.id } });
     expect(transferRes.status).toBe(200);
 
     const updatedPet = (await transferRes.json()).data;
     expect(updatedPet.inventoryOwner).toBe('VENDOR');
-    expect(updatedPet.vendorId).toBe('usr_vendor_2');
+    expect(updatedPet.vendorId).toBe(ctx.vendor2.id);
 
-    // Verify audit log entry exists
     const audit = await prisma.auditLog.findFirst({
       where: { action: 'INVENTORY_OWNERSHIP_MOVE' },
       orderBy: { timestamp: 'desc' },

@@ -73,19 +73,26 @@ export function verifyCaptcha(token: string, userInput: string): { valid: boolea
   }
 
   const [str, sig] = token.split('.');
+  if (!str || !sig) {
+    return { valid: false, error: 'Missing or malformed captcha token' };
+  }
   const expectedSig = crypto.createHmac('sha256', SECRET).update(str).digest('base64url');
-  if (sig !== expectedSig) {
+  const sigBuf = Buffer.from(sig);
+  const expectedSigBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedSigBuf.length || !crypto.timingSafeEqual(sigBuf, expectedSigBuf)) {
     return { valid: false, error: 'Invalid captcha verification signature' };
   }
 
   try {
     const payload = JSON.parse(Buffer.from(str, 'base64url').toString('utf8'));
-    if (Date.now() > payload.exp) {
+    if (!payload.exp || Date.now() > payload.exp) {
       return { valid: false, error: 'Captcha expired. Please refresh and try again.' };
     }
 
     const userHash = crypto.createHmac('sha256', SECRET).update(userInput.trim().toUpperCase()).digest('hex');
-    if (userHash !== payload.hash) {
+    const userHashBuf = Buffer.from(userHash);
+    const payloadHashBuf = Buffer.from(String(payload.hash || ''));
+    if (userHashBuf.length !== payloadHashBuf.length || !crypto.timingSafeEqual(userHashBuf, payloadHashBuf)) {
       return { valid: false, error: 'Incorrect captcha code. Please try again.' };
     }
 

@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { generatePetCertificate } from '@/lib/certificate-service';
 import { verifyQrAccessToken } from '@/lib/qr-auth';
+import { resolveBaseUrl } from '@/lib/pet-qr';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,12 +47,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || 'breeder.furora.in';
+    const host = req.headers.get('host') || 'breeder.furora.in';
     const protocol = req.headers.get('x-forwarded-proto') || 'https';
-    let baseUrl = `${protocol}://${host}`;
-    if (baseUrl.includes('localhost') && (process.env.VERCEL || process.env.NODE_ENV === 'production' || host?.includes('furora.in'))) {
-      baseUrl = 'https://breeder.furora.in';
-    }
+    const baseUrl = resolveBaseUrl(`${protocol}://${host}`);
 
     const cert = await generatePetCertificate(orderId, baseUrl);
     return NextResponse.json({ success: true, data: cert });

@@ -1,7 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getCurrentUser } from '@/lib/auth';
 import { sendVendorWelcomeEmail } from '@/lib/email';
 import { hashPassword } from '@/lib/password';
+import { checkPublicSubmissionRateLimit } from '@/lib/rate-limiter';
+
+function stripVendorSecrets(partner: any) {
+  if (!partner) return partner;
+  const {
+    password: _pw,
+    tempPassword: _tpw,
+    bankAccountNumber: _ban,
+    bankIfsc: _bi,
+    bankDetailsDoc: _bdd,
+    govIdDoc: _gid,
+    staffDocs: _sd,
+    ...safe
+  } = partner;
+  return safe;
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +34,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Email or phone parameter is required' }, { status: 400 });
     }
 
+    const currentUser = await getCurrentUser(req);
     const whereClause: any = {};
     if (email && email.trim()) {
       whereClause.email = email.trim().toLowerCase();
@@ -63,6 +81,25 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'No partner account found for these details' }, { status: 404 });
     }
 
+    const canViewFullProfile = Boolean(
+      currentUser && (currentUser.role === 'ADMIN' || currentUser.id === partner.id)
+    );
+
+    if (!canViewFullProfile) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          id: partner.id,
+          name: partner.name,
+          onboardingStatus: partner.onboardingStatus,
+          onboardingNotes: partner.onboardingNotes,
+          kennelRegNumber: partner.kennelRegNumber,
+          createdAt: partner.createdAt,
+          updatedAt: partner.updatedAt,
+        },
+      });
+    }
+
     return NextResponse.json({ success: true, data: partner });
   } catch (error: any) {
     return NextResponse.json(
@@ -77,6 +114,15 @@ export async function GET(req: NextRequest) {
 // 2. Full compliance submission & re-submission
 export async function POST(req: NextRequest) {
   try {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const rate = checkPublicSubmissionRateLimit(`vendor_onboard:${ip}`);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, error: `Too many onboarding submissions. Retry in ${rate.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+    const currentUser = await getCurrentUser(req);
     const body = await req.json();
     const {
       action = 'SUBMIT_APPLICATION',
@@ -187,19 +233,21 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({
             success: true,
             isApproved: true,
-            data: existing,
+            data: stripVendorSecrets(existing),
             message: 'Your kennel is already approved! You can log in directly to your vendor dashboard.',
           });
         }
 
-        // Update existing draft with username/password if provided
+        const allowPasswordWrite = !existing.password || (currentUser && (currentUser.role === 'ADMIN' || currentUser.id === existing.id));
+
+        // Update existing draft (only update password if unset or authenticated owner/admin)
         const updatedDraft = await prisma.user.update({
           where: { id: existing.id },
           data: {
             name: name.trim(),
             phone: cleanPhone,
-            ...(cleanUsername ? { username: cleanUsername } : {}),
-            ...(hashedPassword ? { password: hashedPassword, tempPassword: null } : {}),
+            ...(cleanUsername && !existing.username ? { username: cleanUsername } : {}),
+            ...(hashedPassword && allowPasswordWrite ? { password: hashedPassword, tempPassword: null } : {}),
             address: formattedAddress || existing.address,
             mapUrl: mapUrl ? mapUrl.trim() : existing.mapUrl,
             secondaryAddress: secondaryAddress ? secondaryAddress.trim() : existing.secondaryAddress,
@@ -210,7 +258,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           isExisting: true,
-          data: updatedDraft,
+          data: stripVendorSecrets(updatedDraft),
           message: 'Welcome back! Please continue filling your kennel onboarding details.',
         });
       }
@@ -258,7 +306,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         isNew: true,
-        data: newPartner,
+        data: stripVendorSecrets(newPartner),
         message: 'Account registered successfully! Now please submit your compliance documents to activate your dashboard.',
       });
     }
@@ -310,14 +358,17 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const allowCaseBPasswordWrite =
+        !existing.password || (currentUser && (currentUser.role === 'ADMIN' || currentUser.id === existing.id));
+
       // Update existing record
       const updated = await prisma.user.update({
         where: { id: existing.id },
         data: {
           name: name.trim(),
           phone: cleanPhone,
-          ...(cleanUsername ? { username: cleanUsername } : {}),
-          ...(hashedPassword ? { password: hashedPassword, tempPassword: null } : {}),
+          ...(cleanUsername && !existing.username ? { username: cleanUsername } : {}),
+          ...(hashedPassword && allowCaseBPasswordWrite ? { password: hashedPassword, tempPassword: null } : {}),
           address: formattedAddress,
           mapUrl: mapUrl ? mapUrl.trim() : (existing.mapUrl || null),
           secondaryAddress: secondaryAddress ? secondaryAddress.trim() : (existing.secondaryAddress || null),
@@ -377,7 +428,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         isResubmission: true,
-        data: updated,
+        data: stripVendorSecrets(updated),
         message: 'Your compliance documents have been submitted successfully. Furora Admins will verify your application within 24–48 hours.',
       });
     }
@@ -455,7 +506,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        data: newPartner,
+        data: stripVendorSecrets(newPartner),
         message: 'Partner registration submitted successfully! Our compliance team will review your application within 24–48 hours.',
       },
       { status: 201 }

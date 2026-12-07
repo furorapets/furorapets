@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { decryptVaultValue } from '@/lib/crypto-vault';
 import { verifyOtp } from '@/lib/otp';
-import { resetRateLimit } from '@/lib/rate-limiter';
+import { checkRateLimit, resetRateLimit } from '@/lib/rate-limiter';
 import { buildAuthenticatedLoginResponse } from '@/lib/session-response';
 
 export const dynamic = 'force-dynamic';
@@ -55,6 +55,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const twoFaLimitKey = `2fa_verify:${challenge.userId}:${challenge.email}`;
+    const twoFaLimit = checkRateLimit(twoFaLimitKey, 5, 10 * 60 * 1000);
+    if (!twoFaLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Too many invalid 2-Factor OTP attempts. Please sign in again after ${twoFaLimit.retryAfterSeconds}s.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const otpCheck = verifyOtp(challenge.otpToken, challenge.email, String(otp).trim(), '2FA_LOGIN');
     if (!otpCheck.valid) {
       return NextResponse.json(
@@ -62,6 +74,7 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
+    resetRateLimit(twoFaLimitKey);
 
     const user = await prisma.user.findUnique({
       where: { id: challenge.userId },

@@ -31,7 +31,13 @@ export async function POST(req: NextRequest) {
     const topic = req.headers.get('x-wc-webhook-topic') || '';
     const secret = process.env.WOOCOMMERCE_WEBHOOK_SECRET || process.env.WC_WEBHOOK_SECRET || '';
 
-    // 1. Signature Verification (enforced when secret is configured)
+    // 1. Signature Verification (required in production; enforced when secret is configured)
+    if (!secret && process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test') {
+      return NextResponse.json(
+        { error: 'WooCommerce webhook secret is not configured on this server' },
+        { status: 503 }
+      );
+    }
     if (secret) {
       if (!signature) {
         return NextResponse.json(

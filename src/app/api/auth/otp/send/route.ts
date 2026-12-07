@@ -80,24 +80,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 4. Generate 6-digit OTP & signed token
-    const { otp, token } = generateOtp(cleanEmail);
-
-    console.log(`[OTP] Generated OTP for ${cleanEmail}: ${otp}`);
+    // 4. Generate 6-digit OTP & signed token scoped for PARTNER_ONBOARD
+    const { otp, token } = generateOtp(cleanEmail, 'PARTNER_ONBOARD');
 
     // 5. Send OTP via Hostinger SMTP
     const emailResult = await sendOtpEmail(cleanEmail, kennelName || 'Kennel Partner', otp);
     if (!emailResult.success) {
       console.error('[OTP] Failed to send email via SMTP:', emailResult.error);
-      // In development or if SMTP encounters an issue, return the token so user is not blocked
-      if (process.env.NODE_ENV === 'development') {
-        return NextResponse.json({
-          success: true,
-          otpToken: token,
-          devOtp: otp, // For local test convenience
-          message: `OTP generated (Dev preview: ${otp}). SMTP: ${emailResult.error || 'configured'}`,
-        });
-      }
       return NextResponse.json(
         {
           success: false,

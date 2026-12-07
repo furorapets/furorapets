@@ -284,13 +284,22 @@ function SalesOrdersContent() {
         return order.status === 'CANCELLED_REFUNDED' || order.paymentStatus === 'REFUNDED';
       }
       if (statusFilter === 'IN_FULFILLMENT') {
-        return ['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', 'PET_ASSIGNED', 'PICKUP_ASSIGNED', 'HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(order.status);
+        return [
+          'ORDER_RECEIVED',
+          'VENDOR_ASSIGNED',
+          'VENDOR_ACCEPTED',
+          'PET_ASSIGNED',
+          'PICKUP_ASSIGNED',
+          'PICKUP_INSPECTION',
+          'PICKUP_ACCEPTED',
+          'MEDICAL_CHECK',
+        ].includes(order.status);
       }
       if (statusFilter === 'DISPATCHED') {
-        return ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'IN_TRANSIT', 'PICKUP_CONFIRMED', 'MEDICAL_CHECK_PASSED', 'DISPATCHED'].includes(order.status);
+        return ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(order.status);
       }
       if (statusFilter === 'DELIVERED') {
-        return ['DELIVERY_COMPLETED', 'DELIVERED'].includes(order.status);
+        return ['DELIVERY_COMPLETED'].includes(order.status);
       }
       return order.status === statusFilter;
     });
@@ -300,15 +309,24 @@ function SalesOrdersContent() {
   const metrics = useMemo(() => {
     const total = orders.length;
     const pendingFulfillment = orders.filter((o) =>
-      ['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', 'PET_ASSIGNED', 'PICKUP_ASSIGNED', 'HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status)
+      [
+        'ORDER_RECEIVED',
+        'VENDOR_ASSIGNED',
+        'VENDOR_ACCEPTED',
+        'PET_ASSIGNED',
+        'PICKUP_ASSIGNED',
+        'PICKUP_INSPECTION',
+        'PICKUP_ACCEPTED',
+        'MEDICAL_CHECK',
+      ].includes(o.status)
     ).length;
     const inTransit = orders.filter((o) =>
-      ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'PICKUP_CONFIRMED', 'MEDICAL_CHECK_PASSED', 'IN_TRANSIT', 'DISPATCHED'].includes(o.status)
+      ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(o.status)
     ).length;
     const failedAttention = orders.filter((o) =>
       ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(o.status)
     ).length;
-    const delivered = orders.filter((o) => ['DELIVERY_COMPLETED', 'DELIVERED'].includes(o.status)).length;
+    const delivered = orders.filter((o) => ['DELIVERY_COMPLETED'].includes(o.status)).length;
     const refunded = orders.filter((o) => o.status === 'CANCELLED_REFUNDED' || o.paymentStatus === 'REFUNDED').length;
 
     return { total, pendingFulfillment, inTransit, failedAttention, delivered, refunded };
@@ -328,20 +346,17 @@ function SalesOrdersContent() {
         return { label: 'Breeder Accepted • Pet Linked', bg: 'bg-purple-50 text-purple-800 border-purple-200' };
       case 'PICKUP_ASSIGNED':
         return { label: 'Delivery Agent Assigned', bg: 'bg-sky-50 text-sky-800 border-sky-200' };
-      case 'HANDED_OVER':
+      case 'PICKUP_INSPECTION':
+        return { label: 'Kennel Pickup Inspection', bg: 'bg-indigo-50 text-indigo-800 border-indigo-200' };
       case 'PICKUP_ACCEPTED':
-      case 'PICKUP_CONFIRMED':
         return { label: 'Picked Up • En Route to Clinic', bg: 'bg-indigo-50 text-indigo-800 border-indigo-200' };
       case 'MEDICAL_CHECK':
         return { label: 'At Vet Medical Clinic', bg: 'bg-teal-50 text-teal-800 border-teal-200' };
       case 'MEDICAL_APPROVED':
-      case 'MEDICAL_CHECK_PASSED':
+        return { label: 'Vet Cleared • Ready for Dispatch', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
       case 'READY_FOR_DELIVERY':
         return { label: 'Vet Cleared • Out for Delivery', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 animate-pulse' };
-      case 'IN_TRANSIT':
-        return { label: 'In Transit to Client', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 animate-pulse' };
       case 'DELIVERY_COMPLETED':
-      case 'DELIVERED':
         return { label: 'Delivered & Completed', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
       case 'MEDICAL_FAILED':
         return { label: 'Medical Failed — Call Required', bg: 'bg-rose-100 text-rose-900 border-rose-300' };
@@ -362,13 +377,13 @@ function SalesOrdersContent() {
     const stageIdx =
       isRefunded
         ? 0
-        : ['DELIVERY_COMPLETED', 'DELIVERED'].includes(s)
+        : ['DELIVERY_COMPLETED'].includes(s)
         ? 6
-        : ['MEDICAL_APPROVED', 'MEDICAL_CHECK_PASSED', 'READY_FOR_DELIVERY', 'IN_TRANSIT'].includes(s)
+        : ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(s)
         ? 5
-        : ['MEDICAL_CHECK', 'PICKUP_ACCEPTED', 'HANDED_OVER', 'MEDICAL_FAILED'].includes(s)
+        : ['MEDICAL_CHECK', 'PICKUP_ACCEPTED', 'MEDICAL_FAILED'].includes(s)
         ? 4
-        : ['PICKUP_ASSIGNED', 'PICKUP_CONFIRMED', 'INSPECTION_FAILED'].includes(s)
+        : ['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'INSPECTION_FAILED'].includes(s)
         ? 3
         : ['PET_ASSIGNED', 'VENDOR_ACCEPTED'].includes(s)
         ? 2
@@ -923,7 +938,7 @@ function SalesOrdersContent() {
 
                       {order.pet?.petId && (
                         <Link
-                          href={`/pets/${order.pet.petId}`}
+                          href={`/pets/${order.pet.petId}${order.petQrToken ? `?t=${encodeURIComponent(order.petQrToken)}` : ''}`}
                           target="_blank"
                           className="inline-flex items-center justify-center text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition"
                         >
@@ -1255,7 +1270,7 @@ function SalesOrdersContent() {
             <div className="flex items-center justify-between pt-3 border-t border-slate-100">
               {inspectingOrder.pet?.petId ? (
                 <Link
-                  href={`/pets/${inspectingOrder.pet.petId}`}
+                  href={`/pets/${inspectingOrder.pet.petId}${inspectingOrder.petQrToken ? `?t=${encodeURIComponent(inspectingOrder.petQrToken)}` : ''}`}
                   target="_blank"
                   className="inline-flex items-center text-xs font-bold text-indigo-700 hover:underline"
                 >

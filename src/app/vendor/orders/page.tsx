@@ -414,7 +414,7 @@ function VendorOrdersContent() {
       } else if (statusFilter === 'PET_ASSIGNED') {
         if (o.status !== 'PET_ASSIGNED' && o.status !== 'VENDOR_ACCEPTED') return false;
       } else if (statusFilter === 'MEDICAL_STAGE') {
-        if (!['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'MEDICAL_CHECK', 'HANDED_OVER'].includes(o.status)) return false;
+        if (!['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status)) return false;
       } else if (statusFilter === 'MEDICAL_APPROVED') {
         if (o.status !== 'MEDICAL_APPROVED') return false;
       } else if (statusFilter === 'MEDICAL_FAILED') {
@@ -451,7 +451,7 @@ function VendorOrdersContent() {
     const actionRequired = orders.filter((o) => o.status === 'VENDOR_ASSIGNED').length;
     const acceptedStaged = orders.filter((o) => ['PET_ASSIGNED', 'VENDOR_ACCEPTED'].includes(o.status)).length;
     const medicalStageCount = orders.filter((o) =>
-      ['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'HANDED_OVER'].includes(o.status)
+      ['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED'].includes(o.status)
     ).length;
 
     let totalSettled = 0;
@@ -461,7 +461,10 @@ function VendorOrdersContent() {
 
     orders.forEach((o) => {
       const cost = o.procurementCost ? Number(o.procurementCost) : 0;
-      if (cost > 0) {
+      const isVoided =
+        o.vendorPayoutStatus === 'REFUNDED' ||
+        ['INSPECTION_FAILED', 'MEDICAL_FAILED', 'CANCELLED_REFUNDED', 'VENDOR_REJECTED'].includes(o.status);
+      if (cost > 0 && !isVoided) {
         if (o.vendorPayoutStatus === 'SETTLED') {
           totalSettled += cost;
           settledCount += 1;
@@ -474,6 +477,62 @@ function VendorOrdersContent() {
 
     return { actionRequired, acceptedStaged, dispatched: medicalStageCount, totalSettled, settledCount, totalEscrow, escrowCount };
   }, [orders]);
+
+  const dynamicVendorOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    orders.forEach((o) => {
+      if (o.vendorId && o.vendor?.name) {
+        map.set(o.vendorId, o.vendor.name);
+      }
+    });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [orders]);
+
+  const handleConfirmFailedPetReturned = async (petId: string) => {
+    try {
+      const res = await fetch(`/api/pets/${encodeURIComponent(petId)}/return-ack`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes: 'Physical return confirmed by Breeder / Seller via Breeder Orders Desk.' }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Failed to confirm return');
+      }
+      await loadData(true);
+    } catch (err: any) {
+      alert(err.message || 'Could not confirm physical return.');
+    }
+  };
+
+  const handleAcceptOrderSlotOnly = async () => {
+    if (!acceptingOrder) return;
+    setIsSubmittingAccept(true);
+    try {
+      const res = await fetch(`/api/orders/${acceptingOrder.id}/vendor-response`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'ACCEPT' }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data?.code === 'CERT_EXPIRED') {
+          setAcceptingOrder(null);
+          setIsRenewModalOpen(true);
+        }
+        throw new Error(data.error || 'Failed to accept order');
+      }
+      setAcceptingOrder(null);
+      setSelectedPetId('');
+      setVaccinationCardUrl('');
+      setDewormingRecordUrl('');
+      await loadData(true);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setIsSubmittingAccept(false);
+    }
+  };
 
   // Matching pets for current accepting order
   const matchingPetsForAccept = useMemo(() => {
@@ -581,11 +640,11 @@ function VendorOrdersContent() {
         bg: 'bg-emerald-50/80 border-emerald-300',
         label: 'MEDICAL CLEARED • COMPLETE',
       },
-      HANDED_OVER: {
-        dot: 'bg-emerald-500',
-        text: 'text-emerald-700',
-        bg: 'bg-emerald-50/80 border-emerald-300',
-        label: 'MEDICAL AREA COMPLETE',
+      PICKUP_ACCEPTED: {
+        dot: 'bg-indigo-500',
+        text: 'text-indigo-700',
+        bg: 'bg-indigo-50/80 border-indigo-200',
+        label: 'PICKED UP • HEADING TO CLINIC',
       },
       VENDOR_ASSIGNED: {
         dot: 'bg-purple-500',
@@ -755,7 +814,7 @@ function VendorOrdersContent() {
         {isChangesRequested && currentUser.onboardingNotes && (
           <div className="p-3.5 rounded-xl bg-orange-50 border border-orange-200 text-left text-xs text-orange-950 space-y-1">
             <span className="font-bold text-orange-800 block">Furora Admin Correction Notes:</span>
-            <p className="italic">"{currentUser.onboardingNotes}"</p>
+            <p className="italic">&ldquo;{currentUser.onboardingNotes}&rdquo;</p>
           </div>
         )}
 
@@ -921,8 +980,9 @@ function VendorOrdersContent() {
                 className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 cursor-pointer"
               >
                 <option value="ALL">All Breeder Facilities</option>
-                <option value="usr_vendor_1">Pet World Breeders</option>
-                <option value="usr_vendor_2">Furry Friends Kennel</option>
+                {dynamicVendorOptions.map((v) => (
+                  <option key={v.id} value={v.id}>{v.name}</option>
+                ))}
               </select>
             </div>
           )}
@@ -1021,9 +1081,17 @@ function VendorOrdersContent() {
                             <span>Paid ({o.vendorPayoutRef?.slice(0, 10) || 'Verified'})</span>
                             <ExternalLink className="w-2.5 h-2.5 opacity-60 group-hover:opacity-100" />
                           </button>
-                        ) : ['HANDED_OVER', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ? (
+                        ) : o.vendorPayoutStatus === 'REFUNDED' || ['INSPECTION_FAILED', 'MEDICAL_FAILED', 'CANCELLED_REFUNDED', 'VENDOR_REJECTED'].includes(o.status) ? (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-sans">
+                            Voided (Failed / Cancelled)
+                          </span>
+                        ) : o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' || o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT' || ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ? (
                           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-sans">
                             Released to Settlement
+                          </span>
+                        ) : ['PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status) ? (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-sans">
+                            At Clinic (Escrow Hold)
                           </span>
                         ) : (
                           <span className="text-[9px] text-slate-400 font-sans">
@@ -1092,7 +1160,7 @@ function VendorOrdersContent() {
                             <XCircle className="w-3.5 h-3.5 mr-1" /> Decline
                           </button>
                         </div>
-                      ) : ['MEDICAL_APPROVED', 'HANDED_OVER'].includes(o.status) ? (
+                      ) : o.status === 'MEDICAL_APPROVED' ? (
                         <span className="inline-flex items-center text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                           <Check className="w-3 h-3 mr-1" /> Medical Cleared — Breeder Duty Complete
                         </span>
@@ -1100,21 +1168,45 @@ function VendorOrdersContent() {
                         <span className="inline-flex items-center text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200">
                           <Clock className="w-3 h-3 mr-1" /> At Vet Clinic ({o.vetClinicName || 'Medical Area'})
                         </span>
-                      ) : o.status === 'MEDICAL_FAILED' ? (
-                        <span className="inline-flex items-center text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200/70">
-                          <XCircle className="w-3 h-3 mr-1" /> Clinic Medical Failed
-                        </span>
-                      ) : o.status === 'PET_ASSIGNED' || o.status === 'VENDOR_ACCEPTED' ? (
+                      ) : o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED' ? (
+                        <div className="inline-flex flex-col items-end gap-1">
+                          <span className="inline-flex items-center text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200/70">
+                            <XCircle className="w-3 h-3 mr-1" /> {o.status === 'MEDICAL_FAILED' ? 'Clinic Medical Failed' : 'Inspection Failed'}
+                          </span>
+                          {o.pet?.id && !o.pet?.returnConfirmedAt ? (
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmFailedPetReturned(o.pet.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] cursor-pointer"
+                            >
+                              <Check className="w-3 h-3" /> Confirm Pet Returned
+                            </button>
+                          ) : o.pet?.returnConfirmedAt ? (
+                            <span className="text-[10px] font-semibold text-emerald-700">Physically Returned ✓</span>
+                          ) : null}
+                        </div>
+                      ) : o.status === 'VENDOR_ACCEPTED' ? (
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAcceptingOrder(o);
+                              setSelectedPetId('');
+                              setVaccinationCardUrl('');
+                              setDewormingRecordUrl('');
+                            }}
+                            className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-teal-600 text-white hover:bg-teal-700 shadow-soft transition cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Allocate Pet &amp; Docs
+                          </button>
+                        </div>
+                      ) : o.status === 'PET_ASSIGNED' ? (
                         <span className="inline-flex items-center text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200/70">
-                          <Check className="w-3 h-3 mr-1" /> Accepted &amp; Staged
+                          <Check className="w-3 h-3 mr-1" /> Pet Allocated &amp; Staged
                         </span>
-                      ) : o.status === 'PICKUP_ASSIGNED' || o.status === 'PICKUP_INSPECTION' ? (
+                      ) : o.status === 'PICKUP_ASSIGNED' || o.status === 'PICKUP_INSPECTION' || o.status === 'PICKUP_ACCEPTED' ? (
                         <span className="inline-flex items-center text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/70">
-                          <Truck className="w-3 h-3 mr-1" /> Agent Dispatched
-                        </span>
-                      ) : o.status === 'INSPECTION_FAILED' ? (
-                        <span className="inline-flex items-center text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200/70">
-                          <XCircle className="w-3 h-3 mr-1" /> Inspection Failed
+                          <Truck className="w-3 h-3 mr-1" /> {o.status === 'PICKUP_ACCEPTED' ? 'En Route to Vet Clinic' : 'Agent Dispatched'}
                         </span>
                       ) : o.status === 'VENDOR_REJECTED' ? (
                         <span className="inline-flex items-center text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
@@ -1287,7 +1379,7 @@ function VendorOrdersContent() {
                 Once accepted, this pet is permanently locked to order <strong>{acceptingOrder.orderId}</strong> and will be staged for ops agent pickup and medical inspection.
               </div>
 
-              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => {
@@ -1300,6 +1392,16 @@ function VendorOrdersContent() {
                 >
                   Cancel
                 </button>
+                {acceptingOrder.status === 'VENDOR_ASSIGNED' && (
+                  <button
+                    type="button"
+                    disabled={isSubmittingAccept}
+                    onClick={handleAcceptOrderSlotOnly}
+                    className="px-4 py-2 border border-indigo-200 bg-indigo-50 text-indigo-800 rounded-xl text-xs font-bold hover:bg-indigo-100 disabled:opacity-50 transition cursor-pointer"
+                  >
+                    {isSubmittingAccept ? 'Saving...' : 'Accept Order (Allocate Pet Next)'}
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={matchingPetsForAccept.length === 0 || !selectedPetId || !vaccinationCardUrl || isSubmittingAccept}

@@ -1,7 +1,8 @@
 import prisma from './prisma';
 import { logAudit } from './audit';
 import { assertAgentOrderAccess } from './rbac';
-import { notifyAdminAndBreederStage } from './breeder-compliance';
+import { notifyAdminAndBreederStage, notifyAdminOrderOverwrite } from './breeder-compliance';
+import { sendCustomerPetReassignedEmail } from './email';
 
 export interface SubmitInspectionInput {
   orderId: string;
@@ -29,6 +30,7 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
       pet: true,
       breed: true,
       agent: { select: { name: true, phone: true } },
+      customer: { select: { email: true } },
     },
   });
 
@@ -38,8 +40,14 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
   // Enforce single-order agent scoping (PRD §3 & §5 Module H)
   await assertAgentOrderAccess(input.agentId, order.id);
 
-  if (input.result === 'FAIL' && !input.failureReason) {
-    throw new Error('Mandatory failureReason and photo evidence required when failing inspection');
+  if (!['PICKUP_ASSIGNED', 'PICKUP_INSPECTION'].includes(order.status)) {
+    throw new Error(
+      `Pickup inspection is not allowed in order status '${order.status}'. Order must be 'PICKUP_ASSIGNED' or 'PICKUP_INSPECTION'.`
+    );
+  }
+
+  if (input.result === 'FAIL' && !input.failureReason?.trim()) {
+    throw new Error('Mandatory failureReason required when failing inspection');
   }
 
   const inspection = await prisma.$transaction(async (tx) => {
@@ -116,37 +124,33 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
       });
     }
 
+    let computedToState = order.status;
     if (input.result === 'ACCEPT') {
-      // Pass Branch: Order -> PICKUP_ACCEPTED -> MEDICAL_CHECK, Pet -> IN_TRANSIT -> MEDICAL_PENDING
-      // If already at or beyond READY_FOR_DELIVERY, keep advanced order/pet status while updating documents
-      const nextPetStatus = ['DELIVERED'].includes(order.pet?.status || '')
+      // Pass Branch: Order -> PICKUP_ACCEPTED, Pet -> IN_TRANSIT (Payout remains PENDING_PICKUP until MEDICAL_APPROVED)
+      const nextPetStatus = ['DELIVERED', 'MEDICAL_APPROVED', 'MEDICAL_PENDING'].includes(order.pet?.status || '')
         ? order.pet!.status
-        : 'MEDICAL_PENDING';
-      const nextOrderStatus = ['READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status)
+        : 'IN_TRANSIT';
+      const nextOrderStatus = ['MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status)
         ? order.status
-        : 'MEDICAL_CHECK';
+        : 'PICKUP_ACCEPTED';
+      computedToState = nextOrderStatus;
 
       await tx.pet.update({
         where: { id: order.petId! },
         data: { status: nextPetStatus as any },
       });
 
-      // Automatically advance vendor procurement payout to ELIGIBLE_FOR_PAYOUT once delivered to medical center
-      const payoutUpdate: Record<string, any> = {};
-      if (order.vendorId && order.vendorPayoutStatus !== 'SETTLED') {
-        payoutUpdate.vendorPayoutStatus = 'ELIGIBLE_FOR_PAYOUT';
-      }
-
       await tx.order.update({
         where: { id: order.id },
         data: {
           status: nextOrderStatus,
           petPhotoAtPickup: input.photos?.[0] || order.petPhotoAtPickup || null,
-          ...payoutUpdate,
+          estimatedDeliveryTime: 'IN_TRANSIT_TO_CLINIC',
         },
       });
     } else {
-      // Fail Branch: Order -> INSPECTION_FAILED, Pet -> RETURNED (retained by vendor)
+      // Fail Branch: Order -> INSPECTION_FAILED, Pet -> RETURNED (void payout safely)
+      computedToState = 'INSPECTION_FAILED';
       await tx.pet.update({
         where: { id: order.petId! },
         data: { status: 'RETURNED' },
@@ -154,11 +158,15 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
 
       await tx.order.update({
         where: { id: order.id },
-        data: { status: 'INSPECTION_FAILED' },
+        data: {
+          status: 'INSPECTION_FAILED',
+          vendorPayoutStatus: order.vendorId ? 'REFUNDED' : order.vendorPayoutStatus,
+          estimatedDeliveryTime: null,
+        },
       });
     }
 
-    return rec;
+    return { rec, computedToState };
   });
 
   await logAudit({
@@ -166,7 +174,7 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
     userId: input.agentId,
     action: input.result === 'ACCEPT' ? 'INSPECTION_PASSED' : 'INSPECTION_FAILED',
     fromState: order.status,
-    toState: input.result === 'ACCEPT' ? 'MEDICAL_CHECK' : 'INSPECTION_FAILED',
+    toState: inspection.computedToState,
     metadata: {
       result: input.result,
       petId: order.pet.petId,
@@ -179,9 +187,9 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
       orderId: order.orderId,
       stageTitle:
         input.result === 'ACCEPT'
-          ? 'Pet Picked Up from Breeder Area & Moving to Medical Clinic'
-          : 'Physical Pickup Inspection Failed at Breeder Area',
-      stageBadge: input.result === 'ACCEPT' ? 'PICKED FROM BREEDER' : 'PICKUP INSPECTION FAILED',
+          ? 'Pet Picked Up from Breeder Area (In Transit to Medical Clinic)'
+          : 'Physical Pickup Inspection Failed at Breeder Area — Returned to Breeder',
+      stageBadge: input.result === 'ACCEPT' ? 'PICKUP ACCEPTED' : 'PICKUP INSPECTION FAILED',
       accentColor: input.result === 'ACCEPT' ? 'blue' : 'rose',
       breedName: order.breed?.name || 'Companion Animal',
       vendorId: order.vendorId,
@@ -193,12 +201,27 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
       clinicName: order.vetClinicName || 'Partner Veterinary Clinic',
       notes:
         input.result === 'ACCEPT'
-          ? `Physical condition: ${input.physicalCondition}. Pet verified and dispatched from breeder kennel toward medical check.`
-          : `Failure reason: ${input.failureReason}. Pet retained at breeder kennel.`,
-    });
+          ? `Physical condition: ${input.physicalCondition}. Pet accepted and in transit to veterinary medical clinic.`
+          : `Failure reason: ${input.failureReason}. Pet retained/returned at breeder area for replacement or refund decision.`,
+    }).catch(() => {});
   }
 
-  return inspection;
+  if (input.result === 'FAIL') {
+    const customerEmail =
+      order.customerEmail ||
+      (order.customerContact?.includes('@') ? order.customerContact : null) ||
+      (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in') ? order.customer.email : null);
+    if (customerEmail) {
+      sendCustomerPetReassignedEmail({
+        customerEmail,
+        customerName: order.customerName,
+        orderId: order.orderId,
+        breedName: order.breed?.name || 'Companion Animal',
+      }).catch(() => {});
+    }
+  }
+
+  return inspection.rec;
 }
 
 export interface OverwriteInspectionInput {
@@ -324,16 +347,41 @@ export async function overwritePickupInspection(input: OverwriteInspectionInput)
       });
     }
 
+    const resolvedStatus =
+      input.targetOrderStatus ||
+      (input.result === 'FAIL'
+        ? 'INSPECTION_FAILED'
+        : ['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'INSPECTION_FAILED'].includes(order.status)
+        ? 'PICKUP_ACCEPTED'
+        : order.status);
+
     const orderUpdate: any = {};
     if (input.photos !== undefined) {
       orderUpdate.petPhotoAtPickup = input.photos[0] || null;
     }
-    if (input.targetOrderStatus) {
-      orderUpdate.status = input.targetOrderStatus;
-    } else if (input.result === 'FAIL') {
-      orderUpdate.status = 'INSPECTION_FAILED';
-    } else if (['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'INSPECTION_FAILED'].includes(order.status)) {
-      orderUpdate.status = 'MEDICAL_CHECK';
+    if (resolvedStatus !== order.status) {
+      orderUpdate.status = resolvedStatus;
+    }
+    if (resolvedStatus === 'INSPECTION_FAILED' && order.vendorId && order.vendorPayoutStatus !== 'SETTLED') {
+      orderUpdate.vendorPayoutStatus = 'REFUNDED';
+    } else if (resolvedStatus !== 'INSPECTION_FAILED' && order.vendorPayoutStatus === 'REFUNDED') {
+      orderUpdate.vendorPayoutStatus = 'PENDING_PICKUP';
+    }
+
+    if (order.petId) {
+      let syncedPetStatus = order.pet?.status;
+      if (resolvedStatus === 'INSPECTION_FAILED') syncedPetStatus = 'RETURNED';
+      else if (resolvedStatus === 'PICKUP_ACCEPTED') syncedPetStatus = 'IN_TRANSIT';
+      else if (resolvedStatus === 'MEDICAL_CHECK') syncedPetStatus = 'MEDICAL_PENDING';
+      else if (['MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(resolvedStatus)) syncedPetStatus = 'MEDICAL_APPROVED';
+      else if (resolvedStatus === 'DELIVERY_COMPLETED') syncedPetStatus = 'DELIVERED';
+
+      if (syncedPetStatus && syncedPetStatus !== order.pet?.status) {
+        await tx.pet.update({
+          where: { id: order.petId },
+          data: { status: syncedPetStatus as any },
+        });
+      }
     }
 
     if (Object.keys(orderUpdate).length > 0) {
@@ -343,7 +391,7 @@ export async function overwritePickupInspection(input: OverwriteInspectionInput)
       });
     }
 
-    return rec;
+    return { rec, resolvedStatus };
   });
 
   await logAudit({
@@ -351,12 +399,21 @@ export async function overwritePickupInspection(input: OverwriteInspectionInput)
     userId: input.actorId,
     action: 'INSPECTION_OVERWRITTEN',
     fromState: order.status,
-    toState: input.targetOrderStatus || order.status,
+    toState: inspection.resolvedStatus,
     metadata: {
       result: input.result,
       reason: input.failureReason,
     },
   });
 
-  return inspection;
+  await notifyAdminOrderOverwrite({
+    orderId: order.orderId,
+    actorName: 'Admin HQ',
+    changesSummary: [
+      `Pickup inspection overwritten to ${input.result} (Order Status: ${inspection.resolvedStatus})`,
+      input.failureReason ? `Reason: ${input.failureReason}` : 'Inspection evidence synchronized.',
+    ],
+  }).catch(() => {});
+
+  return inspection.rec;
 }

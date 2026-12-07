@@ -26,6 +26,12 @@ export async function GET(
 ) {
   try {
     const user = await getCurrentUser(req);
+    if (!user) {
+      return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
+    }
+    if (!['ADMIN', 'DELIVERY_AGENT', 'SALES', 'VENDOR'].includes(user.role)) {
+      return NextResponse.json({ success: false, error: 'Unauthorized to view clinic details' }, { status: 403 });
+    }
     const clinic = await prisma.clinic.findUnique({
       where: { id: params.id },
     });
@@ -37,8 +43,8 @@ export async function GET(
       );
     }
 
-    // Non-admins only receive basic public preset fields
-    if (user?.role !== 'ADMIN') {
+    // Non-admins only receive basic operational preset fields
+    if (user.role !== 'ADMIN') {
       return NextResponse.json({ success: true, data: formatClinic(clinic) });
     }
 

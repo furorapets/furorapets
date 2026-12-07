@@ -24,11 +24,17 @@ function formatClinic(clinic: any, extra?: Record<string, any>) {
 export async function GET(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);
+    if (!user) {
+      return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
+    }
+    if (!['ADMIN', 'DELIVERY_AGENT', 'SALES', 'VENDOR'].includes(user.role)) {
+      return NextResponse.json({ success: false, error: 'Unauthorized to view clinics' }, { status: 403 });
+    }
     const { searchParams } = new URL(req.url);
     const activeOnly = searchParams.get('activeOnly') === 'true';
 
     const where: any = {};
-    if (activeOnly || user?.role !== 'ADMIN') {
+    if (activeOnly || user.role !== 'ADMIN') {
       where.active = true;
     }
 
@@ -37,7 +43,7 @@ export async function GET(req: NextRequest) {
         where,
         orderBy: { name: 'asc' },
       }),
-      user?.role === 'ADMIN'
+      user.role === 'ADMIN'
         ? prisma.order.findMany({
             where: {
               OR: [{ clinicId: { not: null } }, { vetClinicName: { not: null } }],

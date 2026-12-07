@@ -1465,6 +1465,7 @@ function AdminClinicsContent() {
                             <option value="PET_ASSIGNED">PET ASSIGNED</option>
                             <option value="PICKUP_ASSIGNED">PICKUP ASSIGNED</option>
                             <option value="PICKUP_INSPECTION">AT KENNEL INSPECTION</option>
+                            <option value="PICKUP_ACCEPTED">PICKUP ACCEPTED</option>
                             <option value="MEDICAL_CHECK">AT CLINIC (MEDICAL CHECK)</option>
                             <option value="MEDICAL_APPROVED">MEDICAL APPROVED</option>
                             <option value="MEDICAL_FAILED">MEDICAL FAILED</option>

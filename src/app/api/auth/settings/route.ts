@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { sendPasswordUpdatedNotificationEmail } from '@/lib/email';
+import { checkRateLimit, resetRateLimit } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,7 +60,7 @@ export async function GET(req: NextRequest) {
     }
 
     const attachedDocuments = await prisma.document.findMany({
-      where: { uploadedById: user.id },
+      where: { uploadedById: user.id, orderId: null, petId: null },
       orderBy: { uploadedAt: 'desc' },
     });
 
@@ -224,6 +225,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const settingsPwKey = `settings_pw:${currentUser.id}`;
+    const settingsPwLimit = checkRateLimit(settingsPwKey, 5, 10 * 60 * 1000);
+    if (!settingsPwLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Too many incorrect current password attempts. Try again in ${settingsPwLimit.retryAfterSeconds}s.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const check = await verifyPassword(String(currentPassword).trim(), userRecord.password);
     if (!check.valid) {
       return NextResponse.json(
@@ -231,6 +244,7 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
+    resetRateLimit(settingsPwKey);
 
     const hashedPassword = await hashPassword(cleanNew);
     await prisma.user.update({

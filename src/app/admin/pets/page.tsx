@@ -45,6 +45,7 @@ function AdminPetsContent() {
   const [editingPet, setEditingPet] = useState<any | null>(null);
   const [viewingQrPet, setViewingQrPet] = useState<any | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [qrVerificationUrl, setQrVerificationUrl] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
 
   // 2-Factor Delete Modal
@@ -229,13 +230,14 @@ function AdminPetsContent() {
 
   const openQrModal = async (p: any) => {
     setViewingQrPet(p);
+    setQrVerificationUrl('');
     setCopiedLink(false);
     try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      const res = await fetch(`/api/pets/${p.id}?baseUrl=${encodeURIComponent(origin)}`);
+      const res = await fetch(`/api/pets/${p.id}`);
       const data = await res.json();
       if (data.success && data.data?.qrCodeUrl) {
         setQrCodeDataUrl(data.data.qrCodeUrl);
+        if (data.data.verificationUrl) setQrVerificationUrl(data.data.verificationUrl);
       }
     } catch (e) {
       console.error('Error fetching QR data', e);
@@ -340,7 +342,7 @@ function AdminPetsContent() {
   const copyCustomerLink = () => {
     if (!viewingQrPet) return;
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://breeder.furora.in';
-    const link = `${origin}/pets/${viewingQrPet.petId}`;
+    const link = qrVerificationUrl || `${origin}/pets/${viewingQrPet.petId}`;
     navigator.clipboard.writeText(link);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
@@ -898,7 +900,7 @@ function AdminPetsContent() {
               </div>
 
               <Link
-                href={`/pets/${viewingQrPet.petId}`}
+                href={qrVerificationUrl || `/pets/${viewingQrPet.petId}`}
                 target="_blank"
                 className="w-full py-2 px-3 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition flex items-center justify-center space-x-1.5 shadow-xs block"
               >

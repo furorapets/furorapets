@@ -45,6 +45,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: updatedOrder });
   } catch (error: any) {
-    return rbacErrorResponse(error);
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
+    return NextResponse.json({ error: error?.message || 'Failed to resolve order' }, { status: 400 });
   }
 }

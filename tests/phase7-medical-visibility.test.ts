@@ -1,85 +1,59 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import prisma from '../src/lib/prisma';
 import { createOrder, linkPetToOrder } from '../src/lib/order-service';
-import { submitMedicalExamination, resolveMedicalFailure } from '../src/lib/medical-service';
-import { GET as listDocumentsHandler, POST as uploadDocumentHandler } from '../src/app/api/documents/route';
-import { POST as submitMedicalHandler } from '../src/app/api/medical/route';
+import { submitMedicalExamination } from '../src/lib/medical-service';
+import { GET as listDocumentsHandler } from '../src/app/api/documents/route';
+import { PUT as updateOrderHandler } from '../src/app/api/orders/[id]/route';
 import { POST as resolveMedicalHandler } from '../src/app/api/medical/resolve/route';
-import { NextRequest } from 'next/server';
-
-function createMockRequest(url: string, method: string, body?: any, userId = 'usr_admin') {
-  return new NextRequest(new URL(url, 'http://localhost:3000'), {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-furora-user-id': userId,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-}
+import { TestSuiteContext } from './helpers/test-fixtures';
 
 describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
-  let activeBreed: any;
+  const ctx = new TestSuiteContext('p7');
   let testPet: any;
   let testPetReplacement: any;
   let testOrder: any;
 
   beforeAll(async () => {
-    await prisma.$connect();
-    activeBreed = await prisma.breed.findFirst({ where: { active: true } });
+    await ctx.init();
 
-    testPet = await prisma.pet.create({
-      data: {
-        petId: `FUR-PET-MED-1-${Date.now().toString().slice(-4)}`,
-        categoryId: activeBreed.categoryId,
-        breedId: activeBreed.id,
-        dob: new Date('2026-05-01'),
-        sex: 'Male',
-        colour: 'Golden',
-        status: 'AVAILABLE',
-        inventoryOwner: 'VENDOR',
-        vendorId: 'usr_vendor_1',
-        createdById: 'usr_vendor_1',
-      },
+    testPet = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Male',
+      colour: 'Golden',
     });
 
-    testPetReplacement = await prisma.pet.create({
-      data: {
-        petId: `FUR-PET-MED-2-${Date.now().toString().slice(-4)}`,
-        categoryId: activeBreed.categoryId,
-        breedId: activeBreed.id,
-        dob: new Date('2026-05-01'),
-        sex: 'Male',
-        colour: 'White',
-        status: 'AVAILABLE',
-        inventoryOwner: 'VENDOR',
-        vendorId: 'usr_vendor_1',
-        createdById: 'usr_vendor_1',
-      },
+    testPetReplacement = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Male',
+      colour: 'White',
     });
 
     testOrder = await createOrder({
-      customerId: 'usr_cust_1',
-      customerName: 'Ananya Sharma',
+      customerId: ctx.customer1.id,
+      customerName: ctx.customer1.name,
       customerContact: '+91 9876543216',
       deliveryAddress: 'Indiranagar, Bangalore',
-      categoryId: activeBreed.categoryId,
-      breedId: activeBreed.id,
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
       productOrPackage: 'Standard Package',
     });
+    ctx.trackOrder(testOrder.id);
 
-    // Link pet, vendor, and agent
-    await linkPetToOrder(testOrder.id, testPet.id, 'usr_admin');
+    await prisma.order.update({
+      where: { id: testOrder.id },
+      data: { vendorId: ctx.vendor1.id, vendorAccepted: true },
+    });
+    await linkPetToOrder(testOrder.id, testPet.id, ctx.admin.id);
     await prisma.order.update({
       where: { id: testOrder.id },
       data: {
-        vendorId: 'usr_vendor_1',
-        agentId: 'usr_agent_1',
+        agentId: ctx.agent1.id,
         status: 'MEDICAL_CHECK',
       },
     });
 
-    // Upload documents with 5 different visibility tags for this order
     const visibilities = [
       'ADMIN_ONLY',
       'INTERNAL_FURORA',
@@ -97,18 +71,23 @@ describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
           visibility: vis,
           fileName: `report-${vis.toLowerCase()}.pdf`,
           fileUrl: `https://storage.furora.com/docs/${vis.toLowerCase()}.pdf`,
-          uploadedById: 'usr_admin',
+          uploadedById: ctx.admin.id,
         },
       });
     }
   });
 
   afterAll(async () => {
-    await prisma.$disconnect();
+    await ctx.cleanup();
   });
 
   it('Central Document Visibility Engine: Admin sees all 5 visibility levels', async () => {
-    const req = createMockRequest(`http://localhost:3000/api/documents?orderId=${testOrder.id}`, 'GET', undefined, 'usr_admin');
+    const req = ctx.authRequest(
+      `http://localhost:3000/api/documents?orderId=${testOrder.id}`,
+      'GET',
+      undefined,
+      ctx.admin
+    );
     const res = await listDocumentsHandler(req);
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -116,7 +95,12 @@ describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
   });
 
   it('Central Document Visibility Engine: Customer strictly ONLY sees CUSTOMER_VISIBLE documents', async () => {
-    const req = createMockRequest(`http://localhost:3000/api/documents?orderId=${testOrder.id}`, 'GET', undefined, 'usr_cust_1');
+    const req = ctx.authRequest(
+      `http://localhost:3000/api/documents?orderId=${testOrder.id}`,
+      'GET',
+      undefined,
+      ctx.customer1
+    );
     const res = await listDocumentsHandler(req);
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -126,7 +110,12 @@ describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
   });
 
   it('Central Document Visibility Engine: Vendor sees VENDOR_VISIBLE and CUSTOMER_VISIBLE, but not INTERNAL or ADMIN_ONLY', async () => {
-    const req = createMockRequest(`http://localhost:3000/api/documents?orderId=${testOrder.id}`, 'GET', undefined, 'usr_vendor_1');
+    const req = ctx.authRequest(
+      `http://localhost:3000/api/documents?orderId=${testOrder.id}`,
+      'GET',
+      undefined,
+      ctx.vendor1
+    );
     const res = await listDocumentsHandler(req);
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -138,29 +127,44 @@ describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
     expect(visList).not.toContain('INTERNAL_FURORA');
   });
 
-  it('Medical Examination APPROVED flow transitions Order to READY_FOR_DELIVERY and Pet to MEDICAL_APPROVED', async () => {
+  it('Medical Examination APPROVED transitions Order to MEDICAL_APPROVED, unlocks payout, and departs to READY_FOR_DELIVERY', async () => {
     const res = await submitMedicalExamination({
       orderId: testOrder.id,
       petId: testPet.id,
-      actorId: 'usr_agent_1',
+      actorId: ctx.agent1.id,
       result: 'APPROVED',
+      vetClinicName: 'Partner Specialty Clinic',
+      vetDoctorName: 'Dr. Veterinarian',
+      parvoTestResult: 'NEGATIVE',
+      distemperTestResult: 'NEGATIVE',
+      coronaTestResult: 'NEGATIVE',
     });
 
-    expect(res.order.status).toBe('READY_FOR_DELIVERY');
+    expect(res.order.status).toBe('MEDICAL_APPROVED');
     expect(res.order.pet?.status).toBe('MEDICAL_APPROVED');
+    expect(res.order.vendorPayoutStatus).toBe('ELIGIBLE_FOR_PAYOUT');
+
+    const departReq = ctx.authRequest(
+      `http://localhost:3000/api/orders/${testOrder.id}`,
+      'PUT',
+      { action: 'AGENT_DEPART_DELIVERY' },
+      ctx.agent1
+    );
+    const departRes = await updateOrderHandler(departReq, { params: { id: testOrder.id } });
+    expect(departRes.status).toBe(200);
+    expect((await departRes.json()).data.status).toBe('READY_FOR_DELIVERY');
   });
 
-  it('Medical Examination FAILED flow transitions Order to MEDICAL_FAILED and Pet to RETURNED', async () => {
-    // Reset order status to MEDICAL_CHECK
+  it('Medical Examination FAILED transitions Order to MEDICAL_FAILED, Pet to RETURNED, and voids payout', async () => {
     await prisma.order.update({
       where: { id: testOrder.id },
-      data: { status: 'MEDICAL_CHECK' },
+      data: { status: 'MEDICAL_CHECK', vendorPayoutStatus: 'PENDING_PICKUP' },
     });
 
     const res = await submitMedicalExamination({
       orderId: testOrder.id,
       petId: testPet.id,
-      actorId: 'usr_agent_1',
+      actorId: ctx.agent1.id,
       result: 'FAILED',
       reason: 'Parvovirus test positive during quarantine',
       proofDocs: ['https://storage.furora.com/proof/parvo_test.pdf'],
@@ -168,10 +172,11 @@ describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
 
     expect(res.order.status).toBe('MEDICAL_FAILED');
     expect(res.order.pet?.status).toBe('RETURNED');
+    expect(res.order.vendorPayoutStatus).toBe('REFUNDED');
   });
 
   it('Admin Medical Failure Resolution: Reassign to replacement pet is allowed in MEDICAL_FAILED state', async () => {
-    const req = createMockRequest(
+    const req = ctx.authRequest(
       'http://localhost:3000/api/medical/resolve',
       'POST',
       {
@@ -179,7 +184,7 @@ describe('Phase 7: Medical Examination & Document Visibility Engine', () => {
         decision: 'REASSIGN',
         newPetId: testPetReplacement.id,
       },
-      'usr_admin'
+      ctx.admin
     );
 
     const res = await resolveMedicalHandler(req);

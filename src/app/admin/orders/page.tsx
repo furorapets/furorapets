@@ -74,7 +74,7 @@ function OrdersContent() {
 
   // Assign Vendor Modal
   const [assigningVendorOrder, setAssigningVendorOrder] = useState<any | null>(null);
-  const [selectedVendorId, setSelectedVendorId] = useState('usr_vendor_1');
+  const [selectedVendorId, setSelectedVendorId] = useState('');
   const [availableVendors, setAvailableVendors] = useState<any[]>([]);
 
   // Assign Agent Modal (Unified Delivery Agent + Clinic Preset Dispatch)
@@ -157,7 +157,21 @@ function OrdersContent() {
   // Lock background scrolling whenever any modal popup is open
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  useBodyScrollLock(Boolean(allocatingOrder || isCreateModalOpen || assigningVendorOrder || assigningAgentOrder || assigningClinicOrder || inspectingOrderDossier || settlingPayoutOrder || overwritingOrderId));
+  useBodyScrollLock(
+    Boolean(
+      allocatingOrder ||
+        isCreateModalOpen ||
+        assigningVendorOrder ||
+        assigningAgentOrder ||
+        assigningClinicOrder ||
+        inspectingOrderDossier ||
+        settlingPayoutOrder ||
+        overwritingOrderId ||
+        resolvingOrder ||
+        revertingOrder ||
+        inspectingAgent
+    )
+  );
 
   const loadData = async (isInitial = false) => {
     if (isInitial) {
@@ -292,13 +306,13 @@ function OrdersContent() {
       }
     }
     setCreateSelectedPetId('');
-    setCreateCustomerName('Ananya Sharma');
-    setCreateCustomerContact('+91 9876543216');
-    setCreateDeliveryAddress('Flat 402, Sunshine Heights, Indiranagar, Bangalore');
+    setCreateCustomerName('');
+    setCreateCustomerContact('');
+    setCreateDeliveryAddress('');
     setCreatePackage('Furora Certified Kennel Delivery Package');
     setCreatePaymentStatus('PAID');
-    setCreateVetClinicName('Cessna Lifeline Veterinary Hospital');
-    setCreateVetDoctorName('Dr. R. K. Sharma (KVC-8821)');
+    setCreateVetClinicName('');
+    setCreateVetDoctorName('');
     setCreateError('');
     setIsCreateModalOpen(true);
   };
@@ -681,13 +695,16 @@ function OrdersContent() {
     orders.forEach((o) => {
       const cost = o.procurementCost ? Number(o.procurementCost) : 0;
       if (o.vendorId) assignedCount += 1;
-      if (cost > 0) {
+      const isVoided =
+        o.vendorPayoutStatus === 'REFUNDED' ||
+        ['INSPECTION_FAILED', 'MEDICAL_FAILED', 'CANCELLED_REFUNDED', 'VENDOR_REJECTED'].includes(o.status);
+      if (cost > 0 && !isVoided) {
         totalProcurement += cost;
         if (o.vendorPayoutStatus === 'SETTLED') {
           settledPayout += cost;
           settledCount += 1;
         } else if (
-          ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
+          ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
           o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
         ) {
           readyPayout += cost;
@@ -938,11 +955,9 @@ function OrdersContent() {
               <option value="PET_ASSIGNED">PET ASSIGNED</option>
               <option value="PICKUP_ASSIGNED">PICKUP ASSIGNED</option>
               <option value="PICKUP_INSPECTION">PICKUP INSPECTION (AT KENNEL)</option>
-              <option value="PICKUP_INSPECTION_PENDING">PICKUP INSPECTION PENDING</option>
-              <option value="INSPECTION_PASSED">INSPECTION PASSED</option>
               <option value="INSPECTION_FAILED">INSPECTION FAILED</option>
+              <option value="PICKUP_ACCEPTED">PICKUP ACCEPTED (EN ROUTE CLINIC)</option>
               <option value="MEDICAL_CHECK">MEDICAL CHECK (AT CLINIC)</option>
-              <option value="MEDICAL_PENDING">MEDICAL PENDING</option>
               <option value="MEDICAL_APPROVED">MEDICAL APPROVED</option>
               <option value="MEDICAL_FAILED">MEDICAL FAILED</option>
               <option value="READY_FOR_DELIVERY">READY FOR DELIVERY</option>
@@ -2274,7 +2289,7 @@ function OrdersContent() {
                   <span>Overwrite Anything</span>
                 </button>
                 <Link
-                  href={`/records/${inspectingOrderDossier.orderId}`}
+                  href={`/records/${inspectingOrderDossier.orderId}${inspectingOrderDossier.qrAccessToken ? `?t=${encodeURIComponent(inspectingOrderDossier.qrAccessToken)}` : ''}`}
                   target="_blank"
                   className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition"
                   title="Open live customer public tracking pass"
@@ -2283,7 +2298,7 @@ function OrdersContent() {
                   <span>Public Pass</span>
                 </Link>
                 <Link
-                  href={`/certificate/${inspectingOrderDossier.orderId}`}
+                  href={`/certificate/${inspectingOrderDossier.orderId}${inspectingOrderDossier.qrAccessToken ? `?t=${encodeURIComponent(inspectingOrderDossier.qrAccessToken)}` : ''}`}
                   target="_blank"
                   className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-semibold transition"
                   title="Open Luxury A4 Certificate for physical printing"
@@ -2556,20 +2571,30 @@ function OrdersContent() {
                     <div className="flex justify-between items-start gap-2">
                       <span className="text-slate-400 font-semibold">Designated Clinic:</span>
                       <strong className="text-slate-900 text-right">
-                        {inspectingOrderDossier.vetClinicName || 'Crown Vet Specialty Animal Hospital & Diagnostics'}
+                        {inspectingOrderDossier.vetClinicName || inspectingOrderDossier.clinic?.name || 'Not assigned yet'}
                       </strong>
                     </div>
                     <div className="flex justify-between items-start gap-2">
                       <span className="text-slate-400 font-semibold">Registered Doctor:</span>
                       <span className="font-semibold text-slate-800 text-right">
-                        {inspectingOrderDossier.vetDoctorName || 'Dr. Aditi Mukherjee, BVSc & AH (Reg #VCI-2018-9941)'}
+                        {inspectingOrderDossier.vetDoctorName || inspectingOrderDossier.clinic?.doctorName || 'Not recorded'}
                       </span>
                     </div>
                     <div className="flex justify-between items-start gap-2">
                       <span className="text-slate-400 font-semibold">Viral Screening:</span>
-                      <span className="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">
-                        Parvo / Distemper Negative
-                      </span>
+                      {inspectingOrderDossier.status === 'MEDICAL_FAILED' ? (
+                        <span className="font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded text-[10px]">
+                          Failed Medical Screen
+                        </span>
+                      ) : ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(inspectingOrderDossier.status) ? (
+                        <span className="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">
+                          Parvo / Distemper Negative
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded text-[10px]">
+                          Pending Veterinary Check
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -2829,7 +2854,7 @@ function OrdersContent() {
                   <span>Overwrite Anything</span>
                 </button>
                 <Link
-                  href={`/records/${inspectingOrderDossier.orderId}`}
+                  href={`/records/${inspectingOrderDossier.orderId}${inspectingOrderDossier.qrAccessToken ? `?t=${encodeURIComponent(inspectingOrderDossier.qrAccessToken)}` : ''}`}
                   target="_blank"
                   className="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition shadow-xs inline-flex items-center gap-1.5"
                 >
@@ -2837,7 +2862,7 @@ function OrdersContent() {
                   <span>Public QR Provenance Pass</span>
                 </Link>
                 <Link
-                  href={`/certificate/${inspectingOrderDossier.orderId}`}
+                  href={`/certificate/${inspectingOrderDossier.orderId}${inspectingOrderDossier.qrAccessToken ? `?t=${encodeURIComponent(inspectingOrderDossier.qrAccessToken)}` : ''}`}
                   target="_blank"
                   className="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 transition shadow-xs inline-flex items-center gap-1.5"
                 >

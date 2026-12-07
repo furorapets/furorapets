@@ -24,35 +24,7 @@ interface TaskItem {
 export default function ActiveTasksList() {
   const [filter, setFilter] = useState('All');
 
-  const defaultTasks: TaskItem[] = [
-    {
-      id: '1',
-      title: 'Physical Pickup Inspection — FUR-ORD-001025',
-      subtitle: 'Golden Retriever at Pet World facility',
-      href: '/agent/order',
-      status: 'In progress',
-      time: '2h ago',
-      iconType: 'inspection',
-    },
-    {
-      id: '2',
-      title: 'Veterinary Examination & Clearances — FUR-PET-000124',
-      subtitle: 'Persian Cat awaiting health documentation',
-      href: '/records/FUR-ORD-001025',
-      status: 'On hold',
-      time: '6h ago',
-      iconType: 'medical',
-    },
-    {
-      id: '3',
-      title: 'Customer Delivery & POD Handover — FUR-ORD-001020',
-      subtitle: 'Delivered to Ananya Sharma with verified signature',
-      href: '/certificate/FUR-ORD-001025',
-      status: 'Done',
-      time: 'Yesterday',
-      iconType: 'delivery',
-    },
-  ];
+  const defaultTasks: TaskItem[] = [];
 
   const getIcon = (type: string) => {
     switch (type) {

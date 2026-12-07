@@ -99,6 +99,57 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const cleanUrl = String(fileUrl).trim();
+    if (!cleanUrl.startsWith('/') && !cleanUrl.startsWith('https://') && !cleanUrl.startsWith('http://')) {
+      return NextResponse.json(
+        { error: 'fileUrl must be a valid relative or http/https URL' },
+        { status: 400 }
+      );
+    }
+
+    if (user.role === 'CUSTOMER') {
+      return NextResponse.json(
+        { error: 'Customers cannot upload operational compliance documents directly' },
+        { status: 403 }
+      );
+    }
+
+    if (user.role !== 'ADMIN') {
+      if (orderId) {
+        const order = await prisma.order.findFirst({
+          where: { OR: [{ id: orderId }, { orderId }] },
+          select: { id: true, vendorId: true, agentId: true },
+        });
+        if (!order) {
+          return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+        }
+        const ownsOrder =
+          (user.role === 'VENDOR' && order.vendorId === user.id) ||
+          (user.role === 'DELIVERY_AGENT' && order.agentId === user.id);
+        if (!ownsOrder && user.role !== 'SALES') {
+          return NextResponse.json(
+            { error: 'Unauthorized to attach documents to an unassigned order' },
+            { status: 403 }
+          );
+        }
+      }
+      if (petId) {
+        const pet = await prisma.pet.findFirst({
+          where: { OR: [{ id: petId }, { petId }] },
+          select: { id: true, vendorId: true },
+        });
+        if (!pet) {
+          return NextResponse.json({ error: 'Pet not found' }, { status: 404 });
+        }
+        if (user.role === 'VENDOR' && pet.vendorId !== user.id) {
+          return NextResponse.json(
+            { error: 'Unauthorized to attach documents to another breeder pet' },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     // Role restrictions on visibility tags: Only Admin can create ADMIN_ONLY or INTERNAL_FURORA
     if ((visibility === 'ADMIN_ONLY' || visibility === 'INTERNAL_FURORA') && user.role !== 'ADMIN') {
       return NextResponse.json(
@@ -113,7 +164,7 @@ export async function POST(req: NextRequest) {
         orderId: orderId || null,
         type,
         visibility,
-        fileUrl,
+        fileUrl: cleanUrl,
         fileName,
         fileSize: fileSize || null,
         uploadedById: user.id,

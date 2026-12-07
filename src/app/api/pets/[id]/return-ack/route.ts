@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { assertRole, rbacErrorResponse } from '@/lib/rbac';
 import { logAudit } from '@/lib/audit';
 import { notifyAdminAndBreederStage } from '@/lib/breeder-compliance';
+import { sendEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         { status: 403 }
       );
     }
+    if (actor.role === 'DELIVERY_AGENT' && pet.order?.agentId !== actor.id) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Order associated with this pet is not assigned to your delivery account' },
+        { status: 403 }
+      );
+    }
 
     if (action === 'RESET') {
       if (actor.role !== 'ADMIN') {
@@ -51,6 +58,27 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           returnNotes: notes || null,
         },
       });
+      await logAudit({
+        orderId: pet.order?.id || null,
+        userId: actor.id,
+        action: 'PET_RETURN_CONFIRMATION_RESET',
+        fromState: 'RETURNED',
+        toState: pet.status,
+        metadata: { petId: pet.petId, notes },
+      });
+      if (pet.order?.agentId) {
+        const agentUser = await prisma.user.findUnique({
+          where: { id: pet.order.agentId },
+          select: { email: true, name: true },
+        });
+        if (agentUser?.email) {
+          await sendEmail({
+            to: agentUser.email,
+            subject: `[Furora Ops] Return Confirmation Reset for ${pet.petId}`,
+            html: `<p>Hi ${agentUser.name},</p><p>Admin HQ has reset the physical breeder return confirmation for Pet <strong>${pet.petId}</strong>${pet.order?.orderId ? ` (Order <strong>${pet.order.orderId}</strong>)` : ''}.</p><p>Reason / Notes: ${notes || 'Re-verification requested by HQ Admin'}</p>`,
+          }).catch(() => {});
+        }
+      }
       return NextResponse.json({ success: true, data: updated, message: 'Pet return confirmation reset.' });
     }
 

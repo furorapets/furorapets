@@ -57,7 +57,13 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: inspection }, { status: 201 });
   } catch (error: any) {
-    return rbacErrorResponse(error);
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
+    return NextResponse.json(
+      { error: error?.message || 'Failed to submit pickup inspection' },
+      { status: 400 }
+    );
   }
 }
 
@@ -109,6 +115,9 @@ export async function PUT(req: NextRequest) {
       message: 'Pickup inspection record overwritten by Admin',
     });
   } catch (error: any) {
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to overwrite pickup inspection' },
       { status: 400 }

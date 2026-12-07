@@ -90,6 +90,9 @@ export async function PUT(req: NextRequest) {
       message: 'Delivery Proof of Delivery (POD) overwritten by Admin',
     });
   } catch (error: any) {
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to overwrite delivery record' },
       { status: 400 }

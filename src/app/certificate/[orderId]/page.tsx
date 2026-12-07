@@ -193,33 +193,35 @@ function MicrochipBarcode({ code = '953010008492019' }: { code: string }) {
 }
 
 // Official Veterinary Fit-For-Travel Seal
-function FitForTravelSeal() {
+function FitForTravelSeal({ isApproved = true }: { isApproved?: boolean }) {
   return (
-    <div className="flex items-center gap-2 bg-emerald-50/80 border border-emerald-300 rounded-lg p-2 shadow-2xs">
+    <div className={`flex items-center gap-2 border rounded-lg p-2 shadow-2xs ${isApproved ? 'bg-emerald-50/80 border-emerald-300' : 'bg-amber-50/80 border-amber-300'}`}>
       <svg viewBox="0 0 64 64" className="w-11 h-11 shrink-0 drop-shadow-xs" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="32" cy="32" r="30" stroke="#047857" strokeWidth="2" strokeDasharray="3 1.5" fill="#ECFDF5" />
-        <circle cx="32" cy="32" r="26" stroke="#059669" strokeWidth="1" fill="#FFFFFF" />
-        <circle cx="32" cy="32" r="23" stroke="#10B981" strokeWidth="0.5" strokeDasharray="2 1" fill="none" />
+        <circle cx="32" cy="32" r="30" stroke={isApproved ? '#047857' : '#B45309'} strokeWidth="2" strokeDasharray="3 1.5" fill={isApproved ? '#ECFDF5' : '#FFFBEB'} />
+        <circle cx="32" cy="32" r="26" stroke={isApproved ? '#059669' : '#D97706'} strokeWidth="1" fill="#FFFFFF" />
+        <circle cx="32" cy="32" r="23" stroke={isApproved ? '#10B981' : '#F59E0B'} strokeWidth="0.5" strokeDasharray="2 1" fill="none" />
         {/* Caduceus / Medical Cross */}
-        <path d="M29 20 H35 V44 H29 Z" fill="#059669" />
-        <path d="M20 29 H44 V35 H20 Z" fill="#059669" />
+        <path d="M29 20 H35 V44 H29 Z" fill={isApproved ? '#059669' : '#D97706'} />
+        <path d="M20 29 H44 V35 H20 Z" fill={isApproved ? '#059669' : '#D97706'} />
         {/* Wings */}
-        <path d="M24 24 C 27 21 37 21 40 24" stroke="#047857" strokeWidth="1.2" fill="none" />
-        <path d="M22 27 C 26 23 38 23 42 27" stroke="#047857" strokeWidth="1" fill="none" />
-        <circle cx="32" cy="19" r="2.5" fill="#F59E0B" stroke="#047857" strokeWidth="0.5" />
-        <text x="32" y="52" textAnchor="middle" fill="#065F46" fontSize="4.5" fontWeight="900" letterSpacing="0.5">
-          FIT-FOR-TRAVEL
+        <path d="M24 24 C 27 21 37 21 40 24" stroke={isApproved ? '#047857' : '#B45309'} strokeWidth="1.2" fill="none" />
+        <path d="M22 27 C 26 23 38 23 42 27" stroke={isApproved ? '#047857' : '#B45309'} strokeWidth="1" fill="none" />
+        <circle cx="32" cy="19" r="2.5" fill="#F59E0B" stroke={isApproved ? '#047857' : '#B45309'} strokeWidth="0.5" />
+        <text x="32" y="52" textAnchor="middle" fill={isApproved ? '#065F46' : '#92400E'} fontSize="4.5" fontWeight="900" letterSpacing="0.5">
+          {isApproved ? 'FIT-FOR-TRAVEL' : 'VERIFICATION'}
         </text>
       </svg>
       <div className="space-y-0.5 text-left">
-        <div className="text-[7.5px] font-extrabold text-emerald-800 uppercase tracking-widest flex items-center gap-1">
-          <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600 inline" /> Official Fit-for-Travel Seal
+        <div className={`text-[7.5px] font-extrabold uppercase tracking-widest flex items-center gap-1 ${isApproved ? 'text-emerald-800' : 'text-amber-800'}`}>
+          <CheckCircle2 className={`w-2.5 h-2.5 inline ${isApproved ? 'text-emerald-600' : 'text-amber-600'}`} /> Official Fit-for-Travel Seal
         </div>
         <div className="text-[9.5px] font-extrabold text-slate-900 leading-tight">
-          Clinically Fit for Transit & Custody Handover
+          {isApproved ? 'Clinically Fit for Transit & Custody Handover' : 'Veterinary Clearance Recorded on Ledger'}
         </div>
         <div className="text-[7.5px] text-slate-500 leading-tight">
-          Passed 10/10 Systemic Veterinary Inspection • CPV / CDV Negative
+          {isApproved
+            ? 'Systemic Veterinary Clearance Verified • CPV / CDV Screened'
+            : 'Refer to attached clinic screening records'}
         </div>
       </div>
     </div>
@@ -396,25 +398,29 @@ export default function PetCertificatePage() {
   const petSex = pet.sex || 'Male';
   const petColour = pet.colour || 'Standard Verified';
 
-  // 15-Digit Microchip Number
-  const microchipNumber =
-    pet.microchipNumber ||
-    order.microchipNumber ||
-    `9530100${orderId?.replace(/[^0-9]/g, '').padEnd(8, '7').slice(-8)}`;
+  // 15-Digit Microchip Number (never fabricate if unimplanted)
+  const microchipNumber = pet.microchipNumber || order.microchipNumber || null;
 
   // Parental Pedigree Lineage
-  const sireName = pet.fatherName || 'Champion Bruno von Furora (Golden Supreme Lineage)';
-  const damName = pet.motherName || 'Lady Bella vom Haus Furora (Import Pedigree)';
+  const sireName = pet.fatherName || 'Not Recorded on Profile';
+  const damName = pet.motherName || 'Not Recorded on Profile';
 
   // Veterinary Endorsement Details
   const vetClinicName =
+    order.clinic?.name ||
     order.vetClinicName ||
     order.liveTracking?.checkpoints?.medical?.clinicName ||
-    'Crown Vet Specialty Animal Hospital & Diagnostics';
+    'Assigned Partner Veterinary Clinic';
   const vetDoctorName =
+    order.clinic?.doctorName ||
     order.vetDoctorName ||
     order.liveTracking?.checkpoints?.medical?.doctorName ||
-    'Dr. Aditi Mukherjee, BVSc & AH (Reg #VCI-2018-9941)';
+    'Licensed Veterinary Surgeon';
+
+  const isMedApproved =
+    order.medicalStatus === 'APPROVED' ||
+    ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status);
+  const isMedFailed = order.medicalStatus === 'FAILED' || order.status === 'MEDICAL_FAILED';
 
   // Custodian Name
   const customerName = order.customerName || 'Registered Client Custodian';
@@ -426,12 +432,16 @@ export default function PetCertificatePage() {
     order.liveTracking?.checkpoints?.kennel?.petPhotoUrl ||
     '';
 
-  // QR Code & Provenance Verification
+  // QR Code & Provenance Verification (preserve signed ?t= token)
   const qrCodeUrl = certificateData.qrCodeUrl || order.certificate?.qrCodeUrl;
-  const verificationUrl =
+  const rawVerificationUrl =
     certificateData.verificationUrl ||
     order.certificate?.verificationUrl ||
     `https://breeder.furora.in/records/${order.orderId || orderId}`;
+  const verificationUrl =
+    qrToken && !rawVerificationUrl.includes('t=')
+      ? `${rawVerificationUrl}${rawVerificationUrl.includes('?') ? '&' : '?'}t=${encodeURIComponent(qrToken)}`
+      : rawVerificationUrl;
   const digitalSerial = `FUR-SERIAL-${(order.orderId || orderId).replace(/[^0-9]/g, '').padEnd(8, '4').slice(-8)}-AUTH`;
 
   return (
@@ -598,7 +608,13 @@ export default function PetCertificatePage() {
                   </div>
 
                   {/* Microchip Registration Barcode Graphic */}
-                  <MicrochipBarcode code={microchipNumber} />
+                  {microchipNumber ? (
+                    <MicrochipBarcode code={microchipNumber} />
+                  ) : (
+                    <div className="p-2 rounded border border-dashed border-slate-300 bg-slate-50 text-center text-[8.5px] font-bold text-slate-500">
+                      Microchip Pending / Not Recorded
+                    </div>
+                  )}
                 </div>
 
                 {/* Right Column (7 Cols): Biological Details Ledger & Parental Lineage */}
@@ -694,19 +710,19 @@ export default function PetCertificatePage() {
                     </div>
                     <div className="grid grid-cols-2 gap-1 text-[8px] pt-0.5">
                       <div className="flex items-center gap-1 text-slate-700">
-                        <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
-                        <span>Antigen Screen: NEGATIVE</span>
+                        <CheckCircle2 className={`w-2.5 h-2.5 shrink-0 ${isMedApproved ? 'text-emerald-600' : isMedFailed ? 'text-rose-600' : 'text-amber-600'}`} />
+                        <span>Antigen Screen: {isMedApproved ? 'NEGATIVE' : isMedFailed ? 'FAILED' : 'PENDING'}</span>
                       </div>
                       <div className="flex items-center gap-1 text-slate-700">
-                        <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
-                        <span>10-Point Exam: PASSED (10/10)</span>
+                        <CheckCircle2 className={`w-2.5 h-2.5 shrink-0 ${isMedApproved ? 'text-emerald-600' : isMedFailed ? 'text-rose-600' : 'text-amber-600'}`} />
+                        <span>Clinical Exam: {isMedApproved ? 'PASSED' : isMedFailed ? 'FAILED' : 'PENDING'}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Official Fit-For-Travel Seal */}
                   <div className="col-span-5">
-                    <FitForTravelSeal />
+                    <FitForTravelSeal isApproved={isMedApproved} />
                   </div>
                 </div>
               </div>

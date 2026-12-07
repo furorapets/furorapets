@@ -1,14 +1,17 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma, getPrismaDiagnostics, getCanonicalTursoConfig } from '@/lib/prisma';
 import { isR2Configured } from '@/lib/r2';
 import { isEmailConfigured } from '@/lib/email';
+import { getCurrentUser } from '@/lib/auth';
 import { createClient } from '@libsql/client';
 import { ensureDatabaseSchema } from '@/lib/db-init';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const currentUser = await getCurrentUser(req);
+    const isAdmin = currentUser?.role === 'ADMIN';
     const { url: tursoUrl, authToken: tursoAuthToken } = getCanonicalTursoConfig();
 
     const hasValidTurso =
@@ -21,8 +24,7 @@ export async function GET() {
     let directError: string | null = null;
     let autoMigrated = false;
 
-    // Direct LibSQL test & Self-Healing Table Creation
-    if (hasValidTurso) {
+    if (isAdmin && hasValidTurso) {
       try {
         const directClient = createClient({
           url: tursoUrl,
@@ -97,6 +99,14 @@ export async function GET() {
 
     const prismaDiagnostics = getPrismaDiagnostics();
 
+    if (!isAdmin) {
+      return NextResponse.json({
+        status: dbStatus === 'CONNECTED' ? 'HEALTHY' : 'DEGRADED',
+        timestamp: new Date().toISOString(),
+        database: { status: dbStatus },
+      });
+    }
+
     return NextResponse.json({
       status: dbStatus === 'CONNECTED' ? 'HEALTHY' : 'DEGRADED',
       timestamp: new Date().toISOString(),
@@ -112,9 +122,6 @@ export async function GET() {
           prismaMode: prismaDiagnostics.mode,
           adapterError: prismaDiagnostics.adapterError,
           tursoUrlSet: Boolean(tursoUrl),
-          tursoUrlMasked: tursoUrl ? `${tursoUrl.slice(0, 20)}...${tursoUrl.slice(-15)}` : 'NOT_CONFIGURED',
-          tokenLength: tursoAuthToken.length,
-          tokenStart: tursoAuthToken ? tursoAuthToken.slice(0, 10) : 'NONE',
           directLibsql: {
             success: directTables.length > 0,
             tablesCount: directTables.length,
@@ -142,8 +149,15 @@ export async function GET() {
   }
 }
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
+    const currentUser = await getCurrentUser(req);
+    if (!currentUser || currentUser.role !== 'ADMIN') {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Admin authentication required' },
+        { status: currentUser ? 403 : 401 }
+      );
+    }
     const { url: tursoUrl, authToken: tursoAuthToken } = getCanonicalTursoConfig();
 
     if (!tursoUrl || !tursoAuthToken) {

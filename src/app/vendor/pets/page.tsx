@@ -82,8 +82,8 @@ export default function VendorPetsPage() {
   const [newKci, setNewKci] = useState(false);
   const [newKciDocs, setNewKciDocs] = useState<string[]>([]);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [petsRes, catRes] = await Promise.all([
         fetch('/api/pets'),
@@ -106,16 +106,16 @@ export default function VendorPetsPage() {
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
-    const onFocus = () => loadData();
+    loadData(false);
+    const onFocus = () => loadData(true);
     window.addEventListener('focus', onFocus);
     const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') loadData();
+      if (document.visibilityState === 'visible') loadData(true);
     }, 15000);
     return () => {
       window.removeEventListener('focus', onFocus);
@@ -272,7 +272,7 @@ export default function VendorPetsPage() {
         {isChangesRequested && currentUser.onboardingNotes && (
           <div className="p-3.5 rounded-xl bg-orange-50 border border-orange-200 text-left text-xs text-orange-950 space-y-1">
             <span className="font-bold text-orange-800 block">Furora Admin Correction Notes:</span>
-            <p className="italic">"{currentUser.onboardingNotes}"</p>
+            <p className="italic">&ldquo;{currentUser.onboardingNotes}&rdquo;</p>
           </div>
         )}
 

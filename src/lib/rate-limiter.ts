@@ -79,11 +79,11 @@ export function resetRateLimit(key: string): void {
 
 /**
  * Convenience helper for Login attempts:
- * Allows 25 attempts per 5 minutes per IP/Identifier to prevent accidental lockouts during testing.
+ * Enforces strict max 5 attempts per 5 minutes per IP/Identifier.
  */
 export function checkLoginRateLimit(identifier: string): RateLimitResult {
   const key = `login:${identifier.toLowerCase().trim()}`;
-  return checkRateLimit(key, 25, 5 * 60 * 1000);
+  return checkRateLimit(key, 5, 5 * 60 * 1000);
 }
 
 /**

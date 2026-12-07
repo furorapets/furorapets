@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
 
     // 1. Sliding window rate limit check (max 5 attempts per 5 minutes)
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    const rateLimitKey = `${cleanInput}:${ip}`;
+    const rateLimitKey = `${cleanInput.toLowerCase()}:${ip}`;
     const rateLimit = checkLoginRateLimit(rateLimitKey);
     if (!rateLimit.allowed) {
       return NextResponse.json(
@@ -80,18 +80,6 @@ export async function POST(req: NextRequest) {
         },
         select: authSelect,
       });
-
-      if (!user) {
-        if (emailQuery === 'admin@furora.com' || emailQuery === 'admin@furora.in') {
-          user = await prisma.user.findFirst({ where: { role: 'ADMIN' }, select: authSelect });
-        } else if (emailQuery === 'vendor@furora.in' || emailQuery === 'vendor@furora.com') {
-          user = await prisma.user.findFirst({ where: { role: 'VENDOR' }, select: authSelect });
-        } else if (emailQuery === 'sales@furora.in' || emailQuery === 'sales@furora.com') {
-          user = await prisma.user.findFirst({ where: { role: 'SALES' }, select: authSelect });
-        } else if (emailQuery === 'delivery@furora.in' || emailQuery === 'agent@furora.com') {
-          user = await prisma.user.findFirst({ where: { role: 'DELIVERY_AGENT' }, select: authSelect });
-        }
-      }
     } catch (findErr: any) {
       console.warn('[Login] findFirst query failed, trying raw query fallback:', findErr?.message);
       try {

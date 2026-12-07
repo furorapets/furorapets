@@ -13,7 +13,7 @@ export interface OtpTokenResult {
  */
 export function generateOtp(email: string, purpose?: string): OtpTokenResult {
   const cleanEmail = email.trim().toLowerCase();
-  const otpNumber = crypto.randomInt(100000, 999999);
+  const otpNumber = crypto.randomInt(100000, 1000000);
   const otp = otpNumber.toString();
 
   const payload: any = {
@@ -51,15 +51,20 @@ export function verifyOtp(
   }
 
   const [str, sig] = token.split('.');
+  if (!str || !sig) {
+    return { valid: false, error: 'Missing or expired OTP token. Please request a new code.' };
+  }
   const expectedSig = crypto.createHmac('sha256', SECRET).update(str).digest('base64url');
-  if (sig !== expectedSig) {
+  const sigBuf = Buffer.from(sig);
+  const expectedSigBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedSigBuf.length || !crypto.timingSafeEqual(sigBuf, expectedSigBuf)) {
     return { valid: false, error: 'Invalid verification signature. Please request a new code.' };
   }
 
   try {
     const payload = JSON.parse(Buffer.from(str, 'base64url').toString('utf8'));
 
-    if (Date.now() > payload.exp) {
+    if (!payload.exp || Date.now() > payload.exp) {
       return { valid: false, error: 'Verification code expired (valid for 10 mins). Please request a new code.' };
     }
 
@@ -67,12 +72,18 @@ export function verifyOtp(
       return { valid: false, error: 'Email mismatch. Please request a code for this email.' };
     }
 
-    if (expectedPurpose && payload.purpose && payload.purpose !== expectedPurpose) {
-      return { valid: false, error: 'Security token context mismatch. Please request a fresh code.' };
+    if (expectedPurpose) {
+      if (payload.purpose !== expectedPurpose) {
+        return { valid: false, error: 'Security token context mismatch. Please request a fresh code.' };
+      }
+    } else if (payload.purpose) {
+      return { valid: false, error: 'Security token purpose mismatch. Please request a fresh code.' };
     }
 
     const inputHash = crypto.createHmac('sha256', SECRET).update(inputOtp.trim()).digest('hex');
-    if (inputHash !== payload.otpHash) {
+    const inputHashBuf = Buffer.from(inputHash);
+    const payloadHashBuf = Buffer.from(String(payload.otpHash || ''));
+    if (inputHashBuf.length !== payloadHashBuf.length || !crypto.timingSafeEqual(inputHashBuf, payloadHashBuf)) {
       return { valid: false, error: 'Incorrect verification code. Please check your inbox and try again.' };
     }
 

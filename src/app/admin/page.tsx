@@ -68,7 +68,9 @@ export default function AdminDashboardPage() {
           const d = await ordersRes.value.json();
           if (d.success && Array.isArray(d.data)) {
             ordersCount = d.data.length;
-            activeOrders = d.data.filter((o: any) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED').length;
+            activeOrders = d.data.filter(
+              (o: any) => !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(o.status)
+            ).length;
           }
         }
 
@@ -85,11 +87,13 @@ export default function AdminDashboardPage() {
         let healthStatus = 'HEALTHY';
         let r2Configured = true;
         let smtpConfigured = true;
+        let usersCount = 0;
         if (healthRes.status === 'fulfilled' && healthRes.value.ok) {
           const d = await healthRes.value.json();
           healthStatus = d.status || 'HEALTHY';
           r2Configured = d.storage?.r2Configured ?? true;
           smtpConfigured = d.email?.smtpConfigured ?? true;
+          usersCount = Number(d.database?.userCount || 0);
         }
 
         setStats({
@@ -99,8 +103,8 @@ export default function AdminDashboardPage() {
           activeOrders,
           vendorsCount,
           draftVendors,
-          customersCount: 0,
-          usersCount: 0,
+          customersCount: Math.max(0, usersCount - vendorsCount),
+          usersCount,
           healthStatus,
           r2Configured,
           smtpConfigured,

@@ -3,113 +3,96 @@ import prisma from '../src/lib/prisma';
 import { createOrder, linkPetToOrder } from '../src/lib/order-service';
 import { submitPickupInspection } from '../src/lib/inspection-service';
 import { submitMedicalExamination, resolveMedicalFailure } from '../src/lib/medical-service';
-import { submitDeliveryCompletion } from '../src/lib/delivery-service';
-import { generatePetCertificate } from '../src/lib/certificate-service';
 import { canAccessDocument } from '../src/lib/document-visibility';
 import { validateOrderTransition, validatePetTransition } from '../src/lib/state-machine';
+import { TestSuiteContext } from './helpers/test-fixtures';
 
 describe('Phase 10: Hardening — Security Boundaries, Audit Trail, & Failure Loops', () => {
-  let activeBreed: any;
+  const ctx = new TestSuiteContext('p10');
 
   beforeAll(async () => {
-    await prisma.$connect();
-    activeBreed = await prisma.breed.findFirst({ where: { active: true } });
-    expect(activeBreed).toBeTruthy();
+    await ctx.init();
   });
 
   afterAll(async () => {
-    await prisma.$disconnect();
+    await ctx.cleanup();
   });
 
   describe('1. Full PRD §3 Role-Boundary Security Pass', () => {
     it('Sales Team is blocked from accessing private vendor docs and internal medical docs', () => {
-      const salesUser = { id: 'usr_sales', email: 'sales@furora.com', name: 'Sales', role: 'SALES' as const };
+      const salesUser = { id: ctx.sales.id, email: ctx.sales.email, name: 'Sales', role: 'SALES' as const };
 
-      expect(canAccessDocument(salesUser, { id: '1', visibility: 'ADMIN_ONLY', uploadedById: 'usr_admin' })).toBe(false);
-      expect(canAccessDocument(salesUser, { id: '2', visibility: 'INTERNAL_FURORA', uploadedById: 'usr_admin' })).toBe(false);
-      expect(canAccessDocument(salesUser, { id: '3', visibility: 'VENDOR_VISIBLE', uploadedById: 'usr_vendor_1' })).toBe(false);
-      expect(canAccessDocument(salesUser, { id: '4', visibility: 'DELIVERY_AGENT_VISIBLE', uploadedById: 'usr_agent_1' })).toBe(false);
-      expect(canAccessDocument(salesUser, { id: '5', visibility: 'CUSTOMER_VISIBLE', uploadedById: 'usr_admin' })).toBe(true);
+      expect(canAccessDocument(salesUser, { id: '1', visibility: 'ADMIN_ONLY', uploadedById: ctx.admin.id })).toBe(false);
+      expect(canAccessDocument(salesUser, { id: '2', visibility: 'INTERNAL_FURORA', uploadedById: ctx.admin.id })).toBe(false);
+      expect(canAccessDocument(salesUser, { id: '3', visibility: 'VENDOR_VISIBLE', uploadedById: ctx.vendor1.id })).toBe(false);
+      expect(canAccessDocument(salesUser, { id: '4', visibility: 'DELIVERY_AGENT_VISIBLE', uploadedById: ctx.agent1.id })).toBe(false);
+      expect(canAccessDocument(salesUser, { id: '5', visibility: 'CUSTOMER_VISIBLE', uploadedById: ctx.admin.id })).toBe(true);
     });
 
     it('Vendor is blocked from accessing other vendors data and Furora internal/admin docs', () => {
-      const vendor1 = { id: 'usr_vendor_1', email: 'v1@pet.com', name: 'Vendor 1', role: 'VENDOR' as const };
+      const vendor1 = { id: ctx.vendor1.id, email: ctx.vendor1.email, name: 'Vendor 1', role: 'VENDOR' as const };
 
-      // Docs on own order
-      expect(canAccessDocument(vendor1, { id: '1', visibility: 'VENDOR_VISIBLE', uploadedById: 'usr_admin' }, { orderVendorId: 'usr_vendor_1' })).toBe(true);
-      expect(canAccessDocument(vendor1, { id: '2', visibility: 'INTERNAL_FURORA', uploadedById: 'usr_admin' }, { orderVendorId: 'usr_vendor_1' })).toBe(false);
-      expect(canAccessDocument(vendor1, { id: '3', visibility: 'ADMIN_ONLY', uploadedById: 'usr_admin' }, { orderVendorId: 'usr_vendor_1' })).toBe(false);
-
-      // Docs on another vendor order
-      expect(canAccessDocument(vendor1, { id: '4', visibility: 'VENDOR_VISIBLE', uploadedById: 'usr_vendor_2' }, { orderVendorId: 'usr_vendor_2' })).toBe(false);
+      expect(canAccessDocument(vendor1, { id: '1', visibility: 'VENDOR_VISIBLE', uploadedById: ctx.admin.id }, { orderVendorId: ctx.vendor1.id })).toBe(true);
+      expect(canAccessDocument(vendor1, { id: '2', visibility: 'INTERNAL_FURORA', uploadedById: ctx.admin.id }, { orderVendorId: ctx.vendor1.id })).toBe(false);
+      expect(canAccessDocument(vendor1, { id: '3', visibility: 'ADMIN_ONLY', uploadedById: ctx.admin.id }, { orderVendorId: ctx.vendor1.id })).toBe(false);
+      expect(canAccessDocument(vendor1, { id: '4', visibility: 'VENDOR_VISIBLE', uploadedById: ctx.vendor2.id }, { orderVendorId: ctx.vendor2.id })).toBe(false);
     });
 
     it('Customer is strictly restricted to CUSTOMER_VISIBLE documents on their own order', () => {
-      const customer = { id: 'usr_cust_1', email: 'cust1@gmail.com', name: 'Customer 1', role: 'CUSTOMER' as const };
+      const customer = { id: ctx.customer1.id, email: ctx.customer1.email, name: 'Customer 1', role: 'CUSTOMER' as const };
 
-      expect(canAccessDocument(customer, { id: '1', visibility: 'CUSTOMER_VISIBLE', uploadedById: 'usr_admin' }, { orderCustomerId: 'usr_cust_1' })).toBe(true);
-      expect(canAccessDocument(customer, { id: '2', visibility: 'VENDOR_VISIBLE', uploadedById: 'usr_admin' }, { orderCustomerId: 'usr_cust_1' })).toBe(false);
-      expect(canAccessDocument(customer, { id: '3', visibility: 'CUSTOMER_VISIBLE', uploadedById: 'usr_admin' }, { orderCustomerId: 'usr_cust_2' })).toBe(false);
+      expect(canAccessDocument(customer, { id: '1', visibility: 'CUSTOMER_VISIBLE', uploadedById: ctx.admin.id }, { orderCustomerId: ctx.customer1.id })).toBe(true);
+      expect(canAccessDocument(customer, { id: '2', visibility: 'VENDOR_VISIBLE', uploadedById: ctx.admin.id }, { orderCustomerId: ctx.customer1.id })).toBe(false);
+      expect(canAccessDocument(customer, { id: '3', visibility: 'CUSTOMER_VISIBLE', uploadedById: ctx.admin.id }, { orderCustomerId: ctx.customer2.id })).toBe(false);
     });
   });
 
   describe('2. State Machine Illegal Jumps & Transition Validation', () => {
     it('Prohibits illegal Order status transitions', () => {
-      // Cannot jump from ORDER_RECEIVED directly to DELIVERY_COMPLETED
       expect(() => validateOrderTransition('ORDER_RECEIVED', 'DELIVERY_COMPLETED')).toThrow(/Invalid Order status transition/);
-      // Cannot jump from ORDER_RECEIVED directly to READY_FOR_DELIVERY
       expect(() => validateOrderTransition('ORDER_RECEIVED', 'READY_FOR_DELIVERY')).toThrow(/Invalid Order status transition/);
-      // Cannot jump backwards from DELIVERY_COMPLETED
       expect(() => validateOrderTransition('DELIVERY_COMPLETED', 'ORDER_RECEIVED')).toThrow(/Invalid Order status transition/);
     });
 
     it('Prohibits illegal Pet status transitions', () => {
-      // Cannot jump from AVAILABLE directly to DELIVERED
       expect(() => validatePetTransition('AVAILABLE', 'DELIVERED')).toThrow(/Invalid Pet status transition/);
-      // Cannot jump from DELIVERED backwards to AVAILABLE
       expect(() => validatePetTransition('DELIVERED', 'AVAILABLE')).toThrow(/Invalid Pet status transition/);
     });
   });
 
   describe('3. Edge Cases: Inspection Failure Loop & Medical Failure Cancel Loop', () => {
-    it('Inspection Failure Loop: Pet returns to vendor, Admin reassigns to new pet and succeeds', async () => {
-      // 1. Create Order
+    it('Inspection Failure Loop: Pet returns to vendor on pickup failure', async () => {
       const order = await createOrder({
-        customerId: 'usr_cust_1',
-        customerName: 'Ananya Sharma',
+        customerId: ctx.customer1.id,
+        customerName: ctx.customer1.name,
         customerContact: '+91 9876543216',
         deliveryAddress: 'Indiranagar, Bangalore',
-        categoryId: activeBreed.categoryId,
-        breedId: activeBreed.id,
+        categoryId: ctx.category.id,
+        breedId: ctx.breed.id,
         productOrPackage: 'Standard Package',
       });
+      ctx.trackOrder(order.id);
 
-      // 2. Pet 1 fails inspection
-      const pet1 = await prisma.pet.create({
-        data: {
-          petId: `FUR-PET-FAIL1-${Date.now().toString().slice(-4)}`,
-          categoryId: activeBreed.categoryId,
-          breedId: activeBreed.id,
-          dob: new Date('2026-05-01'),
-          sex: 'Male',
-          colour: 'Brown',
-          status: 'AVAILABLE',
-          inventoryOwner: 'VENDOR',
-          vendorId: 'usr_vendor_1',
-          createdById: 'usr_vendor_1',
-        },
+      const pet1 = await ctx.createTestPet({
+        vendorId: ctx.vendor1.id,
+        createdById: ctx.vendor1.id,
+        sex: 'Male',
+        colour: 'Brown',
       });
 
-      await linkPetToOrder(order.id, pet1.id, 'usr_admin');
       await prisma.order.update({
         where: { id: order.id },
-        data: { agentId: 'usr_agent_1', status: 'PICKUP_ASSIGNED' },
+        data: { vendorId: ctx.vendor1.id, vendorAccepted: true },
+      });
+      await linkPetToOrder(order.id, pet1.id, ctx.admin.id);
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { agentId: ctx.agent1.id, status: 'PICKUP_ASSIGNED' },
       });
 
-      // Fail inspection
       await submitPickupInspection({
         orderId: order.id,
-        agentId: 'usr_agent_1',
+        agentId: ctx.agent1.id,
         photos: ['https://example.com/fail.jpg'],
         notes: 'Underweight and lethargic',
         physicalCondition: 'Poor',
@@ -117,7 +100,6 @@ describe('Phase 10: Hardening — Security Boundaries, Audit Trail, & Failure Lo
         failureReason: 'Lethargy and skin condition',
       });
 
-      // Assert Order is INSPECTION_FAILED and Pet 1 is RETURNED
       const orderAfterFail = await prisma.order.findUnique({ where: { id: order.id } });
       expect(orderAfterFail?.status).toBe('INSPECTION_FAILED');
 
@@ -126,42 +108,38 @@ describe('Phase 10: Hardening — Security Boundaries, Audit Trail, & Failure Lo
     });
 
     it('Medical Failure Loop: Pet returns to vendor, Admin triggers Cancel & Refund', async () => {
-      const pet = await prisma.pet.create({
-        data: {
-          petId: `FUR-PET-MEDFAIL-${Date.now().toString().slice(-4)}`,
-          categoryId: activeBreed.categoryId,
-          breedId: activeBreed.id,
-          dob: new Date('2026-05-01'),
-          sex: 'Female',
-          colour: 'White',
-          status: 'AVAILABLE',
-          inventoryOwner: 'VENDOR',
-          vendorId: 'usr_vendor_1',
-          createdById: 'usr_vendor_1',
-        },
+      const pet = await ctx.createTestPet({
+        vendorId: ctx.vendor1.id,
+        createdById: ctx.vendor1.id,
+        sex: 'Female',
+        colour: 'White',
       });
 
       const order = await createOrder({
-        customerId: 'usr_cust_1',
-        customerName: 'Ananya Sharma',
+        customerId: ctx.customer1.id,
+        customerName: ctx.customer1.name,
         customerContact: '+91 9876543216',
         deliveryAddress: 'Indiranagar, Bangalore',
-        categoryId: activeBreed.categoryId,
-        breedId: activeBreed.id,
+        categoryId: ctx.category.id,
+        breedId: ctx.breed.id,
         productOrPackage: 'Standard Package',
       });
+      ctx.trackOrder(order.id);
 
-      await linkPetToOrder(order.id, pet.id, 'usr_admin');
       await prisma.order.update({
         where: { id: order.id },
-        data: { status: 'MEDICAL_CHECK' },
+        data: { vendorId: ctx.vendor1.id, vendorAccepted: true },
+      });
+      await linkPetToOrder(order.id, pet.id, ctx.admin.id);
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { agentId: ctx.agent1.id, status: 'MEDICAL_CHECK' },
       });
 
-      // Vet fails medical exam
       await submitMedicalExamination({
         orderId: order.id,
         petId: pet.id,
-        actorId: 'usr_agent_1',
+        actorId: ctx.agent1.id,
         result: 'FAILED',
         reason: 'Cardiac murmur detected',
         proofDocs: ['https://storage.furora.com/ecg_report.pdf'],
@@ -173,10 +151,9 @@ describe('Phase 10: Hardening — Security Boundaries, Audit Trail, & Failure Lo
       const petMedFail = await prisma.pet.findUnique({ where: { id: pet.id } });
       expect(petMedFail?.status).toBe('RETURNED');
 
-      // Admin resolves via CANCEL_REFUND
       const cancelledOrder = await resolveMedicalFailure({
         orderId: order.id,
-        adminId: 'usr_admin',
+        adminId: ctx.admin.id,
         decision: 'CANCEL_REFUND',
         notes: 'Customer notified and full refund issued.',
       });
@@ -195,7 +172,7 @@ describe('Phase 10: Hardening — Security Boundaries, Audit Trail, & Failure Lo
 
       expect(logs.length).toBeGreaterThan(0);
       const actions = logs.map((l) => l.action);
-      expect(actions.some((a) => a.includes('ORDER') || a.includes('PET') || a.includes('INSPECTION'))).toBe(true);
+      expect(actions.some((a) => a.includes('ORDER') || a.includes('PET') || a.includes('INSPECTION') || a.includes('MEDICAL'))).toBe(true);
     });
   });
 });

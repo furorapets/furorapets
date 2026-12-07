@@ -1,4 +1,5 @@
 import { createClient } from '@libsql/client';
+import { hashPassword } from './password';
 
 export const SCHEMA_DDL: string[] = [
   `CREATE TABLE IF NOT EXISTS "User" (
@@ -27,9 +28,16 @@ export const SCHEMA_DDL: string[] = [
     "otherDocs" TEXT DEFAULT '[]',
     "certAlertLog" TEXT DEFAULT '{}',
     "bankDetailsDoc" TEXT,
+    "bankAccountName" TEXT,
+    "bankAccountNumber" TEXT,
+    "bankIfsc" TEXT,
+    "bankName" TEXT,
     "onboardingStatus" TEXT DEFAULT 'APPROVED',
     "onboardingNotes" TEXT,
-    "assignedCategories" TEXT DEFAULT '[]'
+    "assignedCategories" TEXT DEFAULT '[]',
+    "mapUrl" TEXT,
+    "secondaryAddress" TEXT,
+    "secondaryMapUrl" TEXT
   )`,
   `CREATE TABLE IF NOT EXISTS "Category" (
     "id" TEXT NOT NULL PRIMARY KEY,
@@ -252,6 +260,25 @@ export const SCHEMA_DDL: string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "Certificate_petId_key" ON "Certificate"("petId")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "Certificate_orderId_key" ON "Certificate"("orderId")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "Certificate_certificateId_key" ON "Certificate"("certificateId")`,
+  `CREATE INDEX IF NOT EXISTS "User_role_idx" ON "User"("role")`,
+  `CREATE INDEX IF NOT EXISTS "User_onboardingStatus_idx" ON "User"("onboardingStatus")`,
+  `CREATE INDEX IF NOT EXISTS "Pet_status_idx" ON "Pet"("status")`,
+  `CREATE INDEX IF NOT EXISTS "Pet_vendorId_idx" ON "Pet"("vendorId")`,
+  `CREATE INDEX IF NOT EXISTS "Pet_categoryId_breedId_idx" ON "Pet"("categoryId", "breedId")`,
+  `CREATE INDEX IF NOT EXISTS "Order_status_idx" ON "Order"("status")`,
+  `CREATE INDEX IF NOT EXISTS "Order_vendorId_idx" ON "Order"("vendorId")`,
+  `CREATE INDEX IF NOT EXISTS "Order_agentId_idx" ON "Order"("agentId")`,
+  `CREATE INDEX IF NOT EXISTS "Order_customerId_idx" ON "Order"("customerId")`,
+  `CREATE INDEX IF NOT EXISTS "Order_clinicId_idx" ON "Order"("clinicId")`,
+  `CREATE INDEX IF NOT EXISTS "Order_createdAt_idx" ON "Order"("createdAt")`,
+  `CREATE INDEX IF NOT EXISTS "Document_orderId_idx" ON "Document"("orderId")`,
+  `CREATE INDEX IF NOT EXISTS "Document_petId_idx" ON "Document"("petId")`,
+  `CREATE INDEX IF NOT EXISTS "InspectionRecord_orderId_idx" ON "InspectionRecord"("orderId")`,
+  `CREATE INDEX IF NOT EXISTS "InspectionRecord_petId_idx" ON "InspectionRecord"("petId")`,
+  `CREATE INDEX IF NOT EXISTS "MedicalRecord_orderId_idx" ON "MedicalRecord"("orderId")`,
+  `CREATE INDEX IF NOT EXISTS "MedicalRecord_petId_idx" ON "MedicalRecord"("petId")`,
+  `CREATE INDEX IF NOT EXISTS "AuditLog_orderId_idx" ON "AuditLog"("orderId")`,
+  `CREATE INDEX IF NOT EXISTS "AuditLog_userId_idx" ON "AuditLog"("userId")`,
 ];
 
 export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof createClient>) {
@@ -297,6 +324,13 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   try { await libsqlClient.execute(`ALTER TABLE "Clinic" ADD COLUMN "notes" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "twoFactorEnabled" BOOLEAN DEFAULT 0`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "staffDocs" TEXT DEFAULT '[]'`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "bankAccountName" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "bankAccountNumber" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "bankIfsc" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "bankName" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "mapUrl" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "secondaryAddress" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "User" ADD COLUMN "secondaryMapUrl" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "createdById" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "createdByName" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Order" ADD COLUMN "createdByRole" TEXT`); } catch {}
@@ -325,40 +359,21 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   // Seed default admin and categories if not present
   try {
     const now = new Date().toISOString();
-    // 1. Admin account
+    const adminPasswordHash = await hashPassword(process.env.SEED_ADMIN_PASSWORD || 'Furora@2026');
+    // 1. Single Master Admin account
     await libsqlClient.execute({
       sql: `INSERT OR IGNORE INTO "User" ("id", "email", "username", "password", "tempPassword", "name", "role", "phone", "address", "createdAt", "updatedAt", "onboardingStatus")
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         'usr_admin',
         'admin@furora.com',
-        'ganesan',
-        'ganesan1234..',
-        'ganesan1234..',
-        'Ganesan (Admin)',
+        'admin',
+        adminPasswordHash,
+        null,
+        'Furora Admin (HQ)',
         'ADMIN',
         '+91 9876543210',
         'Furora HQ, Chennai',
-        now,
-        now,
-        'APPROVED',
-      ],
-    });
-
-    // 2. Breeder Admin account (breeder@furora.in)
-    await libsqlClient.execute({
-      sql: `INSERT OR IGNORE INTO "User" ("id", "email", "username", "password", "tempPassword", "name", "role", "phone", "address", "createdAt", "updatedAt", "onboardingStatus")
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [
-        'usr_breeder_admin',
-        'breeder@furora.in',
-        'breeder_admin',
-        'Furora@2026',
-        'Furora@2026',
-        'Furora Breeder Admin',
-        'ADMIN',
-        '+91 9876543210',
-        'Furora Operations, India',
         now,
         now,
         'APPROVED',

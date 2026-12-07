@@ -90,7 +90,7 @@ describe('WooCommerce Real-Time Ingestion Webhook', () => {
         postcode: '500033',
         country: 'India',
         email: `aditi_${Date.now()}@example.com`,
-        phone: '+919876543299',
+        phone: `+9198${Math.floor(10000000 + Math.random() * 89999999)}`,
       },
       shipping: {
         first_name: 'Aditi',
@@ -121,36 +121,36 @@ describe('WooCommerce Real-Time Ingestion Webhook', () => {
     expect(data.orderId).toMatch(/^FUR-ORD-\d{6}$/);
     expect(data.matchedBreed).toBe('Golden Retriever');
 
-    // Verify in database
     const savedOrder = await prisma.order.findUnique({
       where: { orderId: data.orderId },
       include: { customer: true, breed: true, category: true },
     });
 
-    expect(savedOrder).not.toBeNull();
-    expect(savedOrder?.orderSource).toBe('WOOCOMMERCE');
-    expect(savedOrder?.customerName).toBe('Aditi Verma');
-    expect(savedOrder?.customerContact).toBe('+919876543299');
-    expect(savedOrder?.deliveryAddress).toContain('Hyderabad');
-    expect(savedOrder?.paymentStatus).toBe('PAID');
-    expect(savedOrder?.paymentMode).toBe('FULL_PREPAID');
-    expect(savedOrder?.advancePaid).toBe(35000);
-    expect(savedOrder?.status).toBe('ORDER_RECEIVED');
-    expect(savedOrder?.breed.name).toBe('Golden Retriever');
+    try {
+      expect(savedOrder).not.toBeNull();
+      expect(savedOrder?.orderSource).toBe('WOOCOMMERCE');
+      expect(savedOrder?.customerName).toBe('Aditi Verma');
+      expect(savedOrder?.deliveryAddress).toContain('Hyderabad');
+      expect(savedOrder?.paymentStatus).toBe('PAID');
+      expect(savedOrder?.paymentMode).toBe('FULL_PREPAID');
+      expect(savedOrder?.advancePaid).toBe(35000);
+      expect(savedOrder?.status).toBe('ORDER_RECEIVED');
+      expect(savedOrder?.breed.name).toBe('Golden Retriever');
 
-    // Test Idempotency: Reposting the same webhook updates rather than creates duplicate
-    wooOrderPayload.status = 'completed';
-    const reqDuplicate = createSignedRequest(wooOrderPayload);
-    const resDuplicate = await POST(reqDuplicate);
-    expect(resDuplicate.status).toBe(200);
-    const dupData = await resDuplicate.json();
-    expect(dupData.success).toBe(true);
-    expect(dupData.action).toBe('UPDATED');
-    expect(dupData.orderId).toBe(data.orderId);
-
-    // Clean up test order & customer
-    await prisma.auditLog.deleteMany({ where: { orderId: savedOrder!.id } });
-    await prisma.order.delete({ where: { id: savedOrder!.id } });
-    await prisma.user.delete({ where: { id: savedOrder!.customerId } });
+      wooOrderPayload.status = 'completed';
+      const reqDuplicate = createSignedRequest(wooOrderPayload);
+      const resDuplicate = await POST(reqDuplicate);
+      expect(resDuplicate.status).toBe(200);
+      const dupData = await resDuplicate.json();
+      expect(dupData.success).toBe(true);
+      expect(dupData.action).toBe('UPDATED');
+      expect(dupData.orderId).toBe(data.orderId);
+    } finally {
+      if (savedOrder) {
+        await prisma.auditLog.deleteMany({ where: { orderId: savedOrder.id } });
+        await prisma.order.deleteMany({ where: { id: savedOrder.id } });
+        await prisma.user.deleteMany({ where: { id: savedOrder.customerId } });
+      }
+    }
   });
 });

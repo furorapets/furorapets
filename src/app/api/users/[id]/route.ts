@@ -25,7 +25,22 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const currentUser = await getCurrentUser(req);
+    if (!currentUser) {
+      return NextResponse.json(
+        { success: false, error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
+    if (currentUser.role !== 'ADMIN' && currentUser.id !== id) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized to view another account profile' },
+        { status: 403 }
+      );
+    }
+
     const user = await prisma.user.findUnique({
       where: { id },
       include: {

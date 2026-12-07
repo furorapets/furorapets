@@ -5,7 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { createOrder, linkPetToOrder, resolveOrCreateCustomerAccount } from '@/lib/order-service';
 import { sendCustomerOrderConfirmationEmail } from '@/lib/email';
 import { assertBreederAssignable, notifyOrderAssignedDual, notifyAgentDispatchChange } from '@/lib/breeder-compliance';
-import { generateQrAccessToken } from '@/lib/qr-auth';
+import { sanitizeOrderForRole } from '@/lib/order-sanitizer';
 
 export const dynamic = 'force-dynamic';
 
@@ -138,220 +138,12 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const sanitizedBase = orders.map((o: any) => {
-      const { deliveryOtpHash, ...restBase } = o;
-      return {
-        ...restBase,
-        hasActiveDeliveryOtp: Boolean(
-          deliveryOtpHash &&
-            o.deliveryOtpExpiresAt &&
-            new Date(o.deliveryOtpExpiresAt).getTime() > Date.now()
-        ),
-      };
-    });
-
-    // Redact sensitive vendor wholesale financials, bank details, and escrow payout details for SALES role
-    // Preserve assigned Breeder & Delivery Agent contact details + booking timeline for post-assignment coordination & medical-failure follow-up
-    if (user.role === 'SALES') {
-      const sanitizedOrders = sanitizedBase.map((o: any) => {
-        const {
-          procurementCost: _pc,
-          vendorPayoutRef: _vpr,
-          vendorPayoutStatus: _vps,
-          vendorPayoutAt: _vpa,
-          vendorPayoutNotes: _vpn,
-          vendor: _v,
-          auditLogs: _aud,
-          ...safeOrder
-        } = o;
-
-        const cleanTimeline = Array.isArray(_aud)
-          ? _aud.map((log: any) => {
-              let parsedMeta: any = null;
-              if (log.metadata) {
-                try {
-                  const m = typeof log.metadata === 'string' ? JSON.parse(log.metadata) : log.metadata;
-                  if (m && typeof m === 'object') {
-                    const { procurementCost: _mpc, vendorPayoutStatus: _mvps, ...restMeta } = m;
-                    parsedMeta = restMeta;
-                  }
-                } catch {
-                  parsedMeta = null;
-                }
-              }
-              return {
-                id: log.id,
-                action: log.action,
-                fromState: log.fromState,
-                toState: log.toState,
-                timestamp: log.timestamp,
-                actorName: log.user?.name || null,
-                actorRole: log.user?.role || null,
-                meta: parsedMeta,
-              };
-            })
-          : [];
-
-        return {
-          ...safeOrder,
-          vendor: o.vendorId && _v
-            ? {
-                id: _v.id,
-                name: _v.name,
-                phone: _v.phone,
-                email: _v.email,
-                address: _v.address,
-                kennelRegNumber: _v.kennelRegNumber,
-              }
-            : null,
-          auditLogs: cleanTimeline,
-          documents: Array.isArray(o.documents)
-            ? o.documents.filter((d: any) => !['ADMIN_ONLY', 'VENDOR_VISIBLE'].includes(d.visibility) || d.visibility === 'CUSTOMER_VISIBLE')
-            : [],
-        };
-      });
-      return NextResponse.json({ success: true, data: sanitizedOrders });
-    }
-
-    // Enforce logistics-only boundary for DELIVERY_AGENT role (hide breeder wholesale payouts/bank & customer refund/admin internals)
-    if (user.role === 'DELIVERY_AGENT') {
-      const sanitizedOrders = sanitizedBase.map((o: any) => {
-        const {
-          procurementCost: _pc,
-          vendorPayoutStatus: _vps,
-          vendorPayoutRef: _vpr,
-          vendorPayoutAt: _vpa,
-          vendorPayoutNotes: _vpn,
-          refundAmount: _ra,
-          refundRef: _rr,
-          refundReason: _rs,
-          refundProofUrl: _rpu,
-          refundedAt: _rat,
-          internalNotes: _in,
-          vendor: _v,
-          auditLogs: _aud,
-          ...restOrder
-        } = o;
-        return {
-          ...restOrder,
-          vendor: _v
-            ? {
-                id: _v.id,
-                name: _v.name,
-                phone: _v.phone,
-                address: _v.address,
-                mapUrl: _v.mapUrl,
-                secondaryAddress: _v.secondaryAddress,
-                secondaryMapUrl: _v.secondaryMapUrl,
-              }
-            : null,
-          documents: Array.isArray(o.documents)
-            ? o.documents.filter((d: any) => d.visibility !== 'ADMIN_ONLY')
-            : [],
-        };
-      });
-      return NextResponse.json({ success: true, data: sanitizedOrders });
-    }
-
-    // Enforce privacy and lifecycle boundary for VENDOR (Breeder / Seller) role:
-    // 1. Redact all customer identity, email, phone, address, billing/advance, internal notes, and post-medical POD/QR proofs
-    // 2. Stop breeder stage & pet status visibility cleanly at the Medical Clinic Area (no delivery tracking)
-    if (user.role === 'VENDOR') {
-      const sanitizedOrders = sanitizedBase.map((o: any) => {
-        const isMedicalDone = [
-          'MEDICAL_APPROVED',
-          'READY_FOR_DELIVERY',
-          'DELIVERY_COMPLETED',
-        ].includes(o.status);
-        const isAtMedical = ['PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status);
-
-        const {
-          customerId: _cid,
-          customerEmail: _ce,
-          internalNotes: _in,
-          advancePaid: _ap,
-          paymentStatus: _ps,
-          paymentMode: _pm,
-          adCampaign: _ac,
-          orderSource: _os,
-          refundAmount: _ra,
-          refundRef: _rr,
-          refundReason: _rs,
-          refundProofUrl: _rpu,
-          refundedAt: _rat,
-          deliveryRecord: _dr,
-          createdByName: _cbn,
-          createdByRole: _cbr,
-          auditLogs: _aud,
-          ...restOrder
-        } = o;
-
-        const cappedPet = o.pet
-          ? {
-              ...o.pet,
-              status: ['READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(o.pet.status)
-                ? 'MEDICAL_APPROVED'
-                : o.pet.status,
-            }
-          : null;
-
-        const safeDocs = Array.isArray(o.documents)
-          ? o.documents.filter(
-              (d: any) =>
-                !['DELIVERY_HANDOVER_PHOTO', 'DELIVERY_SIGNED_REPORT', 'DELIVERY_REPORT', 'CUSTOMER_REFUND_PROOF'].includes(d.type) &&
-                d.visibility !== 'ADMIN_ONLY'
-            )
-          : [];
-
-        return {
-          ...restOrder,
-          pet: cappedPet,
-          customerName: 'Furora Client (Protected)',
-          customerContact: 'Furora Escrow Protected',
-          deliveryAddress: 'Furora Partner Logistics Hub',
-          deliveryRecord: null,
-          deliveryDriverLat: null,
-          deliveryDriverLng: null,
-          estimatedDeliveryTime: null,
-          documents: safeDocs,
-          status: isMedicalDone ? 'MEDICAL_APPROVED' : isAtMedical ? 'MEDICAL_CHECK' : o.status,
-          vendorLifecycleStatus: isMedicalDone ? 'MEDICAL_APPROVED' : isAtMedical ? 'MEDICAL_CHECK' : o.status,
-        };
-      });
-      return NextResponse.json({ success: true, data: sanitizedOrders });
-    }
-
-    // Enforce white-label Furora privacy for CUSTOMER role (hide vendor identity & wholesale payouts; keep clinic, agent & customer-visible docs)
-    if (user.role === 'CUSTOMER') {
-      const sanitizedOrders = sanitizedBase.map((o: any) => {
-        const {
-          vendor: _v,
-          vendorId: _vid,
-          procurementCost: _pc,
-          vendorPayoutStatus: _vps,
-          vendorPayoutRef: _vpr,
-          vendorPayoutAt: _vpa,
-          vendorPayoutNotes: _vpn,
-          internalNotes: _in,
-          auditLogs: _aud,
-          ...rest
-        } = o;
-        return {
-          ...rest,
-          qrAccessToken: generateQrAccessToken(o.orderId, 'RECORD'),
-          documents: Array.isArray(o.documents)
-            ? o.documents.filter((d: any) => d.visibility === 'CUSTOMER_VISIBLE')
-            : [],
-        };
-      });
-      return NextResponse.json({ success: true, data: sanitizedOrders });
-    }
-
-    const adminOrders = sanitizedBase.map((o: any) => ({
-      ...o,
-      qrAccessToken: generateQrAccessToken(o.orderId, 'RECORD'),
-    }));
-    return NextResponse.json({ success: true, data: adminOrders });
+    const sanitizedOrders = orders.map((o: any) =>
+      sanitizeOrderForRole(o, user.role, {
+        includeQrToken: user.role === 'ADMIN' || user.role === 'CUSTOMER' || user.role === 'SALES' || user.role === 'DELIVERY_AGENT',
+      })
+    );
+    return NextResponse.json({ success: true, data: sanitizedOrders });
   } catch (error) {
     return rbacErrorResponse(error);
   }
@@ -363,6 +155,9 @@ export async function POST(req: NextRequest) {
     const user = await getCurrentUser(req);
     const body = await req.json();
 
+    const isAdmin = user?.role === 'ADMIN';
+    const isStaffOrAdmin = Boolean(user && ['ADMIN', 'SALES'].includes(user.role));
+
     const {
       categoryId,
       breedId,
@@ -371,8 +166,8 @@ export async function POST(req: NextRequest) {
       customerContact,
       customerEmail,
       deliveryAddress,
-      paymentStatus = 'PAID',
-      orderSource = 'WEBSITE',
+      paymentStatus: rawPaymentStatus = 'PAID',
+      orderSource: rawOrderSource = 'WEBSITE',
       adCampaign,
       advancePaid,
       paymentMode = 'FULL_PREPAID',
@@ -388,8 +183,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Only Admin can assign breeders, procurement payouts, or delivery agents during order creation
+    if ((body.vendorId || body.procurementCost || body.agentId) && !isAdmin) {
+      return NextResponse.json(
+        { error: 'Only Furora Admins can assign Breeders, payouts, or Delivery Agents.' },
+        { status: 403 }
+      );
+    }
+
+    const paymentStatus = isStaffOrAdmin ? rawPaymentStatus : 'PENDING';
+    const orderSource = isStaffOrAdmin ? rawOrderSource : 'WEBSITE';
+
     // Atomic double-booking guard & breeder certificate expiry guard
-    if (body.vendorId) {
+    if (isAdmin && body.vendorId) {
       await assertBreederAssignable(body.vendorId);
     }
 
@@ -415,7 +221,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Enforce Breeder-Accept-First Rule if creating order with an immediate Delivery Agent
-    if (body.agentId) {
+    if (isAdmin && body.agentId) {
       if (body.vendorId && body.vendorAccepted !== true) {
         return NextResponse.json(
           {
@@ -438,7 +244,7 @@ export async function POST(req: NextRequest) {
 
     // Determine / auto-create dedicated CUSTOMER User record so every order appears in Admin Customers tab
     const resolvedCustomer = await resolveOrCreateCustomerAccount({
-      customerId: body.customerId,
+      customerId: isStaffOrAdmin ? body.customerId : user?.role === 'CUSTOMER' ? user.id : undefined,
       customerName,
       customerEmail,
       customerContact,
@@ -472,24 +278,23 @@ export async function POST(req: NextRequest) {
 
     let finalOrder: any = order;
 
-    // Save preferences, internal notes, and explicit assignments
+    // Save preferences, internal notes (staff/admin only), and Admin-only assignments
     const updateData: any = {};
     if (preferredGender !== undefined) updateData.preferredGender = preferredGender;
     if (preferredColour !== undefined) updateData.preferredColour = preferredColour;
-    if (internalNotes !== undefined) updateData.internalNotes = internalNotes;
+    if (isStaffOrAdmin && internalNotes !== undefined) updateData.internalNotes = internalNotes;
 
-    // Only assign vendor if explicitly passed (do NOT auto-assign)
-    if (body.vendorId) {
+    if (isAdmin && body.vendorId) {
       updateData.vendorId = body.vendorId;
       if (!order.petId) {
         updateData.status = 'VENDOR_ASSIGNED';
       }
     }
-    if (body.procurementCost) {
+    if (isAdmin && body.procurementCost) {
       updateData.procurementCost = Number(body.procurementCost);
       updateData.vendorPayoutStatus = 'PENDING_PICKUP';
     }
-    if (body.agentId) {
+    if (isAdmin && body.agentId) {
       updateData.agentId = body.agentId;
       if (!updateData.status && (order.petId || body.vendorAccepted === true)) {
         updateData.status = 'PICKUP_ASSIGNED';
@@ -520,11 +325,17 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Send customer order confirmation email with live tracking link
-    const targetCustomerEmail =
+    // Send customer order confirmation email with live tracking link (skip synthetic internal domains)
+    const rawTargetEmail =
       customerEmail?.trim() ||
       (customerContact && customerContact.includes('@') ? customerContact.trim() : null) ||
-      completedOrder?.customer?.email;
+      completedOrder?.customer?.email ||
+      null;
+    const isSyntheticEmail =
+      !rawTargetEmail ||
+      rawTargetEmail.endsWith('@customer.furora.in') ||
+      (rawTargetEmail.startsWith('customer_wc_') && rawTargetEmail.endsWith('@furora.in'));
+    const targetCustomerEmail = isSyntheticEmail ? null : rawTargetEmail;
 
     if (targetCustomerEmail && targetCustomerEmail.includes('@')) {
       try {
@@ -539,7 +350,6 @@ export async function POST(req: NextRequest) {
           totalAmount: advancePaid ? Number(advancePaid) : undefined,
           liveTrackUrl: `https://breeder.furora.in/track?orderId=${encodeURIComponent(order.orderId)}`,
         });
-        console.log(`[Order Confirmation] Sent confirmation email to ${targetCustomerEmail}`);
       } catch (emailErr: any) {
         console.error('Failed to dispatch customer order confirmation email:', emailErr.message);
       }
@@ -569,12 +379,16 @@ export async function POST(req: NextRequest) {
       }).catch(() => {});
     }
 
-    const resultPayload = {
-      ...(completedOrder || finalOrder),
-      customerEmail: targetCustomerEmail || completedOrder?.customer?.email || null,
-    };
+    const sanitizedCreated = sanitizeOrderForRole(
+      {
+        ...(completedOrder || finalOrder),
+        customerEmail: targetCustomerEmail || completedOrder?.customer?.email || null,
+      },
+      user?.role || 'CUSTOMER',
+      { includeQrToken: true }
+    );
 
-    return NextResponse.json({ success: true, data: resultPayload }, { status: 201 });
+    return NextResponse.json({ success: true, data: sanitizedCreated }, { status: 201 });
   } catch (error: any) {
     if (error.message && error.message.includes('already booked or reserved')) {
       return NextResponse.json(

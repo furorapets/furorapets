@@ -59,11 +59,12 @@ function SalesCatalogContent() {
   const [reservedToast, setReservedToast] = useState<string | null>(null);
   const [copiedPetId, setCopiedPetId] = useState<string | null>(null);
 
-  // Copy Client Reservation Link
+  // Copy Client Reservation Link (with signed QR token when issued)
   const handleCopyReservationLink = (pet: any) => {
     if (!pet || !pet.petId) return;
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const cleanUrl = `${origin}/pets/${pet.petId}`;
+    const relPath = pet.verificationUrl || `/pets/${pet.petId}`;
+    const cleanUrl = relPath.startsWith('http') ? relPath : `${origin}${relPath}`;
 
     if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(cleanUrl).catch(() => {
@@ -507,11 +508,18 @@ function SalesCatalogContent() {
               >
                 {/* Pet Image Header */}
                 <div className="relative h-52 bg-slate-100 overflow-hidden cursor-pointer" onClick={() => { setSelectedPet(pet); setActiveMediaIndex(0); setActiveTab('MEDIA'); }}>
-                  <img
-                    src={getPetImage(pet, 0)}
-                    alt={pet.breed?.name || 'Pet'}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
+                  {getPetImage(pet, 0) ? (
+                    <img
+                      src={getPetImage(pet, 0)}
+                      alt={pet.breed?.name || 'Pet'}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400">
+                      <Camera className="w-8 h-8 mb-1 opacity-60" />
+                      <span className="text-[11px] font-semibold">No Photo Uploaded</span>
+                    </div>
+                  )}
 
                   {/* Top Bar: Monospace Pet ID on Left, AVAILABLE Status on Right */}
                   <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
@@ -755,11 +763,18 @@ function SalesCatalogContent() {
               <div className="space-y-4">
                 {/* Main Preview */}
                 <div className="relative h-72 bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center">
-                  <img
-                    src={getPetImage(selectedPet, activeMediaIndex)}
-                    alt={selectedPet.breed?.name}
-                    className="w-full h-full object-cover"
-                  />
+                  {getPetImage(selectedPet, activeMediaIndex) ? (
+                    <img
+                      src={getPetImage(selectedPet, activeMediaIndex)}
+                      alt={selectedPet.breed?.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-slate-400">
+                      <Camera className="w-10 h-10 mb-2 opacity-60" />
+                      <span className="text-xs font-semibold">No Photo Available</span>
+                    </div>
+                  )}
                   <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
                     Photo {activeMediaIndex + 1} of {selectedPet.photos?.length || 1}
                   </div>
@@ -1113,11 +1128,17 @@ function SalesCatalogContent() {
 
             {/* Selected Pet Summary Card */}
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3">
-              <img
-                src={getPetImage(bookingPet, 0)}
-                alt={bookingPet.breed?.name}
-                className="w-14 h-14 rounded-xl object-cover border border-slate-200"
-              />
+              {getPetImage(bookingPet, 0) ? (
+                <img
+                  src={getPetImage(bookingPet, 0)}
+                  alt={bookingPet.breed?.name}
+                  className="w-14 h-14 rounded-xl object-cover border border-slate-200"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center border border-slate-200">
+                  <Camera className="w-5 h-5" />
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between">
                   <h4 className="font-extrabold text-slate-900 text-xs truncate">
@@ -1147,7 +1168,7 @@ function SalesCatalogContent() {
                     type="text"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="e.g. Ananya Sharma"
+                    placeholder="Customer Full Name"
                     className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                     required
                   />

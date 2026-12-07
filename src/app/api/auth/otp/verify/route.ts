@@ -3,6 +3,7 @@ import { verifyOtp } from '@/lib/otp';
 import prisma from '@/lib/prisma';
 import { sendVendorWelcomeEmail } from '@/lib/email';
 import { hashPassword } from '@/lib/password';
+import { checkRateLimit, resetRateLimit } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,20 +20,49 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    const otpLimitKey = `onboard_otp:${cleanEmail}`;
+    const otpLimit = checkRateLimit(otpLimitKey, 5, 10 * 60 * 1000);
+    if (!otpLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Too many failed OTP attempts. Please request a fresh verification code in ${otpLimit.retryAfterSeconds}s.`,
+        },
+        { status: 429 }
+      );
+    }
 
-    // 1. Verify OTP
-    const check = verifyOtp(otpToken, cleanEmail, otp);
+    // 1. Verify OTP scoped for PARTNER_ONBOARD
+    const check = verifyOtp(otpToken, cleanEmail, otp, 'PARTNER_ONBOARD');
     if (!check.valid) {
       return NextResponse.json(
         { success: false, error: check.error || 'Invalid verification code.' },
         { status: 400 }
       );
     }
+    resetRateLimit(otpLimitKey);
 
-    // 2. Fetch or create Partner User in Prisma
+    // 2. Fetch existing user and strictly guard against modifying non-VENDOR or already APPROVED accounts
     const existing = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
+
+    if (existing && existing.role !== 'VENDOR') {
+      return NextResponse.json(
+        { success: false, error: 'An account with this email already exists under another role.' },
+        { status: 403 }
+      );
+    }
+    if (existing && existing.onboardingStatus === 'APPROVED') {
+      return NextResponse.json(
+        {
+          success: false,
+          isApproved: true,
+          error: 'This kennel account is already approved. Please sign in instead.',
+        },
+        { status: 403 }
+      );
+    }
 
     const kennelName = registrationData?.kennelName || registrationData?.name || 'Verified Kennel';
     const contactName = registrationData?.contactName || '';
@@ -131,9 +161,20 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const {
+      password: _pw,
+      tempPassword: _tpw,
+      bankAccountNumber: _ban,
+      bankAccountName: _banm,
+      bankIfsc: _bi,
+      bankName: _bn,
+      staffDocs: _sd,
+      ...safePartner
+    } = partner as any;
+
     return NextResponse.json({
       success: true,
-      data: partner,
+      data: safePartner,
       message: 'Email verified successfully! Welcome to Furora onboarding.',
     });
   } catch (error: any) {

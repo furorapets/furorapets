@@ -198,42 +198,64 @@ describe('SaaS Enterprise Security Hardening & Zero-Trust Verification', () => {
   });
 
   describe('Pillar 6: End-to-End Authentication Route Hardening', () => {
+    const testUsername = `sec_test_${Date.now().toString(36)}`;
+    const testPass = 'FuroraSecTest@2026!';
+    let testUserId = '';
+
     it('authenticates valid credentials, returns user details and signed session cookie', async () => {
-      resetRateLimit('ganesan:unknown');
-      const req = new NextRequest('http://localhost:3000/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          identifier: 'ganesan',
-          password: 'ganesan1234..',
-        }),
+      const { default: prisma } = await import('../src/lib/prisma');
+      const created = await prisma.user.create({
+        data: {
+          id: `tst_sec_${Date.now().toString(36)}`,
+          name: 'Security Test Sales',
+          email: `${testUsername}@test.local`,
+          username: testUsername,
+          password: await hashPassword(testPass),
+          role: 'SALES',
+        },
       });
+      testUserId = created.id;
 
-      const res = await loginHandler(req);
-      expect(res.status).toBe(200);
+      try {
+        resetRateLimit(`${testUsername}:unknown`);
+        const req = new NextRequest('http://localhost:3000/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifier: testUsername,
+            password: testPass,
+          }),
+        });
 
-      const data = await res.json();
-      expect(data.success).toBe(true);
-      expect(data.user.role).toBe('ADMIN');
-      expect(data.redirectTo).toBe('/admin');
+        const res = await loginHandler(req);
+        expect(res.status).toBe(200);
 
-      // Verify signed cookie
-      const sessionCookie = res.cookies.get('furora_session');
-      expect(sessionCookie).toBeDefined();
-      expect(sessionCookie?.httpOnly).toBe(true);
+        const data = await res.json();
+        expect(data.success).toBe(true);
+        expect(data.user.role).toBe('SALES');
+        expect(data.redirectTo).toBe('/sales');
 
-      const verified = verifySessionToken(sessionCookie?.value);
-      expect(verified).not.toBeNull();
-      expect(verified?.role).toBe('ADMIN');
+        const sessionCookie = res.cookies.get('furora_session');
+        expect(sessionCookie).toBeDefined();
+        expect(sessionCookie?.httpOnly).toBe(true);
+
+        const verified = verifySessionToken(sessionCookie?.value);
+        expect(verified).not.toBeNull();
+        expect(verified?.role).toBe('SALES');
+      } finally {
+        if (testUserId) {
+          await prisma.user.deleteMany({ where: { id: testUserId } });
+        }
+      }
     });
 
     it('rejects invalid password with 401 and generic security message', async () => {
-      resetRateLimit('invalid_user_test:unknown');
+      resetRateLimit('usr_admin_invalid:unknown');
       const req = new NextRequest('http://localhost:3000/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          identifier: 'ganesan',
+          identifier: 'admin',
           password: 'wrong_password_attempt',
         }),
       });
@@ -242,7 +264,7 @@ describe('SaaS Enterprise Security Hardening & Zero-Trust Verification', () => {
       expect(res.status).toBe(401);
       const data = await res.json();
       expect(data.success).toBe(false);
-      expect(data.error).toBe('Invalid username, email, or password.');
+      expect(data.error).toBe('Invalid email address or password.');
     });
 
     it('blocks rapid brute-force attacks with HTTP 429 Too Many Requests', async () => {

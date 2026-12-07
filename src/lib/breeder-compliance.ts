@@ -404,39 +404,45 @@ export async function checkAndSendBreederExpiryAlerts(options?: {
         });
 
         for (const item of pendingDispatches) {
+          const emailJobs: Promise<any>[] = [];
           // 1. Notify Breeder
           if (v.email && v.email.includes('@')) {
-            await sendCertificateExpiryAlertEmail({
-              to: v.email,
-              recipientRole: 'BREEDER',
-              breederName: v.name,
-              breederEmail: v.email,
-              certificateLabel: item.cert.label,
-              registrationNumber: item.cert.number || v.kennelRegNumber,
-              expiryDate: item.cert.expiryDay!,
-              alertStage: item.stage,
-              daysRemaining: item.cert.daysRemaining ?? 0,
-              actionUrl: `${APP_BASE_URL}/vendor`,
-            }).catch((e) => console.warn('[CERT_ALERT_BREEDER_EMAIL_ERR]:', e?.message));
-            sentCount += 1;
+            emailJobs.push(
+              sendCertificateExpiryAlertEmail({
+                to: v.email,
+                recipientRole: 'BREEDER',
+                breederName: v.name,
+                breederEmail: v.email,
+                certificateLabel: item.cert.label,
+                registrationNumber: item.cert.number || v.kennelRegNumber,
+                expiryDate: item.cert.expiryDay!,
+                alertStage: item.stage,
+                daysRemaining: item.cert.daysRemaining ?? 0,
+                actionUrl: `${APP_BASE_URL}/vendor`,
+              }).catch((e) => console.warn('[CERT_ALERT_BREEDER_EMAIL_ERR]:', e?.message))
+            );
           }
 
-          // 2. Notify All Admins
+          // 2. Notify All Admins in parallel
           for (const adminEmail of adminEmails) {
-            await sendCertificateExpiryAlertEmail({
-              to: adminEmail,
-              recipientRole: 'ADMIN',
-              breederName: v.name,
-              breederEmail: v.email,
-              certificateLabel: item.cert.label,
-              registrationNumber: item.cert.number || v.kennelRegNumber,
-              expiryDate: item.cert.expiryDay!,
-              alertStage: item.stage,
-              daysRemaining: item.cert.daysRemaining ?? 0,
-              actionUrl: `${APP_BASE_URL}/admin/vendors?q=${encodeURIComponent(v.name)}`,
-            }).catch((e) => console.warn('[CERT_ALERT_ADMIN_EMAIL_ERR]:', e?.message));
-            sentCount += 1;
+            emailJobs.push(
+              sendCertificateExpiryAlertEmail({
+                to: adminEmail,
+                recipientRole: 'ADMIN',
+                breederName: v.name,
+                breederEmail: v.email,
+                certificateLabel: item.cert.label,
+                registrationNumber: item.cert.number || v.kennelRegNumber,
+                expiryDate: item.cert.expiryDay!,
+                alertStage: item.stage,
+                daysRemaining: item.cert.daysRemaining ?? 0,
+                actionUrl: `${APP_BASE_URL}/admin/vendors?q=${encodeURIComponent(v.name)}`,
+              }).catch((e) => console.warn('[CERT_ALERT_ADMIN_EMAIL_ERR]:', e?.message))
+            );
           }
+
+          const results = await Promise.allSettled(emailJobs);
+          sentCount += results.length;
 
           await prisma.auditLog.create({
             data: {
@@ -518,55 +524,63 @@ export async function notifyAdminAndBreederStage(input: OrderStageNotificationIn
 
     const adminEmails = await getActiveAdminEmails();
 
+    const jobs: Promise<any>[] = [];
+
     // Send to Breeder / Seller
     if (breederEmail) {
-      await sendDualLifecycleStageEmail({
-        to: breederEmail,
-        recipientRole: 'BREEDER',
-        stageTitle: input.stageTitle,
-        stageBadge: input.stageBadge,
-        accentColor: input.accentColor,
-        orderId: input.orderId,
-        breedName: input.breedName,
-        breederName,
-        petIdLabel: input.petIdLabel,
-        microchipNumber: input.microchipNumber,
-        procurementCost: input.procurementCost,
-        agentName: input.agentName,
-        agentPhone: input.agentPhone,
-        clinicName: input.clinicName,
-        doctorName: input.doctorName,
-        notes: input.notes,
-        timestamp: input.timestamp,
-        ctaUrl: `${APP_BASE_URL}/vendor/orders?q=${encodeURIComponent(input.orderId)}`,
-        ctaLabel: 'View in Breeder Orders',
-      }).catch((e) => console.warn('[STAGE_MAIL_BREEDER_ERR]:', e?.message));
+      jobs.push(
+        sendDualLifecycleStageEmail({
+          to: breederEmail,
+          recipientRole: 'BREEDER',
+          stageTitle: input.stageTitle,
+          stageBadge: input.stageBadge,
+          accentColor: input.accentColor,
+          orderId: input.orderId,
+          breedName: input.breedName,
+          breederName,
+          petIdLabel: input.petIdLabel,
+          microchipNumber: input.microchipNumber,
+          procurementCost: input.procurementCost,
+          agentName: input.agentName,
+          agentPhone: input.agentPhone,
+          clinicName: input.clinicName,
+          doctorName: input.doctorName,
+          notes: input.notes,
+          timestamp: input.timestamp,
+          ctaUrl: `${APP_BASE_URL}/vendor/orders?q=${encodeURIComponent(input.orderId)}`,
+          ctaLabel: 'View in Breeder Orders',
+        }).catch((e) => console.warn('[STAGE_MAIL_BREEDER_ERR]:', e?.message))
+      );
     }
 
-    // Send confirmation to all Admins
+    // Send confirmation to all Admins in parallel
     for (const adminEmail of adminEmails) {
-      await sendDualLifecycleStageEmail({
-        to: adminEmail,
-        recipientRole: 'ADMIN',
-        stageTitle: input.stageTitle,
-        stageBadge: input.stageBadge,
-        accentColor: input.accentColor,
-        orderId: input.orderId,
-        breedName: input.breedName,
-        breederName,
-        petIdLabel: input.petIdLabel,
-        microchipNumber: input.microchipNumber,
-        procurementCost: input.procurementCost,
-        agentName: input.agentName,
-        agentPhone: input.agentPhone,
-        clinicName: input.clinicName,
-        doctorName: input.doctorName,
-        notes: input.notes,
-        timestamp: input.timestamp,
-        ctaUrl: `${APP_BASE_URL}/admin/orders?q=${encodeURIComponent(input.orderId)}`,
-        ctaLabel: 'Open in Admin Orders Dispatch',
-      }).catch((e) => console.warn('[STAGE_MAIL_ADMIN_ERR]:', e?.message));
+      jobs.push(
+        sendDualLifecycleStageEmail({
+          to: adminEmail,
+          recipientRole: 'ADMIN',
+          stageTitle: input.stageTitle,
+          stageBadge: input.stageBadge,
+          accentColor: input.accentColor,
+          orderId: input.orderId,
+          breedName: input.breedName,
+          breederName,
+          petIdLabel: input.petIdLabel,
+          microchipNumber: input.microchipNumber,
+          procurementCost: input.procurementCost,
+          agentName: input.agentName,
+          agentPhone: input.agentPhone,
+          clinicName: input.clinicName,
+          doctorName: input.doctorName,
+          notes: input.notes,
+          timestamp: input.timestamp,
+          ctaUrl: `${APP_BASE_URL}/admin/orders?q=${encodeURIComponent(input.orderId)}`,
+          ctaLabel: 'Open in Admin Orders Dispatch',
+        }).catch((e) => console.warn('[STAGE_MAIL_ADMIN_ERR]:', e?.message))
+      );
     }
+
+    await Promise.allSettled(jobs);
   } catch (err: any) {
     console.warn('[NOTIFY_ADMIN_BREEDER_ERR]:', err?.message || err);
   }
@@ -589,42 +603,49 @@ export async function notifyOrderAssignedDual(params: {
   });
   if (!vendor) return;
 
+  const adminEmails = await getActiveAdminEmails();
+  const assignJobs: Promise<any>[] = [];
+
   if (vendor.email && vendor.email.includes('@')) {
-    await sendVendorOrderAssignedEmail({
-      vendorEmail: vendor.email,
-      vendorName: vendor.name,
-      orderId: params.orderId,
-      breedName: params.breedName,
-      procurementCost: params.procurementCost,
-      preferredGender: params.preferredGender,
-      preferredColour: params.preferredColour,
-      orderUrl: `${APP_BASE_URL}/vendor/orders?q=${encodeURIComponent(params.orderId)}`,
-    }).catch((e) => console.warn('[ASSIGN_MAIL_BREEDER_ERR]:', e?.message));
+    assignJobs.push(
+      sendVendorOrderAssignedEmail({
+        vendorEmail: vendor.email,
+        vendorName: vendor.name,
+        orderId: params.orderId,
+        breedName: params.breedName,
+        procurementCost: params.procurementCost,
+        preferredGender: params.preferredGender,
+        preferredColour: params.preferredColour,
+        orderUrl: `${APP_BASE_URL}/vendor/orders?q=${encodeURIComponent(params.orderId)}`,
+      }).catch((e) => console.warn('[ASSIGN_MAIL_BREEDER_ERR]:', e?.message))
+    );
   }
 
-  const adminEmails = await getActiveAdminEmails();
   for (const adminEmail of adminEmails) {
-    await sendDualLifecycleStageEmail({
-      to: adminEmail,
-      recipientRole: 'ADMIN',
-      stageTitle: `Order Assigned to ${vendor.name}`,
-      stageBadge: 'ORDER ASSIGNED',
-      accentColor: 'indigo',
-      orderId: params.orderId,
-      breedName: params.breedName,
-      breederName: vendor.name,
-      procurementCost: params.procurementCost,
-      notes: [
-        params.preferredGender ? `Preferred Sex: ${params.preferredGender}` : null,
-        params.preferredColour ? `Preferred Colour: ${params.preferredColour}` : null,
-        'Awaiting manual acceptance & pet allocation by the Breeder / Seller.',
-      ]
-        .filter(Boolean)
-        .join(' | '),
-      ctaUrl: `${APP_BASE_URL}/admin/orders?q=${encodeURIComponent(params.orderId)}`,
-      ctaLabel: 'Monitor Order in Admin Dispatch',
-    }).catch((e) => console.warn('[ASSIGN_MAIL_ADMIN_ERR]:', e?.message));
+    assignJobs.push(
+      sendDualLifecycleStageEmail({
+        to: adminEmail,
+        recipientRole: 'ADMIN',
+        stageTitle: `Order Assigned to ${vendor.name}`,
+        stageBadge: 'ORDER ASSIGNED',
+        accentColor: 'indigo',
+        orderId: params.orderId,
+        breedName: params.breedName,
+        breederName: vendor.name,
+        procurementCost: params.procurementCost,
+        notes: [
+          params.preferredGender ? `Preferred Sex: ${params.preferredGender}` : null,
+          params.preferredColour ? `Preferred Colour: ${params.preferredColour}` : null,
+          'Awaiting manual acceptance & pet allocation by the Breeder / Seller.',
+        ]
+          .filter(Boolean)
+          .join(' | '),
+        ctaUrl: `${APP_BASE_URL}/admin/orders?q=${encodeURIComponent(params.orderId)}`,
+        ctaLabel: 'Monitor Order in Admin Dispatch',
+      }).catch((e) => console.warn('[ASSIGN_MAIL_ADMIN_ERR]:', e?.message))
+    );
   }
+  await Promise.allSettled(assignJobs);
 }
 
 /**
@@ -680,18 +701,20 @@ export async function notifyOrderReverted(params: {
     }
 
     const adminEmails = await getActiveAdminEmails();
-    for (const adminEmail of adminEmails) {
-      await sendOrderRevertedEmail({
-        to: adminEmail,
-        recipientName: 'Furora Admin HQ',
-        recipientRole: 'ADMIN',
-        orderId: params.orderId,
-        breedName: params.breedName,
-        revertTargetLabel: params.revertTargetLabel,
-        reason: params.reason,
-        actionUrl: `${APP_BASE_URL}/admin/orders?q=${encodeURIComponent(params.orderId)}`,
-      }).catch(() => {});
-    }
+    await Promise.allSettled(
+      adminEmails.map((adminEmail) =>
+        sendOrderRevertedEmail({
+          to: adminEmail,
+          recipientName: 'Furora Admin HQ',
+          recipientRole: 'ADMIN',
+          orderId: params.orderId,
+          breedName: params.breedName,
+          revertTargetLabel: params.revertTargetLabel,
+          reason: params.reason,
+          actionUrl: `${APP_BASE_URL}/admin/orders?q=${encodeURIComponent(params.orderId)}`,
+        }).catch(() => {})
+      )
+    );
   } catch (err: any) {
     console.warn('[NOTIFY_REVERT_ERR]:', err?.message || err);
   }
@@ -770,15 +793,17 @@ export async function notifyAdminOrderOverwrite(params: {
   if (!params.changesSummary.length) return;
   try {
     const adminEmails = await getActiveAdminEmails();
-    for (const adminEmail of adminEmails) {
-      await sendAdminOrderOverwriteAuditEmail({
-        to: adminEmail,
-        orderId: params.orderId,
-        actorName: params.actorName,
-        changesSummary: params.changesSummary,
-        actionUrl: `${APP_BASE_URL}/admin/orders?q=${encodeURIComponent(params.orderId)}`,
-      }).catch(() => {});
-    }
+    await Promise.allSettled(
+      adminEmails.map((adminEmail) =>
+        sendAdminOrderOverwriteAuditEmail({
+          to: adminEmail,
+          orderId: params.orderId,
+          actorName: params.actorName,
+          changesSummary: params.changesSummary,
+          actionUrl: `${APP_BASE_URL}/admin/orders?q=${encodeURIComponent(params.orderId)}`,
+        }).catch(() => {})
+      )
+    );
   } catch (err: any) {
     console.warn('[NOTIFY_OVERWRITE_AUDIT_ERR]:', err?.message || err);
   }

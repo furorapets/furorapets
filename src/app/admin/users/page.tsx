@@ -806,7 +806,11 @@ function UsersContent() {
                     </label>
                     <button
                       type="button"
-                      onClick={() => setFormData({ ...formData, password: `Furora@${Math.floor(1000 + Math.random() * 9000)}` })}
+                      onClick={() => {
+                        const buf = new Uint32Array(1);
+                        window.crypto.getRandomValues(buf);
+                        setFormData({ ...formData, password: `Furora@${1000 + (buf[0] % 9000)}` });
+                      }}
                       className="text-[10px] text-blue-600 hover:underline font-bold"
                     >
                       Auto-Generate
@@ -1038,7 +1042,11 @@ function UsersContent() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => setResetPasswordText(`Furora@${Math.floor(1000 + Math.random() * 9000)}`)}
+                    onClick={() => {
+                      const buf = new Uint32Array(1);
+                      window.crypto.getRandomValues(buf);
+                      setResetPasswordText(`Furora@${1000 + (buf[0] % 9000)}`);
+                    }}
                     className="text-[10px] text-blue-600 hover:underline font-bold"
                   >
                     Auto-Generate

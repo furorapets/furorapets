@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import QRCode from 'qrcode';
 import { appendQrToken } from './qr-auth';
 
@@ -25,8 +25,11 @@ export function isEmailConfigured(): boolean {
   return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
+let cachedTransporter: Transporter | null = null;
+let cachedTransporterKey = '';
+
 /**
- * Returns a configured Nodemailer transporter using Hostinger SMTP.
+ * Returns a pooled Nodemailer transporter using Hostinger SMTP with strict network timeouts.
  */
 export function getEmailTransporter() {
   const host = process.env.SMTP_HOST || 'smtp.hostinger.com';
@@ -34,16 +37,40 @@ export function getEmailTransporter() {
   const secure = process.env.SMTP_SECURE === 'true' || port === 465;
   const user = process.env.SMTP_USER || 'breeder@furora.in';
   const pass = process.env.SMTP_PASS || '';
+  const key = `${host}:${port}:${secure}:${user}:${pass}`;
 
-  return nodemailer.createTransport({
-    host,
-    port,
-    secure, // true for 465, false for 587
-    auth: {
-      user,
-      pass,
-    },
-  });
+  if (!cachedTransporter || cachedTransporterKey !== key) {
+    if (cachedTransporter && typeof cachedTransporter.close === 'function') {
+      try { cachedTransporter.close(); } catch {}
+    }
+    cachedTransporter = nodemailer.createTransport({
+      host,
+      port,
+      secure, // true for 465, false for 587
+      pool: true,
+      maxConnections: 5,
+      maxMessages: 100,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+      auth: {
+        user,
+        pass,
+      },
+    });
+    cachedTransporterKey = key;
+  }
+
+  return cachedTransporter;
+}
+
+function isSyntheticPlaceholderEmail(email: string): boolean {
+  const clean = email.trim().toLowerCase();
+  if (!clean || !clean.includes('@')) return true;
+  if (clean.endsWith('.local')) return true;
+  if (clean.endsWith('@customer.furora.in')) return true;
+  if (/^customer_wc_.*@furora\.in$/.test(clean)) return true;
+  return false;
 }
 
 /**
@@ -51,6 +78,12 @@ export function getEmailTransporter() {
  */
 export async function sendEmail(payload: EmailPayload): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
+    if (isSyntheticPlaceholderEmail(payload.to)) {
+      return { success: false, error: 'Skipped synthetic placeholder email address' };
+    }
+    if (!isEmailConfigured()) {
+      return { success: false, error: 'SMTP credentials not configured' };
+    }
     const transporter = getEmailTransporter();
     const from = process.env.SMTP_FROM || `Furora Partner Network <${process.env.SMTP_USER || 'breeder@furora.in'}>`;
 

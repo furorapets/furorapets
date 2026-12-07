@@ -274,6 +274,11 @@ export default function BreederQrRecordPage() {
               {record.pickupInspection.physicalCondition && (
                 <p><span className="text-slate-500">Condition:</span> {record.pickupInspection.physicalCondition}</p>
               )}
+              {record.pickupInspection.failureReason && (
+                <p className="text-rose-700 font-semibold">
+                  <span>Failure Reason:</span> {record.pickupInspection.failureReason}
+                </p>
+              )}
               {record.pickupInspection.agent?.name && (
                 <p><span className="text-slate-500">Pickup Agent:</span> {record.pickupInspection.agent.name}</p>
               )}

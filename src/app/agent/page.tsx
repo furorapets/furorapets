@@ -406,6 +406,7 @@ export default function AgentDashboardPage() {
                 {visibleTrips.map((order: any) => {
                   const isCompleted = order.status === 'DELIVERY_COMPLETED';
                   const isReadyForDelivery = order.status === 'READY_FOR_DELIVERY';
+                  const isMedicalApproved = order.status === 'MEDICAL_APPROVED';
                   const isMedical = order.status === 'MEDICAL_CHECK' || order.status === 'PICKUP_ACCEPTED';
                   const isInspection = order.status === 'PICKUP_INSPECTION';
                   const isFailed = order.status === 'MEDICAL_FAILED' || order.status === 'INSPECTION_FAILED';
@@ -431,6 +432,8 @@ export default function AgentDashboardPage() {
                                 ? 'bg-violet-100 text-violet-800'
                                 : isReadyForDelivery
                                 ? 'bg-blue-100 text-blue-800'
+                                : isMedicalApproved
+                                ? 'bg-teal-100 text-teal-800'
                                 : isMedical
                                 ? 'bg-indigo-100 text-indigo-800'
                                 : isInspection
@@ -446,6 +449,8 @@ export default function AgentDashboardPage() {
                               ? 'Refunded & Closed'
                               : isReadyForDelivery
                               ? 'Stage 4: Out for Delivery'
+                              : isMedicalApproved
+                              ? 'Stage 3: Medical Approved'
                               : isMedical
                               ? 'Stage 3: Vet Medical Center'
                               : isInspection
@@ -509,6 +514,8 @@ export default function AgentDashboardPage() {
                                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
                                 : isReadyForDelivery
                                 ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                                : isMedicalApproved
+                                ? 'bg-teal-600 hover:bg-teal-700 text-white'
                                 : isMedical
                                 ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
                                 : isInspection
@@ -524,6 +531,8 @@ export default function AgentDashboardPage() {
                                 ? 'View Failed Status'
                                 : isReadyForDelivery
                                 ? 'Verify OTP & Handover'
+                                : isMedicalApproved
+                                ? 'Depart Clinic & Handover'
                                 : isMedical
                                 ? 'Submit Vet Sign-Off'
                                 : isInspection

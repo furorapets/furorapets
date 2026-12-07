@@ -56,6 +56,9 @@ model User {
   deliveryRecords    DeliveryRecord[]   @relation("AgentDeliveries")
   uploadedDocuments  Document[]         @relation("DocumentUploader")
   auditLogs          AuditLog[]         @relation("UserAuditLogs")
+
+  @@index([role])
+  @@index([onboardingStatus])
 }
 
 model Category {
@@ -130,6 +133,10 @@ model Pet {
   medicalRecords  MedicalRecord[]
   deliveryRecord  DeliveryRecord?
   certificate     Certificate?
+
+  @@index([status])
+  @@index([vendorId])
+  @@index([categoryId, breedId])
 }
 
 model Order {
@@ -188,6 +195,7 @@ model Order {
 
   // Clinic Preset Linking
   clinicId                String?   // Link to selected Clinic preset
+  clinic                  Clinic?   @relation(fields: [clinicId], references: [id], onDelete: SetNull)
   clinicAddress           String?   // Cached physical clinic address
   clinicMapUrl            String?   // Google Maps live navigation link
 
@@ -219,6 +227,13 @@ model Order {
   deliveryRecord     DeliveryRecord?
   certificate        Certificate?
   auditLogs          AuditLog[]
+
+  @@index([status])
+  @@index([vendorId])
+  @@index([agentId])
+  @@index([customerId])
+  @@index([clinicId])
+  @@index([createdAt])
 }
 
 model Document {
@@ -235,6 +250,9 @@ model Document {
   uploadedById String
   uploadedBy   User               @relation("DocumentUploader", fields: [uploadedById], references: [id])
   uploadedAt   DateTime           @default(now())
+
+  @@index([orderId])
+  @@index([petId])
 }
 
 model InspectionRecord {
@@ -252,6 +270,9 @@ model InspectionRecord {
   result            String    // ACCEPT | FAIL
   failureReason     String?
   timestamp         DateTime  @default(now())
+
+  @@index([orderId])
+  @@index([petId])
 }
 
 model MedicalRecord {
@@ -264,6 +285,9 @@ model MedicalRecord {
   reason     String?   // Mandatory if FAILED
   proofDocs  String?   @default("[]") // JSON array of URLs
   timestamp  DateTime  @default(now())
+
+  @@index([orderId])
+  @@index([petId])
 }
 
 model DeliveryRecord {
@@ -308,6 +332,9 @@ model AuditLog {
   toState   String?
   metadata  String?   // JSON extra context
   timestamp DateTime  @default(now())
+
+  @@index([orderId])
+  @@index([userId])
 }
 
 model SequenceCounter {
@@ -328,4 +355,5 @@ model Clinic {
   active        Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  orders        Order[]
 }

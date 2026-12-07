@@ -1,105 +1,84 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import prisma from '../src/lib/prisma';
 import { createOrder, linkPetToOrder } from '../src/lib/order-service';
-import { submitPickupInspection } from '../src/lib/inspection-service';
 import { POST as inspectionHandler } from '../src/app/api/inspection/route';
+import { PUT as updateOrderHandler } from '../src/app/api/orders/[id]/route';
 import { GET as getAgentOrderHandler } from '../src/app/api/agent/current-order/route';
-import { NextRequest } from 'next/server';
-
-function createMockRequest(url: string, method: string, body?: any, userId = 'usr_agent_1') {
-  return new NextRequest(new URL(url, 'http://localhost:3000'), {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-furora-user-id': userId,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-}
+import { TestSuiteContext } from './helpers/test-fixtures';
 
 describe('Phase 6: Pickup & Inspection — Scoped Access & Accept/Fail Branching', () => {
-  let activeBreed: any;
+  const ctx = new TestSuiteContext('p6');
   let testPet1: any;
   let testOrder1: any;
   let testPet2: any;
   let testOrder2: any;
 
   beforeAll(async () => {
-    await prisma.$connect();
-    activeBreed = await prisma.breed.findFirst({ where: { active: true } });
+    await ctx.init();
 
-    // Pet 1 & Order 1 (for ACCEPT flow)
-    testPet1 = await prisma.pet.create({
-      data: {
-        petId: `FUR-PET-INSP-1-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-        categoryId: activeBreed.categoryId,
-        breedId: activeBreed.id,
-        dob: new Date('2026-05-01'),
-        sex: 'Male',
-        colour: 'Golden',
-        status: 'AVAILABLE',
-        inventoryOwner: 'VENDOR',
-        vendorId: 'usr_vendor_1',
-        createdById: 'usr_vendor_1',
-      },
+    testPet1 = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Male',
+      colour: 'Golden',
     });
 
     testOrder1 = await createOrder({
-      customerId: 'usr_cust_1',
-      customerName: 'Ananya Sharma',
+      customerId: ctx.customer1.id,
+      customerName: ctx.customer1.name,
       customerContact: '+91 9876543216',
       deliveryAddress: 'Indiranagar, Bangalore',
-      categoryId: activeBreed.categoryId,
-      breedId: activeBreed.id,
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
       productOrPackage: 'Standard Package',
     });
+    ctx.trackOrder(testOrder1.id);
 
-    // Link pet and assign Agent 1
-    await linkPetToOrder(testOrder1.id, testPet1.id, 'usr_admin');
     await prisma.order.update({
       where: { id: testOrder1.id },
-      data: { agentId: 'usr_agent_1', status: 'PICKUP_ASSIGNED' },
+      data: { vendorId: ctx.vendor1.id, vendorAccepted: true },
+    });
+    await linkPetToOrder(testOrder1.id, testPet1.id, ctx.admin.id);
+    await prisma.order.update({
+      where: { id: testOrder1.id },
+      data: { agentId: ctx.agent1.id, status: 'PICKUP_ASSIGNED' },
     });
 
-    // Pet 2 & Order 2 (for FAIL flow)
-    testPet2 = await prisma.pet.create({
-      data: {
-        petId: `FUR-PET-INSP-2-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-        categoryId: activeBreed.categoryId,
-        breedId: activeBreed.id,
-        dob: new Date('2026-05-01'),
-        sex: 'Female',
-        colour: 'White',
-        status: 'AVAILABLE',
-        inventoryOwner: 'VENDOR',
-        vendorId: 'usr_vendor_1',
-        createdById: 'usr_vendor_1',
-      },
+    testPet2 = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Female',
+      colour: 'White',
     });
 
     testOrder2 = await createOrder({
-      customerId: 'usr_cust_1',
-      customerName: 'Ananya Sharma',
+      customerId: ctx.customer1.id,
+      customerName: ctx.customer1.name,
       customerContact: '+91 9876543216',
       deliveryAddress: 'Indiranagar, Bangalore',
-      categoryId: activeBreed.categoryId,
-      breedId: activeBreed.id,
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
       productOrPackage: 'Standard Package',
     });
+    ctx.trackOrder(testOrder2.id);
 
-    await linkPetToOrder(testOrder2.id, testPet2.id, 'usr_admin');
     await prisma.order.update({
       where: { id: testOrder2.id },
-      data: { agentId: 'usr_agent_1', status: 'PICKUP_ASSIGNED' },
+      data: { vendorId: ctx.vendor1.id, vendorAccepted: true },
+    });
+    await linkPetToOrder(testOrder2.id, testPet2.id, ctx.admin.id);
+    await prisma.order.update({
+      where: { id: testOrder2.id },
+      data: { agentId: ctx.agent1.id, status: 'PICKUP_ASSIGNED' },
     });
   });
 
   afterAll(async () => {
-    await prisma.$disconnect();
+    await ctx.cleanup();
   });
 
   it('Agent scoped access: Agent 2 cannot inspect order assigned to Agent 1', async () => {
-    const req = createMockRequest(
+    const req = ctx.authRequest(
       'http://localhost:3000/api/inspection',
       'POST',
       {
@@ -107,8 +86,9 @@ describe('Phase 6: Pickup & Inspection — Scoped Access & Accept/Fail Branching
         result: 'ACCEPT',
         physicalCondition: 'Healthy',
         notes: 'Good condition',
+        photos: ['https://example.com/p1.jpg'],
       },
-      'usr_agent_2' // Not assigned agent
+      ctx.agent2
     );
     const res = await inspectionHandler(req);
     expect(res.status).toBe(403);
@@ -117,16 +97,21 @@ describe('Phase 6: Pickup & Inspection — Scoped Access & Accept/Fail Branching
   });
 
   it('Agent 1 current order API strictly returns assigned order', async () => {
-    const req = createMockRequest('http://localhost:3000/api/agent/current-order', 'GET', undefined, 'usr_agent_1');
+    const req = ctx.authRequest(
+      'http://localhost:3000/api/agent/current-order',
+      'GET',
+      undefined,
+      ctx.agent1
+    );
     const res = await getAgentOrderHandler(req);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
-    expect(body.data.agentId).toBe('usr_agent_1');
+    expect(body.data.agentId).toBe(ctx.agent1.id);
   });
 
-  it('Successful inspection (ACCEPT) transitions Order to MEDICAL_CHECK and Pet to MEDICAL_PENDING', async () => {
-    const req = createMockRequest(
+  it('Successful inspection (ACCEPT) transitions Order to PICKUP_ACCEPTED and Pet to IN_TRANSIT, then clinic check-in to MEDICAL_CHECK', async () => {
+    const req = ctx.authRequest(
       'http://localhost:3000/api/inspection',
       'POST',
       {
@@ -136,7 +121,7 @@ describe('Phase 6: Pickup & Inspection — Scoped Access & Accept/Fail Branching
         notes: 'Inspection passed at breeder facility',
         photos: ['https://example.com/photo1.jpg'],
       },
-      'usr_agent_1'
+      ctx.agent1
     );
 
     const res = await inspectionHandler(req);
@@ -144,17 +129,30 @@ describe('Phase 6: Pickup & Inspection — Scoped Access & Accept/Fail Branching
     const body = await res.json();
     expect(body.data.result).toBe('ACCEPT');
 
-    // Verify order and pet status
     const refreshedOrder = await prisma.order.findUnique({ where: { id: testOrder1.id } });
-    expect(refreshedOrder?.status).toBe('MEDICAL_CHECK');
+    expect(refreshedOrder?.status).toBe('PICKUP_ACCEPTED');
 
     const refreshedPet = await prisma.pet.findUnique({ where: { id: testPet1.id } });
-    expect(refreshedPet?.status).toBe('MEDICAL_PENDING');
+    expect(refreshedPet?.status).toBe('IN_TRANSIT');
+
+    // Check in at Veterinary Clinic -> MEDICAL_CHECK + MEDICAL_PENDING
+    const reqArriveClinic = ctx.authRequest(
+      `http://localhost:3000/api/orders/${testOrder1.id}`,
+      'PUT',
+      { action: 'AGENT_ARRIVE_CLINIC' },
+      ctx.agent1
+    );
+    const resClinic = await updateOrderHandler(reqArriveClinic, { params: { id: testOrder1.id } });
+    expect(resClinic.status).toBe(200);
+    const clinicOrder = (await resClinic.json()).data;
+    expect(clinicOrder.status).toBe('MEDICAL_CHECK');
+
+    const refreshedPetClinic = await prisma.pet.findUnique({ where: { id: testPet1.id } });
+    expect(refreshedPetClinic?.status).toBe('MEDICAL_PENDING');
   });
 
   it('Failed inspection (FAIL) requires failureReason and transitions Order to INSPECTION_FAILED and Pet to RETURNED', async () => {
-    // Attempt without failureReason -> Rejected (400)
-    const reqNoReason = createMockRequest(
+    const reqNoReason = ctx.authRequest(
       'http://localhost:3000/api/inspection',
       'POST',
       {
@@ -163,13 +161,12 @@ describe('Phase 6: Pickup & Inspection — Scoped Access & Accept/Fail Branching
         physicalCondition: 'Lethargic',
         notes: 'Puppy not feeling well',
       },
-      'usr_agent_1'
+      ctx.agent1
     );
     const resNoReason = await inspectionHandler(reqNoReason);
-    expect(resNoReason.status).toBe(500); // throws error in service layer
+    expect(resNoReason.status).toBe(400);
 
-    // Submit with failureReason and photos
-    const reqFail = createMockRequest(
+    const reqFail = ctx.authRequest(
       'http://localhost:3000/api/inspection',
       'POST',
       {
@@ -180,12 +177,11 @@ describe('Phase 6: Pickup & Inspection — Scoped Access & Accept/Fail Branching
         failureReason: 'Physical rash observed on belly; breeder notified',
         photos: ['https://example.com/rash.jpg'],
       },
-      'usr_agent_1'
+      ctx.agent1
     );
     const resFail = await inspectionHandler(reqFail);
     expect(resFail.status).toBe(201);
 
-    // Verify Order is INSPECTION_FAILED and Pet is RETURNED
     const refreshedOrder = await prisma.order.findUnique({ where: { id: testOrder2.id } });
     expect(refreshedOrder?.status).toBe('INSPECTION_FAILED');
 

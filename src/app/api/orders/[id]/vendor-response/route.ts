@@ -37,23 +37,42 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       );
     }
 
-    if (order.status !== 'VENDOR_ASSIGNED') {
+    if (!['VENDOR_ASSIGNED', 'VENDOR_ACCEPTED'].includes(order.status)) {
       return NextResponse.json(
-        { error: `Cannot respond to order in status '${order.status}'. Must be 'VENDOR_ASSIGNED'` },
+        { error: `Cannot respond to order in status '${order.status}'. Must be 'VENDOR_ASSIGNED' or 'VENDOR_ACCEPTED'` },
         { status: 400 }
       );
     }
 
-    // REJECT FLOW
+    // REJECT FLOW (Atomic conditional update to guard against concurrent ACCEPT/REJECT race)
     if (action === 'REJECT') {
+      if (order.status !== 'VENDOR_ASSIGNED') {
+        return NextResponse.json(
+          { error: `Order can only be declined while in 'VENDOR_ASSIGNED' status.` },
+          { status: 400 }
+        );
+      }
       const declineMsg = rejectionReason || 'Breeder / Seller declined assignment';
-      const updated = await prisma.order.update({
-        where: { id: order.id },
-        data: {
-          status: 'VENDOR_REJECTED',
-          vendorAccepted: false,
-          vendorDeclineReason: declineMsg,
-        },
+      const updated = await prisma.$transaction(async (tx) => {
+        const current = await tx.order.findUnique({ where: { id: order.id } });
+        if (!current || current.status !== 'VENDOR_ASSIGNED') {
+          throw new Error('Order status changed concurrently and can no longer be declined.');
+        }
+        return tx.order.update({
+          where: { id: order.id },
+          data: {
+            status: 'VENDOR_REJECTED',
+            vendorAccepted: false,
+            vendorDeclineReason: declineMsg,
+          },
+          select: {
+            id: true,
+            orderId: true,
+            status: true,
+            vendorAccepted: true,
+            vendorDeclineReason: true,
+          },
+        });
       });
 
       await logAudit({
@@ -77,7 +96,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         vendorId: vendor.id,
         procurementCost: order.procurementCost,
         notes: `Decline Reason: ${declineMsg}`,
-      });
+      }).catch(() => {});
 
       return NextResponse.json({ success: true, data: updated });
     }
@@ -96,13 +115,62 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       );
     }
 
+    // Step A: Breeder accepts without allocating pet yet -> VENDOR_ACCEPTED (diagram Step 3)
     if (!petId) {
-      return NextResponse.json(
-        { error: 'A valid Pet ID from your inventory is required when accepting an order' },
-        { status: 400 }
-      );
+      if (order.status === 'VENDOR_ACCEPTED') {
+        return NextResponse.json({
+          success: true,
+          data: { id: order.id, orderId: order.orderId, status: order.status, vendorAccepted: true },
+          message: 'Order already accepted. Select or add a matching pet next to complete PET_ASSIGNED.',
+        });
+      }
+      const acceptedOrder = await prisma.$transaction(async (tx) => {
+        const current = await tx.order.findUnique({ where: { id: order.id } });
+        if (!current || current.status !== 'VENDOR_ASSIGNED') {
+          throw new Error('Order status changed concurrently.');
+        }
+        return tx.order.update({
+          where: { id: order.id },
+          data: {
+            status: 'VENDOR_ACCEPTED',
+            vendorAccepted: true,
+            vendorDeclineReason: null,
+          },
+          select: {
+            id: true,
+            orderId: true,
+            status: true,
+            vendorAccepted: true,
+            procurementCost: true,
+            petId: true,
+          },
+        });
+      });
+
+      await logAudit({
+        orderId: order.id,
+        userId: vendor.id,
+        action: 'VENDOR_ORDER_ACCEPTED',
+        fromState: 'VENDOR_ASSIGNED',
+        toState: 'VENDOR_ACCEPTED',
+        metadata: { vendorId: vendor.id },
+      });
+
+      await notifyAdminAndBreederStage({
+        orderId: order.orderId,
+        stageTitle: 'Order Accepted by Breeder / Seller (Awaiting Pet Allocation)',
+        stageBadge: 'ORDER ACCEPTED',
+        accentColor: 'emerald',
+        breedName: order.breed?.name || 'Companion Animal',
+        vendorId: vendor.id,
+        procurementCost: order.procurementCost,
+        notes: 'Breeder accepted this order. Waiting for Pet Allocation before Delivery Agent dispatch.',
+      }).catch(() => {});
+
+      return NextResponse.json({ success: true, data: acceptedOrder });
     }
 
+    // Step B: Breeder allocates a pet (from VENDOR_ASSIGNED or VENDOR_ACCEPTED)
     const pet = await prisma.pet.findFirst({
       where: { OR: [{ id: petId }, { petId }] },
     });
@@ -132,15 +200,30 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       );
     }
 
-    const updatedOrder = await linkPetToOrder(order.id, pet.id, vendor.id);
+    // Ensure sequential VENDOR_ASSIGNED -> VENDOR_ACCEPTED audit log if allocating immediately
+    if (order.status === 'VENDOR_ASSIGNED') {
+      await prisma.$transaction(async (tx) => {
+        const current = await tx.order.findUnique({ where: { id: order.id } });
+        if (!current || current.status !== 'VENDOR_ASSIGNED') {
+          throw new Error('Order status changed concurrently.');
+        }
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: 'VENDOR_ACCEPTED', vendorAccepted: true, vendorDeclineReason: null },
+        });
+      });
 
-    await prisma.order.update({
-      where: { id: order.id },
-      data: {
-        vendorAccepted: true,
-        vendorDeclineReason: null,
-      },
-    });
+      await logAudit({
+        orderId: order.id,
+        userId: vendor.id,
+        action: 'VENDOR_ORDER_ACCEPTED',
+        fromState: 'VENDOR_ASSIGNED',
+        toState: 'VENDOR_ACCEPTED',
+        metadata: { vendorId: vendor.id, pairedAllocation: true },
+      });
+    }
+
+    const updatedOrder = await linkPetToOrder(order.id, pet.id, vendor.id);
 
     const docsToCreate = [];
     if (body.vaccinationCardUrl) {
@@ -193,10 +276,24 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       microchipNumber: pet.microchipNumber,
       procurementCost: order.procurementCost,
       notes: 'Breeder has accepted this order, locked the pet profile, and uploaded origin vaccination/care docs. Ready for Delivery Agent dispatch.',
-    });
+    }).catch(() => {});
 
-    return NextResponse.json({ success: true, data: updatedOrder });
-  } catch (error) {
-    return rbacErrorResponse(error);
+    // Never expose raw customer PII or unredacted user objects to VENDOR caller
+    return NextResponse.json({
+      success: true,
+      data: {
+        id: updatedOrder.id,
+        orderId: updatedOrder.orderId,
+        status: updatedOrder.status,
+        petId: updatedOrder.petId,
+        pet: updatedOrder.pet,
+        vendorAccepted: updatedOrder.vendorAccepted,
+      },
+    });
+  } catch (error: any) {
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
+    return NextResponse.json({ error: error?.message || 'Unable to process vendor response' }, { status: 400 });
   }
 }
