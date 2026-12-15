@@ -772,7 +772,7 @@ function VendorDashboardContent() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">
-                  Unassigned Kennel Pets Ready ({orderMetrics.unassignedPetsCount ?? 0} of {allPets.length})
+                  Kennel Pet Inventory ({orderMetrics.unassignedPetsCount ?? 0} ready of {allPets.length})
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   Available inventory profiles ready to allocate to incoming customer bookings (capped cleanly at Medical Area).

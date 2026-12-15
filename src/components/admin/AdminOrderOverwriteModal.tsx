@@ -706,7 +706,7 @@ export default function AdminOrderOverwriteModal({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="px-5 py-2.5 border-b border-slate-100 bg-slate-50/70 flex items-center gap-1.5 overflow-x-auto shrink-0 text-xs">
+        <div className="px-5 py-2.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
           {[
             { id: 'ORDER' as TabKey, label: 'Order, Pet & Status', icon: ClipboardList },
             { id: 'INSPECTION' as TabKey, label: 'Pickup Inspection', icon: Camera },
@@ -881,7 +881,7 @@ export default function AdminOrderOverwriteModal({
 
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payment Status / Mode / Advance</label>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                     <select
                       value={paymentStatus}
                       onChange={(e) => setPaymentStatus(e.target.value)}
@@ -1325,7 +1325,7 @@ export default function AdminOrderOverwriteModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <FileUploadField
-                    label="Delivery Photo (POD) *"
+                    label="Delivery Photo (POD)"
                     required={true}
                     value={delPhoto}
                     onChange={(u) => setDelPhoto(u)}

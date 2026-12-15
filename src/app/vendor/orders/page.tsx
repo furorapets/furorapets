@@ -1245,7 +1245,7 @@ function VendorOrdersContent() {
       {/* Accept & Allocate Pet Modal */}
       {acceptingOrder && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-scaleUp">
+          <div className="card-clean max-w-lg w-full max-h-[90vh] overflow-y-auto modal-content-scroll p-6 shadow-2xl space-y-4 rounded-3xl animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">Accept Order & Allocate Pet</h3>

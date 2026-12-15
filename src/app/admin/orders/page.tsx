@@ -2654,7 +2654,12 @@ function OrdersContent() {
                       4. Destination: Customer Delivery Handover
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                      {inspectingOrderDossier.status === 'DELIVERY_COMPLETED' ? 'Delivered' : inspectingOrderDossier.paymentStatus}
+                      {inspectingOrderDossier.status === 'DELIVERY_COMPLETED'
+                        ? 'Delivered'
+                        : inspectingOrderDossier.paymentMode === 'ADVANCE_COD' &&
+                          inspectingOrderDossier.paymentStatus === 'PAID'
+                        ? 'Advance Paid (COD Bal.)'
+                        : inspectingOrderDossier.paymentStatus}
                     </span>
                   </div>
 
@@ -2706,6 +2711,14 @@ function OrdersContent() {
                         {inspectingOrderDossier.paymentMode || 'FULL_PREPAID'} • {inspectingOrderDossier.orderSource || 'WEBSITE'}
                       </span>
                     </div>
+                    {inspectingOrderDossier.advancePaid > 0 && (
+                      <div className="flex justify-between items-start gap-2">
+                        <span className="text-slate-400 font-semibold">Advance Paid:</span>
+                        <span className="font-mono font-bold text-emerald-700">
+                          ₹{Number(inspectingOrderDossier.advancePaid).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    )}
                     {inspectingOrderDossier.internalNotes && (
                       <div className="mt-2 p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-amber-950 text-xs">
                         <strong className="block font-bold text-amber-900 mb-0.5">Admin HQ Internal Notes:</strong>

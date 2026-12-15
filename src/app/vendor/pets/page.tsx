@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { Plus, ShieldAlert, X, Sparkles, Clock, AlertCircle, XCircle, ArrowRight, Image as ImageIcon, QrCode, Eye, ExternalLink, Copy, Check } from 'lucide-react';
 import { useSession } from '@/context/session-context';
@@ -66,6 +66,8 @@ export default function VendorPetsPage() {
   const [creatingPet, setCreatingPet] = useState(false);
   const [newCatId, setNewCatId] = useState('');
   const [newBreedId, setNewBreedId] = useState('');
+  const selectedCatRef = useRef('');
+  selectedCatRef.current = newCatId;
   const [newDob, setNewDob] = useState('2026-07-01');
   const [newSex, setNewSex] = useState('Female');
   const [newColour, setNewColour] = useState('White & Grey');
@@ -96,11 +98,16 @@ export default function VendorPetsPage() {
       if (petsData.success) setPets(petsData.data);
       if (catData.success) {
         setCategories(catData.data);
-        if (catData.data.length > 0 && !newCatId) {
+        if (catData.data.length > 0 && !selectedCatRef.current) {
           setNewCatId(catData.data[0].id);
           const activeBreeds = catData.data[0].breeds?.filter((b: any) => b.active) || [];
           setBreeds(activeBreeds);
           if (activeBreeds.length > 0) setNewBreedId(activeBreeds[0].id);
+        } else if (selectedCatRef.current) {
+          const currentCat = catData.data.find((c: any) => c.id === selectedCatRef.current);
+          if (currentCat) {
+            setBreeds(currentCat.breeds?.filter((b: any) => b.active) || []);
+          }
         }
       }
     } catch (e) {

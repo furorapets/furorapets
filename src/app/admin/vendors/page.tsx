@@ -752,7 +752,7 @@ function VendorsContent() {
           </div>
 
           {/* Status Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: 'ALL', label: 'All Kennels', count: metrics.total },
               { id: 'DRAFT', label: 'New Registered', count: metrics.draft, badgeClass: 'bg-sky-100 text-sky-800' },
@@ -987,8 +987,8 @@ function VendorsContent() {
                                     </span>
                                   ))
                                 ) : (
-                                  <span className="text-[10px] text-amber-700 font-medium">
-                                    0 assigned
+                                  <span className="text-[10px] text-slate-500 font-semibold">
+                                    All Categories
                                   </span>
                                 )}
                               </div>

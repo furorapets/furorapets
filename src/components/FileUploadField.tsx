@@ -32,7 +32,7 @@ export interface FileUploadFieldProps {
 
 export default function FileUploadField({
   label,
-  badge = 'Required',
+  badge,
   badgeColor = 'bg-slate-100 text-slate-700',
   description,
   value,
@@ -157,9 +157,9 @@ export default function FileUploadField({
             <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
               <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" /> Verified by Admin
             </span>
-          ) : badge ? (
+          ) : (badge ?? (required ? 'Required' : 'Optional')) ? (
             <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${badgeColor}`}>
-              {badge}
+              {badge ?? (required ? 'Required' : 'Optional')}
             </span>
           ) : null}
         </div>

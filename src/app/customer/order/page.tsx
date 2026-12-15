@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import {
   ShoppingBag,
   CheckCircle2,
@@ -32,6 +32,8 @@ function CustomerOrderContent() {
 
   // Form State
   const [selectedCatId, setSelectedCatId] = useState('');
+  const selectedCatRef = useRef('');
+  selectedCatRef.current = selectedCatId;
   const [selectedBreedId, setSelectedBreedId] = useState('');
   const [productPackage, setProductPackage] = useState('Furora Premium Pet Care & Delivery Package');
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
@@ -66,11 +68,16 @@ function CustomerOrderContent() {
 
       if (catData.success) {
         setCategories(catData.data);
-        if (catData.data.length > 0 && !selectedCatId) {
+        if (catData.data.length > 0 && !selectedCatRef.current) {
           setSelectedCatId(catData.data[0].id);
           const activeBreeds = catData.data[0].breeds?.filter((b: any) => b.active) || [];
           setBreeds(activeBreeds);
           if (activeBreeds.length > 0) setSelectedBreedId(activeBreeds[0].id);
+        } else if (selectedCatRef.current) {
+          const currentCat = catData.data.find((c: any) => c.id === selectedCatRef.current);
+          if (currentCat) {
+            setBreeds(currentCat.breeds?.filter((b: any) => b.active) || []);
+          }
         }
       }
 

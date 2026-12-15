@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
     const otp = crypto.randomInt(100000, 1000000).toString();
     const deliveryOtpHash = await hashPassword(otp);
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes validity
-    resetRateLimit(`delivery_verify:${order.id}`);
+    resetRateLimit(`delivery_otp_verify:${order.id}`);
 
     await prisma.order.update({
       where: { id: order.id },

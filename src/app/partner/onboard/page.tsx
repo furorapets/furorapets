@@ -378,39 +378,46 @@ export default function PartnerOnboardPage() {
       if (!res.ok) throw new Error(data.error || 'No partner application found for this email');
 
       setTrackResult(data.data);
-      setRegisteredVendor(data.data);
 
-      let parsedOtherDocs = [];
-      try {
-        if (data.data.otherDocs) {
-          parsedOtherDocs = typeof data.data.otherDocs === 'string' ? JSON.parse(data.data.otherDocs) : data.data.otherDocs;
+      // Only cache active onboarding vendor session & prefill editable documents/bank fields when authenticated (phone present);
+      // privacy-redacted unauthenticated TRACK lookups must stay in TRACK/OTP flow without populating Landing shortcut.
+      if (data.data.phone) {
+        setRegisteredVendor(data.data);
+
+        let parsedOtherDocs = [];
+        try {
+          if (data.data.otherDocs) {
+            parsedOtherDocs = typeof data.data.otherDocs === 'string' ? JSON.parse(data.data.otherDocs) : data.data.otherDocs;
+          }
+        } catch {
+          parsedOtherDocs = [];
         }
-      } catch {
-        parsedOtherDocs = [];
-      }
 
-      // Pre-fill form state
-      setFormData((prev) => ({
-        ...prev,
-        kennelRegNumber: data.data.kennelRegNumber || '',
-        kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
-        kciExpiryDate: data.data.kciExpiryDate ? new Date(data.data.kciExpiryDate).toISOString().split('T')[0] : '',
-        tradeLicenseExpiry: data.data.tradeLicenseExpiry ? new Date(data.data.tradeLicenseExpiry).toISOString().split('T')[0] : '',
-        kennelRegDoc: data.data.kennelRegDoc || '',
-        govIdDoc: data.data.govIdDoc || '',
-        tradeLicenseDoc: data.data.tradeLicenseDoc || '',
-        vetAffiliationDoc: data.data.vetAffiliationDoc || '',
-        otherDocs: Array.isArray(parsedOtherDocs) ? parsedOtherDocs : [],
-        bankAccountName: data.data.bankAccountName || data.data.name || '',
-        bankName: data.data.bankName || '',
-        accountNumber: data.data.bankAccountNumber || '',
-        ifscCode: data.data.bankIfsc || '',
-        ethicalDeclaration: true,
-        address: data.data.address || '',
-        mapUrl: data.data.mapUrl || '',
-        secondaryAddress: data.data.secondaryAddress || '',
-        secondaryMapUrl: data.data.secondaryMapUrl || '',
-      }));
+        // Pre-fill form state
+        setFormData((prev) => ({
+          ...prev,
+          kennelRegNumber: data.data.kennelRegNumber || '',
+          kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
+          kciExpiryDate: data.data.kciExpiryDate ? new Date(data.data.kciExpiryDate).toISOString().split('T')[0] : '',
+          tradeLicenseExpiry: data.data.tradeLicenseExpiry ? new Date(data.data.tradeLicenseExpiry).toISOString().split('T')[0] : '',
+          kennelRegDoc: data.data.kennelRegDoc || '',
+          govIdDoc: data.data.govIdDoc || '',
+          tradeLicenseDoc: data.data.tradeLicenseDoc || '',
+          vetAffiliationDoc: data.data.vetAffiliationDoc || '',
+          otherDocs: Array.isArray(parsedOtherDocs) ? parsedOtherDocs : [],
+          bankAccountName: data.data.bankAccountName || data.data.name || '',
+          bankName: data.data.bankName || '',
+          accountNumber: data.data.bankAccountNumber || '',
+          ifscCode: data.data.bankIfsc || '',
+          ethicalDeclaration: true,
+          address: data.data.address || '',
+          mapUrl: data.data.mapUrl || '',
+          secondaryAddress: data.data.secondaryAddress || '',
+          secondaryMapUrl: data.data.secondaryMapUrl || '',
+        }));
+      } else {
+        setRegisteredVendor(null);
+      }
 
       // Only jump straight into WIZARD if full authenticated profile (with phone) was returned;
       // otherwise show TRACK mode with OTP / Sign-In prompt so privacy-redacted GETs don't submit blank fields.
@@ -1265,7 +1272,7 @@ export default function PartnerOnboardPage() {
       {/* (Visible ONLY after the vendor registers with mobile & email)              */}
       {/* ========================================================================= */}
       {pageMode === 'WIZARD' && (
-        <main className="max-w-3xl mx-auto px-4 py-8">
+        <div className="max-w-3xl mx-auto px-4 py-8">
           {/* Active Vendor Profile Ribbon */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -2146,14 +2153,14 @@ export default function PartnerOnboardPage() {
               </div>
             </div>
           )}
-        </main>
+        </div>
       )}
 
       {/* ========================================================================= */}
       {/* VIEW 3: TRACK / RESUME APPLICATION SCREEN                                  */}
       {/* ========================================================================= */}
       {pageMode === 'TRACK' && (
-        <main className="max-w-2xl mx-auto px-4 py-12">
+        <div className="max-w-2xl mx-auto px-4 py-12">
           <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs text-left">
             <div className="mb-6 border-b border-slate-100 pb-4">
               <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 uppercase">
@@ -2318,7 +2325,7 @@ export default function PartnerOnboardPage() {
               </div>
             )}
           </div>
-        </main>
+        </div>
       )}
     </div>
   );

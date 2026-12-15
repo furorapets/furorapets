@@ -298,20 +298,34 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
               timestamp: order.updatedAt,
             }
           : null,
-        clinicInfo: clinicRecord || (order?.vetClinicName ? {
-          name: order.vetClinicName,
-          doctorName: order.vetDoctorName,
-          address: order.clinicAddress,
-          mapUrl: order.clinicMapUrl,
-        } : null),
+        clinicInfo: clinicRecord
+          ? {
+              ...clinicRecord,
+              name: order?.vetClinicName || clinicRecord.name,
+              doctorName: order?.vetDoctorName || clinicRecord.doctorName,
+              address: order?.clinicAddress || clinicRecord.address,
+              mapUrl: order?.clinicMapUrl || clinicRecord.mapUrl,
+            }
+          : order?.vetClinicName
+          ? {
+              name: order.vetClinicName,
+              doctorName: order.vetDoctorName,
+              address: order.clinicAddress,
+              mapUrl: order.clinicMapUrl,
+            }
+          : null,
         medicalCheck: {
           outcome: medicalOutcome,
           reason: latestMedical?.reason || null,
           medicalCertUrl: order?.medicalCertUrl || null,
-          proofDocs: [
-            ...(order?.medicalCertUrl ? [order.medicalCertUrl] : []),
-            ...safeJsonArray(latestMedical?.proofDocs),
-          ].filter(Boolean),
+          proofDocs: Array.from(
+            new Set(
+              [
+                ...(order?.medicalCertUrl ? [order.medicalCertUrl] : []),
+                ...safeJsonArray(latestMedical?.proofDocs),
+              ].filter(Boolean)
+            )
+          ),
           timestamp: latestMedical?.timestamp || null,
         },
         failedPetReturn: {

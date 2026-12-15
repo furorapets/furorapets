@@ -391,10 +391,9 @@ function AgentDocumentUpload({
   };
 
   const isImageFile =
-    value &&
-    (value.match(/\.(jpeg|jpg|png|webp|gif)($|\?)/i) ||
-      value.includes('images') ||
-      value.includes('r2.'));
+    Boolean(value) &&
+    !/\.pdf(\?|$)/i.test(value) &&
+    Boolean(value.match(/\.(jpeg|jpg|png|webp|gif|avif|svg)($|\?)/i));
 
   return (
     <div className="space-y-1.5 text-xs">
@@ -450,9 +449,9 @@ function AgentDocumentUpload({
               <p className="font-bold text-xs text-slate-900 truncate">
                 {currentFileName || 'Uploaded Document'}
               </p>
-              <div className="flex items-center gap-1.5 text-[10px] text-emerald-700 font-medium">
-                <Check className="w-3 h-3 text-emerald-600" />
-                <span>Encrypted on Cloudflare R2 ({folder})</span>
+              <div className="flex items-center gap-1.5 text-[10px] text-emerald-700 font-medium min-w-0">
+                <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                <span className="truncate">Encrypted on Cloudflare R2 ({folder})</span>
               </div>
             </div>
           </div>
@@ -1116,7 +1115,9 @@ function AgentOrderWorkflowContent() {
                     type: 'VET_VIRAL_TEST_REPORT',
                     visibility: 'CUSTOMER_VISIBLE',
                     fileUrl: antigenPhotoUrl,
-                    fileName: `Rapid Viral Antigen Screening (Parvo: ${parvoTestResult}, Corona: ${coronaTestResult}, Distemper: ${distemperTestResult}) - ${vetClinicName}.pdf`,
+                    fileName: `Rapid Viral Antigen Screening (Parvo: ${parvoTestResult}, Corona: ${coronaTestResult}, Distemper: ${distemperTestResult}) - ${vetClinicName}.${
+                      antigenPhotoUrl.match(/\.([a-z0-9]+)(?:$|\?)/i)?.[1]?.toLowerCase() || 'jpg'
+                    }`,
                   },
                 ]
               : []),
@@ -1207,6 +1208,7 @@ function AgentOrderWorkflowContent() {
       if (!res.ok) throw new Error(data.error || 'Failed to complete delivery');
 
       alert('Delivery successfully completed! Proof of Delivery registered, Customer QR email sent, and Certificate issued.');
+      setActiveStageTab(null);
       await loadData();
     } catch (err: any) {
       alert(err.message);
@@ -2331,7 +2333,7 @@ function AgentOrderWorkflowContent() {
 
                   {/* Viral Tests */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5">
+                    <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5 flex flex-col justify-between">
                       <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         Canine Parvovirus (CPV)
                       </label>
@@ -2345,7 +2347,7 @@ function AgentOrderWorkflowContent() {
                       </select>
                     </div>
 
-                    <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5">
+                    <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5 flex flex-col justify-between">
                       <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         Canine Distemper (CDV)
                       </label>
@@ -2359,7 +2361,7 @@ function AgentOrderWorkflowContent() {
                       </select>
                     </div>
 
-                    <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5">
+                    <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5 flex flex-col justify-between">
                       <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         Canine Coronavirus (CCV)
                       </label>
@@ -2522,7 +2524,28 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
-                {selectedOrder.status === 'MEDICAL_APPROVED' ? (
+                {selectedOrder.status === 'DELIVERY_COMPLETED' ? (
+                  <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                    <div className="space-y-1">
+                      <span className="font-extrabold text-emerald-950 text-sm flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                        Delivery Handover Completed &amp; POD Locked
+                      </span>
+                      <p className="text-[11px] text-emerald-800 leading-relaxed">
+                        Customer Email OTP, Recipient Government ID, handover photo, and signed receipt have been recorded for{' '}
+                        <strong>{selectedOrder.orderId}</strong>. Handover form is read-only.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveStageTab(null)}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition shrink-0 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <span>View Completion Summary</span>
+                    </button>
+                  </div>
+                ) : selectedOrder.status === 'MEDICAL_APPROVED' ? (
                   <div className="p-5 rounded-2xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
                     <div className="space-y-1">
                       <span className="font-extrabold text-teal-950 text-sm flex items-center gap-1.5">
@@ -2614,7 +2637,7 @@ function AgentOrderWorkflowContent() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                     <div className="bg-white p-3.5 rounded-xl border border-slate-200">
                       <AgentCameraPhotoUpload
-                        label="Customer & Pet Handover Photo *"
+                        label="Customer & Pet Handover Photo"
                         required
                         value={deliveryPhoto}
                         onChange={setDeliveryPhoto}
@@ -2626,7 +2649,7 @@ function AgentOrderWorkflowContent() {
 
                     <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
                       <AgentDocumentUpload
-                        label="Signed Customer Handover Document *"
+                        label="Signed Customer Handover Document"
                         required
                         value={deliverySignature}
                         fileName={deliverySignatureName}

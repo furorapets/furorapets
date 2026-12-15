@@ -62,7 +62,7 @@ export default function AgentDashboardPage() {
       }
     }
 
-    loadAgentOrders();
+    loadAgentOrders(orders.length > 0 || statementData !== null);
     const onFocus = () => loadAgentOrders(true);
     window.addEventListener('focus', onFocus);
     const interval = setInterval(() => {

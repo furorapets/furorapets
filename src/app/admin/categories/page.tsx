@@ -879,7 +879,8 @@ function CategoriesContent() {
               <button
                 key={cat.id}
                 onClick={() => setSelectedCatId(cat.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap ${
+                aria-pressed={isSelected}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 flex items-center gap-2 whitespace-nowrap ${
                   isSelected
                     ? 'bg-slate-900 text-white shadow-sm font-bold'
                     : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50'
@@ -943,7 +944,8 @@ function CategoriesContent() {
                     {currentCategory.name} Breeds
                   </h2>
                   <span className="text-[11px] text-slate-400 font-medium">
-                    ({currentCategory.breeds?.length || 0} breeds)
+                    ({currentCategory.breeds?.length || 0}{' '}
+                    {currentCategory.breeds?.length === 1 ? 'breed' : 'breeds'})
                   </span>
                   <button
                     type="button"

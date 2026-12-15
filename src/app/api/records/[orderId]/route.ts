@@ -28,8 +28,11 @@ function maskAddressForQr(addr: string | null | undefined): string {
     .split(',')
     .map((p) => p.trim())
     .filter(Boolean);
-  if (parts.length <= 2) return parts.join(', ');
-  return `Verified Address • ${parts.slice(-2).join(', ')}`;
+  if (parts.length <= 1) {
+    const clean = addr.trim();
+    return clean.length > 4 ? `Masked Location • ...${clean.slice(-4)}` : 'Verified Customer Location';
+  }
+  return `Verified City / Region • ${parts[parts.length - 1]}`;
 }
 
 // GET /api/records/[orderId] - Secured Customer Provenance & QR Verification endpoint (PRD §5 Module K & L)

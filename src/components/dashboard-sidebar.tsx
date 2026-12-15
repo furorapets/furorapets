@@ -79,12 +79,15 @@ export default function DashboardSidebar({
       return items;
     }
 
-    // 4. Customer Portal Navigation
-    if (currentUser?.role === 'CUSTOMER') {
+    // 4. Customer Portal Navigation (match path too during session hydration to avoid Admin nav flash)
+    if (pathname.startsWith('/customer') || currentUser?.role === 'CUSTOMER') {
       return [
         { label: 'My Orders & Tracking', href: '/customer/order', icon: HeartHandshake },
-        { label: 'Browse Pets', href: '/sales', icon: ShoppingBag },
       ];
+    }
+
+    if (!currentUser && !pathname.startsWith('/admin')) {
+      return [];
     }
 
     // 5. Admin HQ Navigation - ONLY rendered on /admin routes or for verified ADMIN
