@@ -1171,22 +1171,22 @@ export default function PartnerOnboardPage() {
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
-                    4
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Registered Vet Clinic MoU <span className="text-[10px] font-semibold text-slate-400">(Optional)</span></h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Optional healthcare tie-up agreement with a registered veterinary practitioner.</p>
-                  </div>
-                </div>
-
-                <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3 sm:col-span-2">
                   <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
                     4
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-slate-900">Bank Account Proof / Canceled Cheque <span className="text-[10px] font-semibold text-amber-700">(Mandatory)</span></h4>
                     <p className="text-[11px] text-slate-500 mt-0.5">Canceled cheque or bank passbook copy for direct escrow payout settlements.</p>
+                  </div>
+                </div>
+
+                <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3 sm:col-span-2">
+                  <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                    5
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900">Registered Vet Clinic MoU <span className="text-[10px] font-semibold text-slate-400">(Optional)</span></h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Optional healthcare tie-up agreement with a registered veterinary practitioner.</p>
                   </div>
                 </div>
               </div>

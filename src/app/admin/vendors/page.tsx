@@ -2095,7 +2095,7 @@ function VendorsContent() {
                 />
 
                 <FileUploadField
-                  label="4. Registered Vet Clinic Tie-up / MoU (Optional)"
+                  label="5. Registered Vet Clinic Tie-up / MoU (Optional)"
                   description="(Optional) Signed medical affiliation letter or retainer MOU with a licensed vet"
                   value={formData.vetAffiliationDoc}
                   onChange={(url) => setFormData((prev) => ({ ...prev, vetAffiliationDoc: url }))}
