@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isR2Configured, uploadToR2 } from '@/lib/r2';
 import { isOptimizableImage, optimizeImage } from '@/lib/image-optimizer';
 import { getCurrentUser } from '@/lib/auth';
-import { checkPublicSubmissionRateLimit } from '@/lib/rate-limiter';
+import { checkPublicUploadRateLimit } from '@/lib/rate-limiter';
 import path from 'path';
 import fs from 'fs';
 
@@ -23,7 +23,17 @@ const ALLOWED_MIME_TYPES = new Set([
   'video/quicktime',
 ]);
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.pdf', '.mp4', '.webm', '.mov']);
-const PUBLIC_ONBOARDING_FOLDERS = new Set(['compliance', 'onboarding', 'vendor-onboarding']);
+const PUBLIC_ONBOARDING_FOLDERS = new Set([
+  'compliance',
+  'onboarding',
+  'vendor-onboarding',
+  'kennel-certs',
+  'breeder-kyc',
+  'trade-licenses',
+  'other-docs',
+  'bank-proofs',
+  'vet-certs',
+]);
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,7 +56,7 @@ export async function POST(req: NextRequest) {
         );
       }
       const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-      const rate = checkPublicSubmissionRateLimit(`upload:${ip}`);
+      const rate = checkPublicUploadRateLimit(ip);
       if (!rate.allowed) {
         return NextResponse.json(
           { success: false, error: `Too many uploads from this IP. Retry in ${rate.retryAfterSeconds}s.` },
@@ -143,7 +153,20 @@ export async function POST(req: NextRequest) {
         });
       } catch (r2Err: any) {
         console.warn('R2 upload failed, falling back to local disk:', r2Err);
+        if (process.env.NODE_ENV === 'production') {
+          return NextResponse.json(
+            { success: false, error: 'Document storage service is temporarily unavailable. Please try again.' },
+            { status: 503 }
+          );
+        }
       }
+    }
+
+    if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        { success: false, error: 'Cloud document storage is not configured in production.' },
+        { status: 503 }
+      );
     }
 
     // 3. Local Disk Fallback in dev

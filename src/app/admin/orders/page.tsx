@@ -146,9 +146,11 @@ function OrdersContent() {
   const [createSelectedPetId, setCreateSelectedPetId] = useState('');
   const [createCustomerName, setCreateCustomerName] = useState('');
   const [createCustomerContact, setCreateCustomerContact] = useState('');
+  const [createCustomerEmail, setCreateCustomerEmail] = useState('');
   const [createDeliveryAddress, setCreateDeliveryAddress] = useState('');
   const [createPackage, setCreatePackage] = useState('Standard Pet Delivery Package');
   const [createPaymentStatus, setCreatePaymentStatus] = useState<'PAID' | 'PENDING'>('PAID');
+  const [createAdvancePaid, setCreateAdvancePaid] = useState('');
   const [createVetClinicName, setCreateVetClinicName] = useState('');
   const [createVetDoctorName, setCreateVetDoctorName] = useState('');
   const [createSubmitting, setCreateSubmitting] = useState(false);
@@ -184,7 +186,7 @@ function OrdersContent() {
         fetch('/api/orders'),
         fetch('/api/categories'),
         fetch('/api/users?role=DELIVERY_AGENT'),
-        fetch('/api/users?role=VENDOR'),
+        fetch('/api/vendors'),
         fetch('/api/clinics'),
       ]);
 
@@ -308,9 +310,11 @@ function OrdersContent() {
     setCreateSelectedPetId('');
     setCreateCustomerName('');
     setCreateCustomerContact('');
+    setCreateCustomerEmail('');
     setCreateDeliveryAddress('');
     setCreatePackage('Furora Certified Kennel Delivery Package');
     setCreatePaymentStatus('PAID');
+    setCreateAdvancePaid('');
     setCreateVetClinicName('');
     setCreateVetDoctorName('');
     setCreateError('');
@@ -333,6 +337,8 @@ function OrdersContent() {
         breedId: createBreedId,
         customerName: createCustomerName,
         customerContact: createCustomerContact,
+        ...(createCustomerEmail.trim() ? { customerEmail: createCustomerEmail.trim() } : {}),
+        ...(createAdvancePaid && Number(createAdvancePaid) > 0 ? { advancePaid: Number(createAdvancePaid) } : {}),
         deliveryAddress: createDeliveryAddress,
         productOrPackage: createPackage,
         paymentStatus: createPaymentStatus,
@@ -1764,6 +1770,20 @@ function OrdersContent() {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Advance Paid (₹) — Optional
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={createAdvancePaid}
+                  onChange={(e) => setCreateAdvancePaid(e.target.value)}
+                  placeholder="e.g. 15000 (amount received from customer)"
+                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+              </div>
+
               {/* Customer Details */}
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1794,6 +1814,19 @@ function OrdersContent() {
                       className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Customer Email (For Order Confirmation &amp; Delivery OTP)
+                  </label>
+                  <input
+                    type="email"
+                    value={createCustomerEmail}
+                    onChange={(e) => setCreateCustomerEmail(e.target.value)}
+                    placeholder="e.g. ananya@gmail.com"
+                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
                 </div>
 
                 <div>

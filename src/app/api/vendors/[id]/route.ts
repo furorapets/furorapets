@@ -631,6 +631,30 @@ export async function PUT(
     const emailPasswordDisplay =
       generatedTempPassword || 'Your registered password (already set by you during onboarding)';
 
+    const effectiveRegNumber = kennelRegNumber !== undefined ? kennelRegNumber?.trim() : vendor.kennelRegNumber?.trim();
+    const effectiveKennelDoc = kennelRegDoc !== undefined ? kennelRegDoc?.trim() : vendor.kennelRegDoc?.trim();
+    const effectiveGovIdDoc = govIdDoc !== undefined ? govIdDoc?.trim() : vendor.govIdDoc?.trim();
+    const effectiveTradeLicenseDoc = tradeLicenseDoc !== undefined ? tradeLicenseDoc?.trim() : vendor.tradeLicenseDoc?.trim();
+    const effectiveBankDoc = bankDetailsDoc !== undefined ? bankDetailsDoc?.trim() : vendor.bankDetailsDoc?.trim();
+
+    if (action === 'APPROVE' || (!action && onboardingStatus === 'APPROVED')) {
+      const missingRequirements: string[] = [];
+      if (!effectiveRegNumber) missingRequirements.push('Kennel / AWBI Registration Number');
+      if (!effectiveKennelDoc) missingRequirements.push('KCI / AWBI Certificate');
+      if (!effectiveGovIdDoc) missingRequirements.push('Breeder Government ID');
+      if (!effectiveTradeLicenseDoc) missingRequirements.push('Municipal / Trade License');
+      if (!effectiveBankDoc) missingRequirements.push('Bank Account Proof / Cancelled Cheque');
+      if (missingRequirements.length > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Cannot approve breeder before mandatory compliance documents are uploaded (${missingRequirements.join(', ')}). Wait for the breeder to upload documents or request changes first.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     if (action === 'APPROVE') {
       newStatus = 'APPROVED';
       updatedNotes = onboardingNotes || null;

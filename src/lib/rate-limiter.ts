@@ -103,3 +103,12 @@ export function checkPublicSubmissionRateLimit(ip: string): RateLimitResult {
   const key = `onboard:${ip.trim()}`;
   return checkRateLimit(key, 10, 60 * 60 * 1000);
 }
+
+/**
+ * Convenience helper for public onboarding document uploads:
+ * Max 60 file uploads per hour per IP across compliance & supporting docs.
+ */
+export function checkPublicUploadRateLimit(ip: string): RateLimitResult {
+  const key = `upload:${ip.trim()}`;
+  return checkRateLimit(key, 60, 60 * 60 * 1000);
+}

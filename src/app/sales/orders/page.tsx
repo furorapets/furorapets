@@ -1317,6 +1317,13 @@ function SalesOrdersContent() {
             )}
 
             <form onSubmit={handleCreateBooking} className="space-y-3.5 text-xs">
+              {(categories.length === 0 || activeBreeds.length === 0) && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+                  {categories.length === 0
+                    ? 'No pet categories are configured yet. Ask Furora Admin to add categories and breeds under Catalog Categories before creating customer bookings.'
+                    : 'No active breeds exist under this category yet. Select another category or ask Admin to add a breed.'}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -1529,9 +1536,9 @@ function SalesOrdersContent() {
                 >
                   Cancel
                 </button>
-                <button
+                  <button
                   type="submit"
-                  disabled={createSubmitting}
+                  disabled={createSubmitting || categories.length === 0 || activeBreeds.length === 0}
                   className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer shadow-soft flex items-center gap-1.5"
                 >
                   {createSubmitting ? (

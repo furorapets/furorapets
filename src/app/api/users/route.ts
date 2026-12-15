@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { hashPassword } from '@/lib/password';
 import { sendStaffAccountCreatedEmail } from '@/lib/email';
+import { evaluateBreederCompliance } from '@/lib/breeder-compliance';
 
 function normalizeStaffDocs(input: any): Array<{
   id: string;
@@ -90,6 +91,7 @@ export async function GET(req: NextRequest) {
         hasPassword: Boolean(storedPw),
         isPasswordEncrypted: Boolean(storedPw && String(storedPw).startsWith('scrypt$')),
         parsedStaffDocs: normalizeStaffDocs((u as any).staffDocs),
+        ...(u.role === 'VENDOR' ? { compliance: evaluateBreederCompliance(u as any) } : {}),
       };
     });
 

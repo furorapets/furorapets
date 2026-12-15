@@ -44,6 +44,7 @@ import FileUploadField from '@/components/FileUploadField';
 
 export default function PartnerOnboardPage() {
   // Page Mode: 'LANDING' (default) or 'WIZARD' (filling onboarding details) or 'TRACK'
+  const [resumeBanner, setResumeBanner] = useState<string>('');
   const [pageMode, setPageMode] = useState<'LANDING' | 'WIZARD' | 'TRACK'>('LANDING');
 
   // Quick Register Form State (Landing Page)
@@ -88,6 +89,8 @@ export default function PartnerOnboardPage() {
   const [formData, setFormData] = useState({
     kennelRegNumber: '',
     kennelRegExpiry: '',
+    kciExpiryDate: '',
+    tradeLicenseExpiry: '',
     kennelRegDoc: '',
     govIdDoc: '',
     tradeLicenseDoc: '',
@@ -131,12 +134,11 @@ export default function PartnerOnboardPage() {
       const resumeParam = params.get('resume');
       if (emailParam) {
         setTrackEmail(emailParam);
-        handleLookupStatus(emailParam, resumeParam === 'true');
+        setRegForm((prev) => ({ ...prev, email: prev.email || emailParam }));
         if (tabParam === 'track') {
           setPageMode('TRACK');
-        } else if (resumeParam === 'true') {
-          setPageMode('WIZARD');
         }
+        handleLookupStatus(emailParam, resumeParam === 'true');
       }
     }
   }, []);
@@ -329,6 +331,8 @@ export default function PartnerOnboardPage() {
           ...prev,
           kennelRegNumber: data.data.kennelRegNumber || '',
           kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
+          kciExpiryDate: data.data.kciExpiryDate ? new Date(data.data.kciExpiryDate).toISOString().split('T')[0] : '',
+          tradeLicenseExpiry: data.data.tradeLicenseExpiry ? new Date(data.data.tradeLicenseExpiry).toISOString().split('T')[0] : '',
           kennelRegDoc: data.data.kennelRegDoc || '',
           govIdDoc: data.data.govIdDoc || '',
           tradeLicenseDoc: data.data.tradeLicenseDoc || '',
@@ -350,6 +354,7 @@ export default function PartnerOnboardPage() {
       // Transition smoothly from landing page into the details wizard!
       setPageMode('WIZARD');
       setWizardStep(1);
+      setResumeBanner('');
     } catch (err: any) {
       setRegError(err.message);
     } finally {
@@ -389,6 +394,8 @@ export default function PartnerOnboardPage() {
         ...prev,
         kennelRegNumber: data.data.kennelRegNumber || '',
         kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
+        kciExpiryDate: data.data.kciExpiryDate ? new Date(data.data.kciExpiryDate).toISOString().split('T')[0] : '',
+        tradeLicenseExpiry: data.data.tradeLicenseExpiry ? new Date(data.data.tradeLicenseExpiry).toISOString().split('T')[0] : '',
         kennelRegDoc: data.data.kennelRegDoc || '',
         govIdDoc: data.data.govIdDoc || '',
         tradeLicenseDoc: data.data.tradeLicenseDoc || '',
@@ -464,6 +471,11 @@ export default function PartnerOnboardPage() {
   };
 
   const validateStep2 = () => {
+    const isResumingWithSavedProof = Boolean(registeredVendor?.bankDetailsDoc && formData.bankDetailsDoc === registeredVendor.bankDetailsDoc);
+    if (!isResumingWithSavedProof) {
+      if (!formData.accountNumber.trim()) return 'Please enter your Bank Account Number';
+      if (!formData.ifscCode.trim()) return 'Please enter your Bank IFSC Code';
+    }
     if (!formData.bankDetailsDoc) return 'Please upload Bank Account Proof (Canceled Cheque / Passbook)';
     return null;
   };
@@ -523,6 +535,8 @@ export default function PartnerOnboardPage() {
           secondaryMapUrl: formData.hasSecondaryLocation ? (formData.secondaryMapUrl || registeredVendor?.secondaryMapUrl || '') : '',
           kennelRegNumber: formData.kennelRegNumber,
           kennelRegExpiry: formData.kennelRegExpiry,
+          kciExpiryDate: formData.kciExpiryDate || null,
+          tradeLicenseExpiry: formData.tradeLicenseExpiry || null,
           kennelRegDoc: formData.kennelRegDoc,
           govIdDoc: formData.govIdDoc,
           tradeLicenseDoc: formData.tradeLicenseDoc,
@@ -719,6 +733,13 @@ export default function PartnerOnboardPage() {
                             >
                               Return to Documents &rarr;
                             </button>
+                          </div>
+                        )}
+
+                        {resumeBanner && (
+                          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2">
+                            <Info className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                            <span>{resumeBanner}</span>
                           </div>
                         )}
 
@@ -953,6 +974,13 @@ export default function PartnerOnboardPage() {
                           </p>
                         </div>
 
+                        {resumeBanner && (
+                          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2">
+                            <Info className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                            <span>{resumeBanner}</span>
+                          </div>
+                        )}
+
                         {regError && (
                           <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
                             <AlertTriangle className="w-4 h-4 text-rose-500 flex-shrink-0 mt-0.5" />
@@ -1104,10 +1132,10 @@ export default function PartnerOnboardPage() {
                   Checklist
                 </span>
                 <h2 className="text-2xl font-black text-slate-900 mt-2">
-                  5 Documents You Will Need
+                  4 Mandatory Documents (+ Optional Supporting Docs)
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Keep photos or PDF scans of these documents ready on your device for instant upload.
+                  Keep photos or PDF scans of your 4 mandatory documents ready on your device for instant upload.
                 </p>
               </div>
 
@@ -1147,17 +1175,17 @@ export default function PartnerOnboardPage() {
                     4
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900">Registered Vet Clinic MoU</h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Written healthcare tie-up agreement with a registered veterinary practitioner.</p>
+                    <h4 className="text-xs font-bold text-slate-900">Registered Vet Clinic MoU <span className="text-[10px] font-semibold text-slate-400">(Optional)</span></h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Optional healthcare tie-up agreement with a registered veterinary practitioner.</p>
                   </div>
                 </div>
 
                 <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3 sm:col-span-2">
                   <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
-                    5
+                    4
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900">Bank Account Proof / Canceled Cheque</h4>
+                    <h4 className="text-xs font-bold text-slate-900">Bank Account Proof / Canceled Cheque <span className="text-[10px] font-semibold text-amber-700">(Mandatory)</span></h4>
                     <p className="text-[11px] text-slate-500 mt-0.5">Canceled cheque or bank passbook copy for direct escrow payout settlements.</p>
                   </div>
                 </div>
@@ -1432,11 +1460,37 @@ export default function PartnerOnboardPage() {
                         className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      Furora Admin HQ monitors expiration dates and alerts you before renewal is due.
-                    </p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Furora Admin HQ monitors expiration dates and alerts you before renewal is due.
+                      </p>
+                    </div>
                   </div>
-                </div>
+
+                  {/* Optional Secondary Document Expiry Dates */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1">
+                        KCI / Kennel Cert Expiry Date <span className="text-[10px] font-medium text-slate-400">(If separate)</span>
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.kciExpiryDate}
+                        onChange={(e) => setFormData({ ...formData, kciExpiryDate: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1">
+                        Municipal / Trade License Expiry <span className="text-[10px] font-medium text-slate-400">(Optional)</span>
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.tradeLicenseExpiry}
+                        onChange={(e) => setFormData({ ...formData, tradeLicenseExpiry: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                      />
+                    </div>
+                  </div>
 
                 {/* Kennel Facility Address & Google Maps Dispatch Pin */}
                 <div className="pt-3 border-t border-slate-100 space-y-3.5">
@@ -1892,33 +1946,43 @@ export default function PartnerOnboardPage() {
                   </div>
                   <div className="space-y-1.5 text-[11px] pt-1">
                     <div className="flex items-center justify-between text-slate-700">
-                      <span>1. KCI / AWBI Certificate:</span>
+                      <span>1. KCI / AWBI Certificate (Mandatory):</span>
                       <span className="text-emerald-700 font-bold flex items-center gap-1">
                         <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-slate-700">
-                      <span>2. Breeder Govt ID:</span>
+                      <span>2. Breeder Govt ID (Mandatory):</span>
                       <span className="text-emerald-700 font-bold flex items-center gap-1">
                         <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-slate-700">
-                      <span>3. Municipal / Trade License:</span>
+                      <span>3. Municipal / Trade License (Mandatory):</span>
                       <span className="text-emerald-700 font-bold flex items-center gap-1">
                         <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-slate-700">
-                      <span>4. Vet Clinic MoU:</span>
+                      <span>4. Bank Proof / Cancelled Cheque (Mandatory):</span>
                       <span className="text-emerald-700 font-bold flex items-center gap-1">
                         <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-slate-700">
-                      <span>5. Bank Proof (Cheque):</span>
-                      <span className="text-emerald-700 font-bold flex items-center gap-1">
-                        <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
+                      <span>5. Vet Clinic MoU (Optional):</span>
+                      {formData.vetAffiliationDoc ? (
+                        <span className="text-emerald-700 font-bold flex items-center gap-1">
+                          <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 font-medium">Optional — Not Provided</span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span>6. Supporting Documents (Optional):</span>
+                      <span className={`font-bold ${formData.otherDocs.length > 0 ? 'text-emerald-700' : 'text-slate-400 font-medium'}`}>
+                        {formData.otherDocs.length > 0 ? `${formData.otherDocs.length} File(s) Attached` : 'None Attached'}
                       </span>
                     </div>
                   </div>
@@ -2040,7 +2104,7 @@ export default function PartnerOnboardPage() {
                     ✓
                   </div>
                   <div>
-                    <strong className="text-slate-900 block">Step 2: 5 Compliance Documents Uploaded</strong>
+                    <strong className="text-slate-900 block">Step 2: Mandatory Compliance Documents Uploaded</strong>
                     <span className="text-[10px] text-slate-500">Stored securely on encrypted cloud storage</span>
                   </div>
                 </div>
@@ -2206,6 +2270,9 @@ export default function PartnerOnboardPage() {
                               kennelName: trackResult.name || prev.kennelName,
                             }));
                           }
+                          setResumeBanner(
+                            `Verify your Email OTP below to securely unlock and update flagged compliance documents for ${trackResult.name || trackEmail}.`
+                          );
                           setPageMode('LANDING');
                         }
                       }}
@@ -2235,6 +2302,9 @@ export default function PartnerOnboardPage() {
                               kennelName: trackResult.name || prev.kennelName,
                             }));
                           }
+                          setResumeBanner(
+                            `Complete quick registration & Email OTP verification below to unlock document upload for ${trackResult.name || trackEmail}.`
+                          );
                           setPageMode('LANDING');
                         }
                       }}

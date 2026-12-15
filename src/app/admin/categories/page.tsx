@@ -215,7 +215,7 @@ function CategoriesContent() {
 
   const loadData = async () => {
     try {
-      const res = await fetch('/api/categories');
+      const res = await fetch('/api/categories?all=true');
       if (res.ok) {
         const data = await res.json();
         const cats = data.data || [];
@@ -237,7 +237,7 @@ function CategoriesContent() {
       try {
         setLoading(true);
         const [res, vendRes] = await Promise.all([
-          fetch('/api/categories'),
+          fetch('/api/categories?all=true'),
           fetch('/api/vendors'),
         ]);
         const data = await res.json();

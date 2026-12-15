@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { sendVendorWelcomeEmail } from '@/lib/email';
+import { sendVendorWelcomeEmail, sendAdminNewBreederSubmissionEmail } from '@/lib/email';
 import { hashPassword } from '@/lib/password';
 import { checkPublicSubmissionRateLimit } from '@/lib/rate-limiter';
+import { getActiveAdminEmails } from '@/lib/breeder-compliance';
 
 function stripVendorSecrets(partner: any) {
   if (!partner) return partner;
@@ -138,6 +139,8 @@ export async function POST(req: NextRequest) {
       secondaryMapUrl,
       kennelRegNumber,
       kennelRegExpiry,
+      kciExpiryDate,
+      tradeLicenseExpiry,
       kennelRegDoc,
       govIdDoc,
       tradeLicenseDoc,
@@ -330,6 +333,8 @@ export async function POST(req: NextRequest) {
     }
 
     const parsedExpiry = kennelRegExpiry ? new Date(kennelRegExpiry) : null;
+    const parsedKciExpiry = kciExpiryDate ? new Date(kciExpiryDate) : null;
+    const parsedTradeLicenseExpiry = tradeLicenseExpiry ? new Date(tradeLicenseExpiry) : null;
     const stringifiedOtherDocs = otherDocs
       ? (typeof otherDocs === 'string' ? otherDocs : JSON.stringify(otherDocs))
       : null;
@@ -375,6 +380,8 @@ export async function POST(req: NextRequest) {
           secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : (existing.secondaryMapUrl || null),
           kennelRegNumber: kennelRegNumber.trim(),
           kennelRegExpiry: parsedExpiry,
+          kciExpiryDate: parsedKciExpiry,
+          tradeLicenseExpiry: parsedTradeLicenseExpiry,
           kennelRegDoc: kennelRegDoc.trim(),
           govIdDoc: govIdDoc.trim(),
           tradeLicenseDoc: tradeLicenseDoc.trim(),
@@ -425,6 +432,23 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      const mandatoryDocsCount = [kennelRegDoc, govIdDoc, tradeLicenseDoc, bankDetailsDoc].filter(Boolean).length;
+      const hasOptionalVetMou = Boolean(vetAffiliationDoc && vetAffiliationDoc.trim());
+      getActiveAdminEmails()
+        .then((adminEmails) =>
+          sendAdminNewBreederSubmissionEmail({
+            adminEmails,
+            vendorName: updated.name,
+            vendorEmail: updated.email,
+            phone: updated.phone,
+            city: updated.address,
+            kennelRegNumber: updated.kennelRegNumber,
+            uploadedDocsCount: mandatoryDocsCount,
+            hasOptionalVetMou,
+          })
+        )
+        .catch((err) => console.error('Failed to dispatch admin new breeder submission alert:', err?.message));
+
       return NextResponse.json({
         success: true,
         isResubmission: true,
@@ -451,6 +475,8 @@ export async function POST(req: NextRequest) {
         secondaryMapUrl: secondaryMapUrl ? secondaryMapUrl.trim() : null,
         kennelRegNumber: kennelRegNumber.trim(),
         kennelRegExpiry: parsedExpiry,
+        kciExpiryDate: parsedKciExpiry,
+        tradeLicenseExpiry: parsedTradeLicenseExpiry,
         kennelRegDoc: kennelRegDoc.trim(),
         govIdDoc: govIdDoc.trim(),
         tradeLicenseDoc: tradeLicenseDoc.trim(),
@@ -502,6 +528,23 @@ export async function POST(req: NextRequest) {
     sendVendorWelcomeEmail(newPartner.email, newPartner.name).catch((err) =>
       console.error('Failed to dispatch vendor welcome email:', err.message)
     );
+
+    const mandatoryDocsCount = [kennelRegDoc, govIdDoc, tradeLicenseDoc, bankDetailsDoc].filter(Boolean).length;
+    const hasOptionalVetMou = Boolean(vetAffiliationDoc && vetAffiliationDoc.trim());
+    getActiveAdminEmails()
+      .then((adminEmails) =>
+        sendAdminNewBreederSubmissionEmail({
+          adminEmails,
+          vendorName: newPartner.name,
+          vendorEmail: newPartner.email,
+          phone: newPartner.phone,
+          city: newPartner.address,
+          kennelRegNumber: newPartner.kennelRegNumber,
+          uploadedDocsCount: mandatoryDocsCount,
+          hasOptionalVetMou,
+        })
+      )
+      .catch((err) => console.error('Failed to dispatch admin new breeder submission alert:', err?.message));
 
     return NextResponse.json(
       {

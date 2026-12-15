@@ -1,7 +1,14 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { NextRequest } from 'next/server';
+import fs from 'fs/promises';
+import path from 'path';
+import prisma from '../src/lib/prisma';
 import { POST as postVendor } from '../src/app/api/vendors/route';
 import { PUT as updateVendor } from '../src/app/api/vendors/[id]/route';
 import { GET as checkPartnerStatus, POST as submitPartnerApplication } from '../src/app/api/vendor-onboarding/route';
+import { POST as uploadDocument } from '../src/app/api/upload/route';
+import { GET as getUsers } from '../src/app/api/users/route';
+import { deleteFromR2 } from '../src/lib/r2';
 import { TestSuiteContext } from './helpers/test-fixtures';
 
 describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
@@ -171,5 +178,138 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     expect(json.data.onboardingStatus).toBe('APPROVED');
     expect(json.data.role).toBe('VENDOR');
     ctx.trackUser(json.data.id);
+  });
+
+  it('Public Onboarding Uploads: allows unauthenticated uploads to all onboarding doc folders and rejects staff-only folders', async () => {
+    const allowedFolders = ['kennel-certs', 'breeder-kyc', 'trade-licenses', 'other-docs', 'bank-proofs', 'vet-certs'];
+    const createdLocalFiles: string[] = [];
+    const createdR2Keys: string[] = [];
+
+    try {
+      for (const folder of allowedFolders) {
+        const form = new FormData();
+        form.append('folder', folder);
+        form.append('file', new File([Buffer.from('%PDF-1.4\n%test')], `${folder}-doc.pdf`, { type: 'application/pdf' }));
+
+        const req = new NextRequest('http://localhost:3000/api/upload', {
+          method: 'POST',
+          headers: { 'x-forwarded-for': '203.0.113.77' },
+          body: form,
+        });
+        const res = await uploadDocument(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(json.success).toBe(true);
+        expect(json.url).toContain(`/${folder}/`);
+        if (json.storage === 'LOCAL_DISK' && json.url) {
+          createdLocalFiles.push(path.join(process.cwd(), 'public', json.url.replace(/^\//, '')));
+        } else if (json.storage === 'CLOUDFLARE_R2' && json.url) {
+          const parsedKey = String(json.url).replace(/^https?:\/\/[^/]+\//, '');
+          if (parsedKey) createdR2Keys.push(parsedKey);
+        }
+      }
+
+      for (const restrictedFolder of ['pets', 'orders/medical']) {
+        const form = new FormData();
+        form.append('folder', restrictedFolder);
+        form.append('file', new File([Buffer.from('%PDF-1.4\n%test')], 'pet.pdf', { type: 'application/pdf' }));
+        const req = new NextRequest('http://localhost:3000/api/upload', {
+          method: 'POST',
+          headers: { 'x-forwarded-for': '203.0.113.77' },
+          body: form,
+        });
+        const res = await uploadDocument(req);
+        expect(res.status).toBe(401);
+      }
+    } finally {
+      for (const filePath of createdLocalFiles) {
+        await fs.unlink(filePath).catch(() => {});
+      }
+      for (const key of createdR2Keys) {
+        await deleteFromR2(key).catch(() => {});
+      }
+    }
+  });
+
+  it('Admin Verification Gate: blocks APPROVE on DRAFT/incomplete breeder without mandatory docs, then succeeds once 4 mandatory docs exist (Vet MoU optional)', async () => {
+    const draftEmail = `draft_gate_${Date.now()}@furora.com`;
+    const draftUser = await prisma.user.create({
+      data: {
+        name: 'Draft Incomplete Kennel',
+        email: draftEmail,
+        phone: `+91 97${Math.floor(10000000 + Math.random() * 89999999)}`,
+        role: 'VENDOR',
+        onboardingStatus: 'DRAFT',
+      },
+    });
+    ctx.trackUser(draftUser.id);
+
+    const blockedReq = ctx.authRequest(
+      `http://localhost:3000/api/vendors/${draftUser.id}`,
+      'PUT',
+      { action: 'APPROVE' },
+      ctx.admin
+    );
+    const blockedRes = await updateVendor(blockedReq, { params: Promise.resolve({ id: draftUser.id }) });
+    const blockedJson = await blockedRes.json();
+    expect(blockedRes.status).toBe(400);
+    expect(blockedJson.success).toBe(false);
+    expect(blockedJson.error).toContain('Cannot approve breeder');
+
+    const submitReq = ctx.authRequest('http://localhost:3000/api/vendor-onboarding', 'POST', {
+      name: 'Draft Incomplete Kennel',
+      email: draftEmail,
+      phone: draftUser.phone,
+      address: 'Kochi, Kerala',
+      kennelRegNumber: 'AWBI-KL-2026-101',
+      kennelRegDoc: 'https://docs.furora.com/awbi-cert.pdf',
+      govIdDoc: 'https://docs.furora.com/aadhaar.pdf',
+      tradeLicenseDoc: 'https://docs.furora.com/trade.pdf',
+      bankDetailsDoc: 'https://docs.furora.com/cheque.pdf',
+      kciExpiryDate: '2027-06-30',
+      tradeLicenseExpiry: '2027-08-15',
+      ethicalDeclaration: true,
+    });
+    const submitRes = await submitPartnerApplication(submitReq);
+    const submitJson = await submitRes.json();
+    expect(submitRes.status).toBe(200);
+    expect(submitJson.data.onboardingStatus).toBe('PENDING');
+
+    const approveReq = ctx.authRequest(
+      `http://localhost:3000/api/vendors/${draftUser.id}`,
+      'PUT',
+      { action: 'APPROVE' },
+      ctx.admin
+    );
+    const approveRes = await updateVendor(approveReq, { params: Promise.resolve({ id: draftUser.id }) });
+    const approveJson = await approveRes.json();
+    expect(approveRes.status).toBe(200);
+    expect(approveJson.data.onboardingStatus).toBe('APPROVED');
+    expect(approveJson.data.compliance).toBeDefined();
+  });
+
+  it('Users Endpoint Compliance: GET /api/users?role=VENDOR returns evaluated compliance status', async () => {
+    const expiredVendor = await prisma.user.create({
+      data: {
+        name: 'Expired Cert Test Kennel',
+        email: `expired_user_ep_${Date.now()}@furora.com`,
+        phone: `+91 96${Math.floor(10000000 + Math.random() * 89999999)}`,
+        role: 'VENDOR',
+        onboardingStatus: 'APPROVED',
+        kennelRegExpiry: new Date('2020-01-01'),
+      },
+    });
+    ctx.trackUser(expiredVendor.id);
+
+    const req = ctx.authRequest('http://localhost:3000/api/users?role=VENDOR', 'GET', undefined, ctx.admin);
+    const res = await getUsers(req);
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.success).toBe(true);
+    const matched = (json.data || []).find((u: any) => u.id === expiredVendor.id);
+    expect(matched).toBeDefined();
+    expect(matched.compliance).toBeDefined();
+    expect(matched.compliance.hasExpiredCert).toBe(true);
   });
 });

@@ -9,6 +9,7 @@ import {
   Search,
   CheckCircle2,
   Clock,
+  Calendar,
   AlertTriangle,
   XCircle,
   FileText,
@@ -39,6 +40,7 @@ import {
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import FileUploadField from '@/components/FileUploadField';
+import MultiDocumentUpload, { type UploadedDocItem } from '@/components/MultiDocumentUpload';
 import AdminVendorOverwriteModal from '@/components/admin/AdminVendorOverwriteModal';
 import BreederStatementModal from '@/components/admin/BreederStatementModal';
 import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
@@ -172,7 +174,12 @@ function VendorsContent() {
     govIdDoc: '',
     tradeLicenseDoc: '',
     vetAffiliationDoc: '',
+    otherDocs: [] as UploadedDocItem[],
     bankDetailsDoc: '',
+    bankAccountName: '',
+    bankName: '',
+    bankAccountNumber: '',
+    bankIfsc: '',
     onboardingStatus: 'APPROVED',
     assignedCategories: [] as string[],
   });
@@ -291,7 +298,12 @@ function VendorsContent() {
         govIdDoc: '',
         tradeLicenseDoc: '',
         vetAffiliationDoc: '',
+        otherDocs: [],
         bankDetailsDoc: '',
+        bankAccountName: '',
+        bankName: '',
+        bankAccountNumber: '',
+        bankIfsc: '',
         onboardingStatus: 'APPROVED',
         assignedCategories: [],
       });
@@ -302,6 +314,15 @@ function VendorsContent() {
       setOnboardSubmitting(false);
     }
   };
+
+  const reviewingCanApprove = Boolean(
+    reviewingVendor &&
+      reviewingVendor.kennelRegNumber &&
+      reviewingVendor.kennelRegDoc &&
+      reviewingVendor.govIdDoc &&
+      reviewingVendor.tradeLicenseDoc &&
+      reviewingVendor.bankDetailsDoc
+  );
 
   // Handle Review Action (Approve, Request Changes, Reject)
   const handleReviewSubmit = async (e: React.FormEvent) => {
@@ -438,7 +459,18 @@ function VendorsContent() {
 
   const openReviewModal = (vendor: any) => {
     setReviewingVendor(vendor);
-    setFeedbackAction(vendor.onboardingStatus === 'APPROVED' ? 'APPROVE' : 'REQUEST_CHANGES');
+    const hasMandatory = Boolean(
+      vendor.kennelRegNumber &&
+      vendor.kennelRegDoc &&
+      vendor.govIdDoc &&
+      vendor.tradeLicenseDoc &&
+      vendor.bankDetailsDoc
+    );
+    setFeedbackAction(
+      vendor.onboardingStatus === 'APPROVED' || (vendor.onboardingStatus === 'PENDING' && hasMandatory)
+        ? 'APPROVE'
+        : 'REQUEST_CHANGES'
+    );
     setFeedbackNotes(vendor.onboardingNotes || '');
     let currentAssigned: string[] = [];
     try {
@@ -781,6 +813,12 @@ function VendorsContent() {
                 </tr>
               ) : (
                 filteredVendors.map((v) => {
+                  const uploadedMandatoryCount = [
+                    v.kennelRegDoc,
+                    v.govIdDoc,
+                    v.tradeLicenseDoc,
+                    v.bankDetailsDoc,
+                  ].filter(Boolean).length;
                   const hasAllDocs = Boolean(
                     v.kennelRegDoc && v.govIdDoc && v.tradeLicenseDoc && v.bankDetailsDoc
                   );
@@ -990,10 +1028,10 @@ function VendorsContent() {
                               ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
                               : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
                           }`}
-                          title={`Click to inspect all 5 compliance documents for ${v.name}`}
+                          title={`Click to inspect compliance documents (${uploadedMandatoryCount}/4 mandatory uploaded) for ${v.name}`}
                         >
                           <FileText className="w-3 h-3 text-slate-500" />
-                          <span>5 Docs</span>
+                          <span>{uploadedMandatoryCount}/4 Docs</span>
                           {v.onboardingStatus === 'DRAFT' ? (
                             <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" title="In Wizard" />
                           ) : hasAllDocs ? (
@@ -1246,16 +1284,18 @@ function VendorsContent() {
                       desc: 'Municipal Trade License and pet shop/breeding establishment registration',
                     },
                     {
-                      title: '4. Registered Vet Clinic Tie-up / Healthcare MoU',
-                      url: reviewingVendor.vetAffiliationDoc,
-                      key: 'vetAffiliationDoc',
-                      desc: 'Formal healthcare contract guaranteeing regular veterinary checkups and vaccination protocol',
-                    },
-                    {
-                      title: '5. Bank Account Proof / Canceled Cheque',
+                      title: '4. Bank Account Proof / Canceled Cheque',
                       url: reviewingVendor.bankDetailsDoc,
                       key: 'bankDetailsDoc',
                       desc: 'Verified bank payout proof for settlement of completed puppy orders',
+                      optional: false,
+                    },
+                    {
+                      title: '5. Registered Vet Clinic Tie-up / Healthcare MoU (Optional)',
+                      url: reviewingVendor.vetAffiliationDoc,
+                      key: 'vetAffiliationDoc',
+                      desc: '(Optional) Healthcare contract guaranteeing regular veterinary checkups and vaccination protocol',
+                      optional: true,
                     },
                   ].map((doc, idx) => {
                     const flag = docFlags[doc.key];
@@ -1305,6 +1345,10 @@ function VendorsContent() {
                             ) : reviewingVendor.onboardingStatus === 'DRAFT' ? (
                               <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
                                 Awaiting Wizard Upload
+                              </span>
+                            ) : doc.optional ? (
+                              <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                                Optional
                               </span>
                             ) : (
                               <span className="text-[11px] font-semibold text-rose-500 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
@@ -1451,6 +1495,110 @@ function VendorsContent() {
                 </div>
               </div>
 
+              {/* Certificate Expiries, Bank Settlement, and Supporting Documents */}
+              <div className="space-y-3 pt-2 border-t border-slate-100">
+                {allCategories.length === 0 && (
+                  <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-900">
+                    No pet categories created yet. You can create categories under{' '}
+                    <strong>Catalog &rarr; Categories</strong> and assign them later, or approve all breeds by default.
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Certificate Expiry Summary */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-[11px]">
+                    <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Certificate Validity &amp; Expiries</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>AWBI / Reg Expiry:</span>
+                      <strong className="text-slate-900">
+                        {reviewingVendor.kennelRegExpiry
+                          ? new Date(reviewingVendor.kennelRegExpiry).toLocaleDateString('en-IN')
+                          : 'Not set'}
+                      </strong>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>KCI Cert Expiry:</span>
+                      <strong className="text-slate-900">
+                        {reviewingVendor.kciExpiryDate
+                          ? new Date(reviewingVendor.kciExpiryDate).toLocaleDateString('en-IN')
+                          : 'Same / Not set'}
+                      </strong>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Trade License Expiry:</span>
+                      <strong className="text-slate-900">
+                        {reviewingVendor.tradeLicenseExpiry
+                          ? new Date(reviewingVendor.tradeLicenseExpiry).toLocaleDateString('en-IN')
+                          : 'Not set'}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Bank Settlement Account */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-[11px]">
+                    <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Bank Settlement Account</span>
+                    </div>
+                    <div className="flex justify-between gap-2 text-slate-600">
+                      <span>Beneficiary:</span>
+                      <strong className="text-slate-900 truncate">{reviewingVendor.bankAccountName || 'Not provided'}</strong>
+                    </div>
+                    <div className="flex justify-between gap-2 text-slate-600">
+                      <span>Bank:</span>
+                      <strong className="text-slate-900 truncate">{reviewingVendor.bankName || 'Not provided'}</strong>
+                    </div>
+                    <div className="flex justify-between gap-2 text-slate-600">
+                      <span>Account / IFSC:</span>
+                      <strong className="text-slate-900 font-mono">
+                        {reviewingVendor.bankAccountNumber || 'Via cheque'}
+                        {reviewingVendor.bankIfsc ? ` · ${reviewingVendor.bankIfsc}` : ''}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Other Supporting Documents */}
+                {(() => {
+                  let extraDocs: Array<{ name: string; url: string; category?: string }> = [];
+                  try {
+                    if (reviewingVendor.otherDocs) {
+                      extraDocs =
+                        typeof reviewingVendor.otherDocs === 'string'
+                          ? JSON.parse(reviewingVendor.otherDocs)
+                          : reviewingVendor.otherDocs;
+                    }
+                  } catch {
+                    extraDocs = [];
+                  }
+                  if (!Array.isArray(extraDocs) || extraDocs.length === 0) return null;
+                  return (
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                      <div className="text-[11px] font-bold text-slate-900">
+                        Other Supporting Documents ({extraDocs.length})
+                      </div>
+                      <div className="space-y-1.5">
+                        {extraDocs.map((d, dIdx) => (
+                          <div key={dIdx} className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px]">
+                            <span className="font-medium text-slate-800 truncate">{d.name || `Document ${dIdx + 1}`}</span>
+                            <button
+                              type="button"
+                              onClick={() => setViewingDocument({ title: d.name || `Supporting Document ${dIdx + 1}`, url: d.url })}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold shrink-0"
+                            >
+                              <Eye className="w-3 h-3" /> View
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
               {/* Action Form */}
               <form onSubmit={handleReviewSubmit} className="pt-3 border-t border-slate-100 space-y-3">
                 <div className="space-y-1.5">
@@ -1460,8 +1608,14 @@ function VendorsContent() {
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
+                      disabled={!reviewingCanApprove}
                       onClick={() => setFeedbackAction('APPROVE')}
-                      className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                      title={
+                        reviewingCanApprove
+                          ? 'Approve breeder account'
+                          : 'Locked until KCI/AWBI Reg #, Certificate, Govt ID, Trade License & Bank Proof are uploaded'
+                      }
+                      className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed ${
                         feedbackAction === 'APPROVE'
                           ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -1494,6 +1648,14 @@ function VendorsContent() {
                       <X className="w-3.5 h-3.5" /> Reject
                     </button>
                   </div>
+                  {!reviewingCanApprove && (
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Approval locked:</strong> The breeder must upload their Kennel Reg #, KCI/AWBI Certificate, Govt ID, Trade License, and Bank Proof before approval. Use <strong>Request Changes</strong> or wait for the breeder&apos;s onboarding submission.
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Feedback Notes (Mandatory for Request Changes & Reject) */}
@@ -1534,7 +1696,7 @@ function VendorsContent() {
                   </button>
                   <button
                     type="submit"
-                    disabled={reviewSubmitting}
+                    disabled={reviewSubmitting || (feedbackAction === 'APPROVE' && !reviewingCanApprove)}
                     className={`px-4 py-1.5 rounded-xl text-xs font-bold text-white transition flex items-center gap-1.5 shadow-sm active:scale-95 ${
                       feedbackAction === 'APPROVE'
                         ? 'bg-emerald-600 hover:bg-emerald-700'
@@ -1893,10 +2055,10 @@ function VendorsContent() {
                 </div>
               </div>
 
-              {/* 5 Compliance Docs */}
+              {/* 4 Mandatory + Optional Compliance Docs */}
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900 block">5 Compliance Accreditation Documents *</span>
+                  <span className="text-xs font-bold text-slate-900 block">4 Mandatory Compliance Documents (+ Optional Docs) *</span>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                     ⚡ Secure Encrypted Storage
                   </span>
@@ -1943,13 +2105,64 @@ function VendorsContent() {
                 />
 
                 <FileUploadField
-                  label="5. Bank Proof / Canceled Cheque"
+                  label="4. Bank Proof / Canceled Cheque"
                   description="Canceled cheque or bank statement showing account number and IFSC"
                   value={formData.bankDetailsDoc}
                   onChange={(url) => setFormData((prev) => ({ ...prev, bankDetailsDoc: url }))}
                   folder="compliance/bank"
                   required={true}
                   badge="Bank Settlement"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Beneficiary Account Name</label>
+                    <input
+                      type="text"
+                      placeholder="Account holder name"
+                      value={formData.bankAccountName}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, bankAccountName: e.target.value }))}
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Bank Name</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. HDFC Bank"
+                      value={formData.bankName}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, bankName: e.target.value }))}
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Account Number</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 50200088991122"
+                      value={formData.bankAccountNumber}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, bankAccountNumber: e.target.value }))}
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">IFSC Code</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. HDFC0001234"
+                      value={formData.bankIfsc}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, bankIfsc: e.target.value.toUpperCase() }))}
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <MultiDocumentUpload
+                  label="Other Supporting Documents (Optional)"
+                  description="Pedigree papers, show certificates, facility photos, or extra licenses"
+                  documents={formData.otherDocs}
+                  onChange={(docs) => setFormData((prev) => ({ ...prev, otherDocs: docs }))}
+                  folder="other-docs"
                 />
               </div>
 
@@ -2179,7 +2392,10 @@ function VendorsContent() {
                       inspectingVendorDocs.bankDetailsDoc,
                     ].every(Boolean) ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Mandatory Docs Verified
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />{' '}
+                        {inspectingVendorDocs.onboardingStatus === 'APPROVED'
+                          ? 'Verified & Approved'
+                          : '4/4 Docs Uploaded'}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">

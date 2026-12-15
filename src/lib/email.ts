@@ -173,6 +173,64 @@ export async function sendVendorWelcomeEmail(vendorEmail: string, vendorName: st
   return sendEmail({ to: vendorEmail, subject, html });
 }
 
+export async function sendAdminNewBreederSubmissionEmail(params: {
+  adminEmails: string[];
+  vendorName: string;
+  vendorEmail: string;
+  phone?: string | null;
+  city?: string | null;
+  kennelRegNumber?: string | null;
+  uploadedDocsCount: number;
+  hasOptionalVetMou: boolean;
+}) {
+  const {
+    adminEmails,
+    vendorName,
+    vendorEmail,
+    phone,
+    city,
+    kennelRegNumber,
+    uploadedDocsCount,
+    hasOptionalVetMou,
+  } = params;
+  if (!adminEmails.length) return { success: true };
+
+  const subject = `[Furora Admin] New Breeder Compliance Submission Ready for Review — ${vendorName}`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0f172a; padding: 20px 24px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 20px;">FURORA COMPLIANCE DESK</h1>
+        <p style="color: #94a3b8; margin: 4px 0 0; font-size: 12px;">Breeder Application Submitted for Admin Verification</p>
+      </div>
+      <div style="padding: 24px;">
+        <h2 style="color: #1e293b; font-size: 17px; margin-top: 0;">${vendorName} is Ready for Review</h2>
+        <p style="color: #475569; font-size: 13px; line-height: 1.6;">
+          A breeder applicant has uploaded their mandatory compliance documents and submitted their kennel profile for Admin verification.
+        </p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 13px; color: #334155;">
+          <div><strong>Kennel / Seller:</strong> ${vendorName}</div>
+          <div><strong>Email:</strong> ${vendorEmail}</div>
+          ${phone ? `<div><strong>Mobile:</strong> ${phone}</div>` : ''}
+          ${city ? `<div><strong>Location:</strong> ${city}</div>` : ''}
+          ${kennelRegNumber ? `<div><strong>KCI / AWBI Reg No.:</strong> ${kennelRegNumber}</div>` : ''}
+          <div><strong>Mandatory Compliance Docs:</strong> ${uploadedDocsCount}/4 uploaded</div>
+          <div><strong>Vet Clinic MoU (Optional):</strong> ${hasOptionalVetMou ? 'Uploaded' : 'Not provided'}</div>
+        </div>
+        <p style="color: #475569; font-size: 13px;">
+          Please open <strong>Admin &rarr; Breeders / Sellers &rarr; Review</strong> to inspect the uploaded certificates and bank proof before approving or requesting changes.
+        </p>
+      </div>
+    </div>
+  `;
+
+  let anyOk = false;
+  for (const to of adminEmails) {
+    const res = await sendEmail({ to, subject, html });
+    if (res.success) anyOk = true;
+  }
+  return { success: anyOk };
+}
+
 export interface VendorApprovalEmailOptions {
   vendorEmail: string;
   vendorName: string;

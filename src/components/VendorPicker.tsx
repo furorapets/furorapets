@@ -188,21 +188,25 @@ export default function VendorPicker({
           filteredVendors.map((v) => {
             const isSelected = selectedVendorId === v.id;
             const isExpired = Boolean(v.compliance?.hasExpiredCert);
-            const isExpiringSoon = !isExpired && Boolean(v.compliance?.hasExpiringSoonCert);
+            const isUnapproved = Boolean(v.onboardingStatus && v.onboardingStatus !== 'APPROVED');
+            const isBlocked = isExpired || isUnapproved;
+            const isExpiringSoon = !isBlocked && Boolean(v.compliance?.hasExpiringSoonCert);
             return (
               <div
                 key={v.id}
                 onClick={() => {
-                  if (isExpired) return;
+                  if (isBlocked) return;
                   onSelectVendor(v.id);
                 }}
                 title={
                   isExpired
                     ? `Blocked: ${(v.compliance?.expiredCerts || []).map((c: any) => `${c.label} expired ${c.expiryDate}`).join(', ')}`
+                    : isUnapproved
+                    ? `Blocked: Breeder verification status is ${v.onboardingStatus} (must be APPROVED first)`
                     : undefined
                 }
                 className={`p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
-                  isExpired
+                  isBlocked
                     ? 'bg-rose-50/70 border-rose-200 text-rose-900 opacity-75 cursor-not-allowed'
                     : isSelected
                     ? 'bg-slate-900 text-white border-slate-900 shadow-soft cursor-pointer'
@@ -212,7 +216,7 @@ export default function VendorPicker({
                 <div className="flex items-start gap-2.5 min-w-0 flex-1">
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                      isExpired
+                      isBlocked
                         ? 'bg-rose-100 text-rose-700'
                         : isSelected
                         ? 'bg-white/10 text-emerald-300'
@@ -227,6 +231,10 @@ export default function VendorPicker({
                       {isExpired ? (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-rose-600 text-white">
                           CERT EXPIRED • BLOCKED
+                        </span>
+                      ) : isUnapproved ? (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-600 text-white">
+                          {v.onboardingStatus} • NOT APPROVED
                         </span>
                       ) : isExpiringSoon ? (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
@@ -249,6 +257,12 @@ export default function VendorPicker({
                     {isExpired && v.compliance?.expiredCerts?.[0] && (
                       <p className="text-[10px] font-bold text-rose-700">
                         {v.compliance.expiredCerts[0].label} expired {v.compliance.expiredCerts[0].expiryDate} — renew to assign
+                      </p>
+                    )}
+
+                    {!isExpired && isUnapproved && (
+                      <p className="text-[10px] font-bold text-amber-800">
+                        Awaiting Admin verification &amp; approval — cannot assign yet
                       </p>
                     )}
 
