@@ -74,6 +74,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
         inspections: {
           orderBy: { timestamp: 'desc' },
           select: {
+            petId: true,
             photos: true,
             video: true,
             notes: true,
@@ -87,6 +88,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
         medicalRecords: {
           orderBy: { timestamp: 'desc' },
           select: {
+            petId: true,
             result: true,
             reason: true,
             proofDocs: true,
@@ -168,9 +170,17 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       try { videos = JSON.parse(order.pet.videos || '[]'); } catch (e) {}
     }
 
-    // Combine customer-safe documents from order, pet, and clinic medical proofDocs
+    const preInspectionStatuses = new Set(['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', 'PET_ASSIGNED', 'PICKUP_ASSIGNED']);
+    const activeOrderInspections = preInspectionStatuses.has(order.status)
+      ? []
+      : (order.inspections || []).filter((i: any) => !order.petId || i.petId === order.petId);
+    const activeOrderMedicalRecords = preInspectionStatuses.has(order.status)
+      ? []
+      : (order.medicalRecords || []).filter((m: any) => !order.petId || m.petId === order.petId);
+
+    // Combine customer-safe documents from order, pet, and active clinic medical proofDocs
     const medicalProofDocs: Array<{ id: string; type: string; fileName: string; fileUrl: string; uploadedAt: any }> = [];
-    for (const mr of order.medicalRecords || []) {
+    for (const mr of activeOrderMedicalRecords) {
       try {
         const urls = JSON.parse(mr.proofDocs || '[]');
         if (Array.isArray(urls)) {
@@ -237,7 +247,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
     }
 
     // Parse inspection photos
-    const processedInspections = (order.inspections || []).map((insp) => {
+    const processedInspections = activeOrderInspections.map((insp) => {
       let inspPhotos: string[] = [];
       try {
         inspPhotos = JSON.parse(insp.photos || '[]');
@@ -257,7 +267,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
     let etaText = 'Estimated dispatch within 24 hours';
 
     const status = order.status;
-    const latestMed = order.medicalRecords?.[0] || null;
+    const latestMed = activeOrderMedicalRecords[0] || null;
     const latestInsp = processedInspections[0] || null;
     const isInspFailed = status === 'INSPECTION_FAILED' || latestInsp?.result === 'FAIL';
     const isMedFailed = status === 'MEDICAL_FAILED' || latestMed?.result === 'FAILED';
@@ -480,8 +490,8 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       },
       inspections: processedInspections,
       latestInspection: processedInspections.length > 0 ? processedInspections[0] : null,
-      medicalStatus: order.medicalRecords.length > 0 ? order.medicalRecords[0].result : (['READY_FOR_DELIVERY', 'DELIVERY_COMPLETED', 'MEDICAL_APPROVED'].includes(order.status) ? 'APPROVED' : 'PENDING'),
-      medicalRecords: order.medicalRecords,
+      medicalStatus: activeOrderMedicalRecords.length > 0 ? activeOrderMedicalRecords[0].result : (['READY_FOR_DELIVERY', 'DELIVERY_COMPLETED', 'MEDICAL_APPROVED'].includes(order.status) ? 'APPROVED' : 'PENDING'),
+      medicalRecords: activeOrderMedicalRecords,
       deliveryRecord: order.deliveryRecord,
       verifiedDocuments,
       liveTracking,

@@ -94,10 +94,10 @@ function SalesOrdersContent() {
       if (ordersData.success) {
         const list = ordersData.data || [];
         setOrders(list);
-        if (inspectingOrder) {
-          const fresh = list.find((o: any) => o.id === inspectingOrder.id);
-          if (fresh) setInspectingOrder(fresh);
-        }
+        setInspectingOrder((curr: any | null) => {
+          if (!curr) return null;
+          return list.find((o: any) => o.id === curr.id) || curr;
+        });
       }
       if (catsData.success) {
         setCategories(catsData.data || []);

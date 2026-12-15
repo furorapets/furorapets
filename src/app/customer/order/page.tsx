@@ -36,6 +36,7 @@ function CustomerOrderContent() {
   const [productPackage, setProductPackage] = useState('Furora Premium Pet Care & Delivery Package');
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
   const [customerContact, setCustomerContact] = useState('');
+  const [customerEmail, setCustomerEmail] = useState(currentUser?.email || '');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<any | null>(null);
@@ -43,6 +44,9 @@ function CustomerOrderContent() {
   useEffect(() => {
     if (currentUser?.name && !customerName) {
       setCustomerName(currentUser.name);
+    }
+    if (currentUser?.email && !customerEmail) {
+      setCustomerEmail(currentUser.email);
     }
   }, [currentUser]);
 
@@ -126,6 +130,7 @@ function CustomerOrderContent() {
           productOrPackage: productPackage,
           customerName,
           customerContact,
+          ...(customerEmail.trim() ? { customerEmail: customerEmail.trim() } : {}),
           deliveryAddress,
           paymentStatus: 'PENDING',
         }),
@@ -266,6 +271,13 @@ function CustomerOrderContent() {
         </h2>
 
         <form onSubmit={handlePlaceOrder} className="space-y-5 text-xs">
+          {(categories.length === 0 || breeds.length === 0) && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+              {categories.length === 0
+                ? 'No pet categories are available for ordering yet. Please check back once categories are published.'
+                : 'No active breeds exist under this category yet. Choose another category to continue.'}
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
@@ -356,6 +368,19 @@ function CustomerOrderContent() {
 
               <div className="md:col-span-2">
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Notification &amp; Delivery OTP Email
+                </label>
+                <input
+                  type="email"
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  placeholder="your.email@example.com (for tracking link & handover OTP)"
+                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                   Delivery Address
                 </label>
                 <textarea
@@ -377,7 +402,7 @@ function CustomerOrderContent() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || categories.length === 0 || breeds.length === 0}
               className="inline-flex items-center justify-center px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 shadow-soft transition disabled:opacity-50 cursor-pointer"
             >
               {submitting ? 'Placing Order...' : 'Confirm Order & Pay'} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />

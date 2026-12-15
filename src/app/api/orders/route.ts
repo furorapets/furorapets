@@ -78,6 +78,7 @@ export async function GET(req: NextRequest) {
         documents: {
           select: {
             id: true,
+            petId: true,
             type: true,
             fileName: true,
             fileUrl: true,
@@ -88,11 +89,13 @@ export async function GET(req: NextRequest) {
         medicalRecords: {
           select: {
             id: true,
+            petId: true,
             result: true,
             reason: true,
             proofDocs: true,
             timestamp: true,
           },
+          orderBy: { timestamp: 'desc' },
         },
         deliveryRecord: {
           select: {
@@ -110,6 +113,7 @@ export async function GET(req: NextRequest) {
         inspections: {
           select: {
             id: true,
+            petId: true,
             result: true,
             failureReason: true,
             physicalCondition: true,

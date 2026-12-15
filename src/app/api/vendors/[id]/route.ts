@@ -69,6 +69,7 @@ export async function GET(
               orderBy: { timestamp: 'desc' },
               select: {
                 id: true,
+                petId: true,
                 result: true,
                 physicalCondition: true,
                 notes: true,
@@ -82,6 +83,7 @@ export async function GET(
               orderBy: { timestamp: 'desc' },
               select: {
                 id: true,
+                petId: true,
                 result: true,
                 reason: true,
                 proofDocs: true,
@@ -220,8 +222,15 @@ export async function GET(
         }
       }
 
-      const latestMedical = o.medicalRecords?.[0] || null;
-      const latestInspection = o.inspections?.[0] || null;
+      const preInspectionStatuses = new Set(['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', 'PET_ASSIGNED', 'PICKUP_ASSIGNED']);
+      const scopedMedRecords = preInspectionStatuses.has(o.status)
+        ? []
+        : (o.medicalRecords || []).filter((r: any) => !o.pet?.id || !r.petId || r.petId === o.pet.id);
+      const scopedInspections = preInspectionStatuses.has(o.status)
+        ? []
+        : (o.inspections || []).filter((r: any) => !o.pet?.id || !r.petId || r.petId === o.pet.id);
+      const latestMedical = scopedMedRecords[0] || null;
+      const latestInspection = scopedInspections[0] || null;
       const medicalOutcome: 'APPROVED' | 'FAILED' | 'PENDING' =
         latestMedical?.result === 'APPROVED' ||
         ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status)

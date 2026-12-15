@@ -156,8 +156,15 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const paidAmount = isPaid ? discussed : 0;
     const pendingAmount = !isVoided && !isPaid ? discussed : 0;
 
-    const inspections = (order?.inspections?.length ? order.inspections : petObj?.inspections) || [];
-    const medicalRecords = (order?.medicalRecords?.length ? order.medicalRecords : petObj?.medicalRecords) || [];
+    const preStageStatuses = new Set(['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', 'PET_ASSIGNED', 'PICKUP_ASSIGNED']);
+    const rawInspections = (order?.inspections?.length ? order.inspections : petObj?.inspections) || [];
+    const rawMedicalRecords = (order?.medicalRecords?.length ? order.medicalRecords : petObj?.medicalRecords) || [];
+    const inspections = order && preStageStatuses.has(order.status)
+      ? []
+      : rawInspections.filter((r: any) => !petObj?.id || !r.petId || r.petId === petObj.id);
+    const medicalRecords = order && preStageStatuses.has(order.status)
+      ? []
+      : rawMedicalRecords.filter((r: any) => !petObj?.id || !r.petId || r.petId === petObj.id);
     const latestInspection = inspections[0] || null;
     const latestMedical = medicalRecords[0] || null;
 

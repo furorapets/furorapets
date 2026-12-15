@@ -335,9 +335,27 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
           });
         }
 
-        // Clear any stale POD/Certificate from prior attempts
+        // Clear any stale POD/Certificate and old-run verification docs from prior attempts
         await tx.deliveryRecord.deleteMany({ where: { orderId: txOrder.id } });
         await tx.certificate.deleteMany({ where: { orderId: txOrder.id } });
+        await tx.document.deleteMany({
+          where: {
+            orderId: txOrder.id,
+            type: {
+              in: [
+                'PET_PICKUP_PHOTO',
+                'KENNEL_VACCINATION_CARD',
+                'KENNEL_DEWORMING_RECORD',
+                'KENNEL_KCI_PEDIGREE',
+                'KENNEL_PEDIGREE_CERTIFICATE',
+                'VET_MEDICAL_CERTIFICATE',
+                'VET_VIRAL_TEST_REPORT',
+                'DELIVERY_HANDOVER_PHOTO',
+                'DELIVERY_SIGNED_REPORT',
+              ],
+            },
+          },
+        });
 
         await tx.pet.update({
           where: { id: txPet.id },
@@ -467,6 +485,24 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
 
       await tx.deliveryRecord.deleteMany({ where: { orderId: txOrder.id } });
       await tx.certificate.deleteMany({ where: { orderId: txOrder.id } });
+      await tx.document.deleteMany({
+        where: {
+          orderId: txOrder.id,
+          type: {
+            in: [
+              'PET_PICKUP_PHOTO',
+              'KENNEL_VACCINATION_CARD',
+              'KENNEL_DEWORMING_RECORD',
+              'KENNEL_KCI_PEDIGREE',
+              'KENNEL_PEDIGREE_CERTIFICATE',
+              'VET_MEDICAL_CERTIFICATE',
+              'VET_VIRAL_TEST_REPORT',
+              'DELIVERY_HANDOVER_PHOTO',
+              'DELIVERY_SIGNED_REPORT',
+            ],
+          },
+        },
+      });
 
       const vendorUpdateData: any = {
         petId: null,
@@ -590,6 +626,24 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
 
       await tx.deliveryRecord.deleteMany({ where: { orderId: txOrder.id } });
       await tx.certificate.deleteMany({ where: { orderId: txOrder.id } });
+      await tx.document.deleteMany({
+        where: {
+          orderId: txOrder.id,
+          type: {
+            in: [
+              'PET_PICKUP_PHOTO',
+              'KENNEL_VACCINATION_CARD',
+              'KENNEL_DEWORMING_RECORD',
+              'KENNEL_KCI_PEDIGREE',
+              'KENNEL_PEDIGREE_CERTIFICATE',
+              'VET_MEDICAL_CERTIFICATE',
+              'VET_VIRAL_TEST_REPORT',
+              'DELIVERY_HANDOVER_PHOTO',
+              'DELIVERY_SIGNED_REPORT',
+            ],
+          },
+        },
+      });
 
       return tx.order.update({
         where: { id: txOrder.id },

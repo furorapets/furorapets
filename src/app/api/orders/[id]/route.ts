@@ -663,6 +663,39 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       const updated = await prisma.$transaction(async (tx) => {
         await tx.deliveryRecord.deleteMany({ where: { orderId: existingOrder.id } });
         await tx.certificate.deleteMany({ where: { orderId: existingOrder.id } });
+        await tx.inspectionRecord.deleteMany({ where: { orderId: existingOrder.id } });
+        await tx.medicalRecord.deleteMany({ where: { orderId: existingOrder.id } });
+
+        const docTypesToClear =
+          revertTarget === 'PET_ASSIGNED'
+            ? [
+                'PET_PICKUP_PHOTO',
+                'VET_MEDICAL_CERTIFICATE',
+                'VET_VIRAL_TEST_REPORT',
+                'DELIVERY_HANDOVER_PHOTO',
+                'DELIVERY_SIGNED_REPORT',
+                'DELIVERY_REPORT',
+                'CUSTOMER_REFUND_PROOF',
+              ]
+            : [
+                'PET_PICKUP_PHOTO',
+                'KENNEL_VACCINATION_CARD',
+                'KENNEL_DEWORMING_RECORD',
+                'KENNEL_KCI_PEDIGREE',
+                'KENNEL_PEDIGREE_CERTIFICATE',
+                'VET_MEDICAL_CERTIFICATE',
+                'VET_VIRAL_TEST_REPORT',
+                'DELIVERY_HANDOVER_PHOTO',
+                'DELIVERY_SIGNED_REPORT',
+                'DELIVERY_REPORT',
+                'CUSTOMER_REFUND_PROOF',
+              ];
+        await tx.document.deleteMany({
+          where: {
+            orderId: existingOrder.id,
+            type: { in: docTypesToClear },
+          },
+        });
 
         if (revertTarget === 'ORDER_RECEIVED') {
           if (prevPetId) {

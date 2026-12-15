@@ -707,9 +707,10 @@ function AgentOrderWorkflowContent() {
     setVetDoctorName(order?.vetDoctorName || '');
     setMedicalCertUrl(order?.medicalCertUrl || '');
 
-    // Check documents if present on order
+    // Check active documents matching current pet (prevents stale previous-pet docs post-failure)
     if (Array.isArray(order?.documents)) {
-      const vax = order.documents.find((d: any) => d.type === 'KENNEL_VACCINATION_CARD');
+      const activeDocs = order.documents.filter((d: any) => !order.petId || !d.petId || d.petId === order.petId);
+      const vax = activeDocs.find((d: any) => d.type === 'KENNEL_VACCINATION_CARD');
       if (vax) {
         setVaccinationCardUrl(vax.fileUrl);
         setVaccinationCardName(vax.fileName);
@@ -718,7 +719,7 @@ function AgentOrderWorkflowContent() {
         setVaccinationCardName('');
       }
 
-      const dew = order.documents.find((d: any) => d.type === 'KENNEL_DEWORMING_RECORD');
+      const dew = activeDocs.find((d: any) => d.type === 'KENNEL_DEWORMING_RECORD');
       if (dew) {
         setDewormingRecordUrl(dew.fileUrl);
         setDewormingRecordName(dew.fileName);
@@ -727,7 +728,7 @@ function AgentOrderWorkflowContent() {
         setDewormingRecordName('');
       }
 
-      const ped = order.documents.find(
+      const ped = activeDocs.find(
         (d: any) => d.type === 'KENNEL_KCI_PEDIGREE' || d.type === 'KENNEL_PEDIGREE_CERTIFICATE'
       );
       if (ped) {
@@ -738,13 +739,13 @@ function AgentOrderWorkflowContent() {
         setPedigreeDocName('');
       }
 
-      const med = order.documents.find((d: any) => d.type === 'VET_MEDICAL_CERTIFICATE');
+      const med = activeDocs.find((d: any) => d.type === 'VET_MEDICAL_CERTIFICATE');
       if (med) {
         setMedicalCertUrl(med.fileUrl);
         setMedicalCertName(med.fileName);
       }
 
-      const ant = order.documents.find((d: any) => d.type === 'VET_VIRAL_TEST_REPORT');
+      const ant = activeDocs.find((d: any) => d.type === 'VET_VIRAL_TEST_REPORT');
       if (ant) {
         setAntigenPhotoUrl(ant.fileUrl);
       } else {
@@ -782,8 +783,11 @@ function AgentOrderWorkflowContent() {
         .catch(() => {});
     }
 
-    if (Array.isArray(order?.inspections) && order.inspections.length > 0) {
-      const latestInsp = order.inspections[0];
+    const activeInspections = Array.isArray(order?.inspections)
+      ? order.inspections.filter((i: any) => !order?.petId || !i.petId || i.petId === order.petId)
+      : [];
+    if (activeInspections.length > 0 && !['ORDER_RECEIVED', 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', 'PET_ASSIGNED'].includes(order?.status)) {
+      const latestInsp = activeInspections[0];
       if (latestInsp.physicalCondition) setPhysicalCondition(latestInsp.physicalCondition);
       if (latestInsp.notes) setPickupNotes(latestInsp.notes);
       if (latestInsp.failureReason) setPickupFailureReason(latestInsp.failureReason);
