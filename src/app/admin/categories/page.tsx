@@ -32,6 +32,7 @@ import { calculateAge } from '@/lib/age-calculator';
 import PetMediaUpload from '@/components/media/PetMediaUpload';
 import LineageProvenanceUpload from '@/components/media/LineageProvenanceUpload';
 import KciDocumentsUpload from '@/components/media/KciDocumentsUpload';
+import RowActionMenu from '@/components/ui/RowActionMenu';
 
 // All 11 statuses defined in PRD §4.3 & System Flow
 const ALL_PET_STATUSES = [
@@ -905,7 +906,7 @@ function CategoriesContent() {
       {currentCategory && (
         <div className="card-clean overflow-hidden">
           {/* Card Header with Category Title & Action */}
-          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+          <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center space-x-2">
               {editingCategory ? (
                 <div className="flex items-center space-x-1.5">
@@ -1151,47 +1152,46 @@ function CategoriesContent() {
                           </button>
                         </td>
 
-                        {/* Breed Actions */}
-                        <td className="px-5 py-3.5 text-right">
-                          <div className="flex items-center justify-end space-x-2">
+                        {/* Breed Actions: Primary Add Pet + Overflow Menu */}
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => openAddPetModal(b.id, currentCategory.id)}
-                              className="text-xs font-bold text-slate-900 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded transition flex items-center space-x-1"
-                              title="Add individual pet profile to this breed"
+                              className="text-[11px] font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded transition inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Plus className="w-3 h-3" />
                               <span>Add Pet</span>
                             </button>
-                            <button
-                              onClick={() => {
-                                setEditingBreedId(b.id);
-                                setEditingBreedName(b.name);
-                              }}
-                              className="text-slate-600 hover:text-slate-900 font-semibold text-xs transition px-1 py-1"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => toggleBreedActive(b)}
-                              className={`text-xs font-semibold transition px-1 py-1 ${
-                                b.active ? 'text-amber-600 hover:text-amber-700' : 'text-emerald-600 hover:text-emerald-700'
-                              }`}
-                            >
-                              {b.active ? 'Deactivate' : 'Activate'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDeletingItem({ type: 'breed', id: b.id, name: b.name });
-                                setDeleteConfirmText('');
-                                setDeleteError(null);
-                              }}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"
-                              title={`Delete ${b.name}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <RowActionMenu
+                              label={`Actions for ${b.name}`}
+                              items={[
+                                {
+                                  label: 'Edit Breed Name',
+                                  icon: <Edit2 className="w-3.5 h-3.5 text-slate-600" />,
+                                  onClick: () => {
+                                    setEditingBreedId(b.id);
+                                    setEditingBreedName(b.name);
+                                  },
+                                },
+                                {
+                                  label: b.active ? 'Deactivate Breed' : 'Activate Breed',
+                                  icon: <CheckCircle className="w-3.5 h-3.5 text-amber-600" />,
+                                  tone: b.active ? 'amber' : 'emerald',
+                                  onClick: () => toggleBreedActive(b),
+                                },
+                                {
+                                  label: 'Delete Breed',
+                                  icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
+                                  tone: 'danger',
+                                  onClick: () => {
+                                    setDeletingItem({ type: 'breed', id: b.id, name: b.name });
+                                    setDeleteConfirmText('');
+                                    setDeleteError(null);
+                                  },
+                                },
+                              ]}
+                            />
                           </div>
                         </td>
                       </tr>
@@ -1278,15 +1278,13 @@ function CategoriesContent() {
                                 <div className="overflow-x-auto">
                                   <table className="w-full text-xs">
                                     <thead>
-                                      <tr className="text-slate-400 uppercase text-[9px] font-bold tracking-wider border-b border-slate-100">
-                                        <th className="py-2 text-left">Pet ID</th>
-                                        <th className="py-2 text-left">Dynamic Age & DOB</th>
-                                        <th className="py-2 text-left">Sex & Colour</th>
-                                        <th className="py-2 text-left">Lineage / KCI</th>
-                                        <th className="py-2 text-left">Ownership</th>
-                                        <th className="py-2 text-left">Status</th>
-                                        <th className="py-2 text-center">Customer QR</th>
-                                        <th className="py-2 text-right">Actions</th>
+                                      <tr className="text-slate-500 uppercase text-[9px] font-bold tracking-wider border-b border-slate-100">
+                                        <th className="py-2 pr-2 text-left whitespace-nowrap">Pet ID</th>
+                                        <th className="py-2 px-2 text-left whitespace-nowrap">Age &amp; Specs</th>
+                                        <th className="py-2 px-2 text-left whitespace-nowrap">Lineage</th>
+                                        <th className="py-2 px-2 text-left whitespace-nowrap">Ownership</th>
+                                        <th className="py-2 px-2 text-left whitespace-nowrap">Status</th>
+                                        <th className="py-2 pl-2 text-right whitespace-nowrap">Actions</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
@@ -1294,161 +1292,132 @@ function CategoriesContent() {
                                         const ageInfo = calculateAge(pet.dob);
                                         return (
                                           <tr key={pet.id} className="hover:bg-slate-50/70 transition">
-                                            {/* Pet ID */}
-                                            <td className="py-2.5">
+                                            {/* 1. Pet ID & Chip */}
+                                            <td className="py-2 pr-2">
                                               <span className="font-mono font-bold text-slate-900 block leading-tight">
                                                 {pet.petId}
                                               </span>
                                               {pet.microchipNumber && (
-                                                <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1 mt-0.5" title="RFID Microchip">
-                                                  <QrCode className="w-2.5 h-2.5 text-slate-400" />
-                                                  <span>{pet.microchipNumber}</span>
+                                                <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
+                                                  {pet.microchipNumber}
                                                 </span>
                                               )}
                                             </td>
 
-                                            {/* Age & DOB */}
-                                            <td className="py-2.5">
-                                              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-700">
+                                            {/* 2. Age & Specs */}
+                                            <td className="py-2 px-2">
+                                              <span className="font-semibold text-blue-700 text-[11px] block">
                                                 {ageInfo.formatted}
                                               </span>
-                                              <span className="text-[10px] text-slate-400 block mt-0.5">
-                                                DOB: {new Date(pet.dob).toLocaleDateString()}
+                                              <span className="text-[10px] text-slate-500 block">
+                                                {pet.sex} • {pet.colour}
                                               </span>
                                             </td>
 
-                                            {/* Sex & Colour */}
-                                            <td className="py-2.5 text-slate-700">
-                                              <span>{pet.sex}</span>
-                                              <span className="text-slate-400"> • </span>
-                                              <span>{pet.colour}</span>
-                                            </td>
-
-                                            {/* Lineage / KCI */}
-                                            <td className="py-2.5">
-                                              <span className="text-[10px] text-slate-600 block">
-                                                {pet.fatherName ? `S: ${pet.fatherName}` : 'S: Unrecorded'}
+                                            {/* 3. Lineage */}
+                                            <td className="py-2 px-2">
+                                              <span className="text-[10px] text-slate-600 block truncate max-w-[120px]">
+                                                {pet.fatherName ? `S: ${pet.fatherName}` : 'Unrecorded'}
                                               </span>
                                               {pet.kciRegistered && (
-                                                <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                  KCI Certified
+                                                <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-50 text-amber-700 border border-amber-200 mt-0.5">
+                                                  KCI
                                                 </span>
                                               )}
                                             </td>
 
-                                            {/* Ownership (Module C) */}
-                                            <td className="py-2.5">
-                                              <div className="flex items-center space-x-1.5">
-                                                {pet.inventoryOwner === 'FURORA' ? (
-                                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
-                                                    <span>Furora HQ</span>
-                                                  </span>
-                                                ) : (
-                                                  <Link
-                                                    href={`/admin/vendors?q=${encodeURIComponent(pet.vendor?.name || '')}`}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 transition max-w-[160px]"
-                                                    title={`Breeder Facility: ${pet.vendor?.name || 'Vendor Kennel'}`}
-                                                  >
-                                                    <Store className="w-3 h-3 text-indigo-500 shrink-0" />
-                                                    <span className="truncate">{pet.vendor?.name || 'Vendor Kennel'}</span>
-                                                  </Link>
-                                                )}
-                                                <button
-                                                  type="button"
-                                                  onClick={() => openTransferModal(pet)}
-                                                  className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-                                                  title="Move pet between Furora and Vendor inventory"
+                                            {/* 4. Ownership */}
+                                            <td className="py-2 px-2">
+                                              {pet.inventoryOwner === 'FURORA' ? (
+                                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                  Furora HQ
+                                                </span>
+                                              ) : (
+                                                <Link
+                                                  href={`/admin/vendors?q=${encodeURIComponent(pet.vendor?.name || '')}`}
+                                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 max-w-[140px]"
                                                 >
-                                                  <ArrowRightLeft className="w-2.5 h-2.5 text-slate-500" />
-                                                  <span>Move</span>
-                                                </button>
-                                              </div>
+                                                  <span className="truncate">{pet.vendor?.name || 'Breeder'}</span>
+                                                </Link>
+                                              )}
                                             </td>
 
-                                            {/* Pet Lifecycle Status (Module C) & Linked Order */}
-                                            <td className="py-2.5">
-                                              <div className="flex flex-col space-y-1">
-                                                <button
-                                                  type="button"
-                                                  onClick={() => openStatusModal(pet)}
-                                                  className="cursor-pointer group flex items-center space-x-1 text-left"
-                                                  title="Click to transition pet status"
-                                                >
-                                                  {getPetStatusBadge(pet.status)}
-                                                  <Edit2 className="w-2.5 h-2.5 text-slate-300 opacity-0 group-hover:opacity-100 transition" />
-                                                </button>
-
+                                            {/* 5. Status */}
+                                            <td className="py-2 px-2">
+                                              <div className="flex flex-col gap-0.5">
+                                                <div>{getPetStatusBadge(pet.status)}</div>
                                                 {pet.order?.orderId && (
                                                   <Link
                                                     href={`/admin/orders?q=${pet.order.orderId}`}
-                                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 w-fit transition"
-                                                    title="Click to inspect linked order in Orders & Dispatch"
+                                                    className="text-[9px] font-mono font-bold text-purple-700 hover:underline w-fit"
                                                   >
-                                                    <ShoppingBag className="w-2.5 h-2.5 text-purple-500" />
-                                                    <span>{pet.order.orderId}</span>
+                                                    {pet.order.orderId}
                                                   </Link>
                                                 )}
                                               </div>
                                             </td>
 
-                                            {/* Customer QR */}
-                                            <td className="py-2.5 text-center">
-                                              <button
-                                                type="button"
-                                                onClick={() => openQrModal(pet)}
-                                                className="inline-flex items-center px-2 py-1 rounded text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition space-x-1"
-                                                title="View customer QR code"
-                                              >
-                                                <QrCode className="w-3.5 h-3.5 text-slate-900" />
-                                                <span className="font-bold text-[10px]">QR</span>
-                                              </button>
-                                            </td>
-
-                                            {/* Actions */}
-                                            <td className="py-2.5 text-right">
-                                              <div className="flex items-center justify-end space-x-1">
-                                                {pet.status === 'AVAILABLE' && (
-                                                  <Link
-                                                    href={`/admin/orders?q=${pet.petId}`}
-                                                    className="p-1.5 text-slate-400 hover:text-purple-700 rounded hover:bg-purple-50 transition"
-                                                    title="Book / Create Order for this Pet"
-                                                  >
-                                                    <ShoppingBag className="w-3.5 h-3.5 text-purple-600" />
-                                                  </Link>
-                                                )}
-                                                <Link
-                                                  href={`/pets/${pet.petId}`}
-                                                  target="_blank"
-                                                  className="p-1.5 text-slate-400 hover:text-slate-900 rounded hover:bg-slate-100 transition"
-                                                  title="Open public customer page"
-                                                >
-                                                  <ExternalLink className="w-3.5 h-3.5" />
-                                                </Link>
+                                            {/* 6. Clean Primary Action + Overflow Menu */}
+                                            <td className="py-2 pl-2 text-right whitespace-nowrap">
+                                              <div className="inline-flex items-center justify-end gap-1.5">
                                                 <button
                                                   type="button"
-                                                  onClick={() => openEditPetModal(pet)}
-                                                  className="p-1.5 text-slate-400 hover:text-slate-900 rounded hover:bg-slate-100 transition"
-                                                  title="Edit pet profile & QR details"
+                                                  onClick={() => openQrModal(pet)}
+                                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer"
                                                 >
-                                                  <Edit2 className="w-3.5 h-3.5" />
+                                                  <QrCode className="w-3 h-3" />
+                                                  <span>QR</span>
                                                 </button>
-                                                <button
-                                                  type="button"
-                                                  onClick={() => {
-                                                    setDeletingItem({
-                                                      type: 'pet',
-                                                      id: pet.id,
-                                                      name: pet.petId,
-                                                      breedId: b.id,
-                                                    });
-                                                    setDeleteConfirmText('');
-                                                    setDeleteError(null);
-                                                  }}
-                                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"
-                                                  title="Delete pet profile"
-                                                >
-                                                  <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
+                                                <RowActionMenu
+                                                  label={`Actions for ${pet.petId}`}
+                                                  items={[
+                                                    ...(pet.status === 'AVAILABLE'
+                                                      ? [
+                                                          {
+                                                            label: 'Create Order for Pet',
+                                                            icon: <ShoppingBag className="w-3.5 h-3.5 text-purple-600" />,
+                                                            href: `/admin/orders?q=${pet.petId}`,
+                                                          },
+                                                        ]
+                                                      : []),
+                                                    {
+                                                      label: 'Edit Profile',
+                                                      icon: <Edit2 className="w-3.5 h-3.5 text-slate-700" />,
+                                                      onClick: () => openEditPetModal(pet),
+                                                    },
+                                                    {
+                                                      label: 'Update Status',
+                                                      icon: <RefreshCw className="w-3.5 h-3.5 text-blue-600" />,
+                                                      onClick: () => openStatusModal(pet),
+                                                    },
+                                                    {
+                                                      label: 'Transfer Ownership',
+                                                      icon: <ArrowRightLeft className="w-3.5 h-3.5 text-amber-600" />,
+                                                      onClick: () => openTransferModal(pet),
+                                                    },
+                                                    {
+                                                      label: 'Public Pet Page',
+                                                      icon: <ExternalLink className="w-3.5 h-3.5 text-emerald-600" />,
+                                                      href: `/pets/${pet.petId}`,
+                                                      external: true,
+                                                    },
+                                                    {
+                                                      label: 'Delete Pet',
+                                                      icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
+                                                      tone: 'danger',
+                                                      onClick: () => {
+                                                        setDeletingItem({
+                                                          type: 'pet',
+                                                          id: pet.id,
+                                                          name: pet.petId,
+                                                          breedId: b.id,
+                                                        });
+                                                        setDeleteConfirmText('');
+                                                        setDeleteError(null);
+                                                      },
+                                                    },
+                                                  ]}
+                                                />
                                               </div>
                                             </td>
                                           </tr>

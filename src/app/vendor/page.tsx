@@ -353,69 +353,59 @@ function VendorDashboardContent() {
   return (
     <div className="space-y-6 select-none max-w-7xl mx-auto pb-12">
       {/* Compact Clean Header */}
-      <div className="card-clean p-5 md:p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-md">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-emerald-300 border border-emerald-500/30">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                {currentUser?.onboardingStatus === 'APPROVED' ? 'Verified Breeder Partner' : 'Breeder / Seller Partner'}
-              </span>
-              {currentUser?.kennelRegNumber && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-white/10 text-amber-300">
-                  <Award className="w-3 h-3" /> {currentUser.kennelRegNumber}
-                </span>
-              )}
-              {authorizedCategoryNames.length > 0 && (
-                <span className="text-[11px] text-slate-300">
-                  Species: <strong>{authorizedCategoryNames.join(', ')}</strong>
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-xl md:text-2xl font-black tracking-tight">
-              {currentUser?.name || 'Breeder / Seller Overview'}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+              {currentUser?.name || 'Breeder / Seller Dashboard'}
             </h1>
-            <p className="text-xs text-slate-300 max-w-2xl">
-              Per-pet payout ledger, order assignment status, vet clinic medical results &amp; failed pet returns, and breeder QR verification passes.
-            </p>
+            {currentUser?.kennelRegNumber && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-700 border border-slate-200">
+                {currentUser.kennelRegNumber}
+              </span>
+            )}
           </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {authorizedCategoryNames.length > 0
+              ? `Categories: ${authorizedCategoryNames.join(', ')} • Per-pet payouts, clinic checks, and breeder QR passes.`
+              : 'Per-pet payouts, clinic checks, and breeder QR passes.'}
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Link
-              href="/vendor/pets"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition"
-            >
-              <Plus className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Add / Manage Pets</span>
-            </Link>
-            <Link
-              href="/vendor/orders"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition"
-            >
-              <ClipboardList className="w-3.5 h-3.5" />
-              <span>Orders ({orderMetrics.awaitingAcceptanceCount || 0} Pending)</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setIsRenewModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition cursor-pointer"
-            >
-              <Award className="w-3.5 h-3.5" />
-              <span>Certificates</span>
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/vendor/pets"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-800 font-bold text-xs hover:bg-slate-50 transition"
+          >
+            <Plus className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Add / Manage Pets</span>
+          </Link>
+          <Link
+            href="/vendor/orders"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition"
+          >
+            <ClipboardList className="w-3.5 h-3.5" />
+            <span>Orders ({orderMetrics.awaitingAcceptanceCount || 0} Pending)</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsRenewModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 font-bold text-xs transition cursor-pointer"
+          >
+            <Award className="w-3.5 h-3.5 text-amber-600" />
+            <span>Certificates</span>
+          </button>
         </div>
       </div>
 
       {/* Certificate Expiring Soon Warning Banner */}
       {currentUser?.breederCompliance?.hasExpiringSoonCert && !currentUser?.breederCompliance?.hasExpiredCert && (
-        <div className="p-4 rounded-md bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5 text-xs">
-            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <div className="p-3 rounded-md bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2 text-xs">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-extrabold text-amber-950">Certificate Renewal Due Soon (Within 7 Days)</p>
-              <p className="text-amber-900 mt-0.5">
+              <p className="font-bold text-amber-950">Certificate Renewal Due Within 7 Days</p>
+              <p className="text-amber-900 text-[11px] mt-0.5">
                 {currentUser.breederCompliance.expiringSoonCerts
                   .map((c: any) => `${c.label}: ${c.daysRemaining}d left (${c.expiryDate})`)
                   .join(' • ')}
@@ -425,44 +415,44 @@ function VendorDashboardContent() {
           <button
             type="button"
             onClick={() => setIsRenewModalOpen(true)}
-            className="px-4 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0"
+            className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0"
           >
-            Update Renewed Certificate
+            Renew Certificate
           </button>
         </div>
       )}
 
-      {/* Month-Wise Calendar Filter Bar */}
-      <div className="card-clean p-4 bg-white border border-slate-200/80 rounded-md flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-700 uppercase tracking-wider text-[10px]">
+      {/* Compact Month Filter Bar */}
+      <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 font-bold text-slate-600 text-[11px]">
             <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-            Month Calendar Filter:
+            Month:
           </span>
           <input
             type="month"
             aria-label="Filter by month"
             value={selectedMonth === 'ALL' ? '' : selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value || 'ALL')}
-            className="border border-slate-200 rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:border-slate-900"
+            className="border border-slate-200 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-slate-900"
           />
           <button
             type="button"
             onClick={() => setSelectedMonth('ALL')}
-            className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
               selectedMonth === 'ALL'
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            All Months ({allOrders.length})
+            All ({allOrders.length})
           </button>
-          {monthlySummary.slice(0, 6).map((m: any) => (
+          {monthlySummary.slice(0, 3).map((m: any) => (
             <button
               key={m.monthKey}
               type="button"
               onClick={() => setSelectedMonth(m.monthKey)}
-              className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
                 selectedMonth === m.monthKey
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -474,103 +464,82 @@ function VendorDashboardContent() {
         </div>
 
         <span className="text-[11px] text-slate-500 font-medium">
-          Showing: <strong className="text-slate-900">{selectedMonth === 'ALL' ? 'All History' : selectedMonth}</strong>
+          Period: <strong className="text-slate-900">{selectedMonth === 'ALL' ? 'All History' : selectedMonth}</strong>
         </span>
       </div>
 
-      {/* Focused 4-Card KPI Strip: Payment Received, Pending, Order Counters, Medical/Returns */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {/* 1. Payment Received */}
-        <div className="card-clean p-4 bg-gradient-to-br from-emerald-50/80 to-teal-50/40 border border-emerald-200 rounded-md">
+      {/* Focused 4-Card KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="card-clean p-3.5 bg-emerald-50/60 border border-emerald-200">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
-              Payment Received
-            </span>
-            <DollarSign className="w-4 h-4 text-emerald-700" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Payment Received</span>
+            <DollarSign className="w-3.5 h-3.5 text-emerald-700" />
           </div>
-          <div className="text-2xl font-black text-emerald-800 mt-2">
+          <div className="text-xl font-black text-emerald-800 mt-1.5">
             {loading ? '...' : `₹${filteredMetrics.totalReceived.toLocaleString('en-IN')}`}
           </div>
-          <p className="text-[11px] text-emerald-700 font-semibold mt-1">
-            {filteredMetrics.settledCount} Pet Order(s) Settled
+          <p className="text-[11px] text-emerald-700 font-medium mt-0.5">
+            {filteredMetrics.settledCount} order(s) settled
           </p>
         </div>
 
-        {/* 2. Still Pending Payout */}
-        <div className="card-clean p-4 bg-gradient-to-br from-amber-50/80 to-orange-50/30 border border-amber-200 rounded-md">
+        <div className="card-clean p-3.5 bg-amber-50/60 border border-amber-200">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
-              Payment Still Pending
-            </span>
-            <Clock className="w-4 h-4 text-amber-700" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Payment Pending</span>
+            <Clock className="w-3.5 h-3.5 text-amber-700" />
           </div>
-          <div className="text-2xl font-black text-amber-900 mt-2">
+          <div className="text-xl font-black text-amber-900 mt-1.5">
             {loading ? '...' : `₹${filteredMetrics.totalPending.toLocaleString('en-IN')}`}
           </div>
-          <p className="text-[11px] text-amber-800 font-semibold mt-1">
-            Ready: ₹{filteredMetrics.pendingReady.toLocaleString('en-IN')} &bull; Escrow: ₹{filteredMetrics.pendingEscrow.toLocaleString('en-IN')}
+          <p className="text-[11px] text-amber-800 font-medium mt-0.5 truncate">
+            Ready: ₹{filteredMetrics.pendingReady.toLocaleString('en-IN')} • Escrow: ₹{filteredMetrics.pendingEscrow.toLocaleString('en-IN')}
           </p>
         </div>
 
-        {/* 3. Order Assignment & Acceptance Summary */}
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md">
+        <div className="card-clean p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-              Orders &amp; Unassigned Stock
-            </span>
-            <ClipboardList className="w-4 h-4 text-indigo-600" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Order Activity</span>
+            <ClipboardList className="w-3.5 h-3.5 text-indigo-600" />
           </div>
-          <div className="text-lg font-black text-slate-900 mt-1.5 flex items-baseline gap-2 flex-wrap">
-            <span>{loading ? '...' : `${filteredMetrics.assignedCount} Assigned`}</span>
-            <span className="text-xs font-bold text-emerald-700">&bull; {filteredMetrics.acceptedCount} Accepted</span>
+          <div className="text-xl font-black text-slate-900 mt-1.5">
+            {loading ? '...' : `${filteredMetrics.acceptedCount} / ${filteredMetrics.assignedCount}`}
           </div>
-          <div className="text-[11px] text-slate-600 mt-1 space-y-0.5">
-            <div>
-              Not Accepted: <strong className="text-amber-700">{filteredMetrics.notAcceptedCount}</strong> &bull; Declined:{' '}
-              <strong className="text-rose-700">{filteredMetrics.declinedCount}</strong>
-            </div>
-            <div>
-              Unassigned Kennel Pets: <strong className="text-indigo-700">{orderMetrics.unassignedPetsCount ?? 0}</strong> &bull; Open Pool:{' '}
-              <strong>{orderMetrics.unassignedPoolOrdersCount ?? 0}</strong>
-            </div>
-          </div>
+          <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+            {filteredMetrics.notAcceptedCount} pending • {orderMetrics.unassignedPetsCount ?? 0} stock ready
+          </p>
         </div>
 
-        {/* 4. Medical Completed vs Failed & Return Tracker */}
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md">
+        <div className="card-clean p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-              Medical &amp; Failed Pet Returns
-            </span>
-            <Stethoscope className="w-4 h-4 text-teal-600" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Medical &amp; Returns</span>
+            <Stethoscope className="w-3.5 h-3.5 text-teal-600" />
           </div>
-          <div className="text-lg font-black text-slate-900 mt-1.5 flex items-baseline gap-2 flex-wrap">
-            <span className="text-emerald-700">{filteredMetrics.medicalCompletedCount} Passed</span>
-            <span className="text-rose-700">&bull; {filteredMetrics.medicalFailedCount} Failed</span>
+          <div className="text-xl font-black text-slate-900 mt-1.5">
+            <span className="text-emerald-700">{filteredMetrics.medicalCompletedCount}</span> /{' '}
+            <span className="text-rose-700">{filteredMetrics.medicalFailedCount}</span>
           </div>
-          <div className="text-[11px] text-slate-600 mt-1">
-            Returned to Breeder: <strong className="text-emerald-700">{orderMetrics.failedPetsReturnedCount ?? filteredMetrics.failedReturnedCount}</strong> &bull; Pending Return:{' '}
-            <strong className="text-rose-700">{orderMetrics.failedPetsPendingReturnCount ?? filteredMetrics.failedPendingReturnCount}</strong>
-          </div>
+          <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+            Passed vs Failed ({orderMetrics.failedPetsPendingReturnCount ?? filteredMetrics.failedPendingReturnCount} pending return)
+          </p>
         </div>
       </div>
 
       {/* Clean Tab Navigation */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2.5">
         {[
           {
             id: 'PAYMENTS' as const,
-            label: `Overview & Per-Pet Payments (${monthFilteredOrders.length})`,
+            label: `Per-Pet Payments (${monthFilteredOrders.length})`,
             icon: DollarSign,
           },
           {
             id: 'MEDICAL' as const,
-            label: `Medical & Failed Pet Returns (${medicalRows.length})`,
+            label: `Medical & Returns (${medicalRows.length})`,
             icon: Stethoscope,
           },
           {
             id: 'QR' as const,
-            label: 'Breeder-Side QR Code',
+            label: 'Breeder QR Code',
             icon: QrCode,
           },
         ].map((tab) => {
@@ -581,7 +550,7 @@ function VendorDashboardContent() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
                 active
                   ? 'bg-slate-900 text-white'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -594,157 +563,110 @@ function VendorDashboardContent() {
         })}
       </div>
 
-      {/* ========================================================
-          TAB 1: PER-PET / PER-ORDER PAYMENT LEDGER + STOCK SUMMARY
-      ======================================================== */}
+      {/* TAB 1: PER-PET / PER-ORDER PAYMENT LEDGER */}
       {activeTab === 'PAYMENTS' && (
-        <div className="space-y-6">
-          <div className="card-clean bg-white border border-slate-200/80 rounded-md overflow-hidden">
-            <div className="p-4 md:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-extrabold text-slate-900">
-                  Separate Payment Breakdown per Pet Order
-                </h2>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Every assigned pet order tracks its own agreed amount, received payout, still-pending balance, and bank UTR.
-                </p>
-              </div>
-              <Link
-                href="/vendor/orders"
-                className="text-xs font-bold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
-              >
-                <span>Open Dispatch Queue</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Link>
+        <div className="card-clean overflow-hidden">
+          {loading ? (
+            <div className="p-10 text-center text-xs text-slate-400">Loading payment breakdown...</div>
+          ) : monthFilteredOrders.length === 0 ? (
+            <div className="p-10 text-center space-y-2">
+              <Store className="w-7 h-7 text-slate-300 mx-auto" />
+              <p className="text-xs font-bold text-slate-700">No pet orders found for this period</p>
+              <p className="text-[11px] text-slate-400">
+                Switch month filter to All or wait for Furora Admin to assign a new order.
+              </p>
             </div>
-
-            {loading ? (
-              <div className="p-10 text-center text-xs text-slate-400">Loading payment breakdown...</div>
-            ) : monthFilteredOrders.length === 0 ? (
-              <div className="p-10 text-center space-y-2">
-                <Store className="w-8 h-8 text-slate-300 mx-auto" />
-                <p className="text-xs font-bold text-slate-700">No pet orders found for this period</p>
-                <p className="text-[11px] text-slate-400">
-                  Switch month filter to &quot;All Months&quot; or wait for Furora Admin to assign a new order.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100 text-[10px]">
-                    <tr>
-                      <th className="py-3 px-4">Order &amp; Date</th>
-                      <th className="py-3 px-4">Pet &amp; Breed</th>
-                      <th className="py-3 px-4">Order &amp; Medical State</th>
-                      <th className="py-3 px-4 text-right">Agreed Quote</th>
-                      <th className="py-3 px-4 text-right text-emerald-700">Received (₹)</th>
-                      <th className="py-3 px-4 text-right text-amber-800">Still Pending (₹)</th>
-                      <th className="py-3 px-4">Payout Reference / Notes</th>
-                      <th className="py-3 px-4 text-right">Breeder QR</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {monthFilteredOrders.map((o) => {
-                      const isPendingAccept = o.status === 'VENDOR_ASSIGNED';
-                      return (
-                        <tr key={o.id} className="hover:bg-slate-50/60 transition">
-                          <td className="py-3 px-4 whitespace-nowrap">
-                            <div className="font-mono font-bold text-slate-900">{o.orderId}</div>
-                            <div className="text-[10px] text-slate-500">
-                              {new Date(o.createdAt).toLocaleDateString('en-IN', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            {o.pet ? (
-                              <div>
-                                <div className="font-mono font-bold text-indigo-700">{o.pet.petId}</div>
-                                <div className="text-[11px] text-slate-600">
-                                  {o.breed?.name} &bull; {o.pet.sex} • {o.pet.colour}
-                                </div>
-                              </div>
-                            ) : (
-                              <div>
-                                <div className="font-bold text-slate-800">{o.breed?.name || 'Requested Pet'}</div>
-                                <div className="text-[10px] text-amber-700 italic">Pending pet selection</div>
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-3 px-4">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                isPendingAccept
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : o.medicalOutcome === 'APPROVED'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : o.medicalOutcome === 'FAILED' || o.status === 'INSPECTION_FAILED'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : o.status === 'VENDOR_REJECTED'
-                                  ? 'bg-slate-100 text-slate-600'
-                                  : 'bg-blue-100 text-blue-800'
-                              }`}
-                            >
-                              {o.medicalOutcome === 'APPROVED'
-                                ? 'MEDICAL COMPLETED'
-                                : o.medicalOutcome === 'FAILED'
-                                ? 'MEDICAL FAILED'
-                                : isPendingAccept
-                                ? 'NOT ACCEPTED YET'
-                                : o.status.replace(/_/g, ' ')}
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100 text-[10px]">
+                  <tr>
+                    <th className="py-2.5 px-3">Order &amp; Pet</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3 text-right">Agreed (₹)</th>
+                    <th className="py-2.5 px-3 text-right text-emerald-700">Received (₹)</th>
+                    <th className="py-2.5 px-3 text-right text-amber-800">Pending (₹)</th>
+                    <th className="py-2.5 px-3">Payout Ref</th>
+                    <th className="py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {monthFilteredOrders.map((o) => {
+                    const isPendingAccept = o.status === 'VENDOR_ASSIGNED';
+                    return (
+                      <tr key={o.id} className="hover:bg-slate-50/60 transition">
+                        <td className="py-2.5 px-3">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-slate-900">{o.orderId}</span>
+                            <span className="text-[10px] text-slate-400">
+                              {new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
                             </span>
-                            {o.petReturnInfo?.hasFailure && (
-                              <div className="text-[10px] font-semibold mt-0.5 text-rose-700">
-                                {o.petReturnInfo.physicallyReturnedToBreeder
-                                  ? '✓ Pet Returned to Breeder'
-                                  : '⏳ Pending Return to Breeder'}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                            {o.discussedAmount ? `₹${Number(o.discussedAmount).toLocaleString('en-IN')}` : '—'}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono font-black text-emerald-700 whitespace-nowrap">
-                            {Number(o.paidAmount || 0) > 0 ? `₹${Number(o.paidAmount).toLocaleString('en-IN')}` : '₹0'}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono font-black text-amber-800 whitespace-nowrap">
-                            {Number(o.unpaidAmount || 0) > 0 ? `₹${Number(o.unpaidAmount).toLocaleString('en-IN')}` : '₹0'}
-                          </td>
-                          <td className="py-3 px-4 text-[11px]">
-                            {o.vendorPayoutStatus === 'SETTLED' ? (
-                              <div className="space-y-0.5">
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">
-                                  <Check className="w-2.5 h-2.5" /> Settled
-                                </span>
-                                {o.vendorPayoutRef && (
-                                  <div className="font-mono text-[10px] text-slate-600">UTR: {o.vendorPayoutRef}</div>
-                                )}
-                                {o.vendorPayoutAt && (
-                                  <div className="text-[10px] text-slate-400">
-                                    {new Date(o.vendorPayoutAt).toLocaleDateString('en-IN')}
-                                  </div>
-                                )}
-                              </div>
-                            ) : o.isVoided ? (
-                              <span className="text-rose-700 font-semibold">Voided (Failed / Declined)</span>
-                            ) : (
-                              <span className="text-slate-600 font-medium">
-                                {o.vendorPayoutStatus?.replace(/_/g, ' ') || 'Escrow Hold'}
+                          </div>
+                          <div className="text-[11px] text-slate-600 mt-0.5">
+                            {o.pet ? (
+                              <span>
+                                <strong className="font-mono text-indigo-700">{o.pet.petId}</strong> • {o.breed?.name}
                               </span>
+                            ) : (
+                              <span>{o.breed?.name || 'Requested Pet'}</span>
                             )}
-                          </td>
-                          <td className="py-3 px-4 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5">
-                              {isPendingAccept && (
-                                <Link
-                                  href="/vendor/orders"
-                                  className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px]"
-                                >
-                                  Respond
-                                </Link>
-                              )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                              isPendingAccept
+                                ? 'bg-amber-100 text-amber-800'
+                                : o.medicalOutcome === 'APPROVED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : o.medicalOutcome === 'FAILED' || o.status === 'INSPECTION_FAILED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : o.status === 'VENDOR_REJECTED'
+                                ? 'bg-slate-100 text-slate-600'
+                                : 'bg-blue-100 text-blue-800'
+                            }`}
+                          >
+                            {o.medicalOutcome === 'APPROVED'
+                              ? 'MEDICAL COMPLETED'
+                              : o.medicalOutcome === 'FAILED'
+                              ? 'MEDICAL FAILED'
+                              : isPendingAccept
+                              ? 'NOT ACCEPTED'
+                              : o.status.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                          {o.discussedAmount ? `₹${Number(o.discussedAmount).toLocaleString('en-IN')}` : '—'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700 whitespace-nowrap">
+                          {Number(o.paidAmount || 0) > 0 ? `₹${Number(o.paidAmount).toLocaleString('en-IN')}` : '₹0'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-black text-amber-800 whitespace-nowrap">
+                          {Number(o.unpaidAmount || 0) > 0 ? `₹${Number(o.unpaidAmount).toLocaleString('en-IN')}` : '₹0'}
+                        </td>
+                        <td className="py-2.5 px-3 text-[11px]">
+                          {o.vendorPayoutStatus === 'SETTLED' ? (
+                            <span className="font-mono text-[10px] text-emerald-800 font-semibold">
+                              UTR: {o.vendorPayoutRef || 'Settled'}
+                            </span>
+                          ) : o.isVoided ? (
+                            <span className="text-rose-700 font-semibold">Voided</span>
+                          ) : (
+                            <span className="text-slate-500">
+                              {o.vendorPayoutStatus?.replace(/_/g, ' ') || 'Escrow Hold'}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            {isPendingAccept ? (
+                              <Link
+                                href="/vendor/orders"
+                                className="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px]"
+                              >
+                                Respond
+                              </Link>
+                            ) : (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -756,66 +678,16 @@ function VendorDashboardContent() {
                                 <QrCode className="w-3 h-3" />
                                 <span>QR</span>
                               </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* Unassigned Kennel Pets Summary */}
-          <div className="card-clean p-4 md:p-5 bg-white border border-slate-200/80 rounded-md space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900">
-                  Kennel Pet Inventory ({orderMetrics.unassignedPetsCount ?? 0} ready of {allPets.length})
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  Available inventory profiles ready to allocate to incoming customer bookings (capped cleanly at Medical Area).
-                </p>
-              </div>
-              <Link
-                href="/vendor/pets"
-                className="text-xs font-bold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
-              >
-                <span>Manage Kennel Pets</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-            {allPets.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {allPets.slice(0, 8).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedQrTarget(p.order?.orderId || p.petId);
-                      setActiveTab('QR');
-                    }}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-xs transition cursor-pointer"
-                  >
-                    <span className="font-mono font-bold text-indigo-700">{p.petId}</span>
-                    <span className="text-slate-600">{p.breed?.name} • {p.sex}</span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        p.status === 'AVAILABLE'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : p.status === 'RETURNED'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {p.status}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
         </div>
       )}
 
@@ -1185,17 +1057,6 @@ function VendorDashboardContent() {
           )}
         </div>
       )}
-
-      {/* Partner Support Strip */}
-      <div className="card-clean p-4 bg-slate-50 border border-slate-200/80 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-xs text-slate-600">
-          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Breeder data stops cleanly at the Medical Clinic Area &amp; Failed Pet Return confirmation.</span>
-        </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-slate-200 text-xs font-bold text-slate-800">
-          <Phone className="w-3.5 h-3.5 text-emerald-600" /> +91 800-FURORA-OPS
-        </span>
-      </div>
 
       {isRenewModalOpen && (
         <BreederCertRenewalModal

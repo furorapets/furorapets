@@ -37,6 +37,7 @@ import {
 import { useSession } from '@/context/session-context';
 import MultiDocumentUpload, { UploadedDocItem } from '@/components/MultiDocumentUpload';
 import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStatementModal';
+import RowActionMenu from '@/components/ui/RowActionMenu';
 
 function UsersContent() {
   const searchParams = useSearchParams();
@@ -358,143 +359,132 @@ function UsersContent() {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Staff & Accounts
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-              {filteredUsers.length} Staff Accounts
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">
-            Manage operational credentials for Sales Team, Delivery Agents, and Administrators.
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            Staff &amp; Accounts
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Operational accounts and security settings for Sales, Delivery Agents, and Admins.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95"
-          >
-            <UserPlus className="w-3.5 h-3.5" /> Create Staff Account
-          </button>
-        </div>
+        <button
+          onClick={() => setIsCreateModalOpen(true)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95"
+        >
+          <UserPlus className="w-3.5 h-3.5" /> Create Staff Account
+        </button>
       </div>
 
-      {/* Metrics Banner */}
+      {/* Role Filter KPI Cards (Single source of role filtering) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="card-clean p-3.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setRoleFilter('ALL')}
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            roleFilter === 'ALL' ? 'border-2 border-slate-900 bg-slate-50/50' : 'hover:border-slate-300'
+          }`}
+        >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Staff</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">All Staff</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.total}</p>
           </div>
-          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-600">
             <Users className="w-4 h-4" />
           </div>
-        </div>
+        </button>
 
-        <div className="card-clean p-3.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setRoleFilter('SALES')}
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            roleFilter === 'SALES' ? 'border-2 border-indigo-600 bg-indigo-50/50' : 'hover:border-slate-300'
+          }`}
+        >
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sales Team</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.sales}</p>
           </div>
-          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-600">
             <ShoppingBag className="w-4 h-4" />
           </div>
-        </div>
+        </button>
 
-        <div className="card-clean p-3.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setRoleFilter('DELIVERY_AGENT')}
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            roleFilter === 'DELIVERY_AGENT' ? 'border-2 border-sky-600 bg-sky-50/50' : 'hover:border-slate-300'
+          }`}
+        >
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Delivery Agents</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.agents}</p>
           </div>
-          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-600">
             <Truck className="w-4 h-4" />
           </div>
-        </div>
+        </button>
 
-        <div className="card-clean p-3.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setRoleFilter('ADMIN')}
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            roleFilter === 'ADMIN' ? 'border-2 border-slate-900 bg-slate-50/50' : 'hover:border-slate-300'
+          }`}
+        >
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Admins</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.admins}</p>
           </div>
-          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-600">
             <Shield className="w-4 h-4" />
           </div>
+        </button>
+      </div>
+
+      {/* Single-Row Search Bar */}
+      <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div className="relative flex-1 min-w-[220px] sm:max-w-md">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search by name, email, phone, or hub..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="text-[11px] text-slate-500 font-medium">
+          Showing <strong className="text-slate-900">{filteredUsers.length}</strong> accounts
         </div>
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search by name, email, phone, or location..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Role Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {[
-              { id: 'ALL', label: 'All Staff' },
-              { id: 'SALES', label: 'Sales Team' },
-              { id: 'DELIVERY_AGENT', label: 'Delivery Agents' },
-              { id: 'ADMIN', label: 'Admins' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setRoleFilter(tab.id)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition ${
-                  roleFilter === tab.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="text-[11px] text-slate-400 font-medium">
-          Showing <strong className="text-slate-800">{filteredUsers.length}</strong> accounts
-        </div>
-      </div>
-
-      {/* Users Table */}
-      <div className="card-clean overflow-hidden border border-slate-200/80">
+      {/* Clean 5-Column Zero-Overflow Users Table */}
+      <div className="card-clean overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500 select-none">
-                <th className="py-2 px-2.5 whitespace-nowrap">Staff Member</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Role</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Login Email &amp; Contact</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Security &amp; 2FA</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Documents</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Field Hub / City</th>
-                <th className="py-2 px-2.5 whitespace-nowrap text-right">Actions</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Staff Member</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Role &amp; Contact</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Security &amp; Docs</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Field Hub / City</th>
+                <th className="py-2.5 px-3 whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
                     No accounts match your search or filter.
                   </td>
                 </tr>
@@ -504,54 +494,51 @@ function UsersContent() {
                   const docsList = Array.isArray(u.parsedStaffDocs) ? u.parsedStaffDocs : [];
 
                   return (
-                    <tr key={u.id} className="hover:bg-slate-50/70 transition-colors h-[58px]">
-                      {/* Name & Avatar */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap">
+                    <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
+                      {/* 1. Staff Member */}
+                      <td className="py-2.5 px-3">
                         <div className="flex items-center gap-2.5">
                           <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 uppercase">
                             {u.name?.[0] || 'U'}
                           </div>
-                          <div>
-                            {u.role === 'DELIVERY_AGENT' ? (
-                              <button
-                                type="button"
-                                onClick={() => setInspectingAgent(u)}
-                                className="font-bold text-slate-900 hover:text-sky-700 leading-tight text-left underline decoration-dotted underline-offset-2 cursor-pointer"
-                                title="Click to inspect full Delivery Agent history, Delivered/Failed stats & monthly breakdown"
-                              >
-                                {u.name}
-                              </button>
-                            ) : (
-                              <div className="font-bold text-slate-900 leading-tight">{u.name}</div>
-                            )}
-                            <div className="font-mono text-[10px] text-slate-400 tracking-tight">{u.id}</div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              {u.role === 'DELIVERY_AGENT' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectingAgent(u)}
+                                  className="font-bold text-slate-900 hover:text-sky-700 leading-tight text-left hover:underline cursor-pointer truncate max-w-[170px]"
+                                >
+                                  {u.name}
+                                </button>
+                              ) : (
+                                <div className="font-bold text-slate-900 leading-tight truncate max-w-[170px]">{u.name}</div>
+                              )}
+                              {currentUser?.id === u.id && (
+                                <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                            <div className="font-mono text-[10px] text-slate-400 truncate max-w-[160px]">{u.id}</div>
                           </div>
                         </div>
                       </td>
 
-                      {/* Role Badge */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap">{getRoleBadge(u.role)}</td>
-
-                      {/* Login Email & Contact */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 text-slate-800 font-semibold font-mono text-[11px]">
-                          <Mail className="w-3 h-3 text-blue-500 flex-shrink-0" />
-                          <span>{u.email}</span>
-                        </div>
-                        {u.phone && (
-                          <div className="flex items-center gap-1.5 text-slate-400 font-mono text-[11px] mt-0.5">
-                            <Phone className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                            <span>{u.phone}</span>
+                      {/* 2. Role & Contact */}
+                      <td className="py-2.5 px-3">
+                        <div className="space-y-1">
+                          <div>{getRoleBadge(u.role)}</div>
+                          <div className="text-[11px] font-mono text-slate-700 flex items-center gap-1.5 flex-wrap">
+                            <span>{u.email}</span>
+                            {u.phone && <span className="text-slate-400">• {u.phone}</span>}
                           </div>
-                        )}
+                        </div>
                       </td>
 
-                      {/* Encryption & 2FA Status */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap">
+                      {/* 3. Security & Docs */}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                            <Lock className="w-2.5 h-2.5" /> Scrypt
-                          </span>
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border ${
                               u.twoFactorEnabled
@@ -564,89 +551,89 @@ function UsersContent() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleCopyCredentials(u)}
-                            className="p-1 rounded text-slate-400 hover:text-emerald-600 transition"
-                            title="Copy Staff Login Email & Portal Link"
+                            onClick={() => setViewingStaffDocsUser(u)}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer ${
+                              docsList.length > 0
+                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                                : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                            }`}
                           >
-                            {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenResetPassword(u)}
-                            className="p-1 rounded text-slate-400 hover:text-blue-600 transition"
-                            title="Reset & Email New Password"
-                          >
-                            <Key className="w-3.5 h-3.5" />
+                            <FileText className="w-2.5 h-2.5" />
+                            <span>{docsList.length} Docs</span>
                           </button>
                         </div>
                       </td>
 
-                      {/* Staff Compliance Documents */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setViewingStaffDocsUser(u)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold border transition cursor-pointer ${
-                            docsList.length > 0
-                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
-                              : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
-                          }`}
-                        >
-                          <FileText className="w-3 h-3" />
-                          <span>{docsList.length} Docs</span>
-                        </button>
-                      </td>
-
-                      {/* Field Hub / Location */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 text-slate-700 font-medium text-[11px]">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                          <span className="truncate max-w-[180px]" title={u.assignedHub || u.address || 'Field Hub'}>
-                            {u.assignedHub || u.address || 'Field Hub Assigned'}
-                          </span>
+                      {/* 4. Field Hub */}
+                      <td className="py-2.5 px-3">
+                        <div className="flex items-center gap-1 text-slate-600 text-[11px] truncate max-w-[160px]" title={u.assignedHub || u.address || ''}>
+                          <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="truncate">{u.assignedHub || u.address || 'Standard Access'}</span>
                         </div>
                       </td>
 
-                      {/* Actions */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center justify-end gap-2">
-                          {u.role === 'DELIVERY_AGENT' && (
+                      {/* 5. Clean Primary CTA + Overflow Menu */}
+                      <td className="py-2.5 px-3 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {u.role === 'DELIVERY_AGENT' ? (
                             <button
                               type="button"
                               onClick={() => setInspectingAgent(u)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold transition cursor-pointer"
-                              title="View month-wise deliveries, failures & re-delivery history"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition cursor-pointer"
                             >
                               <Truck className="w-3 h-3" />
                               <span>History</span>
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenResetPassword(u)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer"
-                            title="Admin Overwrite: Edit name, email, username, hub, role, or password"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                            <span>Edit</span>
-                          </button>
-
-                          {currentUser?.id === u.id && (
-                            <span className="px-2.5 py-1 text-[10px] font-bold rounded bg-emerald-50 text-emerald-700 border border-emerald-200 select-none">
-                              Current User
-                            </span>
-                          )}
-
-                          {/* Delete button (except root admin) */}
-                          {u.id !== 'usr_admin' && (
+                          ) : (
                             <button
-                              onClick={() => setDeletingUser(u)}
-                              className="p-1 text-slate-400 hover:text-rose-600 transition rounded hover:bg-rose-50"
-                              title="Remove account"
+                              type="button"
+                              onClick={() => handleOpenResetPassword(u)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3 h-3 text-slate-500" />
+                              <span>Edit</span>
                             </button>
                           )}
+                          <RowActionMenu
+                            label={`Actions for ${u.name}`}
+                            items={[
+                              ...(u.role === 'DELIVERY_AGENT'
+                                ? [
+                                    {
+                                      label: 'Delivery History',
+                                      icon: <Truck className="w-3.5 h-3.5 text-sky-600" />,
+                                      onClick: () => setInspectingAgent(u),
+                                    },
+                                  ]
+                                : []),
+                              {
+                                label: 'Edit / Reset Password',
+                                icon: <Edit2 className="w-3.5 h-3.5 text-amber-600" />,
+                                tone: 'amber',
+                                onClick: () => handleOpenResetPassword(u),
+                              },
+                              {
+                                label: 'Staff Documents',
+                                icon: <FileText className="w-3.5 h-3.5 text-indigo-600" />,
+                                onClick: () => setViewingStaffDocsUser(u),
+                              },
+                              {
+                                label: isCopied ? 'Login Copied!' : 'Copy Login Email & URL',
+                                icon: <Copy className="w-3.5 h-3.5 text-slate-600" />,
+                                onClick: () => handleCopyCredentials(u),
+                              },
+                              ...(u.id !== 'usr_admin'
+                                ? [
+                                    {
+                                      label: 'Delete Account',
+                                      icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
+                                      tone: 'danger' as const,
+                                      onClick: () => setDeletingUser(u),
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
                         </div>
                       </td>
                     </tr>

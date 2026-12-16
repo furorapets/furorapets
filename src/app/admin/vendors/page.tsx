@@ -44,6 +44,7 @@ import MultiDocumentUpload, { type UploadedDocItem } from '@/components/MultiDoc
 import AdminVendorOverwriteModal from '@/components/admin/AdminVendorOverwriteModal';
 import BreederStatementModal from '@/components/admin/BreederStatementModal';
 import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
+import RowActionMenu from '@/components/ui/RowActionMenu';
 
 function VendorsContent() {
   const searchParams = useSearchParams();
@@ -552,17 +553,11 @@ function VendorsContent() {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Breeders &amp; Sellers
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-              {vendors.length} Breeders / Sellers
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">
-            Click any Breeder / Seller name for their complete start-to-end orders, medicals &amp; payout ledger.
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            Breeders &amp; Sellers
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Verify kennel partners, assign breed categories, and monitor compliance &amp; payouts.
           </p>
         </div>
 
@@ -575,7 +570,7 @@ function VendorsContent() {
             title="Check 7-day pre-expiry and expired certificates & send emails to Admin and Breeders"
           >
             <Bell className="w-3.5 h-3.5 text-amber-600" />
-            <span>{alertSweeping ? 'Checking Alerts...' : 'Send Expiry Email Alerts'}</span>
+            <span>{alertSweeping ? 'Checking...' : 'Expiry Alerts'}</span>
           </button>
           <Link
             href="/partner/onboard"
@@ -588,7 +583,7 @@ function VendorsContent() {
             onClick={() => setIsOnboardModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95"
           >
-            <Plus className="w-3.5 h-3.5" /> Onboard Breeder / Seller
+            <Plus className="w-3.5 h-3.5" /> Onboard Breeder
           </button>
         </div>
       </div>
@@ -604,38 +599,31 @@ function VendorsContent() {
 
       {/* Kennel License Expiration Alerts Banner */}
       {(expiryAlerts.expired.length > 0 || expiryAlerts.expiringSoon.length > 0) && (
-        <div className="p-4 rounded-md bg-rose-50/90 border border-rose-200/90 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="w-9 h-9 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-extrabold text-slate-900 text-xs flex items-center gap-2">
-                <span>KCI / AWBI / Certificate Expiry Blocks &amp; 7-Day Alerts</span>
-                <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-rose-200/70 text-rose-800">
-                  {expiryAlerts.expired.length + expiryAlerts.expiringSoon.length} Attention Needed
-                </span>
-              </h3>
-              <p className="text-[11px] text-rose-900/90 mt-0.5 leading-relaxed">
-                {expiryAlerts.expired.length > 0 && (
-                  <span className="font-bold text-rose-700 block sm:inline">
-                    Blocked (Expired):{' '}
-                    {expiryAlerts.expired.map((v) => `${v.name} (${v.compliance?.expiredCerts?.[0]?.label || 'Cert'}: ${v.compliance?.expiredCerts?.[0]?.expiryDate || ''})`).join(', ')}
-                  </span>
-                )}
-                {expiryAlerts.expiringSoon.length > 0 && (
-                  <span className="font-semibold text-amber-800 ml-0 sm:ml-2 block sm:inline">
-                    Expiring in &le; 7 Days:{' '}
-                    {expiryAlerts.expiringSoon.map((v) => `${v.name} (${v.compliance?.expiringSoonCerts?.[0]?.daysRemaining}d)`).join(', ')}
-                  </span>
-                )}
-              </p>
-            </div>
+        <div className="p-3 rounded-md bg-rose-50/90 border border-rose-200 text-xs flex items-start sm:items-center gap-3 animate-in fade-in">
+          <div className="w-8 h-8 rounded bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-4 h-4" />
           </div>
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-            <span className="text-[10px] font-bold text-slate-500 bg-white/80 border border-rose-200 px-2.5 py-1 rounded-md">
-              Compliance Monitor
-            </span>
+          <div className="min-w-0 flex-1">
+            <div className="font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+              <span>Certificate Expiry Alerts</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-200/70 text-rose-800">
+                {expiryAlerts.expired.length + expiryAlerts.expiringSoon.length} Attention Needed
+              </span>
+            </div>
+            <p className="text-[11px] text-rose-900/90 mt-0.5 leading-relaxed">
+              {expiryAlerts.expired.length > 0 && (
+                <span className="font-bold text-rose-700 block sm:inline">
+                  Blocked (Expired):{' '}
+                  {expiryAlerts.expired.map((v) => `${v.name} (${v.compliance?.expiredCerts?.[0]?.label || 'Cert'}: ${v.compliance?.expiredCerts?.[0]?.expiryDate || ''})`).join(', ')}
+                </span>
+              )}
+              {expiryAlerts.expiringSoon.length > 0 && (
+                <span className="font-semibold text-amber-800 ml-0 sm:ml-2 block sm:inline">
+                  Expiring in &le; 7 Days:{' '}
+                  {expiryAlerts.expiringSoon.map((v) => `${v.name} (${v.compliance?.expiringSoonCerts?.[0]?.daysRemaining}d)`).join(', ')}
+                </span>
+              )}
+            </p>
           </div>
         </div>
       )}
@@ -778,63 +766,31 @@ function VendorsContent() {
             </select>
           )}
 
-          {/* Status Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'ALL', label: 'All Kennels', count: metrics.total },
-              { id: 'DRAFT', label: 'New Registered', count: metrics.draft, badgeClass: 'bg-sky-100 text-sky-800' },
-              { id: 'PENDING', label: 'Pending Review', count: metrics.pending, badgeClass: 'bg-amber-100 text-amber-800' },
-              { id: 'CHANGES_REQUESTED', label: 'Changes Requested', count: metrics.changes, badgeClass: 'bg-orange-100 text-orange-800' },
-              { id: 'APPROVED', label: 'Approved Active', count: metrics.approved, badgeClass: 'bg-emerald-100 text-emerald-800' },
-              { id: 'REJECTED', label: 'Rejected', count: metrics.rejected, badgeClass: 'bg-rose-100 text-rose-800' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition ${
-                  statusFilter === tab.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    statusFilter === tab.id ? 'bg-white/20 text-white' : tab.badgeClass || 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
+          {/* Status Filter Pills removed: top KPI cards act as the single clean status switcher */}
         </div>
 
-        <div className="text-[11px] text-slate-400 font-medium">
-          Showing <strong className="text-slate-800">{filteredVendors.length}</strong> partners
+        <div className="text-[11px] text-slate-500 font-medium shrink-0">
+          Showing <strong className="text-slate-900">{filteredVendors.length}</strong> partners
         </div>
       </div>
 
-      {/* Vendors Table */}
-      <div className="card-clean overflow-hidden border border-slate-200/80">
+      {/* Clean 5-Column Zero-Overflow Vendors Table */}
+      <div className="card-clean overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
-                <th className="py-2 px-2.5 whitespace-nowrap">Breeder / Seller</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">KCI / Expiry</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Contact &amp; Location</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Categories</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Status</th>
-                <th className="py-2 px-2.5 whitespace-nowrap text-center">Docs</th>
-                <th className="py-2 px-2.5 whitespace-nowrap text-center">Activity</th>
-                <th className="py-2 px-2.5 whitespace-nowrap text-right">Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500 select-none">
+                <th className="py-2.5 px-3 whitespace-nowrap">Breeder / Seller</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Contact &amp; Location</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Categories &amp; Stock</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Status &amp; Compliance</th>
+                <th className="py-2.5 px-3 whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredVendors.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
                     No breeders or sellers match your search or filter.
                   </td>
                 </tr>
@@ -849,10 +805,20 @@ function VendorsContent() {
                   const hasAllDocs = Boolean(
                     v.kennelRegDoc && v.govIdDoc && v.tradeLicenseDoc && v.bankDetailsDoc
                   );
+                  let assignedIds: string[] = [];
+                  try {
+                    if (v.assignedCategories) assignedIds = JSON.parse(v.assignedCategories);
+                  } catch {
+                    assignedIds = [];
+                  }
+                  const assignedNames = allCategories
+                    .filter((c) => assignedIds.includes(c.id))
+                    .map((c) => c.name);
+
                   return (
                     <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
-                      {/* Kennel Name */}
-                      <td className="py-2.5 px-3.5">
+                      {/* 1. Breeder / Seller */}
+                      <td className="py-2.5 px-3">
                         <div className="flex items-center gap-2">
                           <div
                             className={`w-7 h-7 rounded flex items-center justify-center font-bold text-xs flex-shrink-0 border ${
@@ -868,26 +834,21 @@ function VendorsContent() {
                               <button
                                 type="button"
                                 onClick={() => setStatementVendorId(v.id)}
-                                className="font-bold text-slate-900 hover:text-indigo-700 hover:underline block leading-tight text-xs truncate max-w-[170px] text-left cursor-pointer"
-                                title={`Click to inspect complete order history, medicals & discussed/paid/unpaid statement for ${v.name}`}
+                                className="font-bold text-slate-900 hover:text-indigo-700 hover:underline leading-tight text-xs truncate max-w-[180px] text-left cursor-pointer"
+                                title={`Open complete statement & payout ledger for ${v.name}`}
                               >
                                 {v.name}
                               </button>
                               {v.compliance?.hasExpiredCert && (
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-rose-600 text-white whitespace-nowrap">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-rose-600 text-white whitespace-nowrap">
                                   EXPIRED
                                 </span>
                               )}
-                              {v.onboardingStatus === 'DRAFT' && (
-                                <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
-                                  <Sparkles className="w-2.5 h-2.5 text-sky-600" /> New Signup
-                                </span>
-                              )}
                             </div>
-                            <div className="flex items-center gap-1 mt-0.5 text-[10px] text-slate-400">
-                              <span className="font-mono">{v.id}</span>
+                            <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-400">
+                              <span className="font-mono truncate max-w-[125px]">{v.kennelRegNumber || v.id}</span>
                               {v.createdAt && (
-                                <span>
+                                <span className="whitespace-nowrap">
                                   • {new Date(v.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                                 </span>
                               )}
@@ -896,53 +857,12 @@ function VendorsContent() {
                         </div>
                       </td>
 
-                      {/* Reg Number & Expiry Badge */}
-                      <td className="py-2.5 px-3.5 whitespace-nowrap">
-                        {v.kennelRegNumber ? (
-                          <div>
-                            <span className="font-mono text-[11px] font-semibold text-slate-700 bg-slate-50 px-2 py-0.5 rounded border border-slate-200 inline-block">
-                              {v.kennelRegNumber}
-                            </span>
-                            {v.kennelRegExpiry && (() => {
-                              const exp = new Date(v.kennelRegExpiry);
-                              const now = new Date();
-                              const isExp = exp < now;
-                              const diffDays = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-                              const formattedDate = exp.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-                              if (isExp) {
-                                return (
-                                  <span className="block text-[9px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded mt-1">
-                                    ⚠️ Expired {formattedDate}
-                                  </span>
-                                );
-                              } else if (diffDays <= 30) {
-                                return (
-                                  <span className="block text-[9px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-1">
-                                    ⏰ In {diffDays}d ({formattedDate})
-                                  </span>
-                                );
-                              } else {
-                                return (
-                                  <span className="block text-[9px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded mt-1">
-                                    ✓ Exp: {formattedDate}
-                                  </span>
-                                );
-                              }
-                            })()}
-                          </div>
-                        ) : (
-                          <span className="text-[11px] font-medium text-slate-400 italic">
-                            {v.onboardingStatus === 'DRAFT' ? 'Pending Wizard' : 'Under Review'}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Contact */}
-                      <td className="py-2.5 px-3.5">
-                        <div className="text-[11px]">
+                      {/* 2. Contact & Location */}
+                      <td className="py-2.5 px-3">
+                        <div className="text-[11px] min-w-0">
                           <div className="flex items-center text-slate-700 font-medium">
                             <Mail className="w-3 h-3 mr-1 text-slate-400 flex-shrink-0" />
-                            <span className="truncate max-w-[170px]" title={v.email}>{v.email}</span>
+                            <span className="truncate max-w-[180px]" title={v.email}>{v.email}</span>
                           </div>
                           {(v.phone || v.address) && (
                             <div className="flex items-center text-slate-500 text-[10px] mt-0.5 gap-1.5 whitespace-nowrap">
@@ -954,9 +874,8 @@ function VendorsContent() {
                               )}
                               {v.phone && v.address && <span className="text-slate-300">•</span>}
                               {v.address && (
-                                <span className="flex items-center text-slate-400 truncate max-w-[110px]" title={v.address}>
-                                  <MapPin className="w-2.5 h-2.5 mr-0.5 text-slate-400 flex-shrink-0" />
-                                  <span className="truncate">{v.address}</span>
+                                <span className="truncate max-w-[95px] text-slate-400" title={v.address}>
+                                  {v.address}
                                 </span>
                               )}
                               {(v.mapUrl || v.address) && (
@@ -964,21 +883,10 @@ function VendorsContent() {
                                   href={v.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.address || '')}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center text-emerald-600 hover:text-emerald-700 hover:underline font-bold text-[10px]"
-                                  title="Open primary facility in Google Maps"
+                                  className="inline-flex items-center text-emerald-700 hover:underline font-bold"
+                                  title="Open location in Google Maps"
                                 >
-                                  Maps 📍
-                                </a>
-                              )}
-                              {v.secondaryMapUrl && (
-                                <a
-                                  href={v.secondaryMapUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center text-sky-600 hover:text-sky-700 hover:underline font-bold text-[10px]"
-                                  title={`Alternative Location: ${v.secondaryAddress || 'Branch'}`}
-                                >
-                                  Alt Maps 📍
+                                  Maps
                                 </a>
                               )}
                             </div>
@@ -986,153 +894,98 @@ function VendorsContent() {
                         </div>
                       </td>
 
-                      {/* Assigned Categories */}
-                      <td className="py-2.5 px-3.5">
-                        {(() => {
-                          let assignedIds: string[] = [];
-                          try {
-                            if (v.assignedCategories) {
-                              assignedIds = JSON.parse(v.assignedCategories);
-                            }
-                          } catch (e) {
-                            assignedIds = [];
-                          }
-                          const assignedNames = allCategories
-                            .filter((c) => assignedIds.includes(c.id))
-                            .map((c) => c.name);
+                      {/* 3. Categories & Stock */}
+                      <td className="py-2.5 px-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-1 max-w-[160px]">
+                            {assignedNames.length > 0 ? (
+                              assignedNames.slice(0, 3).map((name) => (
+                                <span
+                                  key={name}
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                >
+                                  {name}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-[10px] text-slate-500 font-semibold">All Categories</span>
+                            )}
+                            {assignedNames.length > 3 && (
+                              <span className="text-[9px] text-slate-400 font-semibold">
+                                +{assignedNames.length - 3}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => openVendorPetsModal(v)}
+                              className="font-semibold text-blue-700 hover:underline cursor-pointer"
+                            >
+                              {v._count?.vendorPets || 0} Pets
+                            </button>
+                            <span className="text-slate-300">•</span>
+                            <Link
+                              href={`/admin/orders?vendor=${v.id}&q=${encodeURIComponent(v.name)}`}
+                              className="hover:text-slate-800 hover:underline"
+                            >
+                              {v._count?.vendorOrders || 0} Orders
+                            </Link>
+                          </div>
+                        </div>
+                      </td>
 
-                          return (
-                            <div>
-                              <div className="flex flex-wrap items-center gap-1 max-w-[170px]">
-                                {assignedNames.length > 0 ? (
-                                  assignedNames.map((name) => (
-                                    <span
-                                      key={name}
-                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                    >
-                                      {name}
-                                    </span>
-                                  ))
-                                ) : (
-                                  <span className="text-[10px] text-slate-500 font-semibold">
-                                    All Categories
-                                  </span>
-                                )}
-                              </div>
-                              <button
-                                onClick={() => openAssignCategoriesModal(v)}
-                                className="inline-flex items-center gap-0.5 text-[10px] font-bold text-sky-700 hover:text-sky-900 transition mt-0.5 hover:underline"
+                      {/* 4. Status & Compliance */}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            {getStatusBadge(v.onboardingStatus)}
+                            <button
+                              type="button"
+                              onClick={() => setInspectingVendorDocs(v)}
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer ${
+                                v.onboardingStatus === 'DRAFT'
+                                  ? 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200'
+                                  : hasAllDocs
+                                  ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                              }`}
+                              title="Inspect uploaded compliance documents"
+                            >
+                              <FileText className="w-2.5 h-2.5" />
+                              <span>{uploadedMandatoryCount}/4 Docs</span>
+                            </button>
+                          </div>
+                          {v.kennelRegExpiry && (() => {
+                            const exp = new Date(v.kennelRegExpiry);
+                            const now = new Date();
+                            const isExp = exp < now;
+                            const diffDays = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                            const formattedDate = exp.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                            return (
+                              <span
+                                className={`inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded border ${
+                                  isExp
+                                    ? 'text-rose-700 bg-rose-50 border-rose-200'
+                                    : diffDays <= 30
+                                    ? 'text-amber-800 bg-amber-50 border-amber-200'
+                                    : 'text-slate-600 bg-slate-50 border-slate-200'
+                                }`}
                               >
-                                <Layers className="w-2.5 h-2.5" />
-                                <span>Assign ({assignedIds.length})</span>
-                              </button>
-                            </div>
-                          );
-                        })()}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-2.5 px-3.5 whitespace-nowrap">
-                        <div className="space-y-0.5">
-                          {getStatusBadge(v.onboardingStatus)}
-                          {v.onboardingNotes && v.onboardingStatus === 'CHANGES_REQUESTED' && (
-                            <p className="text-[9px] text-amber-700 line-clamp-1 italic max-w-[130px]">
-                              &ldquo;{v.onboardingNotes}&rdquo;
-                            </p>
-                          )}
+                                {isExp ? `Expired ${formattedDate}` : diffDays <= 30 ? `Exp in ${diffDays}d` : `Valid til ${formattedDate}`}
+                              </span>
+                            );
+                          })()}
                         </div>
                       </td>
 
-                      {/* Compliance Docs */}
-                      <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setInspectingVendorDocs(v)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-bold border transition active:scale-95 cursor-pointer ${
-                            v.onboardingStatus === 'DRAFT'
-                              ? 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200'
-                              : hasAllDocs
-                              ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
-                              : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
-                          }`}
-                          title={`Click to inspect compliance documents (${uploadedMandatoryCount}/4 mandatory uploaded) for ${v.name}`}
-                        >
-                          <FileText className="w-3 h-3 text-slate-500" />
-                          <span>{uploadedMandatoryCount}/4 Docs</span>
-                          {v.onboardingStatus === 'DRAFT' ? (
-                            <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" title="In Wizard" />
-                          ) : hasAllDocs ? (
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                          ) : (
-                            <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
-                          )}
-                        </button>
-                      </td>
-
-                      {/* Live Stock & Orders */}
-                      <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
-                        <div className="text-[11px] leading-tight flex items-center justify-center gap-1.5">
+                      {/* 5. Clean Primary CTA + Overflow Menu */}
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
-                            onClick={() => openVendorPetsModal(v)}
-                            className="font-bold px-2.5 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition inline-flex items-center gap-1 cursor-pointer"
-                            title={`Click to inspect ${v._count?.vendorPets || 0} pets registered by ${v.name}`}
-                          >
-                            <Layers className="w-3 h-3 text-blue-600" />
-                            <span>{v._count?.vendorPets || 0} Pets</span>
-                          </button>
-                          <span className="text-slate-300">•</span>
-                          <Link
-                            href={`/admin/orders?vendor=${v.id}&q=${encodeURIComponent(v.name)}`}
-                            className="text-slate-400 hover:text-slate-700 hover:underline transition text-[10px]"
-                            title={`Inspect ${v._count?.vendorOrders || 0} orders`}
-                          >
-                            {v._count?.vendorOrders || 0} Orders
-                          </Link>
-                        </div>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setStatementVendorId(v.id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded text-[11px] font-bold transition cursor-pointer"
-                            title="Complete History: All Orders, Medicals, Discussed / Paid / Unpaid Financials"
-                          >
-                            <ClipboardList className="w-3 h-3" />
-                            <span>Statement</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setRenewCertVendorId(v.id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded text-[11px] font-bold transition cursor-pointer"
-                            title="Update or renew KCI, AWBI, or Trade License certificates & expiry dates"
-                          >
-                            <Award className="w-3 h-3 text-amber-600" />
-                            <span>Certs</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setOverwritingVendor(v)}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded text-[11px] font-bold transition cursor-pointer"
-                            title="Admin Overwrite: Edit breeder details, bank info, expiry date, or replace compliance docs"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                            <span>Edit / Overwrite</span>
-                          </button>
-                          <button
-                            onClick={() => openAssignCategoriesModal(v)}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-semibold transition"
-                            title="Assign categories"
-                          >
-                            <Layers className="w-3 h-3 text-slate-500" />
-                            <span>Categories</span>
-                          </button>
-                          <button
                             onClick={() => openReviewModal(v)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold transition ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold transition cursor-pointer ${
                               v.onboardingStatus === 'DRAFT'
                                 ? 'bg-sky-600 hover:bg-sky-700 text-white'
                                 : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -1141,6 +994,42 @@ function VendorsContent() {
                             <Eye className="w-3 h-3" />
                             <span>{v.onboardingStatus === 'DRAFT' ? 'Inspect' : 'Review'}</span>
                           </button>
+                          <RowActionMenu
+                            label={`Actions for ${v.name}`}
+                            items={[
+                              {
+                                label: 'Statement & Ledger',
+                                icon: <ClipboardList className="w-3.5 h-3.5 text-indigo-600" />,
+                                onClick: () => setStatementVendorId(v.id),
+                              },
+                              {
+                                label: 'Inspect Documents',
+                                icon: <FileText className="w-3.5 h-3.5 text-slate-600" />,
+                                onClick: () => setInspectingVendorDocs(v),
+                              },
+                              {
+                                label: 'Renew Certificates',
+                                icon: <Award className="w-3.5 h-3.5 text-amber-600" />,
+                                onClick: () => setRenewCertVendorId(v.id),
+                              },
+                              {
+                                label: 'Assign Categories',
+                                icon: <Layers className="w-3.5 h-3.5 text-slate-600" />,
+                                onClick: () => openAssignCategoriesModal(v),
+                              },
+                              {
+                                label: 'View Kennel Pets',
+                                icon: <Store className="w-3.5 h-3.5 text-blue-600" />,
+                                onClick: () => openVendorPetsModal(v),
+                              },
+                              {
+                                label: 'Edit / Overwrite',
+                                icon: <Edit2 className="w-3.5 h-3.5 text-amber-600" />,
+                                tone: 'amber',
+                                onClick: () => setOverwritingVendor(v),
+                              },
+                            ]}
+                          />
                         </div>
                       </td>
                     </tr>

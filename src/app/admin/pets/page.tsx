@@ -25,6 +25,7 @@ import { calculateAge } from '@/lib/age-calculator';
 import PetMediaUpload from '@/components/media/PetMediaUpload';
 import LineageProvenanceUpload from '@/components/media/LineageProvenanceUpload';
 import KciDocumentsUpload from '@/components/media/KciDocumentsUpload';
+import RowActionMenu from '@/components/ui/RowActionMenu';
 
 function AdminPetsContent() {
   const searchParams = useSearchParams();
@@ -427,31 +428,28 @@ function AdminPetsContent() {
         </div>
       </div>
 
-      {/* Pets Table */}
+      {/* Clean 6-Column Zero-Overflow Pets Table */}
       <div className="card-clean overflow-x-auto">
         <table className="w-full divide-y divide-slate-100 text-xs table-auto">
-          <thead className="bg-slate-50/70 text-slate-400 uppercase text-[10px] font-bold tracking-wider">
+          <thead className="bg-slate-50/70 text-slate-500 uppercase text-[10px] font-bold tracking-wider">
             <tr>
-              <th className="px-2.5 py-2 text-left whitespace-nowrap">Pet ID</th>
-              <th className="px-2.5 py-2 text-left whitespace-nowrap">Category &amp; Breed</th>
-              <th className="px-2.5 py-2 text-left whitespace-nowrap">Dynamic Age &amp; DOB</th>
-              <th className="px-2.5 py-2 text-left whitespace-nowrap">Sex &amp; Colour</th>
-              <th className="px-2.5 py-2 text-left whitespace-nowrap">Lineage / KCI</th>
-              <th className="px-2.5 py-2 text-left whitespace-nowrap">Ownership</th>
-              <th className="px-2.5 py-2 text-center whitespace-nowrap">Customer QR</th>
-              <th className="px-2.5 py-2 text-right whitespace-nowrap">Actions</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">Pet &amp; Breed</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">Age &amp; Specs</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">Lineage</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">Ownership</th>
+              <th className="px-3 py-2.5 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-12 text-center text-slate-400 text-xs">
+                <td colSpan={5} className="px-4 py-12 text-center text-slate-400 text-xs">
                   Loading pet profiles...
                 </td>
               </tr>
             ) : filteredPets.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-12 text-center text-slate-400 text-xs">
+                <td colSpan={5} className="px-4 py-12 text-center text-slate-400 text-xs">
                   No pet profiles found. Click &ldquo;+ Add Pet Profile&rdquo; to create one.
                 </td>
               </tr>
@@ -460,121 +458,85 @@ function AdminPetsContent() {
                 const ageInfo = calculateAge(pet.dob);
                 return (
                   <tr key={pet.id} className="hover:bg-slate-50/60 transition">
-                    {/* Pet ID */}
-                    <td className="px-2.5 py-2.5">
-                      <div className="flex items-center space-x-1.5 font-mono font-bold text-slate-900">
-                        <span>{pet.petId}</span>
-                      </div>
+                    {/* 1. Pet & Breed */}
+                    <td className="px-3 py-2.5">
+                      <span className="font-mono font-bold text-slate-900 block">{pet.petId}</span>
+                      <span className="text-[11px] font-semibold text-slate-700 block mt-0.5">
+                        {pet.breed?.name || 'Unknown'} <span className="text-slate-400 font-normal">• {pet.category?.name || ''}</span>
+                      </span>
                     </td>
 
-                    {/* Category & Breed */}
-                    <td className="px-2.5 py-2.5">
-                      <div>
-                        <span className="font-bold text-slate-900 block">
-                          {pet.breed?.name || 'Unknown Breed'}
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-medium">
-                          {pet.category?.name || 'Category'}
-                        </span>
-                      </div>
+                    {/* 2. Age & Specs */}
+                    <td className="px-3 py-2.5">
+                      <span className="font-bold text-blue-700 text-[11px] block">{ageInfo.formatted}</span>
+                      <span className="text-[10px] text-slate-500 block mt-0.5">
+                        {pet.sex} • {pet.colour} • {new Date(pet.dob).toLocaleDateString()}
+                      </span>
                     </td>
 
-                    {/* Age & DOB */}
-                    <td className="px-2.5 py-2.5">
-                      <div>
-                        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-50 text-blue-700">
-                          {ageInfo.formatted}
+                    {/* 3. Lineage */}
+                    <td className="px-3 py-2.5">
+                      <span className="text-[11px] text-slate-600 block truncate max-w-[140px]">
+                        {pet.fatherName ? `S: ${pet.fatherName}` : 'Unrecorded'}
+                      </span>
+                      {pet.kciRegistered ? (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 mt-0.5">
+                          KCI Certified
                         </span>
-                        <span className="text-[10px] text-slate-400 block mt-0.5">
-                          DOB: {new Date(pet.dob).toLocaleDateString()}
-                        </span>
-                      </div>
+                      ) : (
+                        <span className="text-[9px] text-slate-400">Standard Pedigree</span>
+                      )}
                     </td>
 
-                    {/* Sex & Colour */}
-                    <td className="px-2.5 py-2.5 font-medium text-slate-700">
-                      <div>
-                        <span>{pet.sex}</span>
-                        <span className="text-slate-400"> • </span>
-                        <span>{pet.colour}</span>
-                      </div>
-                    </td>
-
-                    {/* Lineage / KCI */}
-                    <td className="px-2.5 py-2.5">
-                      <div className="space-y-0.5">
-                        <span className="text-[11px] text-slate-600 block truncate max-w-[140px]">
-                          {pet.fatherName ? `S: ${pet.fatherName}` : 'S: Unrecorded'}
-                        </span>
-                        <div className="flex items-center space-x-1">
-                          {pet.kciRegistered ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                              KCI Certified
-                            </span>
-                          ) : (
-                            <span className="text-[9px] text-slate-400 font-medium">
-                              Standard Pedigree
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Ownership */}
-                    <td className="px-2.5 py-2.5">
+                    {/* 4. Ownership */}
+                    <td className="px-3 py-2.5">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
                           pet.inventoryOwner === 'FURORA'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-indigo-50 text-indigo-700'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                         }`}
                       >
                         {pet.inventoryOwner === 'FURORA' ? 'Furora HQ' : 'Vendor'}
                       </span>
                     </td>
 
-                    {/* QR Code */}
-                    <td className="px-2.5 py-2.5 text-center">
-                      <button
-                        onClick={() => openQrModal(pet)}
-                        className="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition space-x-1"
-                        title="View customer QR code"
-                      >
-                        <QrCode className="w-3.5 h-3.5 text-slate-800" />
-                        <span className="font-bold">QR</span>
-                      </button>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-2.5 py-2.5 text-right">
-                      <div className="flex items-center justify-end space-x-1.5">
-                        <Link
-                          href={`/pets/${pet.petId}`}
-                          target="_blank"
-                          className="p-1.5 text-slate-400 hover:text-slate-900 rounded hover:bg-slate-100 transition"
-                          title="View public customer page"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </Link>
+                    {/* 5. Clean Primary CTA + Overflow Menu */}
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => openEditModal(pet)}
-                          className="p-1.5 text-slate-400 hover:text-slate-900 rounded hover:bg-slate-100 transition"
-                          title="Edit pet profile"
+                          onClick={() => openQrModal(pet)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          <QrCode className="w-3 h-3" />
+                          <span>QR</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeletingPet(pet);
-                            setDeleteConfirmText('');
-                            setDeleteError(null);
-                          }}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"
-                          title="Delete pet profile"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <RowActionMenu
+                          label={`Actions for ${pet.petId}`}
+                          items={[
+                            {
+                              label: 'Public Pet Page',
+                              icon: <ExternalLink className="w-3.5 h-3.5 text-emerald-600" />,
+                              href: `/pets/${pet.petId}`,
+                              external: true,
+                            },
+                            {
+                              label: 'Edit Profile',
+                              icon: <Edit2 className="w-3.5 h-3.5 text-slate-700" />,
+                              onClick: () => openEditModal(pet),
+                            },
+                            {
+                              label: 'Delete Profile',
+                              icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
+                              tone: 'danger',
+                              onClick: () => {
+                                setDeletingPet(pet);
+                                setDeleteConfirmText('');
+                                setDeleteError(null);
+                              },
+                            },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

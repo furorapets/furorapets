@@ -3,22 +3,20 @@
 import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import {
   ShoppingBag,
-  CheckCircle2,
   ShieldCheck,
   ArrowRight,
   PackageCheck,
   X,
   Search,
-  Sparkles,
-  Lock,
   Layers,
   FileCheck2,
-  ChevronDown,
   QrCode,
+  Plus,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import RowActionMenu, { RowActionItem } from '@/components/ui/RowActionMenu';
 
 function CustomerOrderContent() {
   const { currentUser } = useSession();
@@ -42,6 +40,7 @@ function CustomerOrderContent() {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<any | null>(null);
+  const [showNewOrderForm, setShowNewOrderForm] = useState(false);
 
   useEffect(() => {
     if (currentUser?.name && !customerName) {
@@ -147,6 +146,7 @@ function CustomerOrderContent() {
       if (!res.ok) throw new Error(data.error || 'Failed to place order');
 
       setPlacedOrder(data.data);
+      setShowNewOrderForm(false);
       await loadData();
     } catch (err: any) {
       alert(err.message);
@@ -197,28 +197,40 @@ function CustomerOrderContent() {
 
   return (
     <div className="w-full pb-16 space-y-6 animate-fadeIn">
-      {/* Header */}
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              My Orders & Tracking
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-              Customer Portal
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">
-            Track pet delivery, view certified health clearances, and access customer records.
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            My Orders ({myOrders.length})
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Track pet allocations, veterinary clearances, and delivery certificates.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center text-slate-600 bg-slate-50 px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200">
-            Customer: <strong className="ml-1 text-slate-900">{currentUser?.name}</strong>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded text-xs font-medium border border-slate-200">
+            Account: <strong className="ml-1 text-slate-900">{currentUser?.name}</strong>
           </span>
+          <button
+            type="button"
+            onClick={() => setShowNewOrderForm((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded text-xs font-semibold transition cursor-pointer ${
+              showNewOrderForm
+                ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
+                : 'bg-slate-900 text-white hover:bg-slate-800'
+            }`}
+          >
+            {showNewOrderForm ? (
+              <>
+                <X className="w-3.5 h-3.5" /> Close Order Form
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" /> Place New Order
+              </>
+            )}
+          </button>
         </div>
       </div>
 
@@ -271,11 +283,22 @@ function CustomerOrderContent() {
         </div>
       )}
 
-      {/* Order Placement Form */}
-      <div className="card-clean p-6 rounded-md">
-        <h2 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center">
-          <ShoppingBag className="w-4 h-4 text-slate-700 mr-2" /> Place New Customer Order
-        </h2>
+      {/* Order Placement Form (Toggled) */}
+      {showNewOrderForm && (
+      <div className="card-clean p-5 rounded-md">
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <h2 className="text-sm font-bold text-slate-900 flex items-center">
+            <ShoppingBag className="w-4 h-4 text-slate-700 mr-2" /> Place New Customer Order
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowNewOrderForm(false)}
+            className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            aria-label="Close form"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         <form onSubmit={handlePlaceOrder} className="space-y-5 text-xs">
           {(categories.length === 0 || breeds.length === 0) && (
@@ -417,14 +440,15 @@ function CustomerOrderContent() {
           </div>
         </form>
       </div>
+      )}
 
       {/* Customer's Order History & Permanent Link Tracker */}
       <div className="card-clean overflow-hidden rounded-md">
-        <div className="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+        <div className="px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900">Your Active Orders & Permanent Pet Links</h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Track lifecycle transitions from Order Received to Delivery Completion.
+            <h2 className="text-sm font-bold text-slate-900">Your Orders &amp; Pet Links</h2>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Track lifecycle status, pet records, and veterinary certificates.
             </p>
           </div>
 
@@ -435,116 +459,126 @@ function CustomerOrderContent() {
               placeholder="Search by Order ID or breed..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-slate-200 bg-white focus:outline-none focus:border-slate-900"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded border border-slate-200 bg-white focus:outline-none focus:border-slate-900"
             />
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-100 text-xs">
-            <thead className="bg-slate-50/70 text-slate-400 uppercase text-[10px] font-bold tracking-wider">
+            <thead className="bg-slate-50/70 text-slate-500 uppercase text-[10px] font-bold tracking-wider">
               <tr>
-                <th className="px-6 py-3.5 text-left whitespace-nowrap">Order ID</th>
-                <th className="px-6 py-3.5 text-left whitespace-nowrap">Requested Breed</th>
-                <th className="px-6 py-3.5 text-left whitespace-nowrap">Linked Pet Profile</th>
-                <th className="px-6 py-3.5 text-center whitespace-nowrap">Status</th>
-                <th className="px-6 py-3.5 text-center whitespace-nowrap">Payment</th>
-                <th className="px-6 py-3.5 text-right whitespace-nowrap">Certificate</th>
+                <th className="px-4 py-3 text-left">Order &amp; Breed</th>
+                <th className="px-4 py-3 text-left">Pet &amp; Payment</th>
+                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-400 text-xs">
-                    {searchQuery ? 'No orders match your search query.' : 'No orders placed yet. Place your first order using the form above!'}
+                  <td colSpan={4} className="px-6 py-10 text-center text-slate-400 text-xs">
+                    {searchQuery ? 'No orders match your search query.' : 'No orders placed yet. Click "Place New Order" above to get started.'}
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map((o) => (
-                  <tr key={o.id} className="hover:bg-slate-50/70 transition">
-                    {/* Order ID */}
-                    <td className="px-6 py-4 font-mono font-bold text-slate-900 whitespace-nowrap">
-                      {o.orderId}
-                    </td>
+                filteredOrders.map((o) => {
+                  const hasCertReady = o.status === 'READY_FOR_DELIVERY' || o.status === 'DELIVERY_COMPLETED';
+                  const tokenQuery = o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : '';
+                  const menuItems: RowActionItem[] = [
+                    ...(hasCertReady
+                      ? [
+                          {
+                            label: 'Print Health Certificate',
+                            href: `/certificate/${o.orderId}${tokenQuery}`,
+                            external: true,
+                            icon: <FileCheck2 className="w-3.5 h-3.5" />,
+                            tone: 'primary' as const,
+                          },
+                        ]
+                      : []),
+                    ...(o.pet
+                      ? [
+                          {
+                            label: 'Public Pet Profile',
+                            href: `/pets/${o.pet.petId}${tokenQuery}`,
+                            icon: <Layers className="w-3.5 h-3.5" />,
+                          },
+                        ]
+                      : []),
+                  ];
 
-                    {/* Breed */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="font-bold text-slate-900">{o.breed?.name}</div>
-                      <div className="text-[11px] text-slate-400">{o.category?.name}</div>
-                    </td>
-
-                    {/* Linked Pet */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {o.pet ? (
-                        <div className="flex items-center gap-1.5">
-                          <Link
-                            href={`/pets/${o.pet.petId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
-                            className="inline-flex items-center font-mono font-bold text-blue-700 bg-blue-50/90 border border-blue-200/80 px-2.5 py-0.5 rounded-full text-xs hover:bg-blue-100 transition"
-                            title="View public digital pet record"
-                          >
-                            <Layers className="w-3 h-3 mr-1 text-blue-500" />
-                            {o.pet.petId}
-                          </Link>
-                          <span className="inline-flex items-center text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold border border-emerald-200/60">
-                            <Lock className="w-2.5 h-2.5 mr-1" /> Permanent Link
-                          </span>
+                  return (
+                    <tr key={o.id} className="hover:bg-slate-50/70 transition">
+                      {/* Order & Breed */}
+                      <td className="px-4 py-3.5">
+                        <div className="font-mono font-bold text-slate-900">{o.orderId}</div>
+                        <div className="text-[11px] font-medium text-slate-700 mt-0.5">
+                          {o.breed?.name || 'Standard Breed'}
+                          {o.category?.name ? <span className="text-slate-400"> · {o.category.name}</span> : null}
                         </div>
-                      ) : (
-                        <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-semibold border border-amber-200">
-                          Pending Pet Allocation
-                        </span>
-                      )}
-                    </td>
+                      </td>
 
-                    {/* Status */}
-                    <td className="px-6 py-4 text-center whitespace-nowrap">
-                      {getOrderStatusBadge(o.status)}
-                    </td>
+                      {/* Linked Pet & Payment */}
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {o.pet ? (
+                            <Link
+                              href={`/pets/${o.pet.petId}${tokenQuery}`}
+                              className="inline-flex items-center font-mono font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[11px] hover:bg-blue-100 transition"
+                              title="View public digital pet record"
+                            >
+                              <Layers className="w-3 h-3 mr-1 text-blue-500" />
+                              {o.pet.petId}
+                            </Link>
+                          ) : (
+                            <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium border border-amber-200">
+                              Pending Allocation
+                            </span>
+                          )}
 
-                    {/* Payment */}
-                    <td className="px-6 py-4 text-center whitespace-nowrap">
-                      {o.paymentStatus === 'REFUNDED' || o.status === 'CANCELLED_REFUNDED' ? (
-                        <div className="inline-flex flex-col items-center gap-0.5">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-violet-100 text-violet-800 border border-violet-300">
-                            REFUNDED{o.refundAmount ? `: ₹${Number(o.refundAmount).toLocaleString('en-IN')}` : ''}
-                          </span>
-                          {o.refundRef && (
-                            <span className="text-[9px] font-mono text-slate-500">Ref: {o.refundRef}</span>
+                          {o.paymentStatus === 'REFUNDED' || o.status === 'CANCELLED_REFUNDED' ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-300">
+                              REFUNDED{o.refundAmount ? ` ₹${Number(o.refundAmount).toLocaleString('en-IN')}` : ''}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {o.paymentStatus}
+                            </span>
                           )}
                         </div>
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          {o.paymentStatus}
-                        </span>
-                      )}
-                    </td>
+                        {o.refundRef && (
+                          <div className="text-[10px] font-mono text-slate-500 mt-0.5">Ref: {o.refundRef}</div>
+                        )}
+                      </td>
 
-                    {/* Certificate & Verified Digital Record Actions */}
-                    <td className="px-6 py-4 text-right whitespace-nowrap">
-                      {o.status === 'READY_FOR_DELIVERY' || o.status === 'DELIVERY_COMPLETED' ? (
-                        <div className="inline-flex items-center gap-2">
-                          <Link
-                            href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
-                            className="inline-flex items-center text-xs font-bold text-slate-800 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-200 transition"
-                            title="View all complete documents, inspection & delivery proof on scannable QR record"
-                          >
-                            <QrCode className="w-3.5 h-3.5 mr-1 text-slate-600" /> View Record & QR
-                          </Link>
-                          <Link
-                            href={`/certificate/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
-                            target="_blank"
-                            className="inline-flex items-center text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-md border border-indigo-200/80 transition"
-                            title="Print official pet health certificate"
-                          >
-                            <FileCheck2 className="w-3.5 h-3.5 mr-1" /> Certificate
-                          </Link>
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-slate-400 font-medium">Issued upon inspection</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                      {/* Status */}
+                      <td className="px-4 py-3.5">
+                        {getOrderStatusBadge(o.status)}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        {hasCertReady ? (
+                          <div className="inline-flex items-center gap-1.5 justify-end">
+                            <Link
+                              href={`/records/${o.orderId}${tokenQuery}`}
+                              className="inline-flex items-center text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded border border-slate-200 transition"
+                              title="View documents, inspection & delivery record"
+                            >
+                              <QrCode className="w-3.5 h-3.5 mr-1 text-slate-600" /> View Record
+                            </Link>
+                            <RowActionMenu items={menuItems} />
+                          </div>
+                        ) : menuItems.length > 0 ? (
+                          <RowActionMenu items={menuItems} />
+                        ) : (
+                          <span className="text-[11px] text-slate-400">Issued upon inspection</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

@@ -31,6 +31,7 @@ import { useSession } from '@/context/session-context';
 import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import RowActionMenu from '@/components/ui/RowActionMenu';
 
 interface OrderDocumentUploadProps {
   label: string;
@@ -846,388 +847,346 @@ function VendorOrdersContent() {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Breeder / Seller Orders &amp; Fulfillment
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-              Stopped at Medical Area
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">
-            Accept orders, allocate registered pets, and track through Vet Clinic Medical Clearance.
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            Breeder / Seller Dispatch Orders
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Accept orders, allocate registered pets, and track through clinic clearance.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/vendor/pets"
-            className="inline-flex items-center px-3.5 py-1.5 rounded-md text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95"
-          >
-            Manage Kennel Pets &rarr;
-          </Link>
-        </div>
+        <Link
+          href="/vendor/pets"
+          className="inline-flex items-center px-3.5 py-1.5 rounded-md text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95"
+        >
+          Manage Kennel Pets &rarr;
+        </Link>
       </div>
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      {/* Interactive Status Filter Cards (Single source of status filtering) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div
           onClick={() => setStatusFilter(statusFilter === 'ACTION_REQUIRED' ? 'ALL' : 'ACTION_REQUIRED')}
-          className={`card-clean p-4 rounded-md cursor-pointer transition border ${
+          className={`card-clean p-3.5 cursor-pointer transition border ${
             statusFilter === 'ACTION_REQUIRED'
-              ? 'border-purple-500 bg-purple-50/30 border-purple-500'
-              : 'border-slate-100 hover:border-slate-200'
+              ? 'border-2 border-purple-600 bg-purple-50/40'
+              : 'border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
             <span>Action Required</span>
-            <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-purple-500" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{metrics.actionRequired}</div>
-          <div className="text-[10px] text-purple-600 font-bold mt-1">Pending Vendor Response</div>
+          <div className="text-xl font-black text-slate-900 mt-1">{metrics.actionRequired}</div>
+          <div className="text-[10px] text-purple-700 font-semibold mt-0.5">Awaiting response</div>
         </div>
 
         <div
           onClick={() => setStatusFilter(statusFilter === 'PET_ASSIGNED' ? 'ALL' : 'PET_ASSIGNED')}
-          className={`card-clean p-4 rounded-md cursor-pointer transition border ${
+          className={`card-clean p-3.5 cursor-pointer transition border ${
             statusFilter === 'PET_ASSIGNED'
-              ? 'border-teal-500 bg-teal-50/30 border-teal-500'
-              : 'border-slate-100 hover:border-slate-200'
+              ? 'border-2 border-teal-600 bg-teal-50/40'
+              : 'border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
-            <span>Accepted & Staged</span>
-            <CheckCircle2 className="w-4 h-4 text-teal-600" />
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+            <span>Accepted &amp; Staged</span>
+            <CheckCircle2 className="w-3.5 h-3.5 text-teal-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{metrics.acceptedStaged}</div>
-          <div className="text-[10px] text-teal-600 font-bold mt-1">Pet Allocated to Order</div>
+          <div className="text-xl font-black text-slate-900 mt-1">{metrics.acceptedStaged}</div>
+          <div className="text-[10px] text-teal-700 font-semibold mt-0.5">Pet allocated</div>
         </div>
 
         <div
           onClick={() => setStatusFilter(statusFilter === 'MEDICAL_STAGE' ? 'ALL' : 'MEDICAL_STAGE')}
-          className={`card-clean p-4 rounded-md cursor-pointer transition border ${
+          className={`card-clean p-3.5 cursor-pointer transition border ${
             statusFilter === 'MEDICAL_STAGE'
-              ? 'border-amber-500 bg-amber-50/30 border-amber-500'
-              : 'border-slate-100 hover:border-slate-200'
+              ? 'border-2 border-amber-600 bg-amber-50/40'
+              : 'border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
-            <span>Pickup &amp; Medical Clinic</span>
-            <Truck className="w-4 h-4 text-amber-600" />
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+            <span>Pickup &amp; Clinic</span>
+            <Truck className="w-3.5 h-3.5 text-amber-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{metrics.dispatched}</div>
-          <div className="text-[10px] text-amber-600 font-bold mt-1">Stops at Vet Medical Clearance</div>
-        </div>
-
-        <div className="card-clean p-4 rounded-md border border-slate-100">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
-            <span>Available In Stock</span>
-            <Store className="w-4 h-4 text-blue-600" />
-          </div>
-          <div className="text-2xl font-black text-slate-900">{availablePets.length}</div>
-          <div className="text-[10px] text-blue-600 font-bold mt-1">Ready for Allocation</div>
+          <div className="text-xl font-black text-slate-900 mt-1">{metrics.dispatched}</div>
+          <div className="text-[10px] text-amber-700 font-semibold mt-0.5">Ends at medical clearance</div>
         </div>
 
         <div
           onClick={() => setStatusFilter(statusFilter === 'SETTLED' ? 'ALL' : 'SETTLED')}
-          className={`card-clean p-4 rounded-md cursor-pointer transition border ${
+          className={`card-clean p-3.5 cursor-pointer transition border ${
             statusFilter === 'SETTLED'
-              ? 'border-emerald-500 bg-emerald-50/40 border-emerald-500'
-              : 'border-slate-100 hover:border-emerald-300'
+              ? 'border-2 border-emerald-600 bg-emerald-50/40'
+              : 'border-slate-200 hover:border-emerald-300'
           }`}
         >
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
             <span>Settled Payouts</span>
-            <DollarSign className="w-4 h-4 text-emerald-600" />
+            <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
           </div>
-          <div className="text-xl font-black text-emerald-700">₹{metrics.totalSettled.toLocaleString('en-IN')}</div>
-          <div className="text-[10px] text-emerald-600 font-bold mt-1">
+          <div className="text-xl font-black text-emerald-700 mt-1">
+            ₹{metrics.totalSettled.toLocaleString('en-IN')}
+          </div>
+          <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">
             {metrics.settledCount} Paid • ₹{metrics.totalEscrow.toLocaleString('en-IN')} Escrow
           </div>
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="card-clean p-4 rounded-md flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search by Order ID, breed, or Pet ID..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-md border border-slate-200/90 focus:outline-none focus:border-slate-900 focus:border-slate-400 transition"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+      {/* Single-Row Search & Count Bar */}
+      <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search by Order ID, breed, or Pet ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+              >
+                &times;
+              </button>
+            )}
+          </div>
+
+          {isSimulatingAdmin && (
+            <select
+              value={vendorFilter}
+              onChange={(e) => setVendorFilter(e.target.value)}
+              className="text-xs font-semibold px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
             >
-              &times;
+              <option value="ALL">All Breeder Facilities</option>
+              {dynamicVendorOptions.map((v) => (
+                <option key={v.id} value={v.id}>{v.name}</option>
+              ))}
+            </select>
+          )}
+
+          {statusFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => setStatusFilter('ALL')}
+              className="text-xs font-bold text-rose-600 hover:text-rose-700 underline cursor-pointer"
+            >
+              Reset filter ({statusFilter.replace(/_/g, ' ')})
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Admin Vendor Filter */}
-          {isSimulatingAdmin && (
-            <div className="flex items-center space-x-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Vendor:</span>
-              <select
-                value={vendorFilter}
-                onChange={(e) => setVendorFilter(e.target.value)}
-                className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
-              >
-                <option value="ALL">All Breeder Facilities</option>
-                {dynamicVendorOptions.map((v) => (
-                  <option key={v.id} value={v.id}>{v.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Status Filter */}
-          <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="ACTION_REQUIRED">Action Required (Awaiting Acceptance)</option>
-              <option value="PET_ASSIGNED">Accepted &amp; Staged</option>
-              <option value="MEDICAL_STAGE">At Pickup / Medical Clinic</option>
-              <option value="MEDICAL_APPROVED">Medical Cleared (Duty Complete)</option>
-              <option value="MEDICAL_FAILED">Pickup / Medical Failed</option>
-              <option value="VENDOR_REJECTED">Declined</option>
-              <option value="SETTLED">Settled / Paid Orders (₹)</option>
-            </select>
-          </div>
-
-          <span className="text-[11px] font-semibold text-slate-400 whitespace-nowrap pl-1">
-            Showing {displayedOrders.length} of {filteredOrders.length}
-          </span>
-        </div>
+        <span className="text-[11px] font-medium text-slate-500">
+          Showing <strong className="text-slate-900">{displayedOrders.length}</strong> of {filteredOrders.length}
+        </span>
       </div>
 
-      {/* Orders Table Container */}
-      <div className="card-clean overflow-hidden rounded-md">
+      {/* Clean 5-Column Zero-Overflow Orders Table */}
+      <div className="card-clean overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-100 text-xs">
-            <thead className="bg-slate-50/70 text-slate-400 uppercase text-[10px] font-bold tracking-wider">
+          <table className="w-full divide-y divide-slate-100 text-xs">
+            <thead className="bg-slate-50/70 text-slate-500 uppercase text-[10px] font-bold tracking-wider">
               <tr>
-                <th className="px-6 py-3.5 text-left whitespace-nowrap">Order ID</th>
-                <th className="px-6 py-3.5 text-left whitespace-nowrap">Requested Breed</th>
-                <th className="px-6 py-3.5 text-left whitespace-nowrap">Package & Quoted Payout</th>
-                <th className="px-6 py-3.5 text-left whitespace-nowrap">Allocated Pet</th>
-                <th className="px-6 py-3.5 text-center whitespace-nowrap">Stage &amp; Medical Status</th>
-                <th className="px-6 py-3.5 text-right whitespace-nowrap">Breeder Response</th>
+                <th className="px-3.5 py-2.5 text-left whitespace-nowrap">Order &amp; Breed</th>
+                <th className="px-3.5 py-2.5 text-left whitespace-nowrap">Pet &amp; Package</th>
+                <th className="px-3.5 py-2.5 text-left whitespace-nowrap">Agreed Payout</th>
+                <th className="px-3.5 py-2.5 text-left whitespace-nowrap">Status</th>
+                <th className="px-3.5 py-2.5 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {displayedOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={5} className="px-4 py-12 text-center text-slate-400 text-xs">
                     {searchQuery || statusFilter !== 'ALL'
                       ? 'No orders found matching your filters.'
                       : 'No orders currently assigned to your facility.'}
                   </td>
                 </tr>
               ) : (
-                displayedOrders.map((o) => (
-                  <tr key={o.id} className="hover:bg-slate-50/70 transition">
-                    {/* Order ID */}
-                    <td className="px-6 py-4 font-mono font-bold text-slate-900 whitespace-nowrap">
-                      {o.orderId}
-                    </td>
+                displayedOrders.map((o) => {
+                  const hasExpired =
+                    currentUser?.role === 'VENDOR' && currentUser?.breederCompliance?.hasExpiredCert;
+                  const qrHref = `/vendor?tab=qr&qr=${encodeURIComponent(o.orderId)}`;
 
-                    {/* Requested Breed & Preferences */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="font-bold text-slate-900">{o.breed?.name}</div>
-                      <div className="text-[11px] text-slate-400">{o.category?.name}</div>
-                      {(o.preferredGender || o.preferredColour) && (
-                        <div className="flex flex-wrap items-center gap-1 mt-1">
-                          {o.preferredGender && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
-                              {o.preferredGender}
-                            </span>
-                          )}
-                          {o.preferredColour && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
-                              {o.preferredColour}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </td>
-
-                    {/* Package & Quoted Payout */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="font-semibold text-slate-800">{o.productOrPackage}</div>
-                      <div className="text-[11px] font-mono mt-0.5 flex items-center gap-1.5">
-                        <span className="font-bold text-emerald-700">
-                          {o.procurementCost ? `₹${o.procurementCost.toLocaleString('en-IN')}` : 'Quoted on Assignment'}
-                        </span>
-                        {o.vendorPayoutStatus === 'SETTLED' ? (
+                  const renderPrimaryAction = () => {
+                    if (o.status === 'VENDOR_ASSIGNED') {
+                      if (hasExpired) {
+                        return (
                           <button
                             type="button"
-                            onClick={() => setViewingSettlementVoucher(o)}
-                            className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 transition cursor-pointer flex items-center gap-1 group"
-                            title="Click to view & print official Furora Payment Settlement Voucher"
+                            onClick={() => setIsRenewModalOpen(true)}
+                            className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer"
                           >
-                            <Check className="w-2.5 h-2.5 text-emerald-600" />
-                            <span>Paid ({o.vendorPayoutRef?.slice(0, 10) || 'Verified'})</span>
-                            <ExternalLink className="w-2.5 h-2.5 opacity-60 group-hover:opacity-100" />
+                            <AlertCircle className="w-3 h-3 mr-1" /> Renew Cert
                           </button>
-                        ) : o.vendorPayoutStatus === 'REFUNDED' || ['INSPECTION_FAILED', 'MEDICAL_FAILED', 'CANCELLED_REFUNDED', 'VENDOR_REJECTED'].includes(o.status) ? (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-sans">
-                            Voided (Failed / Cancelled)
-                          </span>
-                        ) : o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' || o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT' || ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ? (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-sans">
-                            Released to Settlement
-                          </span>
-                        ) : ['PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status) ? (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-sans">
-                            At Clinic (Escrow Hold)
-                          </span>
+                        );
+                      }
+                      return (
+                        <button
+                          onClick={() => {
+                            setAcceptingOrder(o);
+                            setSelectedPetId('');
+                            setVaccinationCardUrl('');
+                            setDewormingRecordUrl('');
+                          }}
+                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-400" /> Accept
+                        </button>
+                      );
+                    }
+                    if (o.status === 'VENDOR_ACCEPTED') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAcceptingOrder(o);
+                            setSelectedPetId('');
+                            setVaccinationCardUrl('');
+                            setDewormingRecordUrl('');
+                          }}
+                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-teal-600 text-white hover:bg-teal-700 transition cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3 h-3 mr-1" /> Allocate Pet
+                        </button>
+                      );
+                    }
+                    if ((o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED') && o.pet?.id && !o.pet?.returnConfirmedAt) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmFailedPetReturned(o.pet.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] cursor-pointer"
+                        >
+                          <Check className="w-3 h-3" /> Confirm Return
+                        </button>
+                      );
+                    }
+                    return (
+                      <Link
+                        href={qrHref}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[11px]"
+                      >
+                        <QrCode className="w-3 h-3" />
+                        <span>Breeder QR</span>
+                      </Link>
+                    );
+                  };
+
+                  return (
+                    <tr key={o.id} className="hover:bg-slate-50/70 transition">
+                      {/* 1. Order & Breed */}
+                      <td className="px-3.5 py-3">
+                        <div className="font-mono font-bold text-slate-900">{o.orderId}</div>
+                        <div className="font-semibold text-slate-700 mt-0.5">
+                          {o.breed?.name} <span className="text-slate-400 font-normal">• {o.category?.name}</span>
+                        </div>
+                        {(o.preferredGender || o.preferredColour) && (
+                          <div className="text-[10px] text-slate-500 mt-0.5">
+                            {[o.preferredGender, o.preferredColour].filter(Boolean).join(' • ')}
+                          </div>
+                        )}
+                      </td>
+
+                      {/* 2. Pet & Package */}
+                      <td className="px-3.5 py-3">
+                        <div className="font-medium text-slate-800 truncate max-w-[160px]">{o.productOrPackage}</div>
+                        {o.pet ? (
+                          <div className="text-[11px] mt-0.5 flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-blue-700">{o.pet.petId}</span>
+                            <span className="text-slate-400">({o.pet.colour})</span>
+                          </div>
                         ) : (
-                          <span className="text-[9px] text-slate-400 font-sans">
-                            Escrow Hold
+                          <span className="text-[10px] font-semibold text-amber-700 block mt-0.5">
+                            Pending pet allocation
                           </span>
                         )}
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Allocated Pet (Never link breeder to internal admin routes or customer QR) */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {o.pet ? (
-                        <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center font-mono font-bold text-blue-700 bg-blue-50/90 border border-blue-200/80 px-2.5 py-0.5 rounded-full text-xs">
-                            <Layers className="w-3 h-3 mr-1 text-blue-500" />
-                            {o.pet.petId}
-                          </span>
-                          <span className="text-[11px] text-slate-400 font-medium">
-                            {o.pet.colour} • {o.pet.sex}
-                          </span>
+                      {/* 3. Agreed Payout */}
+                      <td className="px-3.5 py-3">
+                        <div className="font-mono font-bold text-emerald-700">
+                          {o.procurementCost ? `₹${o.procurementCost.toLocaleString('en-IN')}` : 'On Assignment'}
                         </div>
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                          Pending Pet Allocation
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-6 py-4 text-center whitespace-nowrap">
-                      {getOrderStatusBadge(o.status)}
-                    </td>
-
-                    {/* Breeder Response Action (Blocked cleanly if certificate expired) */}
-                    <td className="px-6 py-4 text-right whitespace-nowrap">
-                      {o.status === 'VENDOR_ASSIGNED' ? (
-                        <div className="inline-flex items-center justify-end gap-2.5">
-                          {currentUser?.role === 'VENDOR' && currentUser?.breederCompliance?.hasExpiredCert ? (
+                        <div className="mt-0.5 text-[10px]">
+                          {o.vendorPayoutStatus === 'SETTLED' ? (
                             <button
                               type="button"
-                              onClick={() => setIsRenewModalOpen(true)}
-                              className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-md bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer"
+                              onClick={() => setViewingSettlementVoucher(o)}
+                              className="font-bold text-emerald-700 hover:underline cursor-pointer"
                             >
-                              <AlertCircle className="w-3.5 h-3.5 mr-1" /> Cert Expired — Renew to Accept
+                              Paid ({o.vendorPayoutRef?.slice(0, 12) || 'UTR'})
                             </button>
+                          ) : o.vendorPayoutStatus === 'REFUNDED' || ['INSPECTION_FAILED', 'MEDICAL_FAILED', 'CANCELLED_REFUNDED', 'VENDOR_REJECTED'].includes(o.status) ? (
+                            <span className="text-rose-700 font-medium">Voided</span>
                           ) : (
-                            <button
-                              onClick={() => {
-                                setAcceptingOrder(o);
-                                setSelectedPetId('');
-                                setVaccinationCardUrl('');
-                                setDewormingRecordUrl('');
-                              }}
-                              className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-md bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-400" /> Accept Order
-                            </button>
+                            <span className="text-slate-500">
+                              {['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ? 'Ready for Payout' : 'In Escrow'}
+                            </span>
                           )}
-                          <button
-                            onClick={() => {
-                              setRejectingOrder(o);
-                              setRejectionReason('');
-                            }}
-                            className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100 transition cursor-pointer"
-                          >
-                            <XCircle className="w-3.5 h-3.5 mr-1" /> Decline
-                          </button>
                         </div>
-                      ) : o.status === 'MEDICAL_APPROVED' ? (
-                        <span className="inline-flex items-center text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                          <Check className="w-3 h-3 mr-1" /> Medical Cleared — Breeder Duty Complete
-                        </span>
-                      ) : o.status === 'MEDICAL_CHECK' ? (
-                        <span className="inline-flex items-center text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200">
-                          <Clock className="w-3 h-3 mr-1" /> At Vet Clinic ({o.vetClinicName || 'Medical Area'})
-                        </span>
-                      ) : o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED' ? (
-                        <div className="inline-flex flex-col items-end gap-1">
-                          <span className="inline-flex items-center text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200/70">
-                            <XCircle className="w-3 h-3 mr-1" /> {o.status === 'MEDICAL_FAILED' ? 'Clinic Medical Failed' : 'Inspection Failed'}
+                      </td>
+
+                      {/* 4. Status */}
+                      <td className="px-3.5 py-3">
+                        <div>{getOrderStatusBadge(o.status)}</div>
+                        {(o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED') && o.pet?.returnConfirmedAt && (
+                          <span className="text-[10px] font-semibold text-emerald-700 block mt-0.5">
+                            Returned ✓
                           </span>
-                          {o.pet?.id && !o.pet?.returnConfirmedAt ? (
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmFailedPetReturned(o.pet.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] cursor-pointer"
-                            >
-                              <Check className="w-3 h-3" /> Confirm Pet Returned
-                            </button>
-                          ) : o.pet?.returnConfirmedAt ? (
-                            <span className="text-[10px] font-semibold text-emerald-700">Physically Returned ✓</span>
-                          ) : null}
-                        </div>
-                      ) : o.status === 'VENDOR_ACCEPTED' ? (
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAcceptingOrder(o);
-                              setSelectedPetId('');
-                              setVaccinationCardUrl('');
-                              setDewormingRecordUrl('');
-                            }}
-                            className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-md bg-teal-600 text-white hover:bg-teal-700 transition cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Allocate Pet &amp; Docs
-                          </button>
-                        </div>
-                      ) : o.status === 'PET_ASSIGNED' ? (
-                        <span className="inline-flex items-center text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200/70">
-                          <Check className="w-3 h-3 mr-1" /> Pet Allocated &amp; Staged
-                        </span>
-                      ) : o.status === 'PICKUP_ASSIGNED' || o.status === 'PICKUP_INSPECTION' || o.status === 'PICKUP_ACCEPTED' ? (
-                        <span className="inline-flex items-center text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/70">
-                          <Truck className="w-3 h-3 mr-1" /> {o.status === 'PICKUP_ACCEPTED' ? 'En Route to Vet Clinic' : 'Agent Dispatched'}
-                        </span>
-                      ) : o.status === 'VENDOR_REJECTED' ? (
-                        <span className="inline-flex items-center text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
-                          Declined by Kennel
-                        </span>
-                      ) : (
-                        <span className="text-[11px] text-slate-400 font-semibold">Fulfillment Locked</span>
-                      )}
-                        {o.status !== 'VENDOR_ASSIGNED' && (
-                          <Link
-                            href={`/vendor?tab=qr&qr=${encodeURIComponent(o.orderId)}`}
-                            className="inline-flex items-center gap-1 ml-2 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[10px]"
-                            title="Open Breeder-Side Verification QR Pass"
-                          >
-                            <QrCode className="w-3 h-3" />
-                            <span>QR</span>
-                          </Link>
                         )}
-                    </td>
-                  </tr>
-                ))
+                      </td>
+
+                      {/* 5. Clean Primary CTA + Overflow Menu */}
+                      <td className="px-3.5 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {renderPrimaryAction()}
+                          <RowActionMenu
+                            label={`Actions for ${o.orderId}`}
+                            items={[
+                              ...(o.status !== 'VENDOR_ASSIGNED'
+                                ? [
+                                    {
+                                      label: 'Open Breeder QR Pass',
+                                      icon: <QrCode className="w-3.5 h-3.5 text-indigo-600" />,
+                                      href: qrHref,
+                                    },
+                                  ]
+                                : []),
+                              ...(o.vendorPayoutStatus === 'SETTLED'
+                                ? [
+                                    {
+                                      label: 'Payment Voucher',
+                                      icon: <DollarSign className="w-3.5 h-3.5 text-emerald-600" />,
+                                      onClick: () => setViewingSettlementVoucher(o),
+                                    },
+                                  ]
+                                : []),
+                              ...(o.status === 'VENDOR_ASSIGNED'
+                                ? [
+                                    {
+                                      label: 'Decline Order',
+                                      icon: <XCircle className="w-3.5 h-3.5 text-rose-600" />,
+                                      tone: 'danger' as const,
+                                      onClick: () => {
+                                        setRejectingOrder(o);
+                                        setRejectionReason('');
+                                      },
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

@@ -121,194 +121,88 @@ export default function AgentDashboardPage() {
   }, [statementData, orders, selectedMonth]);
 
   return (
-    <div className="space-y-8 select-none max-w-7xl mx-auto pb-12">
-      {/* Agent Operational Status Banner */}
-      <div className="card-clean p-6 md:p-8 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-md relative overflow-hidden">
-        {/* Decorative ambient blur */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-40 -mb-20 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 backdrop-blur-md text-emerald-300 border border-emerald-500/30">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Active on Duty • Live Dispatch
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/5 backdrop-blur-md text-slate-300 border border-white/10">
-                <MapPin className="w-3.5 h-3.5 text-blue-400" />
-                Hub: {currentUser?.assignedHub || 'Regional Field Hub'}
-              </span>
-            </div>
-
-            <div>
-              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
-                {currentUser?.name || 'Delivery Operations Agent'}
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                  Field Logistics
-                </span>
-              </h1>
-              <p className="text-xs md:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                Conduct on-site 10-point kennel health inspections, microchip verification, vet clinic medical clearances, and secure OTP doorstep handovers.
-              </p>
-            </div>
+    <div className="space-y-4 select-none max-w-7xl mx-auto pb-10">
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+              {currentUser?.name || 'Field Delivery Overview'}
+            </h1>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              <MapPin className="w-3 h-3 text-blue-600" />
+              {currentUser?.assignedHub || 'Regional Field Hub'}
+            </span>
           </div>
-
-          {/* Quick Action Button */}
-          <div className="flex flex-wrap md:flex-col gap-2.5 flex-shrink-0">
-            <Link
-              href="/agent/order"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
-            >
-              <CheckSquare className="w-4 h-4" />
-              <span>Open Field Inspection Portal</span>
-            </Link>
-          </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Assigned kennel pickups, clinic check-ins, and OTP customer deliveries.
+          </p>
         </div>
+
+        <Link
+          href="/agent/order"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shrink-0"
+        >
+          <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
+          <span>Open Field Portal</span>
+        </Link>
       </div>
 
-      {/* KPI Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {/* Active Trips */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-md transition">
+      {/* Compact 4-Card KPI Metrics */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="card-clean p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Active Trips
-            </span>
-            <div className="w-8 h-8 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Truck className="w-4 h-4" />
-            </div>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active Trips</span>
+            <Truck className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900">
-              {loading ? <span className="inline-block w-7 h-7 rounded bg-slate-200 animate-pulse align-middle" /> : activeOrders.length}
-            </span>
-            <span className="text-xs text-slate-400 font-medium">in progress</span>
+          <div className="mt-1.5 text-2xl font-black text-slate-900">
+            {loading ? <span className="inline-block w-7 h-6 rounded bg-slate-200 animate-pulse" /> : activeOrders.length}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Assigned deliveries requiring action
-          </p>
+          <p className="text-[10px] text-slate-500 mt-0.5">Requiring field action</p>
         </div>
 
-        {/* Pending Pickups */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-md transition">
+        <div className="card-clean p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Pending Pickups
-            </span>
-            <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Store className="w-4 h-4" />
-            </div>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Pending Pickups</span>
+            <Store className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-amber-600">
-              {loading ? <span className="inline-block w-7 h-7 rounded bg-amber-100 animate-pulse align-middle" /> : pendingPickups.length}
-            </span>
-            <span className="text-xs text-slate-400 font-medium">at breeder facility</span>
+          <div className="mt-1.5 text-2xl font-black text-amber-600">
+            {loading ? <span className="inline-block w-7 h-6 rounded bg-amber-100 animate-pulse" /> : pendingPickups.length}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Requires 10-point checklist & photo
-          </p>
+          <p className="text-[10px] text-slate-500 mt-0.5">At breeder kennels</p>
         </div>
 
-        {/* Medical Sign-Offs */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-md transition">
+        <div className="card-clean p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Vet Clearances
-            </span>
-            <div className="w-8 h-8 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <FileCheck2 className="w-4 h-4" />
-            </div>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Vet Clearances</span>
+            <FileCheck2 className="w-4 h-4 text-indigo-600" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-indigo-600">
-              {loading ? <span className="inline-block w-7 h-7 rounded bg-indigo-100 animate-pulse align-middle" /> : pendingMedical.length}
-            </span>
-            <span className="text-xs text-slate-400 font-medium">clinical checks</span>
+          <div className="mt-1.5 text-2xl font-black text-indigo-600">
+            {loading ? <span className="inline-block w-7 h-6 rounded bg-indigo-100 animate-pulse" /> : pendingMedical.length}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Rapid antigen & clinical inspection
-          </p>
+          <p className="text-[10px] text-slate-500 mt-0.5">At clinic checks</p>
         </div>
 
-        {/* Completed Deliveries */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-md transition">
+        <div className="card-clean p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Completed Handover
-            </span>
-            <div className="w-8 h-8 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Completed</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-emerald-600">
-              {loading ? <span className="inline-block w-7 h-7 rounded bg-emerald-100 animate-pulse align-middle" /> : completedDeliveries.length}
-            </span>
-            <span className="text-xs text-slate-400 font-medium">safe deliveries</span>
+          <div className="mt-1.5 text-2xl font-black text-emerald-600">
+            {loading ? <span className="inline-block w-7 h-6 rounded bg-emerald-100 animate-pulse" /> : completedDeliveries.length}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            OTP confirmed by customer
-          </p>
-        </div>
-      </div>
-
-      {/* 3 Step Protocol Overview Card */}
-      <div className="card-clean p-6 bg-white border border-slate-200/80 rounded-md space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Standard Field Operational Protocol (3-Stage Chain of Custody)
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 rounded-md bg-slate-50 border border-slate-100 space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold">
-                1
-              </span>
-              <h4 className="text-xs font-bold text-slate-900">Breeder Kennel Pickup</h4>
-            </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Verify 15-digit microchip, complete 10-point health checklist, inspect carrier hygiene, and capture physical photo evidence.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-md bg-slate-50 border border-slate-100 space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold">
-                2
-              </span>
-              <h4 className="text-xs font-bold text-slate-900">Vet Medical Clearance</h4>
-            </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Bring pet to partner vet clinic. Obtain negative test for Parvo/Corona/Distemper and official veterinarian medical certificate.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-md bg-slate-50 border border-slate-100 space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">
-                3
-              </span>
-              <h4 className="text-xs font-bold text-slate-900">Doorstep OTP Handover</h4>
-            </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Verify customer identity, enter 6-digit customer delivery OTP, hand over vaccination records and pet welcome kit.
-            </p>
-          </div>
+          <p className="text-[10px] text-slate-500 mt-0.5">OTP handed over</p>
         </div>
       </div>
 
       {/* Active Trip Queue & Month-Wise Complete History */}
-      <div className="card-clean bg-white border border-slate-200/80 rounded-md overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+      <div className="card-clean overflow-hidden">
+        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Truck className="w-4 h-4 text-emerald-600" />
-              <span>Assigned Delivery Trips &amp; Monthly History</span>
+              <span>Delivery Trips &amp; Monthly History</span>
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Complete log of active dispatches, completed deliveries, medical/pickup failures &amp; re-delivered trips
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1 text-xs">
@@ -324,7 +218,7 @@ export default function AgentDashboardPage() {
             <button
               type="button"
               onClick={() => setSelectedMonth('ALL')}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${
                 selectedMonth === 'ALL'
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -332,68 +226,40 @@ export default function AgentDashboardPage() {
             >
               All Months
             </button>
-            <Link
-              href="/agent/order"
-              className="text-xs font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1 transition ml-2"
-            >
-              <span>Open Field Inspection Portal</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
           </div>
         </div>
 
-        {/* Month Summary & Outcome Filter Pills */}
-        <div className="px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'ALL', label: `All (${sourceTrips.length})` },
-              { id: 'ACTIVE', label: `Active (${sourceTrips.filter(isTripActive).length})` },
-              {
-                id: 'DELIVERED',
-                label: `Delivered (${sourceTrips.filter((o: any) => o.status === 'DELIVERY_COMPLETED').length})`,
-              },
-              {
-                id: 'FAILED',
-                label: `Failed (${sourceTrips.filter(isTripFailed).length})`,
-              },
-              {
-                id: 'REDELIVERED',
-                label: `Failed -> Re-delivered (${sourceTrips.filter((o: any) => Boolean(o.isFailedThenRedelivered)).length})`,
-              },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setHistoryFilter(tab.id as any)}
-                className={`px-3 py-1 rounded-md font-bold transition ${
-                  historyFilter === tab.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {Array.isArray(statementData?.monthSummary) && statementData.monthSummary.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {statementData.monthSummary.slice(0, 6).map((m: any) => (
-                <button
-                  key={m.month}
-                  type="button"
-                  onClick={() => setSelectedMonth(selectedMonth === m.month ? 'ALL' : m.month)}
-                  className={`px-2.5 py-1 rounded text-[10px] font-bold border transition ${
-                    selectedMonth === m.month
-                      ? 'bg-sky-700 text-white border-sky-700'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {m.label}: {m.delivered}✓ / {m.pickupFailed + m.medicalFailed}✕
-                </button>
-              ))}
-            </div>
-          )}
+        {/* Clean Outcome Filter Pills */}
+        <div className="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-1.5 text-xs">
+          {[
+            { id: 'ALL', label: `All (${sourceTrips.length})` },
+            { id: 'ACTIVE', label: `Active (${sourceTrips.filter(isTripActive).length})` },
+            {
+              id: 'DELIVERED',
+              label: `Delivered (${sourceTrips.filter((o: any) => o.status === 'DELIVERY_COMPLETED').length})`,
+            },
+            {
+              id: 'FAILED',
+              label: `Failed (${sourceTrips.filter(isTripFailed).length})`,
+            },
+            {
+              id: 'REDELIVERED',
+              label: `Failed -> Re-delivered (${sourceTrips.filter((o: any) => Boolean(o.isFailedThenRedelivered)).length})`,
+            },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setHistoryFilter(tab.id as any)}
+              className={`px-2.5 py-1 rounded-md font-bold transition cursor-pointer ${
+                historyFilter === tab.id
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {loading ? (
@@ -570,30 +436,6 @@ export default function AgentDashboardPage() {
             );
           })()
         )}
-      </div>
-
-      {/* Fleet Hygiene & Biosecurity Checklist Card */}
-      <div className="card-clean p-6 bg-slate-50 border border-slate-200/80 rounded-md flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Transit Vehicle Biosecurity Protocol
-            </h4>
-            <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-              Every transport vehicle must be disinfected with veterinary-grade Virkon-S between pickups. Temperature inside the carrier compartment must be maintained between 21°C and 25°C at all times.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <span className="text-xs font-semibold text-slate-500">Logistics Helpline:</span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-slate-200 text-xs font-bold text-slate-800">
-            <Phone className="w-3.5 h-3.5 text-emerald-600" />
-            +91 800-TRANSIT-HUB
-          </span>
-        </div>
       </div>
     </div>
   );

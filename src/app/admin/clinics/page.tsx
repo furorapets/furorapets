@@ -37,6 +37,7 @@ import { useSession } from '@/context/session-context';
 import Link from 'next/link';
 import MultiDocumentUpload, { UploadedDocItem } from '@/components/MultiDocumentUpload';
 import FileUploadField from '@/components/FileUploadField';
+import RowActionMenu from '@/components/ui/RowActionMenu';
 
 interface ClinicStats {
   totalOrders: number;
@@ -605,122 +606,113 @@ function AdminClinicsContent() {
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-md border border-slate-100">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
-              <Stethoscope className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                Veterinary Clinics & Medical Hubs
-              </h1>
-              <p className="text-xs text-slate-400 font-medium">
-                Manage clinic accreditation docs, live Maps hubs, and click any clinic name for its complete check statement.
-              </p>
-            </div>
-          </div>
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            Vet Clinics &amp; Hubs
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Partner veterinary hospitals, accreditation records, and clinical pass/fail statements.
+          </p>
         </div>
 
         <button
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition cursor-pointer active:scale-95"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition cursor-pointer active:scale-95"
         >
-          <Plus className="w-4 h-4" />
-          <span>Add Veterinary Clinic</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Vet Clinic</span>
         </button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-md border border-slate-100">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Registered Clinics</span>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="card-clean p-3.5">
+          <div className="flex items-center justify-between text-slate-500 mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider">Registered Clinics</span>
             <Building2 className="w-4 h-4 text-teal-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{clinics.length}</div>
-          <div className="text-[11px] text-slate-400 mt-1">{activeCount} active in presets</div>
+          <div className="text-xl font-black text-slate-900">{clinics.length}</div>
+          <div className="text-[10px] text-slate-400 mt-0.5">{activeCount} active presets</div>
         </div>
 
-        <div className="bg-white p-5 rounded-md border border-slate-100">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Total Orders Checked</span>
+        <div className="card-clean p-3.5">
+          <div className="flex items-center justify-between text-slate-500 mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider">Orders Checked</span>
             <ClipboardList className="w-4 h-4 text-indigo-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{totalOrdersAssigned}</div>
-          <div className="text-[11px] text-slate-400 mt-1">Across all clinic hubs</div>
+          <div className="text-xl font-black text-slate-900">{totalOrdersAssigned}</div>
+          <div className="text-[10px] text-slate-400 mt-0.5">Across all clinic hubs</div>
         </div>
 
-        <div className="bg-emerald-50/60 p-5 rounded-md border border-emerald-200/70">
-          <div className="flex items-center justify-between text-emerald-700 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Medical Passed</span>
+        <div className="bg-emerald-50/70 p-3.5 rounded-md border border-emerald-200">
+          <div className="flex items-center justify-between text-emerald-700 mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider">Medical Passed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-2xl font-black text-emerald-700">{totalPassedAll}</div>
-          <div className="text-[11px] text-emerald-700/80 mt-1">Cleared for customer delivery</div>
+          <div className="text-xl font-black text-emerald-700">{totalPassedAll}</div>
+          <div className="text-[10px] text-emerald-700/80 mt-0.5">Cleared for delivery</div>
         </div>
 
-        <div className="bg-rose-50/60 p-5 rounded-md border border-rose-200/70">
-          <div className="flex items-center justify-between text-rose-700 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Medical Failed</span>
+        <div className="bg-rose-50/70 p-3.5 rounded-md border border-rose-200">
+          <div className="flex items-center justify-between text-rose-700 mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider">Medical Failed</span>
             <XCircle className="w-4 h-4 text-rose-600" />
           </div>
-          <div className="text-2xl font-black text-rose-700">{totalFailedAll}</div>
-          <div className="text-[11px] text-rose-700/80 mt-1">Click clinic name for failure reasons</div>
+          <div className="text-xl font-black text-rose-700">{totalFailedAll}</div>
+          <div className="text-[10px] text-rose-700/80 mt-0.5">Quarantined / flagged</div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-md border border-slate-100">
+      <div className="card-clean p-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs">
         <div className="relative w-full sm:w-96">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by clinic name, address, doctor, or certificate #..."
-            className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900 transition"
+            placeholder="Search clinic, address, doctor, or reg #..."
+            className="w-full pl-8 pr-4 py-1.5 border border-slate-200 rounded-md text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900 transition"
           />
         </div>
 
-        <div className="text-xs text-slate-400 font-medium">
-          Showing <strong>{filteredClinics.length}</strong> of {clinics.length} clinics • Click any clinic name to inspect full statement
+        <div className="text-[11px] text-slate-500 font-medium">
+          Showing <strong className="text-slate-900">{filteredClinics.length}</strong> of {clinics.length} clinics
         </div>
       </div>
 
-      {/* Table of Clinics */}
-      <div className="bg-white rounded-md border border-slate-200 overflow-hidden">
+      {/* Clean 5-Column Zero-Overflow Table of Clinics */}
+      <div className="card-clean overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/50 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                <th className="py-3.5 px-4">Clinic &amp; Doctor (Click for Statement)</th>
-                <th className="py-3.5 px-4">Address &amp; Location</th>
-                <th className="py-3.5 px-4">Certificate / VCI Reg</th>
-                <th className="py-3.5 px-4">Clinic Documents</th>
-                <th className="py-3.5 px-4">Check Statement</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-2.5 px-3 whitespace-nowrap">Clinic &amp; Doctor</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Location &amp; Reg #</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Check Summary</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Status &amp; Docs</th>
+                <th className="py-2.5 px-3 whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={5} className="py-12 text-center text-slate-400">
                     <div className="w-6 h-6 border-2 border-slate-900 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     <span>Loading veterinary clinics...</span>
                   </td>
                 </tr>
               ) : filteredClinics.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={5} className="py-12 text-center text-slate-400">
                     <Stethoscope className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                     <p className="font-semibold text-slate-700">No clinics found</p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                       {searchQuery
                         ? 'Try clearing your search query'
-                        : 'Click "Add Veterinary Clinic" to create your first medical hub preset'}
+                        : 'Click "Add Vet Clinic" to create your first medical hub preset'}
                     </p>
                   </td>
                 </tr>
@@ -732,20 +724,16 @@ function AdminClinicsContent() {
 
                   return (
                     <tr key={clinic.id} className="hover:bg-slate-50/60 transition">
-                      {/* Clickable Clinic Name & Doctor */}
-                      <td className="py-3.5 px-4">
+                      {/* 1. Clinic Name & Doctor */}
+                      <td className="py-2.5 px-3">
                         <button
                           type="button"
                           onClick={() => openStatementModal(clinic)}
                           className="text-left group cursor-pointer"
-                          title="Click to view complete clinic data statement, checked orders, passed/failed & why"
                         >
                           <div className="font-bold text-slate-900 group-hover:text-teal-700 leading-tight flex items-center gap-1.5 transition">
                             <Building2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                            <span className="underline decoration-dotted decoration-teal-400 underline-offset-2">
-                              {clinic.name}
-                            </span>
-                            <ExternalLink className="w-3 h-3 opacity-40 group-hover:opacity-100 text-teal-600 transition" />
+                            <span>{clinic.name}</span>
                           </div>
                           {clinic.doctorName ? (
                             <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
@@ -753,154 +741,113 @@ function AdminClinicsContent() {
                               <span>{clinic.doctorName}</span>
                             </div>
                           ) : (
-                            <span className="text-[10px] text-slate-400 italic">Chief Doctor Pending</span>
+                            <span className="text-[10px] text-slate-400 italic">Doctor pending</span>
                           )}
                         </button>
                       </td>
 
-                      {/* Address & Live Location */}
-                      <td className="py-3.5 px-4 max-w-xs">
-                        <div className="text-slate-700 font-medium text-[11px] line-clamp-2">
+                      {/* 2. Location, Phone & VCI Reg */}
+                      <td className="py-2.5 px-3">
+                        <div className="text-slate-700 font-medium text-[11px] truncate max-w-[220px]" title={clinic.address}>
                           {clinic.address}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 mt-1">
-                          {clinic.googleMapsUrl ? (
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[10px]">
+                          {clinic.googleMapsUrl && (
                             <a
                               href={clinic.googleMapsUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-0.5 font-bold text-blue-600 hover:underline whitespace-nowrap"
                             >
-                              <MapPin className="w-3 h-3 text-blue-500" />
-                              <span>Maps ↗</span>
+                              <MapPin className="w-2.5 h-2.5" />
+                              <span>Maps</span>
                             </a>
-                          ) : (
-                            <span className="text-[10px] text-slate-400 italic whitespace-nowrap">No Maps link</span>
                           )}
                           {clinic.phone && (
                             <a
                               href={`tel:${clinic.phone}`}
-                              className="font-mono text-[10px] text-slate-600 hover:text-blue-600 inline-flex items-center gap-0.5 font-semibold whitespace-nowrap shrink-0"
+                              className="font-mono text-slate-600 hover:text-blue-600 font-semibold whitespace-nowrap"
                             >
-                              <Phone className="w-2.5 h-2.5 text-slate-400" />
-                              <span>{clinic.phone}</span>
+                              {clinic.phone}
                             </a>
                           )}
+                          {clinic.certificateNum && (
+                            <span className="font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                              {clinic.certificateNum}
+                            </span>
+                          )}
                         </div>
                       </td>
 
-                      {/* Certificate Number */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {clinic.certificateNum ? (
-                          <span className="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                            {clinic.certificateNum}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 italic text-[11px]">—</span>
-                        )}
-                      </td>
-
-                      {/* Clinic Uploaded Documents */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(clinic)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold border transition cursor-pointer ${
-                            docsCount > 0
-                              ? 'bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200'
-                              : 'bg-slate-50 hover:bg-slate-100 text-slate-500 border-dashed border-slate-300'
-                          }`}
-                          title="Click to manage / upload clinic compliance documents"
-                        >
-                          <FileText className="w-3 h-3" />
-                          <span>{docsCount > 0 ? `${docsCount} Doc${docsCount === 1 ? '' : 's'}` : '+ Upload Docs'}</span>
-                        </button>
-                      </td>
-
-                      {/* Check Outcome Statement Summary */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => openStatementModal(clinic, 'ALL')}
-                            className="font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-2.5 py-0.5 rounded-full text-[11px] cursor-pointer transition"
-                            title="Open complete clinic statement"
-                          >
+                      {/* 3. Check Summary */}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
+                          <span className="font-bold text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
                             {totalOrd} Order{totalOrd === 1 ? '' : 's'}
-                          </button>
+                          </span>
                           {(stats?.passedCount ?? 0) > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => openStatementModal(clinic, 'PASSED')}
-                              className="font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] cursor-pointer"
-                            >
-                              {stats?.passedCount} Passed
-                            </button>
+                            <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                              {stats?.passedCount} Pass
+                            </span>
                           )}
                           {(stats?.failedCount ?? 0) > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => openStatementModal(clinic, 'FAILED')}
-                              className="font-bold text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-full text-[10px] cursor-pointer"
-                            >
-                              {stats?.failedCount} Failed
-                            </button>
-                          )}
-                          {(stats?.pendingCount ?? 0) > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => openStatementModal(clinic, 'PENDING')}
-                              className="font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full text-[10px] cursor-pointer"
-                            >
-                              {stats?.pendingCount} Pending
-                            </button>
+                            <span className="font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">
+                              {stats?.failedCount} Fail
+                            </span>
                           )}
                         </div>
                       </td>
 
-                      {/* Active Status */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {clinic.isActive ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Active
+                      {/* 4. Status & Docs */}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          {clinic.isActive ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Active
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                              Inactive
+                            </span>
+                          )}
+                          <span className="text-[10px] font-semibold text-slate-500">
+                            {docsCount} Doc{docsCount === 1 ? '' : 's'}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                            Inactive
-                          </span>
-                        )}
+                        </div>
                       </td>
 
-                      {/* Actions */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                      {/* 5. Actions */}
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => openStatementModal(clinic)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded text-[11px] font-bold transition cursor-pointer"
-                            title="View Complete Clinic Statement & Order Checks"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-[11px] font-semibold transition cursor-pointer"
                           >
                             <ClipboardList className="w-3 h-3" />
                             <span>Statement</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(clinic)}
-                            className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition cursor-pointer"
-                            title="Edit / Overwrite Clinic Details & Documents"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingClinic(clinic)}
-                            className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition cursor-pointer"
-                            title="Delete Clinic"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <RowActionMenu
+                            label={`Actions for ${clinic.name}`}
+                            items={[
+                              {
+                                label: 'Inspect Statement',
+                                icon: <ClipboardList className="w-3.5 h-3.5 text-teal-600" />,
+                                onClick: () => openStatementModal(clinic),
+                              },
+                              {
+                                label: 'Edit Details & Docs',
+                                icon: <Edit2 className="w-3.5 h-3.5 text-slate-700" />,
+                                onClick: () => openEditModal(clinic),
+                              },
+                              {
+                                label: 'Delete Clinic',
+                                icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
+                                tone: 'danger',
+                                onClick: () => setDeletingClinic(clinic),
+                              },
+                            ]}
+                          />
                         </div>
                       </td>
                     </tr>

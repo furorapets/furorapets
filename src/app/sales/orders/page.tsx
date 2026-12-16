@@ -476,27 +476,22 @@ function SalesOrdersContent() {
         </div>
       )}
 
-      {/* Header & Primary Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Compact Header & Primary Action */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Customer Orders &amp; Bookings</h1>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-              Sales Desk View
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Create bookings, track full timeline with assigned Breeder &amp; Delivery Agent contact details, log customer/breeder call notes, and monitor Admin refunds.
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Customer Orders &amp; Bookings</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Place bookings, track breeder &amp; agent assignments, log call notes, and view refunds.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             onClick={() => loadData(false)}
-            className="inline-flex items-center justify-center p-2.5 bg-white border border-slate-200 text-slate-700 rounded-md hover:bg-slate-50 transition text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center p-2 bg-white border border-slate-200 text-slate-700 rounded-md hover:bg-slate-50 transition text-xs font-semibold cursor-pointer"
             title="Refresh Orders"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
 
           <button
@@ -504,9 +499,9 @@ function SalesOrdersContent() {
               setIsCreateModalOpen(true);
               setCreateError('');
             }}
-            className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition cursor-pointer gap-2"
+            className="inline-flex items-center justify-center px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition cursor-pointer gap-1.5"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
             <span>New Customer Booking</span>
           </button>
         </div>
@@ -605,55 +600,46 @@ function SalesOrdersContent() {
         </button>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="card-clean p-3.5 rounded-md border border-slate-100 bg-white flex flex-col sm:flex-row items-center gap-3">
+      {/* Filter and Search Bar (status filtering handled cleanly by KPI cards above) */}
+      <div className="card-clean p-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search Order ID, Customer, Breeder, Delivery Agent, Pet ID, Breed..."
-            className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-slate-900 transition"
+            className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-900 transition"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold text-slate-600">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <span>Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-transparent border-none text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
+        <div className="flex items-center gap-2 shrink-0">
+          {statusFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => setStatusFilter('ALL')}
+              className="text-xs font-bold text-rose-600 hover:text-rose-700 underline cursor-pointer"
             >
-              <option value="ALL">All Statuses ({orders.length})</option>
-              <option value="ORDER_RECEIVED">Order Received (Unassigned)</option>
-              <option value="VENDOR_ASSIGNED">Breeder Assigned</option>
-              <option value="PET_ASSIGNED">Pet Allocated</option>
-              <option value="PICKUP_ASSIGNED">Agent Assigned</option>
-              <option value="MEDICAL_CHECK">At Vet Medical Clinic</option>
-              <option value="READY_FOR_DELIVERY">Vet Cleared / Ready for Delivery</option>
-              <option value="DELIVERY_COMPLETED">Delivered</option>
-              <option value="ATTENTION_FAILED">Medical / Pickup Failed / Declined</option>
-              <option value="REFUNDED">Refunded to Customer</option>
-            </select>
-          </div>
-
+              Clear filter
+            </button>
+          )}
+          <span className="text-[11px] font-medium text-slate-500">
+            Showing <strong className="text-slate-900">{filteredOrders.length}</strong> of {orders.length}
+          </span>
           <Link
             href="/sales"
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold transition whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold transition whitespace-nowrap"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Sales Catalog</span>
+            <span>Catalog</span>
           </Link>
         </div>
       </div>
@@ -709,27 +695,27 @@ function SalesOrdersContent() {
                 }`}
               >
                 {/* Header */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-black text-slate-900 bg-slate-100 px-3 py-1 rounded">
+                    <span className="font-mono text-xs font-extrabold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded">
                       {order.orderId}
                     </span>
-                    <span className={`inline-flex items-center text-[11px] font-extrabold px-3 py-0.5 rounded-full border ${statusInfo.bg}`}>
+                    <span className={`inline-flex items-center text-[11px] font-bold px-2.5 py-0.5 rounded border ${statusInfo.bg}`}>
                       {statusInfo.label}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-medium">
-                      Booked: {new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    <span className="text-[11px] text-slate-400">
+                      {new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                    <div className="flex items-center gap-1.5 text-slate-600">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
                       <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-                      <span><strong className="font-bold text-slate-800">{order.paymentMode || 'Prepaid'}</strong></span>
-                    </div>
+                      {order.paymentMode || 'Prepaid'}
+                    </span>
                     {order.advancePaid ? (
-                      <span className="text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md font-bold text-[11px] border border-emerald-200">
-                        Advance: ₹{order.advancePaid.toLocaleString('en-IN')}
+                      <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold text-[11px] border border-emerald-200">
+                        Adv ₹{order.advancePaid.toLocaleString('en-IN')}
                       </span>
                     ) : null}
                     <span className="text-slate-500 text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded">
@@ -740,40 +726,38 @@ function SalesOrdersContent() {
 
                 {/* Alert Banner on Medical / Pickup Failure */}
                 {isFailed && !isRefunded && (
-                  <div className="mt-3.5 p-3 rounded-md bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                    <div className="space-y-0.5">
-                      <div className="font-extrabold text-rose-900 flex items-center gap-1.5">
-                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <div className="mt-3 p-3 rounded bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="font-bold text-rose-900 flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                         <span>Action Needed: Call Breeder &amp; Customer ({statusInfo.label})</span>
                       </div>
-                      {latestFailReason && (
-                        <p className="text-[11px] text-rose-800">Reason: {latestFailReason}</p>
-                      )}
-                      <p className="text-[11px] text-rose-700">
-                        Coordinate replacement (+1 day) with customer or log note requesting Admin refund.
+                      <p className="text-[11px] text-rose-800">
+                        {latestFailReason ? `Reason: ${latestFailReason} — ` : ''}
+                        Coordinate +1 day replacement or log note for Admin refund.
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                       {order.vendor?.phone && (
                         <a
                           href={`tel:${order.vendor.phone}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-rose-200 text-rose-800 font-bold text-[11px] hover:bg-rose-100"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-rose-200 text-rose-800 font-semibold text-[11px] hover:bg-rose-100"
                         >
-                          <Phone className="w-3 h-3" /> Call Breeder
+                          <Phone className="w-3 h-3" /> Breeder
                         </a>
                       )}
                       <a
                         href={`tel:${order.customerContact}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-rose-700 text-white font-bold text-[11px] hover:bg-rose-800"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-rose-700 text-white font-semibold text-[11px] hover:bg-rose-800"
                       >
-                        <Phone className="w-3 h-3" /> Call Customer
+                        <Phone className="w-3 h-3" /> Customer
                       </a>
                       <button
                         type="button"
                         onClick={() => openInspectModal(order)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-900 text-white font-semibold text-[11px] hover:bg-slate-800 cursor-pointer"
                       >
-                        <MessageSquare className="w-3 h-3" /> Log Call Note
+                        <MessageSquare className="w-3 h-3" /> Log Note
                       </button>
                     </div>
                   </div>
@@ -781,18 +765,18 @@ function SalesOrdersContent() {
 
                 {/* Refund Banner across Sales & Customer Views */}
                 {isRefunded && (
-                  <div className="mt-3.5 p-3 rounded-md bg-violet-50 border border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="mt-3 p-3 rounded bg-violet-50 border border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="space-y-0.5">
-                      <div className="font-extrabold text-violet-950 flex items-center gap-1.5">
-                        <RotateCcw className="w-4 h-4 text-violet-700" />
+                      <div className="font-bold text-violet-950 flex items-center gap-1.5">
+                        <RotateCcw className="w-3.5 h-3.5 text-violet-700" />
                         <span>
-                          Customer Refund Issued: ₹{Number(order.refundAmount || order.advancePaid || 0).toLocaleString('en-IN')}
+                          Refund Issued: ₹{Number(order.refundAmount || order.advancePaid || 0).toLocaleString('en-IN')}
                         </span>
                       </div>
                       <p className="text-[11px] text-violet-800">
                         {order.refundRef ? `Ref: ${order.refundRef}` : 'Processed by Admin HQ'}
-                        {order.refundedAt ? ` • ${new Date(order.refundedAt).toLocaleString('en-IN')}` : ''}
-                        {order.refundReason ? ` • Reason: ${order.refundReason}` : ''}
+                        {order.refundedAt ? ` · ${new Date(order.refundedAt).toLocaleString('en-IN')}` : ''}
+                        {order.refundReason ? ` · ${order.refundReason}` : ''}
                       </p>
                     </div>
                     {order.refundProofUrl && (
@@ -800,42 +784,42 @@ function SalesOrdersContent() {
                         href={order.refundProofUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-violet-200 text-violet-800 font-bold text-[11px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-violet-200 text-violet-800 font-semibold text-[11px]"
                       >
-                        <FileText className="w-3 h-3" /> Refund Receipt <ExternalLink className="w-3 h-3" />
+                        <FileText className="w-3 h-3" /> Receipt <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
                   </div>
                 )}
 
                 {/* Main 4-Column Card Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-3.5">
                   {/* Col 1: Pet Details */}
                   <div className="flex items-start gap-3">
-                    <div className="w-14 h-14 rounded-md bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200/80">
+                    <div className="w-12 h-12 rounded bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200">
                       {petImg ? (
                         <img src={petImg} alt={order.breed?.name || 'Pet'} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-400">PET</div>
                       )}
                     </div>
-                    <div className="space-y-1 min-w-0">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                        Requested / Linked Pet
+                    <div className="space-y-0.5 min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Pet Request
                       </span>
-                      <h4 className="text-xs font-extrabold text-slate-900 truncate">
+                      <h4 className="text-xs font-bold text-slate-900 truncate">
                         {order.breed?.name || 'Standard Breed'}
                       </h4>
                       <p className="text-[11px] text-slate-500">{order.category?.name || 'Pet'}</p>
                       {order.pet ? (
-                        <div className="flex flex-wrap items-center gap-1">
-                          <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                          <span className="font-mono text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
                             {order.pet.petId}
                           </span>
                           <span className="text-[10px] text-slate-500">{order.pet.sex}</span>
                         </div>
                       ) : (
-                        <span className="inline-block text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-semibold">
+                        <span className="inline-block text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-medium mt-0.5">
                           Allocation Pending
                         </span>
                       )}
@@ -844,14 +828,14 @@ function SalesOrdersContent() {
 
                   {/* Col 2: Customer Details */}
                   <div className="space-y-1 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-4">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                      Customer &amp; Preferences
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Customer
                     </span>
-                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                       <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{order.customerName}</span>
+                      <span className="truncate">{order.customerName}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
                       <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                       <a href={`tel:${order.customerContact}`} className="hover:underline text-indigo-700">
                         {order.customerContact}
@@ -864,12 +848,12 @@ function SalesOrdersContent() {
                     {(order.preferredGender || order.preferredColour) && (
                       <div className="flex flex-wrap gap-1 pt-0.5">
                         {order.preferredGender && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
                             {order.preferredGender}
                           </span>
                         )}
                         {order.preferredColour && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
                             {order.preferredColour}
                           </span>
                         )}
@@ -878,26 +862,26 @@ function SalesOrdersContent() {
                   </div>
 
                   {/* Col 3: Assigned Breeder Details (Admin-Assigned Only) */}
-                  <div className="space-y-1.5 border-t lg:border-t-0 lg:border-l border-slate-100 pt-3 lg:pt-0 lg:pl-4">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                      <Store className="w-3 h-3 text-amber-600" /> Assigned Breeder
+                  <div className="space-y-1 border-t lg:border-t-0 lg:border-l border-slate-100 pt-3 lg:pt-0 lg:pl-4">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                      <Store className="w-3 h-3 text-amber-600" /> Breeder
                     </span>
                     {order.vendor ? (
                       <div className="space-y-1 text-xs">
-                        <div className="font-extrabold text-slate-900">{order.vendor.name}</div>
+                        <div className="font-bold text-slate-900 truncate">{order.vendor.name}</div>
                         {order.vendor.phone && (
                           <a
                             href={`tel:${order.vendor.phone}`}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:underline"
                           >
-                            <Phone className="w-3 h-3" /> {order.vendor.phone} (Call Breeder)
+                            <Phone className="w-3 h-3" /> {order.vendor.phone}
                           </a>
                         )}
                         {order.vendor.address && (
-                          <p className="text-[10px] text-slate-500 line-clamp-1">{order.vendor.address}</p>
+                          <p className="text-[11px] text-slate-500 line-clamp-1">{order.vendor.address}</p>
                         )}
                         <span
-                          className={`inline-block text-[9px] font-bold px-2 py-0.5 rounded ${
+                          className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded ${
                             order.vendorAccepted
                               ? 'bg-emerald-50 text-emerald-700'
                               : order.status === 'VENDOR_REJECTED'
@@ -905,56 +889,53 @@ function SalesOrdersContent() {
                               : 'bg-amber-50 text-amber-700'
                           }`}
                         >
-                          {order.vendorAccepted ? 'Accepted' : order.status === 'VENDOR_REJECTED' ? 'Declined' : 'Awaiting Breeder Accept'}
+                          {order.vendorAccepted ? 'Accepted' : order.status === 'VENDOR_REJECTED' ? 'Declined' : 'Awaiting Accept'}
                         </span>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-slate-400 italic space-y-1">
-                        <p>Awaiting Admin assignment</p>
-                        <p className="text-[10px] not-italic text-slate-400">Only Admin assigns breeders.</p>
-                      </div>
+                      <p className="text-[11px] text-slate-400 italic">Awaiting Admin assignment</p>
                     )}
                   </div>
 
                   {/* Col 4: Delivery Agent, Clinic & Actions */}
                   <div className="space-y-2 border-t lg:border-t-0 lg:border-l border-slate-100 pt-3 lg:pt-0 lg:pl-4 flex flex-col justify-between">
                     <div className="space-y-1 text-xs">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                        <Truck className="w-3 h-3 text-indigo-600" /> Delivery Agent &amp; Clinic
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                        <Truck className="w-3 h-3 text-indigo-600" /> Agent &amp; Clinic
                       </span>
                       {order.agent ? (
                         <div className="space-y-0.5">
-                          <div className="font-bold text-slate-900">{order.agent.name}</div>
+                          <div className="font-bold text-slate-900 truncate">{order.agent.name}</div>
                           {order.agent.phone && (
                             <a
                               href={`tel:${order.agent.phone}`}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:underline"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:underline"
                             >
-                              <Phone className="w-3 h-3" /> {order.agent.phone} (Call Agent)
+                              <Phone className="w-3 h-3" /> {order.agent.phone}
                             </a>
                           )}
                           {order.agent.assignedHub && (
-                            <div className="text-[10px] text-slate-500">Hub: {order.agent.assignedHub}</div>
+                            <div className="text-[11px] text-slate-500">Hub: {order.agent.assignedHub}</div>
                           )}
                           {order.estimatedDeliveryTime && !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(order.status) && (
-                            <div className="text-[10px] font-semibold text-emerald-700">ETA: {order.estimatedDeliveryTime}</div>
+                            <div className="text-[11px] font-semibold text-emerald-700">ETA: {order.estimatedDeliveryTime}</div>
                           )}
                         </div>
                       ) : (
-                        <p className="text-[11px] text-slate-400 italic">Agent pending Admin dispatch</p>
+                        <p className="text-[11px] text-slate-400 italic">Agent pending dispatch</p>
                       )}
                       {order.vetClinicName && (
-                        <div className="text-[10px] text-teal-800 bg-teal-50 px-2 py-0.5 rounded inline-flex items-center gap-1 mt-1">
+                        <div className="text-[10px] text-teal-800 bg-teal-50 px-2 py-0.5 rounded inline-flex items-center gap-1 mt-0.5">
                           <Stethoscope className="w-3 h-3" /> {order.vetClinicName}
                         </div>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-2">
                       <button
                         type="button"
                         onClick={() => openInspectModal(order)}
-                        className="inline-flex items-center justify-center text-xs font-bold px-3 py-1.5 bg-slate-900 text-white rounded-md hover:bg-slate-800 transition cursor-pointer gap-1"
+                        className="inline-flex items-center justify-center text-xs font-semibold px-2.5 py-1.5 bg-slate-900 text-white rounded hover:bg-slate-800 transition cursor-pointer gap-1"
                       >
                         <History className="w-3.5 h-3.5" />
                         <span>Timeline &amp; Notes</span>
@@ -964,9 +945,9 @@ function SalesOrdersContent() {
                         <Link
                           href={`/pets/${order.pet.petId}${order.petQrToken ? `?t=${encodeURIComponent(order.petQrToken)}` : ''}`}
                           target="_blank"
-                          className="inline-flex items-center justify-center text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md hover:bg-slate-50 transition"
+                          className="inline-flex items-center justify-center text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded hover:bg-slate-50 transition"
                         >
-                          <QrCode className="w-3.5 h-3.5 mr-1 text-slate-500" /> Provenance
+                          <QrCode className="w-3.5 h-3.5 mr-1 text-slate-500" /> QR
                         </Link>
                       )}
                     </div>
@@ -974,8 +955,8 @@ function SalesOrdersContent() {
                 </div>
 
                 {/* Clear 6-Step Visual Timeline Bar */}
-                <div className="mt-4 pt-3 border-t border-slate-100">
-                  <div className="grid grid-cols-6 gap-1.5">
+                <div className="mt-3.5 pt-3 border-t border-slate-100">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                     {timeline.steps.map((st) => (
                       <div key={st.key} className="space-y-1">
                         <div
@@ -992,7 +973,7 @@ function SalesOrdersContent() {
                           }`}
                         />
                         <span
-                          className={`block text-[9px] font-bold truncate ${
+                          className={`block text-[10px] font-semibold leading-tight ${
                             isRefunded
                               ? st.key === 0
                                 ? 'text-violet-700'

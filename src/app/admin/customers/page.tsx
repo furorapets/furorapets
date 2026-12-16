@@ -52,6 +52,7 @@ import AgentPicker from '@/components/AgentPicker';
 import FileUploadField from '@/components/FileUploadField';
 import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
+import RowActionMenu from '@/components/ui/RowActionMenu';
 
 function DeliveryPhotoUpload({
   value,
@@ -831,17 +832,11 @@ function CustomersContent() {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Customers
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-              {customers.length} Customers
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">
-            Manage customer buyers, place manual orders, and view delivery verification records.
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            Customers
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Customer profiles, order placements, and end-to-end delivery audit records.
           </p>
         </div>
 
@@ -861,82 +856,107 @@ function CustomersContent() {
         </div>
       </div>
 
-      {/* Metrics Banner */}
+      {/* Metrics & Filter Strip (Single source of activity filtering) */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="card-clean p-3.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setOrderFilter('ALL')}
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            orderFilter === 'ALL' ? 'border-2 border-slate-900 bg-slate-50/50' : 'hover:border-slate-300'
+          }`}
+        >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Customers</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">All Customers</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.total}</p>
           </div>
-          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-700">
+          <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-700">
             <Users className="w-4 h-4" />
           </div>
-        </div>
+        </button>
 
-        <div className="card-clean p-3.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setOrderFilter('ACTIVE_BUYERS')}
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            orderFilter === 'ACTIVE_BUYERS' ? 'border-2 border-emerald-600 bg-emerald-50/50' : 'hover:border-emerald-300'
+          }`}
+        >
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Active Buyers</p>
             <p className="text-xl font-extrabold text-emerald-700 mt-0.5">{metrics.activeBuyers}</p>
           </div>
-          <div className="w-8 h-8 rounded-md bg-emerald-50 flex items-center justify-center text-emerald-700 border border-emerald-200">
+          <div className="w-8 h-8 rounded bg-emerald-50 flex items-center justify-center text-emerald-700 border border-emerald-200">
             <ShoppingBag className="w-4 h-4" />
           </div>
-        </div>
+        </button>
 
-        <div className="card-clean p-3.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setOrderFilter('WITH_ORDERS')}
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            orderFilter === 'WITH_ORDERS' ? 'border-2 border-indigo-600 bg-indigo-50/50' : 'hover:border-slate-300'
+          }`}
+        >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Orders / Gross</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">With Orders</p>
             <p className="text-base font-extrabold text-slate-900 mt-0.5">
               {metrics.totalOrders} <span className="text-xs text-slate-500 font-semibold">&bull; ₹{metrics.totalRevenue.toLocaleString('en-IN')}</span>
             </p>
           </div>
-          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-700">
+          <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-700">
             <Package className="w-4 h-4" />
           </div>
-        </div>
+        </button>
 
-        <div className="card-clean p-3.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setOrderFilter('DELIVERED')}
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            orderFilter === 'DELIVERED' ? 'border-2 border-slate-900 bg-slate-50/50' : 'hover:border-slate-300'
+          }`}
+        >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Delivered Orders</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Delivered Pets</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.deliveredOrders}</p>
           </div>
-          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-700">
+          <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-700">
             <CheckCircle2 className="w-4 h-4" />
           </div>
-        </div>
+        </button>
 
         <button
           type="button"
           onClick={() => setOrderFilter('FAILED_OR_REFUNDED')}
-          className={`card-clean p-3.5 flex items-center justify-between text-left transition cursor-pointer ${
-            metrics.failedOrders > 0
-              ? 'border-rose-300 bg-rose-50/70 hover:bg-rose-50'
+          className={`card-clean p-3 flex items-center justify-between text-left transition cursor-pointer ${
+            orderFilter === 'FAILED_OR_REFUNDED'
+              ? 'border-2 border-rose-600 bg-rose-50/70'
+              : metrics.failedOrders > 0
+              ? 'border-rose-300 bg-rose-50/50 hover:bg-rose-50'
               : 'hover:bg-slate-50'
           }`}
         >
           <div>
             <p className={`text-[10px] font-bold uppercase tracking-wider ${metrics.failedOrders > 0 ? 'text-rose-700' : 'text-slate-400'}`}>
-              Failed / Refund Action
+              Failed / Refunded
             </p>
             <p className={`text-xl font-extrabold mt-0.5 ${metrics.failedOrders > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
               {metrics.failedOrders}
             </p>
           </div>
-          <div className={`w-8 h-8 rounded-md flex items-center justify-center ${metrics.failedOrders > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
+          <div className={`w-8 h-8 rounded flex items-center justify-center ${metrics.failedOrders > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
             <AlertTriangle className="w-4 h-4" />
           </div>
         </button>
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="card-clean p-3 flex flex-col gap-2.5 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[240px]">
+      {/* Clean Single-Row Search & Channel Toolbar */}
+      <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search customer, email, phone, order ID, vendor, clinic, or creator..."
+              placeholder="Search customer, email, phone, order ID, breeder, or clinic..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
@@ -951,77 +971,40 @@ function CustomersContent() {
             )}
           </div>
 
-          {/* Creator / Source Filter */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Created By:</span>
-            {[
-              { id: 'ALL', label: 'All Channels' },
-              { id: 'WEBSITE', label: 'WooCommerce / Web' },
-              { id: 'SALES', label: 'Sales Team' },
-              { id: 'ADMIN', label: 'Admin' },
-            ].map((src) => (
-              <button
-                key={src.id}
-                onClick={() => setSourceFilter(src.id as any)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
-                  sourceFilter === src.id
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-                }`}
-              >
-                {src.label}
-              </button>
-            ))}
-          </div>
+          <select
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value as any)}
+            aria-label="Filter by order channel"
+            className="px-2.5 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-900"
+          >
+            <option value="ALL">All Channels</option>
+            <option value="WEBSITE">WooCommerce / Web</option>
+            <option value="SALES">Sales Team</option>
+            <option value="ADMIN">Admin</option>
+          </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Activity Filter Pills */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {[
-              { id: 'ALL', label: 'All Customers' },
-              { id: 'ACTIVE_BUYERS', label: 'Active Buyers' },
-              { id: 'WITH_ORDERS', label: 'With Orders' },
-              { id: 'DELIVERED', label: 'Delivered Pets' },
-              { id: 'FAILED_OR_REFUNDED', label: 'Failed / Refunded' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setOrderFilter(tab.id as any)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-                  orderFilter === tab.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="text-[11px] text-slate-400 font-medium">
-            Showing <strong className="text-slate-800">{filteredCustomers.length}</strong> customers
-          </div>
+        <div className="text-[11px] text-slate-500 font-medium shrink-0">
+          Showing <strong className="text-slate-900">{filteredCustomers.length}</strong> customers
         </div>
       </div>
 
-      {/* Customers Table */}
-      <div className="card-clean overflow-hidden border border-slate-200/80">
+      {/* Clean 4-Column Zero-Overflow Customers Table */}
+      <div className="card-clean overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500 select-none">
-                <th className="py-2 px-2.5 whitespace-nowrap">Customer</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Contact &amp; Address</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Orders &amp; Created By</th>
-                <th className="py-2 px-2.5 whitespace-nowrap">Admin End-to-End Trace &amp; Docs</th>
-                <th className="py-2 px-2.5 whitespace-nowrap text-right">Actions</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Customer</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Contact &amp; Address</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Orders &amp; Trace</th>
+                <th className="py-2.5 px-3 whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredCustomers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={4} className="py-12 text-center text-slate-400 text-xs">
                     No customers match your current filters.
                   </td>
                 </tr>
@@ -1042,168 +1025,154 @@ function CustomersContent() {
 
                   return (
                     <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-                      {/* Customer Name & Status Pill */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap">
+                      {/* 1. Customer */}
+                      <td className="py-2.5 px-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 uppercase">
+                          <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 uppercase">
                             {c.name?.[0] || 'C'}
                           </div>
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-slate-900 leading-tight">{c.name}</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => setInspectingCustomer(c)}
+                                className="font-bold text-slate-900 hover:underline text-left cursor-pointer truncate max-w-[160px]"
+                              >
+                                {c.name}
+                              </button>
                               {failedOrder ? (
-                                <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold uppercase">
+                                <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold uppercase">
                                   Action Needed
                                 </span>
                               ) : isActiveBuyer ? (
                                 <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-bold uppercase">
-                                  Active Buyer
+                                  Active
                                 </span>
                               ) : null}
                             </div>
-                            <div className="font-mono text-[10px] text-slate-400 tracking-tight">{c.id}</div>
+                            <div className="font-mono text-[10px] text-slate-400 truncate max-w-[160px]">{c.id}</div>
                           </div>
                         </div>
                       </td>
 
-                      {/* Contact & Shipping Address */}
-                      <td className="py-2.5 px-2.5">
-                        <div className="flex items-center gap-1.5 text-slate-700 font-medium whitespace-nowrap">
-                          <Mail className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                          <span className="truncate max-w-[190px]">{c.email}</span>
+                      {/* 2. Contact & Address */}
+                      <td className="py-2.5 px-3">
+                        <div className="text-[11px] space-y-0.5">
+                          <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                            <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span className="truncate max-w-[180px]">{c.email}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-slate-500 text-[10px]">
+                            {c.phone && <span className="font-mono whitespace-nowrap">{c.phone}</span>}
+                            {c.phone && c.address && <span className="text-slate-300">•</span>}
+                            {c.address && (
+                              <span className="truncate max-w-[130px]" title={c.address}>
+                                {c.address}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        {c.phone && (
-                          <div className="flex items-center gap-1.5 text-slate-500 font-mono text-[11px] mt-0.5 whitespace-nowrap">
-                            <Phone className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                            <span>{c.phone}</span>
-                          </div>
-                        )}
-                        {c.address && (
-                          <div className="flex items-start gap-1.5 text-slate-500 text-[10px] mt-1 max-w-[230px]">
-                            <MapPin className="w-3 h-3 text-slate-400 flex-shrink-0 mt-0.5" />
-                            <span className="line-clamp-1" title={c.address}>
-                              {c.address}
-                            </span>
-                          </div>
-                        )}
                       </td>
 
-                      {/* Orders & Created By Attribution */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap">
+                      {/* 3. Orders & Trace */}
+                      <td className="py-2.5 px-3">
                         {orders.length === 0 ? (
                           <span className="text-[11px] text-slate-400 italic">No orders yet</span>
                         ) : (
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="px-2 py-0.5 bg-slate-100 text-slate-800 border border-slate-200 rounded-full font-bold text-[10px]">
+                          <div className="space-y-1 text-[10px]">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-slate-800">
                                 {orders.length} {orders.length === 1 ? 'Order' : 'Orders'}
                               </span>
                               <button
+                                type="button"
                                 onClick={() => openQrPreview(latestOrder)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 font-mono text-[10px] font-bold hover:bg-slate-200 transition cursor-pointer"
-                                title="Scan & View QR Certificate"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 font-mono font-bold hover:bg-slate-200 transition cursor-pointer"
+                                title="View Customer QR"
                               >
-                                <QrCode className="w-3 h-3 text-slate-600" />
+                                <QrCode className="w-2.5 h-2.5" />
                                 <span>{latestOrder.orderId}</span>
                               </button>
-                            </div>
-                            <div className="text-[10px] text-slate-600 font-medium flex items-center gap-1">
-                              <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/80 uppercase text-[9px]">
-                                {latestOrder.creatorInfo?.role || latestOrder.orderSource || 'WEB'}
-                              </span>
-                              <span className="truncate max-w-[120px]">{latestOrder.creatorInfo?.name || 'System'}</span>
-                              <span className="text-slate-400">
-                                &bull; {new Date(latestOrder.createdAt).toLocaleDateString('en-IN')}
-                              </span>
-                            </div>
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Admin End-to-End Trace (Vendor, Clinic, Agent, Docs) */}
-                      <td className="py-2.5 px-2.5">
-                        {!latestOrder ? (
-                          <span className="text-[11px] text-slate-400 italic">Pending first booking</span>
-                        ) : (
-                          <div className="space-y-1 text-[10px]">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="px-2 py-0.5 rounded-full font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                              <span className="px-1.5 py-0.5 rounded font-semibold bg-sky-50 text-sky-700 border border-sky-200">
                                 {latestOrder.status.replace(/_/g, ' ')}
                               </span>
-                              <span className="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                {totalDocs} Docs
-                              </span>
+                              <span className="text-slate-500 font-semibold">{totalDocs} Docs</span>
                             </div>
-                            <div className="text-slate-500 flex items-center gap-2 flex-wrap">
-                              <span>
-                                <strong>V:</strong> {latestOrder.vendor?.name || 'Unassigned'}
-                              </span>
-                              <span>&bull;</span>
-                              <span>
-                                <strong>C:</strong> {latestOrder.clinicInfo?.name || 'Pending'}
-                              </span>
-                              <span>&bull;</span>
-                              <span>
-                                <strong>A:</strong> {latestOrder.agent?.name || 'Unassigned'}
-                              </span>
+                            <div className="text-slate-500 truncate max-w-[260px]">
+                              <strong>B:</strong> {latestOrder.vendor?.name || '—'} &bull;{' '}
+                              <strong>C:</strong> {latestOrder.clinicInfo?.name || '—'} &bull;{' '}
+                              <strong>A:</strong> {latestOrder.agent?.name || '—'}
                             </div>
                           </div>
                         )}
                       </td>
 
-                      {/* Actions */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap text-right">
+                      {/* 4. Clean Primary Action + Overflow Menu */}
+                      <td className="py-2.5 px-3 whitespace-nowrap text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          {failedOrder && (
+                          {failedOrder ? (
                             <button
                               type="button"
                               onClick={() => setResolvingOrder(failedOrder)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
-                              title="Refund Customer OR Reassign Pet from Another Breeder / Seller"
                             >
                               <AlertTriangle className="w-3 h-3" />
-                              Refund / Reassign
+                              Resolve
                             </button>
-                          )}
-
-                          {!c.isDerivedProfile && (
+                          ) : (
                             <button
                               type="button"
-                              onClick={() => {
-                                setEditingCustomer(c);
-                                setEditCustomerForm({
-                                  name: c.name || '',
-                                  email: c.email || '',
-                                  phone: c.phone || '',
-                                  address: c.address || '',
-                                  password: '',
-                                });
-                                setEditCustError('');
-                              }}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer"
-                              title="Edit / Overwrite customer profile"
+                              onClick={() => setInspectingCustomer(c)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer"
                             >
-                              <Edit2 className="w-3 h-3" />
+                              <Eye className="w-3 h-3" />
+                              Audit
                             </button>
                           )}
-
-                          <button
-                            onClick={() => openManualOrderModal(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
-                            title={`Create new order for ${c.name}`}
-                          >
-                            <Plus className="w-3 h-3" />
-                            Order
-                          </button>
-
-                          <button
-                            onClick={() => setInspectingCustomer(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer"
-                            title="Full Admin Audit Statement (Creator, Breeder, Clinic, Agent & End-to-End Docs)"
-                          >
-                            <Eye className="w-3 h-3" />
-                            Audit Orders
-                          </button>
+                          <RowActionMenu
+                            label={`Actions for ${c.name}`}
+                            items={[
+                              {
+                                label: 'Audit Orders & Docs',
+                                icon: <Eye className="w-3.5 h-3.5 text-indigo-600" />,
+                                onClick: () => setInspectingCustomer(c),
+                              },
+                              {
+                                label: 'Create Manual Order',
+                                icon: <Plus className="w-3.5 h-3.5 text-slate-700" />,
+                                onClick: () => openManualOrderModal(c),
+                              },
+                              ...(latestOrder
+                                ? [
+                                    {
+                                      label: 'Preview Order QR',
+                                      icon: <QrCode className="w-3.5 h-3.5 text-emerald-600" />,
+                                      onClick: () => openQrPreview(latestOrder),
+                                    },
+                                  ]
+                                : []),
+                              ...(!c.isDerivedProfile
+                                ? [
+                                    {
+                                      label: 'Edit Profile / Password',
+                                      icon: <Edit2 className="w-3.5 h-3.5 text-amber-600" />,
+                                      tone: 'amber' as const,
+                                      onClick: () => {
+                                        setEditingCustomer(c);
+                                        setEditCustomerForm({
+                                          name: c.name || '',
+                                          email: c.email || '',
+                                          phone: c.phone || '',
+                                          address: c.address || '',
+                                          password: '',
+                                        });
+                                        setEditCustError('');
+                                      },
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
                         </div>
                       </td>
                     </tr>

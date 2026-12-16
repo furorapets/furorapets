@@ -328,84 +328,69 @@ function SalesCatalogContent() {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Sales Catalog & Stock
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-              Sales Team View
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">
-            Verified customer-ready pets available for instant client reservation and booking.
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            Sales Catalog &amp; Stock
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Available pets ready for customer booking and shareable reservation passes.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/sales/orders"
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
-          >
-            <ClipboardList className="w-3.5 h-3.5" />
-            <span>Customer Orders & Bookings</span>
-          </Link>
-          <span className="hidden sm:inline-flex items-center text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200">
-            <Lock className="w-3 h-3 mr-1.5 text-slate-500" /> Private Costs Protected
-          </span>
-        </div>
+        <Link
+          href="/sales/orders"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+        >
+          <ClipboardList className="w-3.5 h-3.5" />
+          <span>Customer Orders ({orderSummary.total})</span>
+        </Link>
       </div>
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card-clean p-4 rounded-md border border-slate-100">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
-            <span>Available In Stock</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      {/* Concise 4-Card Summary */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="card-clean p-3.5">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+            <span>Available Stock</span>
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{filteredPets.length}</div>
-          <div className="text-[10px] text-emerald-600 font-bold mt-1">Ready for Customer Booking</div>
+          <div className="text-xl font-black text-slate-900 mt-1">{filteredPets.length}</div>
+          <div className="text-[10px] text-emerald-700 font-medium mt-0.5">Ready for booking</div>
         </div>
 
-        <div className="card-clean p-4 rounded-md border border-slate-100">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
-            <span>Categories Represented</span>
-            <Layers className="w-4 h-4 text-blue-600" />
+        <div className="card-clean p-3.5">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+            <span>Categories</span>
+            <Layers className="w-3.5 h-3.5 text-blue-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{categories.length}</div>
-          <div className="text-[10px] text-blue-600 font-bold mt-1">Dogs, Birds, Cats, Reptiles...</div>
+          <div className="text-xl font-black text-slate-900 mt-1">{categories.length}</div>
+          <div className="text-[10px] text-slate-500 mt-0.5">Active pet types</div>
         </div>
 
-        <div className="card-clean p-4 rounded-md border border-slate-100">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
-            <span>KCI Certified Pedigree</span>
-            <ShieldCheck className="w-4 h-4 text-indigo-600" />
+        <div className="card-clean p-3.5">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+            <span>KCI Pedigree</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900">
+          <div className="text-xl font-black text-slate-900 mt-1">
             {pets.filter((p) => p.kciRegistered).length}
           </div>
-          <div className="text-[10px] text-indigo-600 font-bold mt-1">Verified Parent Provenance</div>
+          <div className="text-[10px] text-slate-500 mt-0.5">Certified lineage</div>
         </div>
 
-        <div className="card-clean p-4 rounded-md border border-purple-100 bg-purple-50/20">
-          <div className="flex items-center justify-between text-xs text-purple-600 font-semibold mb-1">
+        <Link
+          href={orderSummary.failed > 0 ? '/sales/orders?status=ATTENTION_FAILED' : '/sales/orders'}
+          className="card-clean card-clean-hover p-3.5 block"
+        >
+          <div className="flex items-center justify-between text-[11px] text-purple-700 font-semibold">
             <span>Bookings &amp; Refunds</span>
-            <ClipboardList className="w-4 h-4 text-purple-600" />
+            <ClipboardList className="w-3.5 h-3.5 text-purple-600" />
           </div>
-          <div className="text-sm font-extrabold text-purple-950 mt-1 leading-snug">
+          <div className="text-sm font-extrabold text-slate-900 mt-1">
             {orderSummary.total} Orders &bull; {orderSummary.refunded} Refunded
           </div>
-          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] font-bold">
-            {orderSummary.failed > 0 && (
-              <Link href="/sales/orders?status=ATTENTION_FAILED" className="text-rose-700 hover:underline">
-                {orderSummary.failed} Need Call →
-              </Link>
-            )}
-            <Link href="/sales/orders?status=REFUNDED" className="text-violet-700 hover:underline">
-              View Refunded ({orderSummary.refunded}) →
-            </Link>
+          <div className="text-[10px] font-semibold mt-0.5 text-purple-700">
+            {orderSummary.failed > 0 ? `${orderSummary.failed} failed need follow-up →` : 'View orders →'}
           </div>
-        </div>
+        </Link>
       </div>
 
       {/* Filter and Search Bar */}
@@ -563,27 +548,17 @@ function SalesCatalogContent() {
                       <span className="text-[11px] text-slate-400 font-semibold">{pet.category?.name}</span>
                     </div>
 
-                    {/* Breeder / Ownership Origin Tag */}
-                    <div className="mt-2">
+                    {/* Concise Ownership Source */}
+                    <div className="mt-1.5 text-[11px] font-semibold">
                       {pet.inventoryOwner === 'VENDOR' ? (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200/90 w-full">
-                          <Store className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                          <span className="truncate">
-                            Source: <strong className="font-extrabold text-indigo-950">Partner Breeder Stock (Assigned by Admin)</strong>
-                          </span>
-                        </div>
+                        <span className="text-indigo-700">Partner Breeder Stock</span>
                       ) : (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/90 w-full">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span className="truncate">
-                            Source: <strong className="font-extrabold text-emerald-950">Furora HQ Direct Stock</strong>
-                          </span>
-                        </div>
+                        <span className="text-emerald-700">Furora HQ Stock</span>
                       )}
                     </div>
 
-                    {/* Age, DOB, Sex, Colour, Microchip grid */}
-                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50/80 p-2.5 rounded-md border border-slate-100/80 mt-2.5">
+                    {/* Age, Sex, Colour, Microchip grid */}
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50/80 p-2 rounded border border-slate-100 mt-2">
                       <div>
                         <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">
                           Age
@@ -604,7 +579,7 @@ function SalesCatalogContent() {
                       </div>
                       <div>
                         <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">
-                          Microchip / ID
+                          Microchip
                         </span>
                         <span className="font-mono font-bold text-emerald-700 text-xs truncate block" title={pet.microchipNumber || 'Pending'}>
                           {pet.microchipNumber || 'Pending'}
@@ -613,26 +588,20 @@ function SalesCatalogContent() {
                     </div>
 
                     {/* Parents Lineage */}
-                    <div className="text-[11px] text-slate-600 space-y-1 pt-2">
+                    <div className="text-[11px] text-slate-600 space-y-0.5 pt-2">
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-400 font-medium">Sire (Father):</span>
-                        <span className="font-bold text-slate-800 truncate max-w-[140px]">
-                          {pet.fatherName || 'Not recorded'}
+                        <span className="text-slate-400">Sire:</span>
+                        <span className="font-semibold text-slate-800 truncate max-w-[140px]">
+                          {pet.fatherName || '—'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-400 font-medium">Dam (Mother):</span>
-                        <span className="font-bold text-slate-800 truncate max-w-[140px]">
-                          {pet.motherName || 'Not recorded'}
+                        <span className="text-slate-400">Dam:</span>
+                        <span className="font-semibold text-slate-800 truncate max-w-[140px]">
+                          {pet.motherName || '—'}
                         </span>
                       </div>
                     </div>
-                  </div>
-
-                  {/* Privacy note */}
-                  <div className="text-[10px] text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100 flex items-center justify-between">
-                    <span>Privacy: Costs & Medical Files Redacted</span>
-                    <Lock className="w-3 h-3 text-slate-400" />
                   </div>
                 </div>
 
