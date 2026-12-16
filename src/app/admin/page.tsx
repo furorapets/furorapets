@@ -1,496 +1,473 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Layers,
   ClipboardList,
   Store,
   UserCheck,
-  Users,
-  Activity,
-  ArrowRight,
-  Sparkles,
+  RefreshCw,
   CheckCircle2,
-  AlertCircle,
-  Truck,
-  ShoppingBag,
-  ExternalLink,
-  ShieldCheck,
-  Database,
-  Cloud,
-  Mail,
-  QrCode,
-  Plus,
+  ArrowRight,
+  AlertTriangle,
 } from 'lucide-react';
-import { useSession } from '@/context/session-context';
+
+interface RecentOrderItem {
+  id: string;
+  orderId: string;
+  customerName: string;
+  status: string;
+  totalAmount?: number | null;
+  createdAt: string;
+  breed?: { name?: string | null } | null;
+  vendor?: { name?: string | null } | null;
+}
+
+const STATUS_BADGE: Record<string, string> = {
+  ORDER_RECEIVED: 'bg-amber-50 text-amber-800 border-amber-200',
+  VENDOR_ASSIGNED: 'bg-sky-50 text-sky-800 border-sky-200',
+  VENDOR_ACCEPTED: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+  PET_ASSIGNED: 'bg-blue-50 text-blue-800 border-blue-200',
+  PICKUP_ASSIGNED: 'bg-purple-50 text-purple-800 border-purple-200',
+  PICKUP_INSPECTION: 'bg-purple-50 text-purple-800 border-purple-200',
+  PICKUP_ACCEPTED: 'bg-teal-50 text-teal-800 border-teal-200',
+  MEDICAL_CHECK: 'bg-teal-50 text-teal-800 border-teal-200',
+  MEDICAL_APPROVED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  READY_FOR_DELIVERY: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  DELIVERY_COMPLETED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  INSPECTION_FAILED: 'bg-rose-50 text-rose-800 border-rose-200',
+  MEDICAL_FAILED: 'bg-rose-50 text-rose-800 border-rose-200',
+  CANCELLED_REFUNDED: 'bg-slate-100 text-slate-700 border-slate-200',
+  VENDOR_REJECTED: 'bg-rose-50 text-rose-800 border-rose-200',
+};
 
 export default function AdminDashboardPage() {
-  const { currentUser } = useSession();
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [recentOrders, setRecentOrders] = useState<RecentOrderItem[]>([]);
   const [stats, setStats] = useState({
     petsCount: 0,
     availablePets: 0,
     ordersCount: 0,
     activeOrders: 0,
+    completedOrders: 0,
     vendorsCount: 0,
-    draftVendors: 0,
+    approvedVendors: 0,
+    pendingVendors: 0,
     customersCount: 0,
-    usersCount: 0,
-    healthStatus: 'HEALTHY',
-    r2Configured: true,
-    smtpConfigured: true,
+    unassignedOrders: 0,
+    readyForAgentDispatch: 0,
+    failedOrders: 0,
+    certAlerts: 0,
+    unsettledPayouts: 0,
   });
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadMetrics() {
-      try {
-        const [petsRes, ordersRes, vendorsRes, healthRes] = await Promise.allSettled([
-          fetch('/api/pets'),
-          fetch('/api/orders'),
-          fetch('/api/vendors'),
-          fetch('/api/health'),
-        ]);
+  const loadMetrics = useCallback(async (isInitial = false) => {
+    if (isInitial) setLoading(true);
+    else setRefreshing(true);
 
-        let petsCount = 0;
-        let availablePets = 0;
-        if (petsRes.status === 'fulfilled' && petsRes.value.ok) {
-          const d = await petsRes.value.json();
-          if (d.success && Array.isArray(d.data)) {
-            petsCount = d.data.length;
-            availablePets = d.data.filter((p: any) => p.status === 'AVAILABLE').length;
-          }
+    try {
+      const [petsRes, ordersRes, vendorsRes, customersRes] = await Promise.allSettled([
+        fetch('/api/pets', { cache: 'no-store' }),
+        fetch('/api/orders', { cache: 'no-store' }),
+        fetch('/api/vendors', { cache: 'no-store' }),
+        fetch('/api/customers', { cache: 'no-store' }),
+      ]);
+
+      let petsCount = 0;
+      let availablePets = 0;
+      if (petsRes.status === 'fulfilled' && petsRes.value.ok) {
+        const d = await petsRes.value.json();
+        if (d.success && Array.isArray(d.data)) {
+          petsCount = d.data.length;
+          availablePets = d.data.filter((p: any) => p.status === 'AVAILABLE').length;
         }
-
-        let ordersCount = 0;
-        let activeOrders = 0;
-        if (ordersRes.status === 'fulfilled' && ordersRes.value.ok) {
-          const d = await ordersRes.value.json();
-          if (d.success && Array.isArray(d.data)) {
-            ordersCount = d.data.length;
-            activeOrders = d.data.filter(
-              (o: any) => !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(o.status)
-            ).length;
-          }
-        }
-
-        let vendorsCount = 0;
-        let draftVendors = 0;
-        if (vendorsRes.status === 'fulfilled' && vendorsRes.value.ok) {
-          const d = await vendorsRes.value.json();
-          if (d.success && Array.isArray(d.data)) {
-            vendorsCount = d.data.length;
-            draftVendors = d.data.filter((v: any) => v.onboardingStatus === 'DRAFT').length;
-          }
-        }
-
-        let healthStatus = 'HEALTHY';
-        let r2Configured = true;
-        let smtpConfigured = true;
-        let usersCount = 0;
-        if (healthRes.status === 'fulfilled' && healthRes.value.ok) {
-          const d = await healthRes.value.json();
-          healthStatus = d.status || 'HEALTHY';
-          r2Configured = d.storage?.r2Configured ?? true;
-          smtpConfigured = d.email?.smtpConfigured ?? true;
-          usersCount = Number(d.database?.userCount || 0);
-        }
-
-        setStats({
-          petsCount,
-          availablePets,
-          ordersCount,
-          activeOrders,
-          vendorsCount,
-          draftVendors,
-          customersCount: Math.max(0, usersCount - vendorsCount),
-          usersCount,
-          healthStatus,
-          r2Configured,
-          smtpConfigured,
-        });
-      } catch (err) {
-        console.error('Error loading admin dashboard stats', err);
-      } finally {
-        setLoading(false);
       }
-    }
 
-    loadMetrics();
+      let ordersCount = 0;
+      let activeOrders = 0;
+      let completedOrders = 0;
+      let unassignedOrders = 0;
+      let readyForAgentDispatch = 0;
+      let failedOrders = 0;
+      let unsettledPayouts = 0;
+      let latestOrders: RecentOrderItem[] = [];
+
+      if (ordersRes.status === 'fulfilled' && ordersRes.value.ok) {
+        const d = await ordersRes.value.json();
+        if (d.success && Array.isArray(d.data)) {
+          const list = d.data as any[];
+          ordersCount = list.length;
+          activeOrders = list.filter(
+            (o) => !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(o.status)
+          ).length;
+          completedOrders = list.filter((o) => o.status === 'DELIVERY_COMPLETED').length;
+          unassignedOrders = list.filter((o) => o.status === 'ORDER_RECEIVED').length;
+          readyForAgentDispatch = list.filter(
+            (o) => ['PET_ASSIGNED', 'VENDOR_ACCEPTED'].includes(o.status) && !o.agentId
+          ).length;
+          failedOrders = list.filter((o) =>
+            ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(o.status)
+          ).length;
+          unsettledPayouts = list.filter(
+            (o) =>
+              o.status === 'DELIVERY_COMPLETED' &&
+              Number(o.procurementCost || 0) > 0 &&
+              o.vendorPayoutStatus !== 'SETTLED'
+          ).length;
+          latestOrders = list.slice(0, 6);
+        }
+      }
+
+      let vendorsCount = 0;
+      let approvedVendors = 0;
+      let pendingVendors = 0;
+      let certAlerts = 0;
+      if (vendorsRes.status === 'fulfilled' && vendorsRes.value.ok) {
+        const d = await vendorsRes.value.json();
+        if (d.success && Array.isArray(d.data)) {
+          const vendors = d.data as any[];
+          vendorsCount = vendors.length;
+          approvedVendors = vendors.filter((v) => v.onboardingStatus === 'APPROVED').length;
+          pendingVendors = vendors.filter((v) =>
+            ['PENDING', 'CHANGES_REQUESTED'].includes(v.onboardingStatus)
+          ).length;
+          certAlerts = vendors.filter(
+            (v) =>
+              v.onboardingStatus === 'APPROVED' &&
+              (v.compliance?.hasExpiredCert || v.compliance?.hasExpiringSoonCert)
+          ).length;
+        }
+      }
+
+      let customersCount = 0;
+      if (customersRes.status === 'fulfilled' && customersRes.value.ok) {
+        const d = await customersRes.value.json();
+        if (d.success && Array.isArray(d.data)) {
+          customersCount = d.data.length;
+        }
+      }
+
+      setRecentOrders(latestOrders);
+      setStats({
+        petsCount,
+        availablePets,
+        ordersCount,
+        activeOrders,
+        completedOrders,
+        vendorsCount,
+        approvedVendors,
+        pendingVendors,
+        customersCount,
+        unassignedOrders,
+        readyForAgentDispatch,
+        failedOrders,
+        certAlerts,
+        unsettledPayouts,
+      });
+    } catch (err) {
+      console.error('Error loading admin dashboard stats', err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadMetrics(true);
+  }, [loadMetrics]);
+
+  const actionQueue = [
+    {
+      label: 'Orders needing breeder assignment',
+      count: stats.unassignedOrders,
+      href: '/admin/orders',
+      tone: 'amber',
+    },
+    {
+      label: 'Orders ready for agent & clinic dispatch',
+      count: stats.readyForAgentDispatch,
+      href: '/admin/orders',
+      tone: 'blue',
+    },
+    {
+      label: 'Medical or pickup failures to resolve',
+      count: stats.failedOrders,
+      href: '/admin/orders',
+      tone: 'rose',
+    },
+    {
+      label: 'Breeder onboarding awaiting review',
+      count: stats.pendingVendors,
+      href: '/admin/vendors',
+      tone: 'amber',
+    },
+    {
+      label: 'Breeders with expired / expiring certs',
+      count: stats.certAlerts,
+      href: '/admin/vendors',
+      tone: 'rose',
+    },
+    {
+      label: 'Completed deliveries awaiting breeder payout',
+      count: stats.unsettledPayouts,
+      href: '/admin/orders',
+      tone: 'emerald',
+    },
+  ];
+
+  const totalPendingActions = actionQueue.reduce((sum, item) => sum + item.count, 0);
+
   return (
-    <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto">
-      {/* 1. Executive Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
+    <div className="p-4 sm:p-5 space-y-4 max-w-7xl mx-auto">
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-              Admin Command Center
-            </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Live Operations
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Furora Platform Control Center
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            Command Center
           </h1>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Unified management for categories, pet inventories, vendor breeder partnerships, 11-step dispatch workflows, and access controls.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Live order, inventory, breeder, and dispatch summary.
           </p>
         </div>
 
-        {/* Platform Status */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Platform Operational</span>
-          </div>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-slate-200/80 text-[11px] font-bold text-slate-700">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>All Services Online</span>
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => loadMetrics(false)}
+            disabled={loading || refreshing}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${refreshing ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+          <Link
+            href="/admin/orders"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition"
+          >
+            <span>Open Orders</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
 
-      {/* 2. Key Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Live Pets */}
+      {/* 4 Clear Numeric KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Link
           href="/admin/categories"
-          className="group p-5 bg-white rounded-md border border-slate-200/80 hover:border-slate-900 transition-all"
+          className="card-clean card-clean-hover p-3.5 flex flex-col justify-between gap-2"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Pet Inventory</span>
-            <div className="w-9 h-9 rounded-md bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
-              <Layers className="w-4 h-4" />
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Pet Inventory
+            </span>
+            <div className="w-7 h-7 rounded bg-blue-50 text-blue-700 flex items-center justify-center">
+              <Layers className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-3xl font-black text-slate-900 group-hover:text-blue-700 transition">
-            {loading ? <span className="inline-block w-8 h-8 rounded bg-slate-100 animate-pulse" /> : stats.petsCount}
+          <div className="text-2xl font-black text-slate-900">
+            {loading ? <span className="inline-block w-8 h-6 rounded bg-slate-100 animate-pulse" /> : stats.petsCount}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-2">
-            <span className="truncate">{loading ? 'Loading...' : `${stats.availablePets} Available for sale`}</span>
-            <span className="text-blue-600 font-bold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition">Manage →</span>
+          <div className="text-[11px] text-slate-500 flex items-center justify-between gap-2">
+            <span className="truncate">{loading ? 'Loading...' : `${stats.availablePets} available`}</span>
+            <span className="text-blue-600 font-bold whitespace-nowrap shrink-0">Manage →</span>
           </div>
         </Link>
 
-        {/* Orders in Pipeline */}
         <Link
           href="/admin/orders"
-          className="group p-5 bg-white rounded-md border border-slate-200/80 hover:border-slate-900 transition-all"
+          className="card-clean card-clean-hover p-3.5 flex flex-col justify-between gap-2"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Order Pipeline</span>
-            <div className="w-9 h-9 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center font-bold">
-              <ClipboardList className="w-4 h-4" />
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Active Orders
+            </span>
+            <div className="w-7 h-7 rounded bg-amber-50 text-amber-700 flex items-center justify-center">
+              <ClipboardList className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-3xl font-black text-slate-900 group-hover:text-amber-700 transition">
-            {loading ? <span className="inline-block w-8 h-8 rounded bg-slate-100 animate-pulse" /> : stats.ordersCount}
+          <div className="text-2xl font-black text-slate-900">
+            {loading ? <span className="inline-block w-8 h-6 rounded bg-slate-100 animate-pulse" /> : stats.activeOrders}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-2">
-            <span className="truncate">{loading ? 'Loading...' : `${stats.activeOrders} Active in fulfillment`}</span>
-            <span className="text-amber-600 font-bold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition">Track →</span>
+          <div className="text-[11px] text-slate-500 flex items-center justify-between gap-2">
+            <span className="truncate">{loading ? 'Loading...' : `${stats.ordersCount} total orders`}</span>
+            <span className="text-amber-600 font-bold whitespace-nowrap shrink-0">Track →</span>
           </div>
         </Link>
 
-        {/* Breeders & Sellers */}
         <Link
           href="/admin/vendors"
-          className="group p-5 bg-white rounded-md border border-slate-200/80 hover:border-slate-900 transition-all"
+          className="card-clean card-clean-hover p-3.5 flex flex-col justify-between gap-2"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Breeders &amp; Sellers</span>
-            <div className="w-9 h-9 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-              <Store className="w-4 h-4" />
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Breeders &amp; Sellers
+            </span>
+            <div className="w-7 h-7 rounded bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <Store className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-3xl font-black text-slate-900 group-hover:text-emerald-700 transition">
-            {loading ? <span className="inline-block w-8 h-8 rounded bg-slate-100 animate-pulse" /> : stats.vendorsCount}
+          <div className="text-2xl font-black text-slate-900">
+            {loading ? <span className="inline-block w-8 h-6 rounded bg-slate-100 animate-pulse" /> : stats.approvedVendors}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-2">
-            <span className="truncate">{loading ? 'Loading...' : (stats.draftVendors > 0 ? `${stats.draftVendors} Awaiting wizard` : 'All reviewed')}</span>
-            <span className="text-emerald-600 font-bold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition">Review →</span>
+          <div className="text-[11px] text-slate-500 flex items-center justify-between gap-2">
+            <span className="truncate">
+              {loading ? 'Loading...' : `${stats.vendorsCount} total • ${stats.pendingVendors} pending`}
+            </span>
+            <span className="text-emerald-600 font-bold whitespace-nowrap shrink-0">Review →</span>
           </div>
         </Link>
 
-        {/* Customers */}
         <Link
           href="/admin/customers"
-          className="group p-5 bg-white rounded-md border border-slate-200/80 hover:border-slate-900 transition-all"
+          className="card-clean card-clean-hover p-3.5 flex flex-col justify-between gap-2"
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Customers</span>
-            <div className="w-9 h-9 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
-              <UserCheck className="w-4 h-4" />
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Customers
+            </span>
+            <div className="w-7 h-7 rounded bg-purple-50 text-purple-700 flex items-center justify-center">
+              <UserCheck className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-3xl font-black text-slate-900 group-hover:text-purple-700 transition">
-            Active
+          <div className="text-2xl font-black text-slate-900">
+            {loading ? <span className="inline-block w-8 h-6 rounded bg-slate-100 animate-pulse" /> : stats.customersCount}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-2">
-            <span className="truncate">Delivery & order records</span>
-            <span className="text-purple-600 font-bold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition">Inspect →</span>
+          <div className="text-[11px] text-slate-500 flex items-center justify-between gap-2">
+            <span className="truncate">{loading ? 'Loading...' : `${stats.completedOrders} completed deliveries`}</span>
+            <span className="text-purple-600 font-bold whitespace-nowrap shrink-0">Inspect →</span>
           </div>
         </Link>
       </div>
 
-      {/* 3. Core Operational Modules Cockpit */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider">
-            Operational Management Modules
-          </h2>
-          <span className="text-xs text-slate-400">Direct access to all platform workflows</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {/* Card 1: Categories & Inventory */}
-          <div className="p-6 bg-white rounded-md border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-11 h-11 rounded-md bg-blue-50 text-blue-700 flex items-center justify-center font-bold border border-blue-100">
-                  <Layers className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                  Core Module
-                </span>
-              </div>
-              <h3 className="text-base font-extrabold text-slate-900 mb-1">
-                Category & Pet Inventory
-              </h3>
-              <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                Manage pet categories, breeds, individual pet profiles, microchip IDs, high-resolution media, and public QR code verification.
-              </p>
+      {/* Two Actionable Panels: Action Queue + Recent Orders */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        {/* Needs Attention */}
+        <div className="card-clean lg:col-span-2 p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                {totalPendingActions > 0 ? (
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                )}
+                <span>Action Required</span>
+              </h2>
+              <span className="text-[11px] font-bold text-slate-500">
+                {loading ? '—' : `${totalPendingActions} pending`}
+              </span>
             </div>
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <Link
-                href="/admin/categories"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-blue-600 transition"
-              >
-                <span>Open Pet Inventory</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+
+            <div className="divide-y divide-slate-100 mt-1">
+              {actionQueue.map((item) => {
+                const countClass =
+                  item.count === 0
+                    ? 'bg-slate-100 text-slate-500 border-slate-200'
+                    : item.tone === 'rose'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : item.tone === 'blue'
+                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                        : item.tone === 'emerald'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200';
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className="py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-slate-50 -mx-2 px-2 rounded transition"
+                  >
+                    <span className="text-slate-700 font-medium truncate">{item.label}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`min-w-[24px] text-center text-[11px] font-extrabold px-1.5 py-0.5 rounded border ${countClass}`}
+                      >
+                        {loading ? '–' : item.count}
+                      </span>
+                      <ArrowRight className="w-3 h-3 text-slate-400" />
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
+        </div>
 
-          {/* Card 2: Orders & Dispatch */}
-          <div className="p-6 bg-white rounded-md border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-11 h-11 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center font-bold border border-amber-100">
-                  <ClipboardList className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                  11-Step Pipeline
-                </span>
-              </div>
-              <h3 className="text-base font-extrabold text-slate-900 mb-1">
-                Orders & Dispatch Control
-              </h3>
-              <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                Manage orders from placement to vendor acceptance, pickup verification, vet clinic medical health check sign-off, and customer OTP delivery.
-              </p>
-            </div>
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+        {/* Recent Orders */}
+        <div className="card-clean lg:col-span-3 p-4 flex flex-col">
+          <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+              Recent Orders
+            </h2>
+            <Link
+              href="/admin/orders"
+              className="text-[11px] font-bold text-slate-600 hover:text-slate-900"
+            >
+              View All →
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="py-10 text-center text-xs text-slate-400">Loading recent orders...</div>
+          ) : recentOrders.length === 0 ? (
+            <div className="py-10 text-center space-y-2">
+              <p className="text-xs font-medium text-slate-500">No active or recent orders yet.</p>
               <Link
                 href="/admin/orders"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-amber-600 transition"
+                className="inline-flex items-center gap-1 text-xs font-bold text-slate-900 hover:underline"
               >
-                <span>Manage Dispatch Pipeline</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Go to Orders &amp; Dispatch</span>
+                <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-          </div>
-
-          {/* Card 3: Vendors & Kennels */}
-          <div className="p-6 bg-white rounded-md border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-11 h-11 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold border border-emerald-100">
-                  <Store className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Category Scoping
-                </span>
-              </div>
-              <h3 className="text-base font-extrabold text-slate-900 mb-1">
-                Breeders &amp; Sellers
-              </h3>
-              <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                Review breeder/seller applications, track KCI/AWBI expiry locks, view full order &amp; payout statements, and inspect inventory.
-              </p>
+          ) : (
+            <div className="overflow-x-auto mt-1">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <th className="py-2 pr-2 whitespace-nowrap">Order</th>
+                    <th className="py-2 px-2 whitespace-nowrap">Customer</th>
+                    <th className="py-2 px-2 whitespace-nowrap">Breed</th>
+                    <th className="py-2 px-2 whitespace-nowrap">Status</th>
+                    <th className="py-2 pl-2 text-right whitespace-nowrap">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {recentOrders.map((ord) => (
+                    <tr key={ord.id} className="hover:bg-slate-50/70">
+                      <td className="py-2 pr-2 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <Link href="/admin/orders" className="hover:underline">
+                          {ord.orderId}
+                        </Link>
+                      </td>
+                      <td className="py-2 px-2 text-slate-700 font-medium truncate max-w-[140px]">
+                        {ord.customerName}
+                      </td>
+                      <td className="py-2 px-2 text-slate-600 truncate max-w-[130px]">
+                        {ord.breed?.name || '—'}
+                      </td>
+                      <td className="py-2 px-2 whitespace-nowrap">
+                        <span
+                          className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded border ${
+                            STATUS_BADGE[ord.status] || 'bg-slate-100 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {ord.status.replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                      <td className="py-2 pl-2 text-right text-[11px] text-slate-400 whitespace-nowrap">
+                        {new Date(ord.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <Link
-                href="/admin/vendors"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-emerald-600 transition"
-              >
-                <span>Manage Breeders &amp; Sellers</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Card 4: Customers */}
-          <div className="p-6 bg-white rounded-md border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-11 h-11 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center font-bold border border-purple-100">
-                  <UserCheck className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                  Records
-                </span>
-              </div>
-              <h3 className="text-base font-extrabold text-slate-900 mb-1">
-                Customers & Deliveries
-              </h3>
-              <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                Lookup customer details, delivery destination addresses, past pet orders, and digital health inspection certificates.
-              </p>
-            </div>
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <Link
-                href="/admin/customers"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-purple-600 transition"
-              >
-                <span>View Customer Records</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Card 5: Staff & Accounts */}
-          <div className="p-6 bg-white rounded-md border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-11 h-11 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center font-bold border border-slate-200">
-                  <Users className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                  Security & Access
-                </span>
-              </div>
-              <h3 className="text-base font-extrabold text-slate-900 mb-1">
-                Staff & Access Accounts
-              </h3>
-              <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                Manage roles and credentials for Administrators, Sales Representatives, Vendor Partners, and Field Delivery Agents.
-              </p>
-            </div>
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <Link
-                href="/admin/users"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-slate-700 transition"
-              >
-                <span>Manage Staff Accounts</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Card 6: Audit Activity */}
-          <div className="p-6 bg-white rounded-md border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-11 h-11 rounded-md bg-rose-50 text-rose-700 flex items-center justify-center font-bold border border-rose-100">
-                  <Activity className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                  Immutable Log
-                </span>
-              </div>
-              <h3 className="text-base font-extrabold text-slate-900 mb-1">
-                System Activity & Audit Log
-              </h3>
-              <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                Full chronological audit trail documenting pet profile creations, medical reviews, driver dispatches, and role logins.
-              </p>
-            </div>
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <Link
-                href="/admin/audit"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-rose-600 transition"
-              >
-                <span>View System Audit</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Dedicated Role Portals Hub (Cross-Role Testing for Admin) */}
-      <div className="p-6 rounded-md bg-slate-900 text-white space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 className="text-base font-extrabold flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Role Portals Command Access</span>
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              As an Administrator, you can inspect and verify the dedicated dashboards built for Vendors, Sales, and Delivery Agents.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-          <Link
-            href="/vendor"
-            className="p-4 rounded-md bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 transition flex items-center justify-between group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-md bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-                <Store className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-extrabold text-xs block text-white group-hover:text-emerald-400 transition">
-                  Breeder / Seller Portal
-                </span>
-                <span className="text-[10px] text-slate-400">Stock & Order fulfillment</span>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-1 transition" />
-          </Link>
-
-          <Link
-            href="/sales"
-            className="p-4 rounded-md bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 transition flex items-center justify-between group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-md bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold">
-                <ShoppingBag className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-extrabold text-xs block text-white group-hover:text-blue-400 transition">
-                  Sales Catalog
-                </span>
-                <span className="text-[10px] text-slate-400">Verified inventory & client shares</span>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 group-hover:translate-x-1 transition" />
-          </Link>
-
-          <Link
-            href="/agent"
-            className="p-4 rounded-md bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 transition flex items-center justify-between group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
-                <Truck className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-extrabold text-xs block text-white group-hover:text-amber-400 transition">
-                  Delivery Agent Portal
-                </span>
-                <span className="text-[10px] text-slate-400">Field pickup, vet sign-off & OTP</span>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-1 transition" />
-          </Link>
+          )}
         </div>
       </div>
     </div>
