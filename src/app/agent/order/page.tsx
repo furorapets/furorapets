@@ -77,6 +77,11 @@ function AgentCameraPhotoUpload({
   const [isUploading, setIsUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  React.useEffect(() => {
+    setImgError(false);
+  }, [value]);
 
   const handleFile = async (file: File) => {
     if (!file) return;
@@ -113,7 +118,7 @@ function AgentCameraPhotoUpload({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to upload photo to Cloudflare R2');
+        throw new Error(data.error || 'Failed to upload photo');
       }
 
       onChange(data.url);
@@ -177,35 +182,43 @@ function AgentCameraPhotoUpload({
         <div className="p-4 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/50 text-center space-y-2 animate-pulse">
           <div className="w-6 h-6 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin mx-auto"></div>
           <p className="text-[11px] font-bold text-indigo-900">
-            Compressing & streaming photo to Cloudflare R2 ({folder})...
+            Compressing &amp; uploading photo...
           </p>
         </div>
       ) : value ? (
         /* Image Preview State */
         <div className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 relative group">
-          <div className="relative h-44 sm:h-48 w-full bg-slate-900 flex items-center justify-center overflow-hidden">
-            <img
-              src={value}
-              alt={label}
-              className="w-full h-full object-cover transition duration-200 group-hover:scale-105"
-            />
-            <div className="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-sm text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+          <div className="relative h-40 sm:h-44 w-full bg-slate-900 flex items-center justify-center overflow-hidden">
+            {!imgError ? (
+              <img
+                src={value}
+                alt={label}
+                onError={() => setImgError(true)}
+                className="w-full h-full object-cover transition duration-200 group-hover:scale-105"
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center text-slate-300 gap-1">
+                <Camera className="w-7 h-7" />
+                <span className="text-[10px] font-semibold">Photo Uploaded</span>
+              </div>
+            )}
+            <div className="absolute top-2 left-2 bg-slate-900/80 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-              <span>R2 Active</span>
+              <span>Uploaded</span>
             </div>
             <a
               href={value}
               target="_blank"
               rel="noreferrer"
-              className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/80 text-white hover:bg-slate-900 transition shadow-sm text-[10px] font-bold flex items-center gap-1"
+              className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/80 text-white hover:bg-slate-900 transition text-[10px] font-bold flex items-center gap-1"
               title="Open full photo in new tab"
             >
               <ExternalLink className="w-3 h-3" />
             </a>
           </div>
 
-          <div className="p-2.5 bg-white border-t border-slate-100 flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] text-slate-500 truncate max-w-[180px]">
+          <div className="p-2 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-[10px] text-slate-500 truncate min-w-0 flex-1">
               {value.split('/').pop() || 'photo.webp'}
             </span>
             <div className="flex items-center gap-1.5">
@@ -256,7 +269,7 @@ function AgentCameraPhotoUpload({
               : 'border-slate-300 hover:border-slate-400 bg-slate-50/50'
           }`}
         >
-          <div className="w-10 h-10 rounded-full bg-white shadow-2xs border border-slate-200 mx-auto flex items-center justify-center text-slate-600 mb-2">
+          <div className="w-10 h-10 rounded-full bg-white border border-slate-200 mx-auto flex items-center justify-center text-slate-600 mb-2">
             <Camera className="w-5 h-5 text-indigo-600" />
           </div>
           <div className="space-y-1">
@@ -264,7 +277,7 @@ function AgentCameraPhotoUpload({
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-[11px] hover:bg-indigo-700 shadow-2xs transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-[11px] hover:bg-indigo-700 transition cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
                 <span>Snap Camera Photo</span>
@@ -272,14 +285,14 @@ function AgentCameraPhotoUpload({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-[11px] hover:bg-slate-50 shadow-2xs transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-[11px] hover:bg-slate-50 transition cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5 text-slate-500" />
                 <span>Browse Gallery</span>
               </button>
             </div>
             <p className="text-[10px] text-slate-400 mt-1">
-              Tap to capture or drop photo here • Streams directly to Cloudflare R2 ({folder})
+              Tap to capture or drop photo here (JPG, PNG, WebP)
             </p>
           </div>
         </div>
@@ -329,8 +342,10 @@ function AgentDocumentUpload({
   const [currentFileName, setCurrentFileName] = useState(
     fileName || (value ? value.split('/').pop() || 'Document.pdf' : '')
   );
+  const [imgError, setImgError] = useState(false);
 
   React.useEffect(() => {
+    setImgError(false);
     if (fileName) {
       setCurrentFileName(fileName);
     } else if (value) {
@@ -370,7 +385,7 @@ function AgentDocumentUpload({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to upload document to Cloudflare R2');
+        throw new Error(data.error || 'Failed to upload document');
       }
 
       setCurrentFileName(data.fileName);
@@ -402,9 +417,9 @@ function AgentDocumentUpload({
           {label} {required && <span className="text-rose-500">*</span>}
         </label>
         {value && (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shrink-0">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            <span>R2 Stored</span>
+            <span>Stored</span>
           </span>
         )}
       </div>
@@ -429,39 +444,44 @@ function AgentDocumentUpload({
         <div className="p-3.5 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/50 text-center space-y-1.5 animate-pulse">
           <div className="w-5 h-5 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin mx-auto"></div>
           <p className="text-[11px] font-bold text-indigo-900">
-            Streaming document to Cloudflare R2 ({folder})...
+            Uploading document...
           </p>
         </div>
       ) : value ? (
-        /* Uploaded Document Card with Filename & Status Preview */
-        <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 flex items-center justify-between gap-3 transition">
+        /* Uploaded Document Card with Clean Non-Overlapping Wrapping */
+        <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            {isImageFile ? (
-              <div className="w-10 h-10 rounded-lg overflow-hidden border border-emerald-200 bg-slate-100 flex-shrink-0">
-                <img src={value} alt="Preview" className="w-full h-full object-cover" />
+            {isImageFile && !imgError ? (
+              <div className="w-9 h-9 rounded-lg overflow-hidden border border-emerald-200 bg-slate-100 flex-shrink-0">
+                <img
+                  src={value}
+                  alt={currentFileName || 'Uploaded document'}
+                  onError={() => setImgError(true)}
+                  className="w-full h-full object-cover"
+                />
               </div>
             ) : (
-              <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                <FileText className="w-5 h-5 stroke-[2]" />
+              <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                <FileText className="w-4 h-4 stroke-[2]" />
               </div>
             )}
             <div className="min-w-0 flex-1">
               <p className="font-bold text-xs text-slate-900 truncate">
                 {currentFileName || 'Uploaded Document'}
               </p>
-              <div className="flex items-center gap-1.5 text-[10px] text-emerald-700 font-medium min-w-0">
+              <div className="flex items-center gap-1 text-[10px] text-emerald-700 font-medium min-w-0">
                 <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                <span className="truncate">Encrypted on Cloudflare R2 ({folder})</span>
+                <span className="truncate">Document uploaded securely</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0 self-end sm:self-center">
             <a
               href={value}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition cursor-pointer"
               title="Open document in new window"
             >
               <span>View</span>
@@ -470,7 +490,7 @@ function AgentDocumentUpload({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition shadow-2xs flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition flex items-center gap-1 cursor-pointer"
               title="Replace document"
             >
               <Upload className="w-3 h-3 text-slate-500" />
@@ -502,21 +522,21 @@ function AgentDocumentUpload({
           }}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`p-3.5 rounded-xl border-2 border-dashed text-center transition cursor-pointer flex items-center justify-center gap-3 ${
+          className={`p-3 rounded-xl border-2 border-dashed text-center transition cursor-pointer flex items-center justify-center gap-2.5 ${
             isDragging
               ? 'border-indigo-500 bg-indigo-50/50'
               : 'border-slate-300 hover:border-slate-400 bg-slate-50/50'
           }`}
         >
-          <div className="w-8 h-8 rounded-lg bg-white shadow-2xs border border-slate-200 flex items-center justify-center text-slate-500 flex-shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500 flex-shrink-0">
             <Upload className="w-4 h-4 text-indigo-600" />
           </div>
-          <div className="text-left">
+          <div className="text-left min-w-0">
             <p className="text-[11px] font-bold text-slate-800">
               Click to upload document or drop file
             </p>
             <p className="text-[10px] text-slate-400">
-              PDF, JPG, PNG up to 25MB • R2 folder: <code>{folder}</code>
+              PDF, JPG, PNG up to 25MB
             </p>
           </div>
         </div>
@@ -618,6 +638,14 @@ function AgentOrderWorkflowContent() {
   const [otpStatusMsg, setOtpStatusMsg] = useState('');
   const [deliveryError, setDeliveryError] = useState('');
   const [stageQrData, setStageQrData] = useState<{ qrCodeUrl: string; verificationUrl: string } | null>(null);
+  const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const notifyAction = (type: 'success' | 'error', text: string) => {
+    setActionNotice({ type, text });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   // Load agent orders (auto-clears stale selectedOrder when reverted/reassigned by Admin)
   const loadClinics = async () => {
@@ -891,10 +919,10 @@ function AgentOrderWorkflowContent() {
             }
           : prev
       );
-      alert('Assignment accepted! You are now en route to the breeder kennel facility. Stage 1 remains active until you arrive physically at the kennel.');
+      notifyAction('success', 'Assignment accepted! You are now en route to the breeder kennel facility. Stage 1 remains active until you arrive physically at the kennel.');
       await loadData();
     } catch (err: any) {
-      alert(err.message);
+      notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -927,10 +955,10 @@ function AgentOrderWorkflowContent() {
           : prev
       );
       setActiveStageTab(2);
-      alert('Arrival confirmed! You have physically reached the breeder kennel. Stage 2 Inspection & Document Collection is now open.');
+      notifyAction('success', 'Arrival confirmed! You have physically reached the breeder kennel. Stage 2 Inspection & Document Collection is now open.');
       await loadData();
     } catch (err: any) {
-      alert(err.message);
+      notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -956,10 +984,10 @@ function AgentOrderWorkflowContent() {
         prev ? { ...prev, status: data?.data?.status || 'MEDICAL_CHECK', ...(selectedClinicId ? { clinicId: selectedClinicId } : {}) } : prev
       );
       setActiveStageTab(3);
-      alert('Checked in at Partner Veterinary Clinic! Medical examination is now active.');
+      notifyAction('success', 'Checked in at Partner Veterinary Clinic! Medical examination is now active.');
       await loadData();
     } catch (err: any) {
-      alert(err.message);
+      notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -984,10 +1012,10 @@ function AgentOrderWorkflowContent() {
         prev ? { ...prev, status: data?.data?.status || 'READY_FOR_DELIVERY' } : prev
       );
       setActiveStageTab(4);
-      alert('Confirmed departure from Veterinary Clinic! You may now dispatch Customer Handover OTP.');
+      notifyAction('success', 'Confirmed departure from Veterinary Clinic! You may now dispatch Customer Handover OTP.');
       await loadData();
     } catch (err: any) {
-      alert(err.message);
+      notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -997,12 +1025,12 @@ function AgentOrderWorkflowContent() {
   const handleInspection = async (result: 'ACCEPT' | 'FAIL') => {
     if (!selectedOrder) return;
     if (result === 'FAIL' && !pickupFailureReason.trim()) {
-      alert('Please enter a mandatory failure reason when rejecting pickup');
+      notifyAction('error', 'Please enter a mandatory failure reason when rejecting pickup');
       return;
     }
 
     if (result === 'ACCEPT' && !pickupPhotoUrl) {
-      alert('Pet pickup photo is mandatory. Please snap or upload a photo of the pet at kennel pickup.');
+      notifyAction('error', 'Pet pickup photo is mandatory. Please snap or upload a photo of the pet at kennel pickup.');
       return;
     }
 
@@ -1057,7 +1085,8 @@ function AgentOrderWorkflowContent() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to submit inspection');
 
-      alert(
+      notifyAction(
+        'success',
         isStage2Update
           ? data.message || 'Kennel pickup inspection and compliance documents updated cleanly.'
           : `Pickup inspection submitted: ${
@@ -1068,7 +1097,7 @@ function AgentOrderWorkflowContent() {
       );
       await loadData();
     } catch (err: any) {
-      alert(err.message);
+      notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -1079,11 +1108,11 @@ function AgentOrderWorkflowContent() {
     if (!selectedOrder) return;
     if (result === 'APPROVED') {
       if (!vetClinicName.trim() || !vetDoctorName.trim()) {
-        alert('Veterinary Clinic name and Veterinarian details are mandatory before issuing Medical Clearance.');
+        notifyAction('error', 'Veterinary Clinic name and Veterinarian details are mandatory before issuing Medical Clearance.');
         return;
       }
       if ([parvoTestResult, coronaTestResult, distemperTestResult].includes('POSITIVE')) {
-        alert('Medical Clearance cannot be approved when any rapid viral test (CPV, CCV, CDV) is POSITIVE. Record failure instead.');
+        notifyAction('error', 'Medical Clearance cannot be approved when any rapid viral test (CPV, CCV, CDV) is POSITIVE. Record failure instead.');
         return;
       }
     }
@@ -1142,7 +1171,8 @@ function AgentOrderWorkflowContent() {
       if (!res.ok) throw new Error(data.error || 'Failed to submit medical examination');
 
       setIsMedicalFailModalOpen(false);
-      alert(
+      notifyAction(
+        'success',
         isStage3Update
           ? data.message || 'Medical clearance documents and clinic details updated cleanly.'
           : `Medical examination: ${
@@ -1153,7 +1183,7 @@ function AgentOrderWorkflowContent() {
       );
       await loadData();
     } catch (err: any) {
-      alert(err.message);
+      notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -1226,7 +1256,7 @@ function AgentOrderWorkflowContent() {
       if (!res.ok) throw new Error(data.error || 'Failed to complete delivery');
 
       setDeliveryError('');
-      alert('Delivery successfully completed! Proof of Delivery registered, Customer QR email sent, and Certificate issued.');
+      notifyAction('success', 'Delivery successfully completed! Proof of Delivery registered, Customer QR email sent, and Certificate issued.');
       setActiveStageTab(null);
       await loadData();
     } catch (err: any) {
@@ -1274,7 +1304,7 @@ function AgentOrderWorkflowContent() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition shadow-soft cursor-pointer"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition cursor-pointer"
         >
           Return to Dashboard
         </Link>
@@ -1337,7 +1367,7 @@ function AgentOrderWorkflowContent() {
         <div className="flex items-center gap-2">
           <Link
             href="/agent"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 transition shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 transition"
           >
             &larr; Back to Route Overview
           </Link>
@@ -1348,7 +1378,7 @@ function AgentOrderWorkflowContent() {
       </div>
 
       {/* 4-Stage Operational Timeline Stepper - CLICKABLE TABS FOR REACHED STAGES */}
-      <div className="card-clean p-4 md:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+      <div className="card-clean p-4 md:p-5 rounded-2xl bg-white border border-slate-200/80">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {/* Step 1: Assignment */}
           <button
@@ -1476,7 +1506,7 @@ function AgentOrderWorkflowContent() {
 
       {/* Task Queue Selector Bar */}
       {assignedOrders.length > 0 && (
-        <div className="card-clean p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
+        <div className="card-clean p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
               Select Trip:
@@ -1486,6 +1516,7 @@ function AgentOrderWorkflowContent() {
               onChange={(e) => {
                 const found = assignedOrders.find((o) => o.id === e.target.value);
                 if (found) {
+                  setActionNotice(null);
                   setSelectedOrder(found);
                   syncOrderState(found);
                 }
@@ -1530,7 +1561,7 @@ function AgentOrderWorkflowContent() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column: Order & Pet Dossier Card */}
           <div className="lg:col-span-1 space-y-5">
-            <div className="card-clean p-5 rounded-2xl shadow-xs space-y-4">
+            <div className="card-clean p-5 rounded-2xl space-y-4">
               <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                 <div>
                   <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">
@@ -1609,7 +1640,7 @@ function AgentOrderWorkflowContent() {
                       href={selectedOrder.vendor?.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedOrder.vendor?.address || '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200 hover:bg-emerald-100 transition shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200 hover:bg-emerald-100 transition"
                     >
                       <MapPin className="w-3 h-3 text-emerald-600" />
                       <span>Open in Google Maps 📍</span>
@@ -1703,10 +1734,37 @@ function AgentOrderWorkflowContent() {
           </div>
 
           {/* Right Column: Active Stage Action Panel */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-4">
+            {actionNotice && (
+              <div
+                role="status"
+                className={`p-3 rounded-xl border flex items-center justify-between gap-3 text-xs font-medium ${
+                  actionNotice.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-rose-50 border-rose-200 text-rose-900'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  {actionNotice.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  ) : (
+                    <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  )}
+                  <span className="break-words">{actionNotice.text}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActionNotice(null)}
+                  className="text-[11px] font-bold px-2 py-0.5 rounded-lg border border-current/20 hover:bg-white/60 shrink-0 cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
             {/* Stage Navigation Review Banner (when agent browses an earlier stage) */}
             {activeStageTab !== null && activeStageTab !== Math.min(tripMaxStage, 4) && (
-              <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-300 flex items-center justify-between text-xs text-amber-950 shadow-xs animate-fadeIn">
+              <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-300 flex items-center justify-between text-xs text-amber-950 animate-fadeIn">
                 <div className="flex items-center gap-2">
                   <Info className="w-4 h-4 text-amber-600 flex-shrink-0" />
                   <span>
@@ -1716,7 +1774,7 @@ function AgentOrderWorkflowContent() {
                 <button
                   type="button"
                   onClick={() => setActiveStageTab(Math.min(tripMaxStage, 4))}
-                  className="ml-3 px-3 py-1 bg-slate-900 text-white rounded-xl font-bold text-[11px] hover:bg-slate-800 transition whitespace-nowrap cursor-pointer shadow-xs"
+                  className="ml-3 px-3 py-1 bg-slate-900 text-white rounded-xl font-bold text-[11px] hover:bg-slate-800 transition whitespace-nowrap cursor-pointer"
                 >
                   Return to Active Stage ({Math.min(tripMaxStage, 4)}) &rarr;
                 </button>
@@ -1727,7 +1785,7 @@ function AgentOrderWorkflowContent() {
                 STAGE 1: ACCEPT DELIVERY ASSIGNMENT (PICKUP_ASSIGNED)
             ======================================================== */}
             {currentStage === 1 && (
-              <div className="card-clean p-6 rounded-2xl shadow-xs space-y-5 animate-scaleUp border border-amber-200 bg-amber-50/20">
+              <div className="card-clean p-6 rounded-2xl space-y-5 animate-scaleUp border border-amber-200 bg-amber-50/20">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-amber-100">
                   <div>
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wider">
@@ -1787,7 +1845,7 @@ function AgentOrderWorkflowContent() {
                               href={selectedOrder.vendor?.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedOrder.vendor?.address || '')}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition shadow-sm"
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition"
                             >
                               <MapPin className="w-3.5 h-3.5" />
                               <span>Navigate in Google Maps 📍</span>
@@ -1816,7 +1874,7 @@ function AgentOrderWorkflowContent() {
                       <button
                         onClick={handleArriveAtKennel}
                         disabled={submitting}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition shadow-soft disabled:opacity-50 cursor-pointer"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
                       >
                         {submitting ? 'Updating...' : '📍 I Have Arrived at Breeder Kennel (Start Inspection) →'}
                         <ArrowRight className="w-4 h-4 text-emerald-400" />
@@ -1877,7 +1935,7 @@ function AgentOrderWorkflowContent() {
                       <button
                         onClick={handleAcceptAssignment}
                         disabled={submitting}
-                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition shadow-soft disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
                       >
                         {submitting ? 'Confirming...' : 'Accept Assignment & Start Journey'}
                         <ArrowRight className="w-4 h-4 text-emerald-400" />
@@ -1892,7 +1950,7 @@ function AgentOrderWorkflowContent() {
                 STAGE 2: VENDOR AREA (PICKUP & DOCUMENT COLLECTION)
             ======================================================== */}
             {currentStage === 2 && (
-              <div className="card-clean p-6 rounded-2xl shadow-xs space-y-5 animate-scaleUp border border-purple-200 bg-white">
+              <div className="card-clean p-6 rounded-2xl space-y-5 animate-scaleUp border border-purple-200 bg-white">
                 {/* Stage Back & Fast-Forward Bar */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <button
@@ -1925,7 +1983,7 @@ function AgentOrderWorkflowContent() {
                       Breeder Kennel Pickup & Document Collection
                     </h2>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      Verify 15-digit microchip, tick all physical screening points, and upload genuine compliance documents into Cloudflare R2 storage.
+                      Verify 15-digit microchip, tick all physical screening points, and upload genuine compliance documents to secure storage.
                     </p>
                   </div>
                   <button
@@ -2039,7 +2097,7 @@ function AgentOrderWorkflowContent() {
                         </button>
                       )}
                       <span className="text-[10px] font-semibold text-slate-400">
-                        Direct streaming to Cloudflare R2
+                        Encrypted document upload
                       </span>
                     </div>
                   </div>
@@ -2159,7 +2217,7 @@ function AgentOrderWorkflowContent() {
                     <button
                       onClick={() => handleInspection('ACCEPT')}
                       disabled={submitting}
-                      className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition disabled:opacity-50 cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
                       {tripMaxStage >= 3
@@ -2175,7 +2233,7 @@ function AgentOrderWorkflowContent() {
                 STAGE 3: MEDICAL CENTER (VET CLEARANCE & DOCUMENTS)
             ======================================================== */}
             {currentStage === 3 && (
-              <div className="card-clean p-6 rounded-2xl shadow-xs space-y-5 animate-scaleUp border border-indigo-200 bg-white">
+              <div className="card-clean p-6 rounded-2xl space-y-5 animate-scaleUp border border-indigo-200 bg-white">
                 {/* Stage Back & Fast-Forward Bar */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <button
@@ -2249,7 +2307,7 @@ function AgentOrderWorkflowContent() {
                         }
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition shadow-sm shrink-0 self-start sm:self-auto cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition shrink-0 self-start sm:self-auto cursor-pointer"
                       >
                         <MapPin className="w-3.5 h-3.5" />
                         <span>Navigate in Google Maps 📍</span>
@@ -2273,7 +2331,7 @@ function AgentOrderWorkflowContent() {
                       type="button"
                       onClick={handleArriveAtClinic}
                       disabled={submitting}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition shadow-sm shrink-0 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition shrink-0 disabled:opacity-50 cursor-pointer"
                     >
                       <Stethoscope className="w-3.5 h-3.5" />
                       <span>{submitting ? 'Checking In...' : 'Confirm Check-In at Clinic →'}</span>
@@ -2295,7 +2353,7 @@ function AgentOrderWorkflowContent() {
 
                 {/* Clinical Form Fields */}
                 <div className="space-y-4 text-xs">
-                  {availableClinics.length > 0 && (
+                  {!Boolean(selectedOrder?.clinicId || selectedOrder?.vetClinicName) && availableClinics.length > 0 && (
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                         Select Approved Partner Clinic Preset
@@ -2324,14 +2382,26 @@ function AgentOrderWorkflowContent() {
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                        Veterinary Clinic / Hospital Name *
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Veterinary Clinic / Hospital Name *
+                        </label>
+                        {Boolean(selectedOrder?.clinicId || selectedOrder?.vetClinicName) && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                            Assigned by Admin HQ
+                          </span>
+                        )}
+                      </div>
                       <input
                         type="text"
                         value={vetClinicName}
                         onChange={(e) => setVetClinicName(e.target.value)}
-                        className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                        readOnly={Boolean(selectedOrder?.clinicId || selectedOrder?.vetClinicName)}
+                        className={`w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none ${
+                          Boolean(selectedOrder?.clinicId || selectedOrder?.vetClinicName)
+                            ? 'bg-slate-50 text-slate-600 cursor-not-allowed'
+                            : 'text-slate-800 focus:ring-2 focus:ring-slate-900'
+                        }`}
                         required
                       />
                     </div>
@@ -2353,44 +2423,44 @@ function AgentOrderWorkflowContent() {
                   {/* Viral Tests */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5 flex flex-col justify-between">
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Canine Parvovirus (CPV)
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                        Parvovirus (CPV)
                       </label>
                       <select
                         value={parvoTestResult}
                         onChange={(e) => setParvoTestResult(e.target.value as any)}
-                        className="w-full border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-slate-800 focus:outline-none"
+                        className="w-full border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-slate-800 bg-white focus:outline-none"
                       >
-                        <option value="NEGATIVE">NEGATIVE (Clear / Passed)</option>
-                        <option value="POSITIVE">POSITIVE (Failed / Infected)</option>
+                        <option value="NEGATIVE">NEGATIVE (Clear)</option>
+                        <option value="POSITIVE">POSITIVE (Infected)</option>
                       </select>
                     </div>
 
                     <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5 flex flex-col justify-between">
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Canine Distemper (CDV)
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                        Distemper (CDV)
                       </label>
                       <select
                         value={distemperTestResult}
                         onChange={(e) => setDistemperTestResult(e.target.value as any)}
-                        className="w-full border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-slate-800 focus:outline-none"
+                        className="w-full border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-slate-800 bg-white focus:outline-none"
                       >
-                        <option value="NEGATIVE">NEGATIVE (Clear / Passed)</option>
-                        <option value="POSITIVE">POSITIVE (Failed / Infected)</option>
+                        <option value="NEGATIVE">NEGATIVE (Clear)</option>
+                        <option value="POSITIVE">POSITIVE (Infected)</option>
                       </select>
                     </div>
 
                     <div className="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5 flex flex-col justify-between">
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Canine Coronavirus (CCV)
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                        Coronavirus (CCV)
                       </label>
                       <select
                         value={coronaTestResult}
                         onChange={(e) => setCoronaTestResult(e.target.value as any)}
-                        className="w-full border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-slate-800 focus:outline-none"
+                        className="w-full border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-slate-800 bg-white focus:outline-none"
                       >
-                        <option value="NEGATIVE">NEGATIVE (Clear / Passed)</option>
-                        <option value="POSITIVE">POSITIVE (Failed / Infected)</option>
+                        <option value="NEGATIVE">NEGATIVE (Clear)</option>
+                        <option value="POSITIVE">POSITIVE (Infected)</option>
                       </select>
                     </div>
                   </div>
@@ -2465,7 +2535,7 @@ function AgentOrderWorkflowContent() {
                       type="button"
                       onClick={() => handleMedicalClearance('APPROVED')}
                       disabled={submitting}
-                      className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition disabled:opacity-50 cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
                       {tripMaxStage >= 4
@@ -2481,7 +2551,7 @@ function AgentOrderWorkflowContent() {
                 STAGE 4: CUSTOMER AREA (DOORSTEP HANDOVER & QR CODE)
             ======================================================== */}
             {currentStage === 4 && (
-              <div className="card-clean p-6 rounded-2xl shadow-xs space-y-6 animate-scaleUp border border-blue-200 bg-white">
+              <div className="card-clean p-6 rounded-2xl space-y-6 animate-scaleUp border border-blue-200 bg-white">
                 {/* Stage Back Bar */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <button
@@ -2508,8 +2578,8 @@ function AgentOrderWorkflowContent() {
                 </div>
 
                 {/* Prominent Live Verifiable QR Code Section */}
-                <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl shadow-md flex flex-col md:flex-row items-center gap-6">
-                  <div className="bg-white p-3 rounded-xl shadow-lg flex-shrink-0 flex items-center justify-center w-44 h-44">
+                <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl flex flex-col md:flex-row items-center gap-6">
+                  <div className="bg-white p-3 rounded-xl flex-shrink-0 flex items-center justify-center w-44 h-44">
                     {qrImageUrl ? (
                       <img
                         src={qrImageUrl}
@@ -2570,7 +2640,7 @@ function AgentOrderWorkflowContent() {
                     <button
                       type="button"
                       onClick={() => setActiveStageTab(null)}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition shrink-0 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shrink-0 cursor-pointer"
                     >
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                       <span>View Completion Summary</span>
@@ -2591,7 +2661,7 @@ function AgentOrderWorkflowContent() {
                       type="button"
                       onClick={handleDepartForDelivery}
                       disabled={submitting}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition shrink-0 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shrink-0 disabled:opacity-50 cursor-pointer"
                     >
                       <Truck className="w-4 h-4 text-emerald-400" />
                       <span>{submitting ? 'Updating...' : 'Depart Clinic for Customer Delivery →'}</span>
@@ -2615,7 +2685,7 @@ function AgentOrderWorkflowContent() {
                       type="button"
                       onClick={handleSendDeliveryOtp}
                       disabled={otpSending}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shadow-xs transition disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition disabled:opacity-50 cursor-pointer"
                     >
                       <Mail className="w-3.5 h-3.5" />
                       {otpSending
@@ -2739,7 +2809,7 @@ function AgentOrderWorkflowContent() {
                     <button
                       onClick={handleCompleteDelivery}
                       disabled={submitting}
-                      className="inline-flex items-center px-6 py-3 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center px-6 py-3 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
                     >
                       {submitting ? 'Registering POD...' : 'Complete Final Delivery & Issue POD'}{' '}
                       <CheckCircle2 className="w-3.5 h-3.5 ml-1.5 text-emerald-400" />
@@ -2755,7 +2825,7 @@ function AgentOrderWorkflowContent() {
                 STAGE 5: DELIVERY COMPLETED
             ======================================================== */}
             {selectedOrder.status === 'DELIVERY_COMPLETED' && (currentStage === 5 || !activeStageTab) && (
-              <div className="card-clean p-8 text-center space-y-5 rounded-2xl bg-white shadow-soft border border-emerald-200">
+              <div className="card-clean p-8 text-center space-y-5 rounded-2xl bg-white border border-emerald-200">
                 <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
                   <CheckCircle2 className="w-10 h-10" />
                 </div>
@@ -2772,7 +2842,7 @@ function AgentOrderWorkflowContent() {
                   <Link
                     href={publicRecordUrl || `/records/${selectedOrder.orderId}`}
                     target="_blank"
-                    className="inline-flex items-center px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs"
+                    className="inline-flex items-center px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition"
                     title="View full customer record with pickup report, vet certificate, and delivery proof"
                   >
                     <QrCode className="w-3.5 h-3.5 mr-1.5 text-emerald-400" /> View Scannable QR Record &rarr;
@@ -2845,7 +2915,7 @@ function AgentOrderWorkflowContent() {
                   type="button"
                   onClick={handleAcceptAssignment}
                   disabled={submitting}
-                  className="px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer shadow-sm"
+                  className="px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
                 >
                   {submitting ? 'Updating...' : 'Accept Assignment & Open Kennel Inspection'}
                 </button>
@@ -2862,7 +2932,7 @@ function AgentOrderWorkflowContent() {
           onClick={() => setIsMedicalFailModalOpen(false)}
         >
           <div
-            className="card-clean max-w-md w-full p-6 shadow-2xl space-y-4 rounded-3xl bg-white border border-rose-200 animate-scaleUp"
+            className="card-clean max-w-md w-full p-6 space-y-4 rounded-3xl bg-white border border-rose-200 animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 pb-3 border-b border-rose-100">
@@ -2948,7 +3018,7 @@ function AgentOrderWorkflowContent() {
                 type="button"
                 disabled={submitting || !medicalFailConfirmed || !medicalFailNotes.trim()}
                 onClick={() => handleMedicalClearance('FAILED', `${medicalFailReason}: ${medicalFailNotes}`)}
-                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition disabled:opacity-50 cursor-pointer shadow-soft flex items-center gap-1.5"
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
                 {submitting ? 'Recording Quarantine...' : 'Confirm Quarantine & Fail Check'}
               </button>

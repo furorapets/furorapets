@@ -143,11 +143,11 @@ export default function AdminDashboardPage() {
 
         {/* Platform Status */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 shadow-xs">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>Platform Operational</span>
           </div>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200/80 text-[11px] font-bold text-slate-700 shadow-xs">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200/80 text-[11px] font-bold text-slate-700">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             <span>All Services Online</span>
           </div>
@@ -159,7 +159,7 @@ export default function AdminDashboardPage() {
         {/* Live Pets */}
         <Link
           href="/admin/categories"
-          className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 shadow-xs transition-all hover:shadow-md"
+          className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 transition-all"
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Pet Inventory</span>
@@ -170,16 +170,16 @@ export default function AdminDashboardPage() {
           <div className="text-3xl font-black text-slate-900 group-hover:text-blue-700 transition">
             {loading ? <span className="inline-block w-8 h-8 rounded-lg bg-slate-100 animate-pulse" /> : stats.petsCount}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
-            <span>{loading ? 'Loading...' : `${stats.availablePets} Available for sale`}</span>
-            <span className="text-blue-600 font-bold group-hover:translate-x-0.5 transition">Manage →</span>
+          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-2">
+            <span className="truncate">{loading ? 'Loading...' : `${stats.availablePets} Available for sale`}</span>
+            <span className="text-blue-600 font-bold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition">Manage →</span>
           </div>
         </Link>
 
         {/* Orders in Pipeline */}
         <Link
           href="/admin/orders"
-          className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 shadow-xs transition-all hover:shadow-md"
+          className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 transition-all"
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Order Pipeline</span>
@@ -190,16 +190,16 @@ export default function AdminDashboardPage() {
           <div className="text-3xl font-black text-slate-900 group-hover:text-amber-700 transition">
             {loading ? <span className="inline-block w-8 h-8 rounded-lg bg-slate-100 animate-pulse" /> : stats.ordersCount}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
-            <span>{loading ? 'Loading...' : `${stats.activeOrders} Active in fulfillment`}</span>
-            <span className="text-amber-600 font-bold group-hover:translate-x-0.5 transition">Track →</span>
+          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-2">
+            <span className="truncate">{loading ? 'Loading...' : `${stats.activeOrders} Active in fulfillment`}</span>
+            <span className="text-amber-600 font-bold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition">Track →</span>
           </div>
         </Link>
 
         {/* Breeders & Sellers */}
         <Link
           href="/admin/vendors"
-          className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 shadow-xs transition-all hover:shadow-md"
+          className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 transition-all"
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Breeders &amp; Sellers</span>
@@ -210,16 +210,16 @@ export default function AdminDashboardPage() {
           <div className="text-3xl font-black text-slate-900 group-hover:text-emerald-700 transition">
             {loading ? <span className="inline-block w-8 h-8 rounded-lg bg-slate-100 animate-pulse" /> : stats.vendorsCount}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
-            <span>{loading ? 'Loading...' : (stats.draftVendors > 0 ? `${stats.draftVendors} Awaiting wizard` : 'All reviewed')}</span>
-            <span className="text-emerald-600 font-bold group-hover:translate-x-0.5 transition">Review →</span>
+          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-2">
+            <span className="truncate">{loading ? 'Loading...' : (stats.draftVendors > 0 ? `${stats.draftVendors} Awaiting wizard` : 'All reviewed')}</span>
+            <span className="text-emerald-600 font-bold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition">Review →</span>
           </div>
         </Link>
 
         {/* Customers */}
         <Link
           href="/admin/customers"
-          className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 shadow-xs transition-all hover:shadow-md"
+          className="group p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 transition-all"
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Customers</span>
@@ -230,9 +230,9 @@ export default function AdminDashboardPage() {
           <div className="text-3xl font-black text-slate-900 group-hover:text-purple-700 transition">
             Active
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
-            <span>Delivery & order records</span>
-            <span className="text-purple-600 font-bold group-hover:translate-x-0.5 transition">Inspect →</span>
+          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-2">
+            <span className="truncate">Delivery & order records</span>
+            <span className="text-purple-600 font-bold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition">Inspect →</span>
           </div>
         </Link>
       </div>
@@ -248,7 +248,7 @@ export default function AdminDashboardPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {/* Card 1: Categories & Inventory */}
-          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between hover:border-slate-300 transition">
+          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold border border-blue-100">
@@ -277,7 +277,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Card 2: Orders & Dispatch */}
-          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between hover:border-slate-300 transition">
+          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold border border-amber-100">
@@ -306,7 +306,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Card 3: Vendors & Kennels */}
-          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between hover:border-slate-300 transition">
+          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold border border-emerald-100">
@@ -335,7 +335,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Card 4: Customers */}
-          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between hover:border-slate-300 transition">
+          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold border border-purple-100">
@@ -364,7 +364,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Card 5: Staff & Accounts */}
-          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between hover:border-slate-300 transition">
+          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold border border-slate-200">
@@ -393,7 +393,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Card 6: Audit Activity */}
-          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between hover:border-slate-300 transition">
+          <div className="p-6 bg-white rounded-3xl border border-slate-200/80 flex flex-col justify-between hover:border-slate-300 transition">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-700 flex items-center justify-center font-bold border border-rose-100">
@@ -424,7 +424,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* 4. Dedicated Role Portals Hub (Cross-Role Testing for Admin) */}
-      <div className="p-6 rounded-3xl bg-slate-900 text-white shadow-sm space-y-4">
+      <div className="p-6 rounded-3xl bg-slate-900 text-white space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-extrabold flex items-center gap-2">

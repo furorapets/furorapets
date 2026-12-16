@@ -98,7 +98,7 @@ export default function TrackOrderPage() {
         </div>
 
         {/* Search Card */}
-        <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-3xl shadow-xl space-y-5">
+        <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-3xl space-y-5">
           <form onSubmit={handleTrack} className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
@@ -150,7 +150,7 @@ export default function TrackOrderPage() {
             <button
               type="submit"
               disabled={isSearching}
-              className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+              className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {isSearching ? (
                 <>
@@ -168,7 +168,7 @@ export default function TrackOrderPage() {
         </div>
 
         {/* 3-Location Custody Architecture Visualizer */}
-        <div className="card-clean p-6 bg-white border border-slate-200/90 rounded-3xl shadow-soft space-y-4">
+        <div className="card-clean p-6 bg-white border border-slate-200/90 rounded-3xl space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />

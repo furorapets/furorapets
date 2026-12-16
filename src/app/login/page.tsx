@@ -143,7 +143,7 @@ export default function LoginPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md space-y-6">
-        <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-3xl shadow-xl space-y-5">
+        <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-3xl space-y-5">
           {twoFactorChallenge ? (
             <form onSubmit={handleVerifyTwoFactor} className="space-y-4">
               <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
@@ -275,7 +275,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 cursor-pointer"
+              className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? (
                 <>
@@ -304,7 +304,7 @@ export default function LoginPage() {
                     setPassword('admin123');
                     handleLogin(undefined, 'admin@furora.com', 'admin123');
                   }}
-                  className="px-3 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                  className="px-3 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
                   <span className="truncate">HQ Admin</span>
@@ -317,7 +317,7 @@ export default function LoginPage() {
                     setPassword('vendor123');
                     handleLogin(undefined, 'vendor@furora.in', 'vendor123');
                   }}
-                  className="px-3 py-2 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                  className="px-3 py-2 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
                   <span className="truncate">Breeder / Seller</span>
@@ -330,7 +330,7 @@ export default function LoginPage() {
                     setPassword('sales123');
                     handleLogin(undefined, 'sales@furora.in', 'sales123');
                   }}
-                  className="px-3 py-2 text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                  className="px-3 py-2 text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
                   <span className="truncate">Sales Team</span>
@@ -343,7 +343,7 @@ export default function LoginPage() {
                     setPassword('delivery123');
                     handleLogin(undefined, 'delivery@furora.in', 'delivery123');
                   }}
-                  className="px-3 py-2 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-sm active:scale-95"
+                  className="px-3 py-2 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-xl transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
                   <span className="truncate">Delivery Agent</span>

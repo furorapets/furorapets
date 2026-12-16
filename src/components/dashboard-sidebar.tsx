@@ -136,7 +136,7 @@ export default function DashboardSidebar({
                 href={item.href}
                 className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                   isActive
-                    ? 'bg-slate-900 text-white shadow-sm'
+                    ? 'bg-slate-900 text-white'
                     : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50/80'
                 }`}
               >
@@ -174,7 +174,7 @@ export default function DashboardSidebar({
           href="/settings"
           className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
             pathname === '/settings' || pathname.startsWith('/settings/')
-              ? 'bg-slate-900 text-white shadow-sm font-bold'
+              ? 'bg-slate-900 text-white font-bold'
               : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80'
           }`}
         >
@@ -204,7 +204,7 @@ export default function DashboardSidebar({
         </Link>
         <div className="w-full flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-200/60">
           <div className="flex items-center space-x-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase flex-shrink-0 shadow-sm">
+            <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase flex-shrink-0">
               {currentUser?.name?.[0] || 'U'}
             </div>
             <div className="min-w-0 flex-1">
@@ -244,7 +244,7 @@ export default function DashboardSidebar({
         {onOpenChangePasswordModal && (
           <button
             onClick={onOpenChangePasswordModal}
-            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/70 rounded-xl transition cursor-pointer shadow-2xs"
+            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/70 rounded-xl transition cursor-pointer"
             title="Change Account Password with Email OTP Verification"
           >
             <Key className="w-3.5 h-3.5 text-amber-600 shrink-0" />

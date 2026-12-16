@@ -57,7 +57,7 @@ export default function DashboardRightPanel({ currentUser }: DashboardRightPanel
         <div className="card-clean p-5 text-center relative overflow-hidden">
           {/* Avatar with live status dot */}
           <div className="relative inline-block mx-auto mb-3">
-            <div className="w-16 h-16 rounded-full border-2 border-slate-200 shadow-sm bg-slate-900 text-white flex items-center justify-center font-bold text-xl uppercase select-none">
+            <div className="w-16 h-16 rounded-full border-2 border-slate-200 bg-slate-900 text-white flex items-center justify-center font-bold text-xl uppercase select-none">
               {currentUser?.name?.charAt(0) || 'U'}
             </div>
             <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white"></span>

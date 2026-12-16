@@ -353,7 +353,7 @@ export default function AccountSettingsPage() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow-lg border border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 rounded-2xl p-6 text-white border border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-bold border border-white/10">
             <SettingsIcon className="w-3.5 h-3.5" />
@@ -416,7 +416,7 @@ export default function AccountSettingsPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Card 1: Change / Update Password */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -442,7 +442,7 @@ export default function AccountSettingsPage() {
                 onClick={() => setPwMode('CURRENT_PW')}
                 className={`py-2 px-3 rounded-lg transition cursor-pointer ${
                   pwMode === 'CURRENT_PW'
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-slate-900'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -453,7 +453,7 @@ export default function AccountSettingsPage() {
                 onClick={() => setPwMode('EMAIL_OTP')}
                 className={`py-2 px-3 rounded-lg transition cursor-pointer ${
                   pwMode === 'EMAIL_OTP'
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-slate-900'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -609,7 +609,7 @@ export default function AccountSettingsPage() {
 
           {/* Card 2: 2-Factor Verification + Security Architecture */}
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -632,7 +632,7 @@ export default function AccountSettingsPage() {
                   }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition ${
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white transition ${
                       twoFactorEnabled ? 'translate-x-6' : 'translate-x-1'
                     }`}
                   />
@@ -669,7 +669,7 @@ export default function AccountSettingsPage() {
             </div>
 
             {/* Card 3: Contact Details */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <User className="w-4 h-4 text-blue-600" /> Account Details
               </h2>
@@ -737,7 +737,7 @@ export default function AccountSettingsPage() {
 
       {/* Admin-Uploaded Documents Card (Visible whenever Admin uploaded documents on this account) */}
       {!loading && combinedDocs.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -774,7 +774,7 @@ export default function AccountSettingsPage() {
 
       {/* Breeder / Seller Certificates & Expiry Renewal Section */}
       {!loading && (profile?.role === 'VENDOR' || currentUser?.role === 'VENDOR') && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">

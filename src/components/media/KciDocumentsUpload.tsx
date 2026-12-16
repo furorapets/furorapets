@@ -114,7 +114,7 @@ export default function KciDocumentsUpload({
           {docList.map((url, idx) => (
             <div
               key={`${url}-${idx}`}
-              className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 text-xs shadow-2xs"
+              className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 text-xs"
             >
               <div className="flex items-center gap-2 truncate">
                 <FileText className="w-4 h-4 text-blue-600 shrink-0" />

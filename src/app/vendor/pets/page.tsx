@@ -214,7 +214,7 @@ export default function VendorPetsPage() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition shadow-soft cursor-pointer"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition cursor-pointer"
         >
           Return to Dashboard
         </Link>
@@ -293,7 +293,7 @@ export default function VendorPetsPage() {
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
             href={`/partner/onboard?email=${encodeURIComponent(currentUser.email)}&tab=track`}
-            className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs"
+            className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2"
           >
             <span>{isChangesRequested ? 'Update & Re-submit Documents' : 'Track Status on Partner Portal'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -325,7 +325,7 @@ export default function VendorPetsPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setCreatingPet(true)}
-            className="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-xs transition active:scale-95 cursor-pointer"
+            className="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 mr-1.5" />
             Add Pet to Inventory
@@ -343,7 +343,7 @@ export default function VendorPetsPage() {
             categories.map((c) => (
               <span
                 key={c.id}
-                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs"
+                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
               >
                 ✓ {c.name}
               </span>
@@ -469,7 +469,7 @@ export default function VendorPetsPage() {
       {/* Modal for Vendor Pet Creation */}
       {creatingPet && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-2xl w-full p-6 shadow-2xl space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto">
+          <div className="card-clean max-w-2xl w-full p-6 space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Add Pet to Your Kennel Inventory</h3>
@@ -687,7 +687,7 @@ export default function VendorPetsPage() {
       {/* Pet Inspection & Details Modal */}
       {selectedPet && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-5 border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">

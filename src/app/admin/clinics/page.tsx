@@ -599,14 +599,14 @@ function AdminClinicsContent() {
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-6 right-6 z-[70] bg-emerald-600 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2">
+        <div className="fixed top-6 right-6 z-[70] bg-emerald-600 text-white text-xs font-bold px-4 py-3 rounded-2xl flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-100 shadow-soft">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-100">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
@@ -625,7 +625,7 @@ function AdminClinicsContent() {
 
         <button
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition shadow-soft cursor-pointer active:scale-95"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition cursor-pointer active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>Add Veterinary Clinic</span>
@@ -634,7 +634,7 @@ function AdminClinicsContent() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-soft">
+        <div className="bg-white p-5 rounded-3xl border border-slate-100">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">Registered Clinics</span>
             <Building2 className="w-4 h-4 text-teal-600" />
@@ -643,7 +643,7 @@ function AdminClinicsContent() {
           <div className="text-[11px] text-slate-400 mt-1">{activeCount} active in presets</div>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-soft">
+        <div className="bg-white p-5 rounded-3xl border border-slate-100">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">Total Orders Checked</span>
             <ClipboardList className="w-4 h-4 text-indigo-600" />
@@ -652,7 +652,7 @@ function AdminClinicsContent() {
           <div className="text-[11px] text-slate-400 mt-1">Across all clinic hubs</div>
         </div>
 
-        <div className="bg-emerald-50/60 p-5 rounded-3xl border border-emerald-200/70 shadow-soft">
+        <div className="bg-emerald-50/60 p-5 rounded-3xl border border-emerald-200/70">
           <div className="flex items-center justify-between text-emerald-700 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">Medical Passed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -661,7 +661,7 @@ function AdminClinicsContent() {
           <div className="text-[11px] text-emerald-700/80 mt-1">Cleared for customer delivery</div>
         </div>
 
-        <div className="bg-rose-50/60 p-5 rounded-3xl border border-rose-200/70 shadow-soft">
+        <div className="bg-rose-50/60 p-5 rounded-3xl border border-rose-200/70">
           <div className="flex items-center justify-between text-rose-700 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">Medical Failed</span>
             <XCircle className="w-4 h-4 text-rose-600" />
@@ -672,7 +672,7 @@ function AdminClinicsContent() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-100 shadow-soft">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-100">
         <div className="relative w-full sm:w-96">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -690,7 +690,7 @@ function AdminClinicsContent() {
       </div>
 
       {/* Table of Clinics */}
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-soft overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -763,24 +763,24 @@ function AdminClinicsContent() {
                         <div className="text-slate-700 font-medium text-[11px] line-clamp-2">
                           {clinic.address}
                         </div>
-                        <div className="flex items-center gap-2.5 mt-1">
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
                           {clinic.googleMapsUrl ? (
                             <a
                               href={clinic.googleMapsUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline whitespace-nowrap shrink-0"
                             >
                               <MapPin className="w-3 h-3 text-blue-500" />
                               <span>Maps ↗</span>
                             </a>
                           ) : (
-                            <span className="text-[10px] text-slate-400 italic">No Maps link</span>
+                            <span className="text-[10px] text-slate-400 italic whitespace-nowrap">No Maps link</span>
                           )}
                           {clinic.phone && (
                             <a
                               href={`tel:${clinic.phone}`}
-                              className="font-mono text-[10px] text-slate-600 hover:text-blue-600 flex items-center gap-0.5 font-semibold"
+                              className="font-mono text-[10px] text-slate-600 hover:text-blue-600 inline-flex items-center gap-0.5 font-semibold whitespace-nowrap shrink-0"
                             >
                               <Phone className="w-2.5 h-2.5 text-slate-400" />
                               <span>{clinic.phone}</span>
@@ -921,7 +921,7 @@ function AdminClinicsContent() {
           onClick={() => setIsModalOpen(false)}
         >
           <div
-            className="card-clean max-w-2xl w-full p-6 shadow-2xl space-y-4 rounded-3xl max-h-[92vh] overflow-y-auto overscroll-contain my-auto bg-white border border-slate-200 animate-scaleUp"
+            className="card-clean max-w-2xl w-full p-6 space-y-4 rounded-3xl max-h-[92vh] overflow-y-auto overscroll-contain my-auto bg-white border border-slate-200 animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1131,13 +1131,13 @@ function AdminClinicsContent() {
           onClick={() => setStatementClinic(null)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-scaleUp"
+            className="bg-white border border-slate-200 rounded-3xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="p-5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <div className="w-11 h-11 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0">
                   <Stethoscope className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">
@@ -1168,7 +1168,7 @@ function AdminClinicsContent() {
                     const target = statementData?.clinic || statementClinic;
                     openEditModal(target);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                   <span>Edit Clinic &amp; Docs</span>
@@ -1177,7 +1177,7 @@ function AdminClinicsContent() {
                   type="button"
                   onClick={handleExportCsv}
                   disabled={!statementData || filteredStatementOrders.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs cursor-pointer disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-40"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Export CSV</span>
@@ -1185,7 +1185,7 @@ function AdminClinicsContent() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-2xs cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print</span>
@@ -1252,7 +1252,7 @@ function AdminClinicsContent() {
                             href={doc.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-800 shadow-2xs transition"
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-800 transition"
                           >
                             <FileText className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                             <div className="text-left">
@@ -1282,7 +1282,7 @@ function AdminClinicsContent() {
                       }}
                       className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
                         stmtOutcomeFilter === 'ALL' && stmtTab === 'ALL_ORDERS'
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                          ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -1303,7 +1303,7 @@ function AdminClinicsContent() {
                       }}
                       className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
                         stmtOutcomeFilter === 'PASSED'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                          ? 'bg-emerald-600 text-white border-emerald-600'
                           : 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:bg-emerald-100/70'
                       }`}
                     >
@@ -1324,7 +1324,7 @@ function AdminClinicsContent() {
                       }}
                       className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
                         stmtOutcomeFilter === 'FAILED' || stmtTab === 'FAILED_SPOTLIGHT'
-                          ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                          ? 'bg-rose-600 text-white border-rose-600'
                           : 'bg-rose-50/70 border-rose-200 text-rose-900 hover:bg-rose-100/70'
                       }`}
                     >
@@ -1343,7 +1343,7 @@ function AdminClinicsContent() {
                       }}
                       className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
                         stmtOutcomeFilter === 'PENDING'
-                          ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                          ? 'bg-amber-500 text-white border-amber-500'
                           : 'bg-amber-50/70 border-amber-200 text-amber-900 hover:bg-amber-100/70'
                       }`}
                     >
@@ -1380,7 +1380,7 @@ function AdminClinicsContent() {
                         onClick={() => setStmtTab('ALL_ORDERS')}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                           stmtTab === 'ALL_ORDERS'
-                            ? 'bg-slate-900 text-white shadow-2xs'
+                            ? 'bg-slate-900 text-white'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
@@ -1391,7 +1391,7 @@ function AdminClinicsContent() {
                         onClick={() => setStmtTab('FAILED_SPOTLIGHT')}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                           stmtTab === 'FAILED_SPOTLIGHT'
-                            ? 'bg-rose-600 text-white shadow-2xs'
+                            ? 'bg-rose-600 text-white'
                             : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
                         }`}
                       >
@@ -1403,7 +1403,7 @@ function AdminClinicsContent() {
                         onClick={() => setStmtTab('TIMELINE')}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                           stmtTab === 'TIMELINE'
-                            ? 'bg-teal-600 text-white shadow-2xs'
+                            ? 'bg-teal-600 text-white'
                             : 'bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200'
                         }`}
                       >
@@ -1987,7 +1987,7 @@ function AdminClinicsContent() {
           onClick={() => setOverwritingOrder(null)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-3xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
+            className="bg-white border border-slate-200 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -2029,7 +2029,7 @@ function AdminClinicsContent() {
                     }}
                     className={`p-3 rounded-xl border font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
                       ovResult === 'APPROVED'
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                        ? 'bg-emerald-600 text-white border-emerald-600'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -2044,7 +2044,7 @@ function AdminClinicsContent() {
                     }}
                     className={`p-3 rounded-xl border font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
                       ovResult === 'FAILED'
-                        ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                        ? 'bg-rose-600 text-white border-rose-600'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -2145,7 +2145,7 @@ function AdminClinicsContent() {
           onClick={() => setDeletingClinic(null)}
         >
           <div
-            className="card-clean max-w-sm w-full p-6 shadow-2xl space-y-4 rounded-3xl bg-white border border-slate-200 animate-scaleUp"
+            className="card-clean max-w-sm w-full p-6 space-y-4 rounded-3xl bg-white border border-slate-200 animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">

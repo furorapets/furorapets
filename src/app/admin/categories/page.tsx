@@ -65,7 +65,7 @@ const VALID_PET_TRANSITIONS: Record<string, string[]> = {
 const getPetStatusBadge = (status: string) => {
   if (status === 'AVAILABLE' || status === 'DELIVERED' || status === 'MEDICAL_APPROVED') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap shadow-xs bg-emerald-50 text-emerald-700 border-emerald-200">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 flex-shrink-0"></span>
         {status ? status.replace(/_/g, ' ') : 'Available'}
       </span>
@@ -74,7 +74,7 @@ const getPetStatusBadge = (status: string) => {
 
   if (status === 'MEDICAL_FAILED' || status === 'RETURNED') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap shadow-xs bg-rose-50 text-rose-700 border-rose-200">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap bg-rose-50 text-rose-700 border-rose-200">
         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5 flex-shrink-0"></span>
         {status ? status.replace(/_/g, ' ') : 'Failed'}
       </span>
@@ -83,7 +83,7 @@ const getPetStatusBadge = (status: string) => {
 
   if (status === 'RESERVED') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap shadow-xs bg-amber-50 text-amber-700 border-amber-200">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap bg-amber-50 text-amber-700 border-amber-200">
         <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5 flex-shrink-0"></span>
         Reserved
       </span>
@@ -92,7 +92,7 @@ const getPetStatusBadge = (status: string) => {
 
   if (status === 'IN_TRANSIT') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap shadow-xs bg-blue-50 text-blue-700 border-blue-200">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200">
         <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5 flex-shrink-0"></span>
         In Transit
       </span>
@@ -100,7 +100,7 @@ const getPetStatusBadge = (status: string) => {
   }
 
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap shadow-xs bg-slate-100 text-slate-700 border-slate-200">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap bg-slate-100 text-slate-700 border-slate-200">
       <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mr-1.5 flex-shrink-0"></span>
       {status ? status.replace(/_/g, ' ') : 'Unavailable'}
     </span>
@@ -814,7 +814,7 @@ function CategoriesContent() {
           <button
             type="button"
             onClick={() => setCreatingCategory(true)}
-            className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition shadow-2xs gap-1.5"
+            className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition gap-1.5"
           >
             <Plus className="w-3.5 h-3.5 text-slate-500" />
             <span>Add Category</span>
@@ -826,7 +826,7 @@ function CategoriesContent() {
               setNewBreedCatId(currentCategory?.id || categories[0]?.id || '');
               setCreatingBreed(true);
             }}
-            className="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-2xs transition gap-1.5 active:scale-95"
+            className="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition gap-1.5 active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Breed</span>
@@ -836,9 +836,9 @@ function CategoriesContent() {
 
       {/* Active Vendor Filter Banner */}
       {selectedVendorFilter && (
-        <div className="bg-blue-50/90 border border-blue-200 rounded-2xl p-3.5 px-4 flex items-center justify-between shadow-2xs">
+        <div className="bg-blue-50/90 border border-blue-200 rounded-2xl p-3.5 px-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
               <Store className="w-4 h-4" />
             </div>
             <div>
@@ -857,7 +857,7 @@ function CategoriesContent() {
               setOwnerFilter('ALL');
               setVendorFilterName('');
             }}
-            className="px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 transition shadow-2xs flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer"
+            className="px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 transition flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
             <span>Clear Filter</span>
@@ -882,7 +882,7 @@ function CategoriesContent() {
                 aria-pressed={isSelected}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 flex items-center gap-2 whitespace-nowrap ${
                   isSelected
-                    ? 'bg-slate-900 text-white shadow-sm font-bold'
+                    ? 'bg-slate-900 text-white font-bold'
                     : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -1136,7 +1136,7 @@ function CategoriesContent() {
                             onClick={() => toggleExpandBreed(b.id)}
                             className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition space-x-1.5 ${
                               isExpanded
-                                ? 'bg-slate-900 text-white shadow-2xs font-bold'
+                                ? 'bg-slate-900 text-white font-bold'
                                 : petCount > 0
                                 ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 hover:bg-blue-100'
                                 : 'text-slate-400 bg-slate-100 font-medium hover:bg-slate-200'
@@ -1220,7 +1220,7 @@ function CategoriesContent() {
                         return (
                         <tr className="bg-slate-50/40">
                           <td colSpan={4} className="p-4 sm:p-5 border-y border-slate-100">
-                            <div className="bg-white rounded-2xl border border-slate-200/70 p-4 shadow-xs space-y-3">
+                            <div className="bg-white rounded-2xl border border-slate-200/70 p-4 space-y-3">
                               {/* Sub-header */}
                               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                                 <div className="flex items-center space-x-2">
@@ -1236,7 +1236,7 @@ function CategoriesContent() {
                                 <button
                                   type="button"
                                   onClick={() => openAddPetModal(b.id, currentCategory.id)}
-                                  className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition shadow-2xs space-x-1"
+                                  className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition space-x-1"
                                 >
                                   <Plus className="w-3 h-3" />
                                   <span>Add {b.name} Pet</span>
@@ -1381,7 +1381,7 @@ function CategoriesContent() {
                                                 {pet.order?.orderId && (
                                                   <Link
                                                     href={`/admin/orders?q=${pet.order.orderId}`}
-                                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 w-fit transition shadow-2xs"
+                                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 w-fit transition"
                                                     title="Click to inspect linked order in Orders & Dispatch"
                                                   >
                                                     <ShoppingBag className="w-2.5 h-2.5 text-purple-500" />
@@ -1485,7 +1485,7 @@ function CategoriesContent() {
       {/* MODAL: Add Category */}
       {creatingCategory && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 border border-slate-200 space-y-4">
             <div className="flex justify-between items-center border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">Add Category</h3>
               <button
@@ -1536,7 +1536,7 @@ function CategoriesContent() {
       {/* MODAL: Add Breed */}
       {creatingBreed && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 border border-slate-200 space-y-4">
             <div className="flex justify-between items-center border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">Add Breed</h3>
               <button
@@ -1604,7 +1604,7 @@ function CategoriesContent() {
       {/* MODAL: Add / Edit Pet Profile */}
       {creatingPet && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 my-8 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 border border-slate-200 my-8 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -1877,7 +1877,7 @@ function CategoriesContent() {
                 <button
                   type="submit"
                   disabled={petFormSubmitting || !petFormData.categoryId || !petFormData.breedId}
-                  className="px-5 py-2 text-xs font-bold bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition shadow-2xs disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition disabled:opacity-50"
                 >
                   {petFormSubmitting
                     ? 'Saving...'
@@ -1894,7 +1894,7 @@ function CategoriesContent() {
       {/* MODAL: Customer QR Code Viewer */}
       {viewingQrPet && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 border border-slate-200 text-center space-y-4">
             <div className="flex justify-between items-center border-b border-slate-100 pb-2">
               <span className="text-xs font-bold text-slate-900 font-mono">
                 {viewingQrPet.petId}
@@ -1938,7 +1938,7 @@ function CategoriesContent() {
                 <button
                   type="button"
                   onClick={downloadQrCode}
-                  className="flex-1 py-2 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition flex items-center justify-center space-x-1.5 shadow-2xs"
+                  className="flex-1 py-2 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition flex items-center justify-center space-x-1.5"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-500" />
                   <span>Download QR</span>
@@ -1946,7 +1946,7 @@ function CategoriesContent() {
                 <button
                   type="button"
                   onClick={copyCustomerLink}
-                  className="flex-1 py-2 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition flex items-center justify-center space-x-1.5 shadow-2xs"
+                  className="flex-1 py-2 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition flex items-center justify-center space-x-1.5"
                 >
                   {copiedLink ? (
                     <>
@@ -1965,7 +1965,7 @@ function CategoriesContent() {
               <Link
                 href={qrVerificationUrl || `/pets/${viewingQrPet.petId}`}
                 target="_blank"
-                className="w-full py-2 px-3 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition flex items-center justify-center space-x-1.5 shadow-2xs block"
+                className="w-full py-2 px-3 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition flex items-center justify-center space-x-1.5 block"
               >
                 <span>Open Public Customer Page</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -1978,7 +1978,7 @@ function CategoriesContent() {
       {/* 2-FACTOR DELETE CONFIRMATION MODAL */}
       {deletingItem && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600">
                 <AlertTriangle className="w-5 h-5" />
@@ -2061,7 +2061,7 @@ function CategoriesContent() {
                     deleteConfirmText.trim().toUpperCase() !== 'DELETE')
                 }
                 onClick={handleExecuteDelete}
-                className="px-4 py-2 text-xs font-bold rounded-xl transition shadow-2xs flex items-center space-x-1.5 disabled:opacity-35 disabled:cursor-not-allowed bg-rose-600 text-white hover:bg-rose-700"
+                className="px-4 py-2 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 disabled:opacity-35 disabled:cursor-not-allowed bg-rose-600 text-white hover:bg-rose-700"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{deleteSubmitting ? 'Deleting...' : 'Permanently Delete'}</span>
@@ -2074,7 +2074,7 @@ function CategoriesContent() {
       {/* MODAL: Move Inventory Ownership (Module C) */}
       {transferringPet && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2">
                 <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
@@ -2127,7 +2127,7 @@ function CategoriesContent() {
                     onClick={() => setTargetOwner('FURORA')}
                     className={`py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center space-x-1.5 ${
                       targetOwner === 'FURORA'
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                        ? 'bg-slate-900 text-white border-slate-900'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -2138,7 +2138,7 @@ function CategoriesContent() {
                     onClick={() => setTargetOwner('VENDOR')}
                     className={`py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center space-x-1.5 ${
                       targetOwner === 'VENDOR'
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                        ? 'bg-slate-900 text-white border-slate-900'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -2191,7 +2191,7 @@ function CategoriesContent() {
                 <button
                   type="submit"
                   disabled={transferSubmitting}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition disabled:opacity-50"
                 >
                   {transferSubmitting ? 'Transferring...' : 'Confirm Ownership Move'}
                 </button>
@@ -2204,7 +2204,7 @@ function CategoriesContent() {
       {/* MODAL: Update Pet Status Lifecycle (Module C) */}
       {statusPet && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2">
                 <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
@@ -2316,7 +2316,7 @@ function CategoriesContent() {
                 <button
                   type="submit"
                   disabled={statusSubmitting || !selectedNextStatus}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition disabled:opacity-50"
                 >
                   {statusSubmitting ? 'Updating...' : 'Update Status'}
                 </button>

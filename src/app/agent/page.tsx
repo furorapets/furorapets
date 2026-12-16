@@ -123,7 +123,7 @@ export default function AgentDashboardPage() {
   return (
     <div className="space-y-8 select-none max-w-7xl mx-auto pb-12">
       {/* Agent Operational Status Banner */}
-      <div className="card-clean p-6 md:p-8 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-3xl shadow-xl relative overflow-hidden">
+      <div className="card-clean p-6 md:p-8 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-3xl relative overflow-hidden">
         {/* Decorative ambient blur */}
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-40 -mb-20 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -158,7 +158,7 @@ export default function AgentDashboardPage() {
           <div className="flex flex-wrap md:flex-col gap-2.5 flex-shrink-0">
             <Link
               href="/agent/order"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-emerald-950/40"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
             >
               <CheckSquare className="w-4 h-4" />
               <span>Open Field Inspection Portal</span>
@@ -170,7 +170,7 @@ export default function AgentDashboardPage() {
       {/* KPI Metrics Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Active Trips */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
+        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Active Trips
@@ -191,7 +191,7 @@ export default function AgentDashboardPage() {
         </div>
 
         {/* Pending Pickups */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
+        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Pending Pickups
@@ -212,7 +212,7 @@ export default function AgentDashboardPage() {
         </div>
 
         {/* Medical Sign-Offs */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
+        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Vet Clearances
@@ -233,7 +233,7 @@ export default function AgentDashboardPage() {
         </div>
 
         {/* Completed Deliveries */}
-        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition">
+        <div className="card-clean p-5 bg-white border border-slate-200/80 rounded-2xl transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Completed Handover
@@ -255,7 +255,7 @@ export default function AgentDashboardPage() {
       </div>
 
       {/* 3 Step Protocol Overview Card */}
-      <div className="card-clean p-6 bg-white border border-slate-200/80 rounded-2xl shadow-sm space-y-4">
+      <div className="card-clean p-6 bg-white border border-slate-200/80 rounded-2xl space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
           Standard Field Operational Protocol (3-Stage Chain of Custody)
         </h3>
@@ -299,7 +299,7 @@ export default function AgentDashboardPage() {
       </div>
 
       {/* Active Trip Queue & Month-Wise Complete History */}
-      <div className="card-clean bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+      <div className="card-clean bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -367,7 +367,7 @@ export default function AgentDashboardPage() {
                 onClick={() => setHistoryFilter(tab.id as any)}
                 className={`px-3 py-1 rounded-xl font-bold transition ${
                   historyFilter === tab.id
-                    ? 'bg-slate-900 text-white shadow-2xs'
+                    ? 'bg-slate-900 text-white'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -528,7 +528,7 @@ export default function AgentDashboardPage() {
                         {order.currentlyAssignedToMe !== false && !isCancelled && (
                           <Link
                             href={`/agent/order?orderId=${order.id}`}
-                            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm ${
+                            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition ${
                               isCompleted
                                 ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                                 : isFailed
@@ -589,7 +589,7 @@ export default function AgentDashboardPage() {
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
           <span className="text-xs font-semibold text-slate-500">Logistics Helpline:</span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 shadow-sm">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800">
             <Phone className="w-3.5 h-3.5 text-emerald-600" />
             +91 800-TRANSIT-HUB
           </span>

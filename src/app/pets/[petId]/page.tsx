@@ -123,13 +123,13 @@ function ImageLightboxModal({
             onClick={handlePrev}
             type="button"
             aria-label="Previous photo"
-            className="absolute left-2 sm:left-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
+            className="absolute left-2 sm:left-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6 group-hover:-translate-x-0.5 transition-transform" />
           </button>
         )}
 
-        <div className="relative max-w-full max-h-[72vh] flex items-center justify-center overflow-hidden rounded-2xl shadow-2xl">
+        <div className="relative max-w-full max-h-[72vh] flex items-center justify-center overflow-hidden rounded-2xl">
           <img
             src={currentPhoto}
             alt={`Image ${currentIndex + 1} of ${photos.length}`}
@@ -142,7 +142,7 @@ function ImageLightboxModal({
             onClick={handleNext}
             type="button"
             aria-label="Next photo"
-            className="absolute right-2 sm:right-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
+            className="absolute right-2 sm:right-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
           >
             <ChevronRight className="w-6 h-6 group-hover:translate-x-0.5 transition-transform" />
           </button>
@@ -290,7 +290,7 @@ export default function CustomerPetVerificationPage() {
   if (error || !pet) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-xl border border-slate-100 text-center space-y-4">
+        <div className="bg-white rounded-2xl p-5 sm:p-6 max-w-md w-full border border-slate-200 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
             <Info className="w-6 h-6" />
           </div>
@@ -330,7 +330,7 @@ export default function CustomerPetVerificationPage() {
           <div className="flex items-center space-x-2">
             <button
               onClick={handleShare}
-              className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition space-x-1.5 shadow-2xs"
+              className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition space-x-1.5"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>{copied ? 'Link Copied!' : 'Share Record'}</span>
@@ -342,7 +342,7 @@ export default function CustomerPetVerificationPage() {
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 pt-6 space-y-6">
         {/* Verification Hero Banner */}
-        <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+        <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
@@ -357,7 +357,7 @@ export default function CustomerPetVerificationPage() {
                   {pet.breed?.name || 'Verified Pet Profile'}
                 </h1>
                 {(pet.status === 'ASSIGNED_TO_ORDER' || pet.status === 'RESERVED') && (
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-black bg-amber-400 text-slate-950 uppercase tracking-wider shadow-sm">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-black bg-amber-400 text-slate-950 uppercase tracking-wider">
                     RESERVED FOR CUSTOMER
                   </span>
                 )}
@@ -388,7 +388,7 @@ export default function CustomerPetVerificationPage() {
 
             {/* QR Code thumbnail */}
             {pet.qrCodeUrl && (
-              <div className="bg-white p-3 rounded-2xl shadow-md flex-shrink-0 self-center sm:self-auto text-center">
+              <div className="bg-white p-3 rounded-2xl flex-shrink-0 self-center sm:self-auto text-center">
                 <img
                   src={pet.qrCodeUrl}
                   alt={`QR Code for ${pet.petId}`}
@@ -405,7 +405,7 @@ export default function CustomerPetVerificationPage() {
         {/* Pet Details Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Card 1: Age & Vital Stats */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
             <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
               <Calendar className="w-4 h-4 text-slate-500" />
               <span>Age & Vital Stats</span>
@@ -448,7 +448,7 @@ export default function CustomerPetVerificationPage() {
           </div>
 
           {/* Card 2: Parentage (Sire & Dam) */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
             <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
               <Heart className="w-4 h-4 text-rose-500" />
               <span>Sire & Dam Lineage</span>
@@ -499,7 +499,7 @@ export default function CustomerPetVerificationPage() {
           {(() => {
             const regInfo = getCategoryRegistrationInfo(pet.category?.name);
             return (
-              <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
                 <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
                   <Award className="w-4 h-4 text-amber-500 flex-shrink-0" />
                   <span className="truncate">{regInfo.cardHeader}</span>
@@ -564,7 +564,7 @@ export default function CustomerPetVerificationPage() {
 
         {/* Media Gallery (Photos & Videos) */}
         {((pet.photos && pet.photos.length > 0) || (pet.videos && pet.videos.length > 0)) && (
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">Photos & Videos</h2>
               {pet.photos && pet.photos.length > 0 && (
@@ -585,7 +585,7 @@ export default function CustomerPetVerificationPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-all flex items-center justify-center">
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs shadow-md">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs">
                       Enlarge Photo
                     </span>
                   </div>
@@ -609,7 +609,7 @@ export default function CustomerPetVerificationPage() {
 
         {/* Other Details / Markings */}
         {pet.otherDetails && (
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-2">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-2">
             <h2 className="text-sm font-bold text-slate-900">Identification & Personality Notes</h2>
             <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">
               {pet.otherDetails}

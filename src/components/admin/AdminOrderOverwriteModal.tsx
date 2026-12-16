@@ -683,13 +683,13 @@ export default function AdminOrderOverwriteModal({
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
+        className="bg-white border border-slate-200 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-5 border-b border-slate-100 bg-amber-50/50 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center">
               <RefreshCw className="w-5 h-5" />
             </div>
             <div>
@@ -732,7 +732,7 @@ export default function AdminOrderOverwriteModal({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition cursor-pointer ${
                   active
-                    ? 'bg-slate-900 text-white shadow-xs'
+                    ? 'bg-slate-900 text-white'
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
@@ -1664,7 +1664,7 @@ export default function AdminOrderOverwriteModal({
                 <FileUploadField
                   label="Select File to Upload"
                   required={false}
-                  badge="R2 Storage"
+                  badge="Secure Storage"
                   value={newDocUrl}
                   onChange={(url, fname) => {
                     setNewDocUrl(url);

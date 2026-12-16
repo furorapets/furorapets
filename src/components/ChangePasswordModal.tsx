@@ -161,11 +161,11 @@ export default function ChangePasswordModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden animate-scaleUp">
+      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 overflow-hidden animate-scaleUp">
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center">
               <Key className="w-5 h-5" />
             </div>
             <div>
@@ -224,7 +224,7 @@ export default function ChangePasswordModal({
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  We will send a 6-digit one-time authorization code via Hostinger SMTP to verify your identity.
+                  We will send a 6-digit one-time verification code to your email address to verify your identity.
                 </p>
               </div>
 
@@ -238,7 +238,7 @@ export default function ChangePasswordModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-md shadow-amber-500/20 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -376,7 +376,7 @@ export default function ChangePasswordModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
+                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   {loading ? (
                     <>
@@ -397,7 +397,7 @@ export default function ChangePasswordModal({
           {/* STEP 3: SUCCESS */}
           {step === 'SUCCESS' && (
             <div className="text-center py-4 space-y-4">
-              <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-md">
+              <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
 
@@ -413,7 +413,7 @@ export default function ChangePasswordModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
               >
                 Close & Continue Working
               </button>

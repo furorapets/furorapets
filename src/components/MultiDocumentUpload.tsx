@@ -180,7 +180,7 @@ export default function MultiDocumentUpload({
           type="button"
           disabled={isUploading || disabled}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold transition shadow-2xs cursor-pointer disabled:opacity-50 shrink-0"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
         >
           <Plus className="w-3 h-3" />
           <span>Add Files</span>
@@ -242,7 +242,7 @@ export default function MultiDocumentUpload({
               Click to select multiple files or drag &amp; drop here
             </p>
             <p className="text-[10px] text-slate-400">
-              PDF, JPG, PNG, WEBP up to 20MB each • Stored securely on Cloudflare R2
+              PDF, JPG, PNG, WEBP up to 20MB each • Stored securely
             </p>
           </div>
         )}
@@ -261,9 +261,9 @@ export default function MultiDocumentUpload({
           {documents.map((doc, idx) => (
             <div
               key={doc.id || `${doc.url}-${idx}`}
-              className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2"
+              className="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
                     <FileText className="w-3.5 h-3.5" />

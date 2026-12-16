@@ -65,7 +65,7 @@ export default function DashboardKpiStrip({ metrics }: DashboardKpiStripProps) {
               } ${idx > 0 && idx % 2 === 0 ? 'pt-4 md:pt-0' : ''}`}
             >
               {/* Circular Icon with clean soft border */}
-              <div className="w-10 h-10 rounded-full border border-slate-200/80 bg-white flex items-center justify-center flex-shrink-0 text-slate-700 shadow-soft">
+              <div className="w-10 h-10 rounded-full border border-slate-200/80 bg-white flex items-center justify-center flex-shrink-0 text-slate-700">
                 <Icon className="w-4 h-4 text-slate-800" strokeWidth={1.75} />
               </div>
 

@@ -194,12 +194,12 @@ function OrderDocumentUpload({
       />
 
       {isUploading ? (
-        <div className="p-3.5 rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center gap-2.5 shadow-2xs">
+        <div className="p-3.5 rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center gap-2.5">
           <Loader2 className="w-4 h-4 text-slate-800 animate-spin" />
-          <span className="text-xs font-semibold text-slate-700">Uploading & streaming to Cloudflare R2...</span>
+          <span className="text-xs font-semibold text-slate-700">Uploading document...</span>
         </div>
       ) : value ? (
-        <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex items-center justify-between gap-2.5">
+        <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {isImage ? (
               <img
@@ -218,17 +218,17 @@ function OrderDocumentUpload({
               </p>
               <div className="flex items-center gap-1.5 text-[10px] text-emerald-700 font-semibold mt-0.5">
                 <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                <span>Uploaded to Cloudflare R2</span>
+                <span>Document Uploaded</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
             <a
               href={value}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition shadow-2xs"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition"
               title="View document in new tab"
             >
               <ExternalLink className="w-3 h-3 text-slate-500" />
@@ -238,7 +238,7 @@ function OrderDocumentUpload({
               type="button"
               disabled={disabled}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition cursor-pointer"
               title="Replace document"
             >
               <Upload className="w-3 h-3 text-slate-500" />
@@ -748,7 +748,7 @@ function VendorOrdersContent() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition shadow-soft cursor-pointer"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition cursor-pointer"
         >
           Return to Dashboard
         </Link>
@@ -829,7 +829,7 @@ function VendorOrdersContent() {
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
             href={`/partner/onboard?email=${encodeURIComponent(currentUser.email)}&tab=track`}
-            className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs"
+            className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2"
           >
             <span>{isChangesRequested ? 'Update & Re-submit Documents' : 'Track Status on Partner Portal'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -863,7 +863,7 @@ function VendorOrdersContent() {
         <div className="flex items-center gap-2">
           <Link
             href="/vendor/pets"
-            className="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-xs transition active:scale-95"
+            className="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95"
           >
             Manage Kennel Pets &rarr;
           </Link>
@@ -933,7 +933,7 @@ function VendorOrdersContent() {
           onClick={() => setStatusFilter(statusFilter === 'SETTLED' ? 'ALL' : 'SETTLED')}
           className={`card-clean p-4 rounded-2xl cursor-pointer transition border ${
             statusFilter === 'SETTLED'
-              ? 'border-emerald-500 bg-emerald-50/40 shadow-xs ring-1 ring-emerald-500'
+              ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500'
               : 'border-slate-100 hover:border-emerald-300'
           }`}
         >
@@ -949,7 +949,7 @@ function VendorOrdersContent() {
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="card-clean p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-soft">
+      <div className="card-clean p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -1013,7 +1013,7 @@ function VendorOrdersContent() {
       </div>
 
       {/* Orders Table Container */}
-      <div className="card-clean overflow-hidden rounded-2xl shadow-soft">
+      <div className="card-clean overflow-hidden rounded-2xl">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-100 text-xs">
             <thead className="bg-slate-50/70 text-slate-400 uppercase text-[10px] font-bold tracking-wider">
@@ -1074,7 +1074,7 @@ function VendorOrdersContent() {
                           <button
                             type="button"
                             onClick={() => setViewingSettlementVoucher(o)}
-                            className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 transition cursor-pointer flex items-center gap-1 shadow-2xs group"
+                            className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 transition cursor-pointer flex items-center gap-1 group"
                             title="Click to view & print official Furora Payment Settlement Voucher"
                           >
                             <Check className="w-2.5 h-2.5 text-emerald-600" />
@@ -1133,7 +1133,7 @@ function VendorOrdersContent() {
                             <button
                               type="button"
                               onClick={() => setIsRenewModalOpen(true)}
-                              className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 shadow-soft transition cursor-pointer"
+                              className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer"
                             >
                               <AlertCircle className="w-3.5 h-3.5 mr-1" /> Cert Expired — Renew to Accept
                             </button>
@@ -1145,7 +1145,7 @@ function VendorOrdersContent() {
                                 setVaccinationCardUrl('');
                                 setDewormingRecordUrl('');
                               }}
-                              className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-soft transition cursor-pointer"
+                              className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-400" /> Accept Order
                             </button>
@@ -1195,7 +1195,7 @@ function VendorOrdersContent() {
                               setVaccinationCardUrl('');
                               setDewormingRecordUrl('');
                             }}
-                            className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-teal-600 text-white hover:bg-teal-700 shadow-soft transition cursor-pointer"
+                            className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Allocate Pet &amp; Docs
                           </button>
@@ -1245,7 +1245,7 @@ function VendorOrdersContent() {
       {/* Accept & Allocate Pet Modal */}
       {acceptingOrder && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="card-clean max-w-lg w-full max-h-[90vh] overflow-y-auto modal-content-scroll p-6 shadow-2xl space-y-4 rounded-3xl animate-scaleUp">
+          <div className="card-clean max-w-lg w-full max-h-[90vh] overflow-y-auto modal-content-scroll p-6 space-y-4 rounded-3xl animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">Accept Order & Allocate Pet</h3>
@@ -1342,7 +1342,7 @@ function VendorOrdersContent() {
                     <option value="">-- Choose Matching In-Stock Pet --</option>
                     {matchingPetsForAccept.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.petId} — {p.sex} • {p.colour} (Age: {p.age || 'Puppy'})
+                        {`${p.petId} — ${p.sex} • ${p.colour} (Age: ${p.age || 'Puppy'})`}
                       </option>
                     ))}
                   </select>
@@ -1418,7 +1418,7 @@ function VendorOrdersContent() {
       {/* Decline Order Modal */}
       {rejectingOrder && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="card-clean max-w-md w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-scaleUp">
+          <div className="card-clean max-w-md w-full p-6 space-y-4 rounded-3xl animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">Decline Order Assignment</h3>
@@ -1500,7 +1500,7 @@ function VendorOrdersContent() {
           onClick={() => setViewingSettlementVoucher(null)}
         >
           <div
-            className="card-clean max-w-lg w-full p-6 shadow-2xl rounded-3xl bg-white space-y-5 my-auto border border-emerald-100"
+            className="card-clean max-w-lg w-full p-6 rounded-3xl bg-white space-y-5 my-auto border border-emerald-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Voucher Header with Watermark & Logo */}
@@ -1529,7 +1529,7 @@ function VendorOrdersContent() {
             </div>
 
             {/* Prominent Amount Box */}
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 text-white shadow-md text-center space-y-1 relative overflow-hidden">
+            <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 text-white text-center space-y-1 relative overflow-hidden">
               <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Disbursed Procurement Amount</div>
               <div className="text-3xl font-black tracking-tight">
                 ₹{viewingSettlementVoucher.procurementCost ? Number(viewingSettlementVoucher.procurementCost).toLocaleString('en-IN') : '0'}
@@ -1612,7 +1612,7 @@ function VendorOrdersContent() {
 
             {/* Note & Actions */}
             <div className="p-3 bg-slate-50 border border-slate-200/70 rounded-xl text-[11px] text-slate-500 leading-relaxed">
-              This digital settlement advice is generated by Furora Admin HQ upon successful electronic funds transfer (NEFT/IMPS/RTGS/Razorpay) to your registered bank account on file.
+              This digital settlement advice is generated by Furora Admin HQ upon successful electronic funds transfer (NEFT / IMPS / RTGS) to your registered bank account on file.
             </div>
 
             <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">

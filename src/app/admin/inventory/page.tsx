@@ -402,7 +402,7 @@ export default function AdminInventoryPage() {
         }
       }
 
-      setEditPhotoProgress('Uploading to Cloudflare R2...');
+      setEditPhotoProgress('Uploading photo...');
       const formData = new FormData();
       formData.append('file', uploadFile);
       formData.append('folder', 'pets');
@@ -414,7 +414,7 @@ export default function AdminInventoryPage() {
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to upload photo to Cloudflare R2');
+        throw new Error(data.error || 'Failed to upload photo');
       }
 
       setEditForm((prev) => ({ ...prev, photoUrl: data.url }));
@@ -434,7 +434,7 @@ export default function AdminInventoryPage() {
     if (!file) return;
     setIsUploadingEditKci(true);
     setEditKciError('');
-    setEditKciProgress('Uploading certificate to R2...');
+    setEditKciProgress('Uploading certificate...');
 
     try {
       const formData = new FormData();
@@ -448,7 +448,7 @@ export default function AdminInventoryPage() {
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to upload document to Cloudflare R2');
+        throw new Error(data.error || 'Failed to upload document');
       }
 
       setEditForm((prev) => ({ ...prev, kciDocUrl: data.url }));
@@ -633,7 +633,7 @@ export default function AdminInventoryPage() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition shadow-soft"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition"
         >
           Return to Dashboard
         </Link>
@@ -701,7 +701,7 @@ export default function AdminInventoryPage() {
           <button
             onClick={() => loadData(true)}
             disabled={refreshing}
-            className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition shadow-xs"
+            className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition"
             title="Refresh inventory"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-blue-600' : ''}`} />
@@ -709,7 +709,7 @@ export default function AdminInventoryPage() {
 
           <button
             onClick={openAddPetModal}
-            className="inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-xs transition space-x-1.5"
+            className="inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition space-x-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{selectedCategory ? `+ Add Pet to ${selectedCategory.name}` : '+ Add Pet Profile'}</span>
@@ -726,7 +726,7 @@ export default function AdminInventoryPage() {
           }}
           className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap ${
             !categoryFilter
-              ? 'bg-slate-900 text-white shadow-soft font-bold'
+              ? 'bg-slate-900 text-white font-bold'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
@@ -753,7 +753,7 @@ export default function AdminInventoryPage() {
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap ${
                 isSelected
-                  ? 'bg-slate-900 text-white shadow-soft font-bold'
+                  ? 'bg-slate-900 text-white font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
@@ -780,7 +780,7 @@ export default function AdminInventoryPage() {
             onClick={() => setBreedFilter('')}
             className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
               !breedFilter
-                ? 'bg-blue-600 text-white font-bold shadow-xs'
+                ? 'bg-blue-600 text-white font-bold'
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
@@ -795,7 +795,7 @@ export default function AdminInventoryPage() {
                 onClick={() => setBreedFilter(b.id)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-blue-600 text-white font-bold shadow-xs'
+                    ? 'bg-blue-600 text-white font-bold'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -830,7 +830,7 @@ export default function AdminInventoryPage() {
               onClick={() => setQuickFilter(tab.id as any)}
               className={`px-2.5 py-1 rounded-full text-xs transition flex items-center space-x-1.5 ${
                 quickFilter === tab.id
-                  ? 'bg-slate-900 text-white shadow-xs font-bold'
+                  ? 'bg-slate-900 text-white font-bold'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
@@ -1034,7 +1034,7 @@ export default function AdminInventoryPage() {
                         {/* State Transition Button */}
                         <button
                           onClick={() => openTransitionModal(pet)}
-                          className="px-2 py-1 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition font-bold text-[11px] flex items-center space-x-1 shadow-xs"
+                          className="px-2 py-1 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition font-bold text-[11px] flex items-center space-x-1"
                           title="Execute State Machine Lifecycle Transition"
                         >
                           <span>Update</span>
@@ -1089,7 +1089,7 @@ export default function AdminInventoryPage() {
       {/* ========================================================= */}
       {transitioningPet && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-5">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 space-y-5">
             <div className="flex justify-between items-start border-b border-slate-100 pb-3">
               <div>
                 <div className="flex items-center space-x-2">
@@ -1193,7 +1193,7 @@ export default function AdminInventoryPage() {
                 <button
                   type="submit"
                   disabled={transitionSubmitting || !selectedNextStatus}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition disabled:opacity-50"
                 >
                   {transitionSubmitting ? 'Transitioning...' : 'Execute Transition'}
                 </button>
@@ -1208,7 +1208,7 @@ export default function AdminInventoryPage() {
       {/* ========================================================= */}
       {viewingPet && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-start border-b border-slate-100 pb-3">
               <div>
                 <div className="flex items-center space-x-2">
@@ -1355,7 +1355,7 @@ export default function AdminInventoryPage() {
       {/* ========================================================= */}
       {editingPet && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex justify-between items-start border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Edit Pet Profile</h3>
@@ -1449,7 +1449,7 @@ export default function AdminInventoryPage() {
                   </label>
                   {editForm.photoUrl && (
                     <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                      <CheckCircle className="w-2.5 h-2.5" /> Direct R2 Hosted
+                      <CheckCircle className="w-2.5 h-2.5" /> Photo Saved
                     </span>
                   )}
                 </div>
@@ -1467,7 +1467,7 @@ export default function AdminInventoryPage() {
 
                 {editForm.photoUrl ? (
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex items-center gap-3">
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200 shadow-sm">
+                    <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={editForm.photoUrl}
@@ -1497,7 +1497,7 @@ export default function AdminInventoryPage() {
 
                       {isUploadingEditPhoto && (
                         <p className="text-[10px] text-blue-600 font-semibold animate-pulse mt-0.5">
-                          {editPhotoProgress || 'Uploading to Cloudflare R2...'}
+                          {editPhotoProgress || 'Uploading photo...'}
                         </p>
                       )}
                     </div>
@@ -1507,7 +1507,7 @@ export default function AdminInventoryPage() {
                         type="button"
                         disabled={isUploadingEditPhoto}
                         onClick={() => editPhotoInputRef.current?.click()}
-                        className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-100 text-slate-700 transition shadow-xs flex items-center gap-1 disabled:opacity-50"
+                        className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-100 text-slate-700 transition flex items-center gap-1 disabled:opacity-50"
                       >
                         <Upload className="w-3 h-3" />
                         <span>Change</span>
@@ -1546,7 +1546,7 @@ export default function AdminInventoryPage() {
                       <div className="flex flex-col items-center justify-center py-2 space-y-2">
                         <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
                         <p className="text-xs font-bold text-blue-600">
-                          {editPhotoProgress || 'Uploading to Cloudflare R2...'}
+                          {editPhotoProgress || 'Uploading photo...'}
                         </p>
                         <div className="w-36 h-1.5 bg-blue-100 rounded-full overflow-hidden">
                           <div className="h-full bg-blue-600 rounded-full animate-pulse w-3/4"></div>
@@ -1561,7 +1561,7 @@ export default function AdminInventoryPage() {
                           Click to upload photo or drag & drop
                         </p>
                         <p className="text-[10px] text-slate-400">
-                          Streams directly to Cloudflare R2 (/pets) • Auto-compressed
+                          Auto-compressed high-resolution upload
                         </p>
                       </div>
                     )}
@@ -1639,8 +1639,8 @@ export default function AdminInventoryPage() {
                               <span className="text-xs font-bold text-slate-800 truncate">
                                 {editForm.kciDocUrl.split('/').pop() || 'kci-certificate'}
                               </span>
-                              <span className="text-[9px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200">
-                                Cloudflare R2
+                              <span className="text-[9px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                                Verified
                               </span>
                             </div>
                             <a
@@ -1686,7 +1686,7 @@ export default function AdminInventoryPage() {
                           {isUploadingEditKci ? (
                             <>
                               <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                              <span>{editKciProgress || 'Uploading certificate to R2...'}</span>
+                              <span>{editKciProgress || 'Uploading certificate...'}</span>
                             </>
                           ) : (
                             <>
@@ -1696,7 +1696,7 @@ export default function AdminInventoryPage() {
                           )}
                         </button>
                         <p className="text-[10px] text-slate-400 mt-1 pl-1">
-                          Streams document directly to Cloudflare R2 (/pets/kci)
+                          Secure encrypted document upload
                         </p>
                       </div>
                     )}
@@ -1765,7 +1765,7 @@ export default function AdminInventoryPage() {
       {/* ========================================================= */}
       {transferringPet && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 space-y-4">
             <div className="flex justify-between items-start border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Move Inventory Ownership</h3>
@@ -1859,7 +1859,7 @@ export default function AdminInventoryPage() {
       {/* ========================================================= */}
       {creatingPet && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto space-y-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 max-h-[92vh] overflow-y-auto space-y-4">
             <div className="flex justify-between items-start border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">
@@ -2069,7 +2069,7 @@ export default function AdminInventoryPage() {
                 <button
                   type="submit"
                   disabled={createSubmitting}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition shadow-xs"
+                  className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition"
                 >
                   {createSubmitting ? 'Creating...' : 'Create Pet Profile'}
                 </button>

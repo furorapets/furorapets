@@ -353,7 +353,7 @@ function VendorDashboardContent() {
   return (
     <div className="space-y-6 select-none max-w-7xl mx-auto pb-12">
       {/* Compact Clean Header */}
-      <div className="card-clean p-5 md:p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl shadow-lg">
+      <div className="card-clean p-5 md:p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -464,7 +464,7 @@ function VendorDashboardContent() {
               onClick={() => setSelectedMonth(m.monthKey)}
               className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
                 selectedMonth === m.monthKey
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -583,7 +583,7 @@ function VendorDashboardContent() {
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 active
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-slate-900 text-white'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
@@ -599,7 +599,7 @@ function VendorDashboardContent() {
       ======================================================== */}
       {activeTab === 'PAYMENTS' && (
         <div className="space-y-6">
-          <div className="card-clean bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+          <div className="card-clean bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
             <div className="p-4 md:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900">
@@ -768,7 +768,7 @@ function VendorDashboardContent() {
           </div>
 
           {/* Unassigned Kennel Pets Summary */}
-          <div className="card-clean p-4 md:p-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm space-y-3">
+          <div className="card-clean p-4 md:p-5 bg-white border border-slate-200/80 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">
@@ -847,7 +847,7 @@ function VendorDashboardContent() {
             ))}
           </div>
 
-          <div className="card-clean bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+          <div className="card-clean bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
             {medicalRows.length === 0 ? (
               <div className="p-10 text-center space-y-2">
                 <Stethoscope className="w-8 h-8 text-slate-300 mx-auto" />

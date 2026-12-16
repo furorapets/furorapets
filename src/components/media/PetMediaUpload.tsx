@@ -178,7 +178,7 @@ export default function PetMediaUpload({
             <ImageIcon className="w-4 h-4 text-slate-700" />
             <span>Pet Photos</span>
             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-              High Resolution (Direct R2 Upload)
+              High Resolution
             </span>
           </label>
         </div>
@@ -218,7 +218,7 @@ export default function PetMediaUpload({
           />
 
           <div className="flex flex-col items-center justify-center space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-white shadow-xs border border-slate-200 text-slate-700 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
               <Upload className="w-5 h-5 text-slate-700" />
             </div>
             <div>
@@ -259,7 +259,7 @@ export default function PetMediaUpload({
             {photoList.map((url, idx) => (
               <div
                 key={`${url}-${idx}`}
-                className="group relative rounded-xl border border-slate-200 overflow-hidden bg-white shadow-xs aspect-square"
+                className="group relative rounded-xl border border-slate-200 overflow-hidden bg-white aspect-square"
               >
                 {/* Image */}
                 <img
@@ -270,7 +270,7 @@ export default function PetMediaUpload({
 
                 {/* Primary Cover Badge */}
                 {idx === 0 ? (
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white shadow-xs flex items-center gap-1">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white flex items-center gap-1">
                     <Star className="w-3 h-3 fill-white" /> Primary Cover
                   </span>
                 ) : (
@@ -281,7 +281,7 @@ export default function PetMediaUpload({
                       setCoverPhoto(idx);
                     }}
                     title="Set as cover photo"
-                    className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold bg-black/60 hover:bg-black/90 text-white opacity-0 group-hover:opacity-100 transition shadow-xs flex items-center gap-1"
+                    className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold bg-black/60 hover:bg-black/90 text-white opacity-0 group-hover:opacity-100 transition flex items-center gap-1"
                   >
                     <Star className="w-2.5 h-2.5" /> Set Cover
                   </button>
@@ -295,7 +295,7 @@ export default function PetMediaUpload({
                     removePhoto(idx);
                   }}
                   title="Remove photo"
-                  className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 hover:bg-rose-600 text-white flex items-center justify-center transition shadow-xs"
+                  className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 hover:bg-rose-600 text-white flex items-center justify-center transition"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -327,7 +327,7 @@ export default function PetMediaUpload({
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <Video className="w-4 h-4 text-slate-700" />
-              <span>Pet Videos (Direct R2 Upload)</span>
+              <span>Pet Videos</span>
             </label>
           </div>
 

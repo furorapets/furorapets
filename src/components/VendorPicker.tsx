@@ -134,7 +134,7 @@ export default function VendorPicker({
               onClick={() => setSelectedCity('ALL')}
               className={`px-2.5 py-1 rounded-lg font-semibold transition whitespace-nowrap ${
                 selectedCity === 'ALL'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
               }`}
             >
@@ -147,7 +147,7 @@ export default function VendorPicker({
                 onClick={() => setSelectedCity(c.name)}
                 className={`px-2.5 py-1 rounded-lg font-semibold transition whitespace-nowrap ${
                   selectedCity === c.name
-                    ? 'bg-slate-900 text-white shadow-xs'
+                    ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
                 }`}
               >
@@ -166,7 +166,7 @@ export default function VendorPicker({
             onClick={() => onSelectVendor('')}
             className={`p-2.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${
               !selectedVendorId
-                ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
             }`}
           >
@@ -209,7 +209,7 @@ export default function VendorPicker({
                   isBlocked
                     ? 'bg-rose-50/70 border-rose-200 text-rose-900 opacity-75 cursor-not-allowed'
                     : isSelected
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-soft cursor-pointer'
+                    ? 'bg-slate-900 text-white border-slate-900 cursor-pointer'
                     : 'bg-white hover:bg-slate-50/80 border-slate-200 text-slate-800 cursor-pointer'
                 }`}
               >
@@ -290,7 +290,7 @@ export default function VendorPicker({
                 {/* Selection Indicator */}
                 <div className="flex-shrink-0">
                   {isSelected ? (
-                    <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+                    <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
                       <Check className="w-3 h-3 stroke-[3]" />
                     </div>
                   ) : (

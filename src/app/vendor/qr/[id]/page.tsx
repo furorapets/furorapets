@@ -119,7 +119,7 @@ export default function BreederQrRecordPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition cursor-pointer"
         >
           <Printer className="w-3.5 h-3.5" />
           <span>Print Breeder QR Sheet</span>
@@ -127,7 +127,7 @@ export default function BreederQrRecordPage() {
       </div>
 
       {/* Main Header + QR Card */}
-      <div className="card-clean p-6 bg-white border border-slate-200 rounded-3xl shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="card-clean p-6 bg-white border border-slate-200 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2.5 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-extrabold text-[10px]">

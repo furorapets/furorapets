@@ -46,7 +46,7 @@ export default function PerformanceChart() {
             onClick={() => {
               setSelectedRange(selectedRange === '01-07 May' ? 'This Month' : '01-07 May');
             }}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200/80 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition shadow-soft"
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200/80 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition"
           >
             <span>{selectedRange}</span>
             <ChevronDown className="w-3 h-3 text-slate-400" />
@@ -168,7 +168,7 @@ export default function PerformanceChart() {
             {/* Signature Floating Dark Tooltip Box — ONLY visible when activePoint !== null */}
             {activePoint && (
               <div
-                className="absolute -top-10 -translate-x-1/2 bg-slate-900 text-white rounded-xl shadow-xl px-3.5 py-2.5 text-xs z-20 space-y-1.5 border border-slate-800 pointer-events-none transition-all duration-100 animate-in fade-in zoom-in-95"
+                className="absolute -top-10 -translate-x-1/2 bg-slate-900 text-white rounded-xl px-3.5 py-2.5 text-xs z-20 space-y-1.5 border border-slate-800 pointer-events-none transition-all duration-100 animate-in fade-in zoom-in-95"
                 style={{
                   left: `${(activePoint.x / 600) * 100}%`,
                   width: '125px',

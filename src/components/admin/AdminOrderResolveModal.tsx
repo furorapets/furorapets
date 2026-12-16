@@ -192,7 +192,7 @@ export default function AdminOrderResolveModal({
       onClick={onClose}
     >
       <div
-        className="card-clean max-w-2xl w-full p-6 shadow-2xl space-y-4 rounded-3xl bg-white max-h-[92vh] overflow-y-auto my-auto"
+        className="card-clean max-w-2xl w-full p-6 space-y-4 rounded-3xl bg-white max-h-[92vh] overflow-y-auto my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -235,7 +235,7 @@ export default function AdminOrderResolveModal({
             }}
             className={`py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
               mode === 'REASSIGN'
-                ? 'bg-white text-slate-900 shadow-xs'
+                ? 'bg-white text-slate-900'
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >
@@ -250,7 +250,7 @@ export default function AdminOrderResolveModal({
             }}
             className={`py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
               mode === 'CANCEL_REFUND'
-                ? 'bg-white text-rose-700 shadow-xs'
+                ? 'bg-white text-rose-700'
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >

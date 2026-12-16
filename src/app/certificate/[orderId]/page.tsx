@@ -51,7 +51,7 @@ function GuillocheCorner({ className = '', style = {} }: { className?: string; s
 // Furora Sovereign Crest
 function FuroraCrest() {
   return (
-    <svg viewBox="0 0 120 120" className="w-14 h-14 drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 120 120" className="w-14 h-14" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="crestGold" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#F5D061" />
@@ -128,7 +128,7 @@ function FuroraCrest() {
 // Gold Foil Ribbon Badge SVG
 function GoldFoilRibbonBadge({ text = "OFFICIAL PEDIGREE & HEALTH CLEARANCE SEAL" }: { text?: string }) {
   return (
-    <svg viewBox="0 0 540 36" className="w-full max-w-[480px] h-7 mx-auto drop-shadow-xs" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 540 36" className="w-full max-w-[480px] h-7 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="ribbonGold" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#926214" />
@@ -173,7 +173,7 @@ function MicrochipBarcode({ code = '953010008492019' }: { code: string }) {
   let currentX = 8;
 
   return (
-    <div className="flex flex-col items-center bg-white border border-[#D4AF37]/50 rounded-lg p-1.5 shadow-2xs">
+    <div className="flex flex-col items-center bg-white border border-[#D4AF37]/50 rounded-lg p-1.5">
       <div className="w-full flex items-center justify-between text-[7.5px] font-bold text-slate-500 uppercase tracking-widest px-0.5 mb-0.5">
         <span>ISO 11784/11785 RFID</span>
         <span className="text-[#AA7A1E]">134.2 kHz FDX-B</span>
@@ -195,8 +195,8 @@ function MicrochipBarcode({ code = '953010008492019' }: { code: string }) {
 // Official Veterinary Fit-For-Travel Seal
 function FitForTravelSeal({ isApproved = true }: { isApproved?: boolean }) {
   return (
-    <div className={`flex items-center gap-2 border rounded-lg p-2 shadow-2xs ${isApproved ? 'bg-emerald-50/80 border-emerald-300' : 'bg-amber-50/80 border-amber-300'}`}>
-      <svg viewBox="0 0 64 64" className="w-11 h-11 shrink-0 drop-shadow-xs" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <div className={`flex items-center gap-2 border rounded-lg p-2 ${isApproved ? 'bg-emerald-50/80 border-emerald-300' : 'bg-amber-50/80 border-amber-300'}`}>
+      <svg viewBox="0 0 64 64" className="w-11 h-11 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="32" cy="32" r="30" stroke={isApproved ? '#047857' : '#B45309'} strokeWidth="2" strokeDasharray="3 1.5" fill={isApproved ? '#ECFDF5' : '#FFFBEB'} />
         <circle cx="32" cy="32" r="26" stroke={isApproved ? '#059669' : '#D97706'} strokeWidth="1" fill="#FFFFFF" />
         <circle cx="32" cy="32" r="23" stroke={isApproved ? '#10B981' : '#F59E0B'} strokeWidth="0.5" strokeDasharray="2 1" fill="none" />
@@ -232,7 +232,7 @@ function FitForTravelSeal({ isApproved = true }: { isApproved?: boolean }) {
 function AuthorityEmbossedSeal() {
   return (
     <div className="relative flex flex-col items-center justify-center">
-      <svg viewBox="0 0 100 100" className="w-14 h-14 drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 100 100" className="w-14 h-14" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="goldSealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FFF1B8" />
@@ -267,8 +267,8 @@ function AuthorityEmbossedSeal() {
       </svg>
       {/* Gold Ribbon Tails */}
       <div className="flex -mt-2 gap-1.5 pointer-events-none">
-        <div className="w-3 h-5 bg-gradient-to-b from-[#AA7A1E] to-[#6C470D] transform -rotate-6 shadow-xs border-x border-[#6C470D]" />
-        <div className="w-3 h-5 bg-gradient-to-b from-[#AA7A1E] to-[#6C470D] transform rotate-6 shadow-xs border-x border-[#6C470D]" />
+        <div className="w-3 h-5 bg-gradient-to-b from-[#AA7A1E] to-[#6C470D] transform -rotate-6 border-x border-[#6C470D]" />
+        <div className="w-3 h-5 bg-gradient-to-b from-[#AA7A1E] to-[#6C470D] transform rotate-6 border-x border-[#6C470D]" />
       </div>
     </div>
   );
@@ -445,7 +445,7 @@ export default function PetCertificatePage() {
   const digitalSerial = `FUR-SERIAL-${(order.orderId || orderId).replace(/[^0-9]/g, '').padEnd(8, '4').slice(-8)}-AUTH`;
 
   return (
-    <div className="w-full min-h-screen bg-slate-200/70 py-6 sm:py-8 print:py-0 print:bg-white flex flex-col items-center">
+    <div className="w-full min-h-screen bg-slate-100 py-4 px-2.5 sm:py-6 sm:px-4 print:p-0 print:bg-white flex flex-col items-center">
       {/* Calibration & Exact A4 Print Stylesheet */}
       <style
         dangerouslySetInnerHTML={{
@@ -490,72 +490,66 @@ export default function PetCertificatePage() {
       />
 
       {/* Screen Toolbar: Back Button & Print Button */}
-      <div className="w-full max-w-[210mm] mb-4 flex items-center justify-between px-3 sm:px-0 print:hidden print-hide">
+      <div className="w-full max-w-[210mm] mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden print-hide">
         <Link
           href={`/records/${orderId}${qrToken ? `?t=${encodeURIComponent(qrToken)}` : ''}`}
-          className="print-hide inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2 shadow-xs transition"
+          className="print-hide inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 transition"
         >
-          <ArrowLeft className="w-4 h-4 text-slate-500" />
-          <span>Back to Verified Record</span>
+          <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
+          <span>Back to Record</span>
         </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span className="text-[11px] font-medium text-slate-500 hidden sm:inline">
-            Print calibrated for Standard A4 Portrait (210 × 297mm)
+            A4 Portrait (210 × 297mm)
           </span>
           <button
             onClick={() => window.print()}
-            className="print-hide inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold shadow-md hover:shadow-lg transition active:scale-95"
+            className="print-hide inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition active:scale-95"
           >
-            <Printer className="w-4 h-4 text-amber-400" />
+            <Printer className="w-3.5 h-3.5 text-amber-400" />
             <span>Print Certificate</span>
           </button>
         </div>
       </div>
 
       {/* Official A4 Certificate Canvas Container */}
-      <div className="certificate-print-container w-full max-w-[210mm] min-h-[297mm] bg-[#FCFBF8] text-slate-900 shadow-2xl relative box-border overflow-hidden p-[7mm_8mm] print:p-[7mm_8mm] flex flex-col justify-between">
+      <div className="certificate-print-container w-full max-w-[210mm] min-h-0 sm:min-h-[297mm] bg-[#FCFBF8] text-slate-900 border border-[#D4AF37]/60 relative box-border overflow-hidden p-2.5 sm:p-[7mm_8mm] print:p-[7mm_8mm] flex flex-col justify-between">
         {/* Double-Gold Foil Border Wrapper */}
-        <div className="relative w-full h-full border-[3px] border-[#B47B2B] rounded-lg p-[3px] flex flex-col justify-between box-border">
+        <div className="relative w-full h-full border-[2px] sm:border-[3px] border-[#B47B2B] rounded-lg p-[2px] sm:p-[3px] flex flex-col justify-between box-border">
           {/* Inner Fine Gold Border */}
-          <div className="relative w-full h-full border-[1px] border-[#D4AF37] rounded-md p-3 sm:p-3.5 flex flex-col justify-between bg-gradient-to-b from-[#FCFBF8] via-[#FAF7F0] to-[#FCFBF8]">
+          <div className="relative w-full h-full border border-[#D4AF37] rounded-md p-3 sm:p-3.5 flex flex-col justify-between bg-gradient-to-b from-[#FCFBF8] via-[#FAF7F0] to-[#FCFBF8]">
             {/* Guilloche Corner Ornaments in All 4 Corners */}
-            <div className="absolute top-0 left-0">
-              <GuillocheCorner />
-            </div>
-            <div className="absolute top-0 right-0 transform scale-x-[-1]">
-              <GuillocheCorner />
-            </div>
-            <div className="absolute bottom-0 left-0 transform scale-y-[-1]">
-              <GuillocheCorner />
-            </div>
-            <div className="absolute bottom-0 right-0 transform scale-[-1]">
-              <GuillocheCorner />
+            <div className="hidden sm:block print:block">
+              <div className="absolute top-0 left-0"><GuillocheCorner /></div>
+              <div className="absolute top-0 right-0 transform scale-x-[-1]"><GuillocheCorner /></div>
+              <div className="absolute bottom-0 left-0 transform scale-y-[-1]"><GuillocheCorner /></div>
+              <div className="absolute bottom-0 right-0 transform scale-[-1]"><GuillocheCorner /></div>
             </div>
 
             {/* Subtle Watermark Behind Certificate */}
             <div className="absolute inset-0 flex items-center justify-center opacity-[0.025] pointer-events-none select-none">
-              <Award className="w-[480px] h-[480px] text-amber-900" />
+              <Award className="w-[260px] h-[260px] sm:w-[480px] sm:h-[480px] text-amber-900" />
             </div>
 
             {/* Content Body Container */}
-            <div className="relative z-10 flex flex-col justify-between h-full space-y-2">
+            <div className="relative z-10 flex flex-col justify-between h-full space-y-2.5 sm:space-y-2">
               {/* 1. Official Furora Header with Crest & Logo */}
               <div className="text-center space-y-1.5 pt-0.5">
-                <div className="flex items-center justify-center gap-3">
+                <div className="flex items-center justify-center gap-2.5">
                   <img
                     src="/logo.png"
                     alt="Furora"
-                    className="h-8 w-auto object-contain"
+                    className="h-7 sm:h-8 w-auto object-contain"
                   />
                   <FuroraCrest />
                 </div>
                 <div className="space-y-0.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-[0.35em] text-amber-900/90 font-serif">
-                    FURORA COMPANION ANIMAL PROVENANCE & HEALTH AUTHORITY
+                  <div className="text-[9px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] sm:tracking-[0.35em] text-amber-900/90 font-serif">
+                    FURORA COMPANION ANIMAL PROVENANCE &amp; HEALTH AUTHORITY
                   </div>
-                  <h1 className="text-xl sm:text-[22px] font-extrabold text-slate-900 tracking-tight font-serif uppercase">
-                    Certificate of Health, Pedigree & Provenance
+                  <h1 className="text-base sm:text-[22px] font-extrabold text-slate-900 tracking-tight font-serif uppercase leading-snug">
+                    Certificate of Health, Pedigree &amp; Provenance
                   </h1>
                 </div>
                 <div className="pt-0.5">
@@ -564,19 +558,19 @@ export default function PetCertificatePage() {
               </div>
 
               {/* 2. Certificate ID and Official Issue Date Strip */}
-              <div className="flex items-center justify-between border-y border-[#D4AF37]/50 py-1 px-3 bg-[#FAF6EE] text-[10px] rounded-xs">
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 border-y border-[#D4AF37]/50 py-1.5 px-2.5 sm:px-3 bg-[#FAF6EE] text-[10px] rounded-xs">
+                <div className="flex items-center justify-between sm:justify-start gap-1.5">
                   <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px]">Certificate ID:</span>
                   <span className="font-mono font-extrabold text-slate-900 bg-white px-2 py-0.5 rounded border border-[#D4AF37]/60">
                     {certId}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between sm:justify-start gap-1.5">
                   <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px]">Registry:</span>
-                  <span className="font-bold text-slate-900">FURORA CENTRAL KENNEL REGISTRY</span>
+                  <span className="font-bold text-slate-900 text-right sm:text-left">FURORA CENTRAL KENNEL REGISTRY</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px]">Official Issue Date:</span>
+                <div className="flex items-center justify-between sm:justify-start gap-1.5">
+                  <span className="font-bold text-slate-500 uppercase tracking-wider text-[9px]">Issue Date:</span>
                   <span className="font-bold text-slate-900 font-mono">
                     {issuedDateFormatted}
                   </span>
@@ -584,10 +578,10 @@ export default function PetCertificatePage() {
               </div>
 
               {/* 3. Biological Details, Pet Photograph, Microchip & Lineage Grid */}
-              <div className="grid grid-cols-12 gap-2.5 items-stretch">
+              <div className="grid grid-cols-1 sm:grid-cols-12 print:grid-cols-12 gap-2.5 items-stretch">
                 {/* Left Column (5 Cols): High Resolution Pet Photo & Microchip Barcode */}
-                <div className="col-span-5 flex flex-col justify-between space-y-2">
-                  <div className="w-full aspect-[4/3] rounded-lg overflow-hidden border-2 border-[#D4AF37] relative shadow-2xs bg-slate-100">
+                <div className="sm:col-span-5 print:col-span-5 flex flex-col justify-between space-y-2">
+                  <div className="w-full aspect-[4/3] rounded-lg overflow-hidden border-2 border-[#D4AF37] relative bg-slate-100">
                     {petPhoto ? (
                       <img
                         src={petPhoto}
@@ -618,51 +612,51 @@ export default function PetCertificatePage() {
                 </div>
 
                 {/* Right Column (7 Cols): Biological Details Ledger & Parental Lineage */}
-                <div className="col-span-7 flex flex-col justify-between space-y-2">
+                <div className="sm:col-span-7 print:col-span-7 flex flex-col justify-between space-y-2">
                   {/* Biological Details Ledger Table */}
-                  <div className="bg-white border border-[#D4AF37]/50 rounded-lg p-2 shadow-2xs text-[10px] space-y-1">
-                    <div className="flex justify-between items-center border-b border-slate-100 pb-0.5">
-                      <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider">Pet Identification</span>
-                      <span className="font-mono font-extrabold text-slate-900 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/60">
+                  <div className="bg-white border border-[#D4AF37]/50 rounded-lg p-2.5 sm:p-2 text-[10px] space-y-1.5 sm:space-y-1">
+                    <div className="flex justify-between items-center gap-2 border-b border-slate-100 pb-0.5">
+                      <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider shrink-0">Pet ID</span>
+                      <span className="font-mono font-extrabold text-slate-900 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/60 truncate">
                         {petId}
                       </span>
                     </div>
 
-                    <div className="flex justify-between items-center border-b border-slate-100 pb-0.5">
-                      <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider">Breed & Category</span>
-                      <span className="font-extrabold text-slate-900 truncate max-w-[190px]">
+                    <div className="flex justify-between items-center gap-2 border-b border-slate-100 pb-0.5">
+                      <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider shrink-0">Breed &amp; Category</span>
+                      <span className="font-extrabold text-slate-900 truncate text-right">
                         {petBreed} ({petCategory})
                       </span>
                     </div>
 
-                    <div className="flex justify-between items-center border-b border-slate-100 pb-0.5">
-                      <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider">Date of Birth & Age</span>
-                      <span className="font-bold text-slate-800">
+                    <div className="flex justify-between items-center gap-2 border-b border-slate-100 pb-0.5">
+                      <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider shrink-0">DOB &amp; Age</span>
+                      <span className="font-bold text-slate-800 text-right">
                         {petDobFormatted} • {petAge}
                       </span>
                     </div>
 
-                    <div className="flex justify-between items-center">
-                      <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider">Sex & Colour</span>
-                      <span className="font-bold text-slate-800">
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider shrink-0">Sex &amp; Colour</span>
+                      <span className="font-bold text-slate-800 text-right">
                         {petSex} • {petColour}
                       </span>
                     </div>
                   </div>
 
                   {/* Sire (Father) & Dam (Mother) Lineage Certification */}
-                  <div className="p-2 bg-[#FAF7F0] border border-[#D4AF37]/60 rounded-lg space-y-1 shadow-2xs">
-                    <div className="flex items-center justify-between border-b border-[#D4AF37]/40 pb-0.5">
-                      <span className="text-[8.5px] font-extrabold uppercase tracking-widest text-[#7E5311] flex items-center gap-1">
-                        <Award className="w-3 h-3 text-[#AA7A1E]" /> Parental Pedigree Lineage Certification
+                  <div className="p-2 bg-[#FAF7F0] border border-[#D4AF37]/60 rounded-lg space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[#D4AF37]/40 pb-0.5">
+                      <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-[#7E5311] flex items-center gap-1">
+                        <Award className="w-3 h-3 text-[#AA7A1E]" /> Parental Pedigree Lineage
                       </span>
                       <span className="text-[7.5px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
                         Verified Purebred
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1.5 text-[9.5px]">
-                      <div className="bg-white p-1 rounded border border-slate-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-1.5 text-[9.5px]">
+                      <div className="bg-white p-1.5 sm:p-1 rounded border border-slate-200">
                         <div className="text-[7.5px] font-bold text-slate-400 uppercase tracking-wider">Sire (Father)</div>
                         <div className="font-extrabold text-slate-900 truncate" title={sireName}>
                           {sireName}
@@ -672,13 +666,13 @@ export default function PetCertificatePage() {
                         </div>
                       </div>
 
-                      <div className="bg-white p-1 rounded border border-slate-200">
+                      <div className="bg-white p-1.5 sm:p-1 rounded border border-slate-200">
                         <div className="text-[7.5px] font-bold text-slate-400 uppercase tracking-wider">Dam (Mother)</div>
                         <div className="font-extrabold text-slate-900 truncate" title={damName}>
                           {damName}
                         </div>
                         <div className="text-[7px] text-slate-500 leading-tight">
-                          Certified Maternal Line • Complete Clearance
+                          Certified Maternal Line • Clearance Verified
                         </div>
                       </div>
                     </div>
@@ -687,24 +681,24 @@ export default function PetCertificatePage() {
               </div>
 
               {/* 4. Certified Veterinary Clearance Endorsement Block */}
-              <div className="p-2 bg-white border border-[#D4AF37]/60 rounded-lg shadow-2xs space-y-1.5">
-                <div className="flex items-center justify-between border-b border-[#D4AF37]/40 pb-0.5">
-                  <div className="text-[8.5px] font-extrabold text-[#7E5311] uppercase tracking-widest flex items-center gap-1.5">
-                    <Stethoscope className="w-3.5 h-3.5 text-[#AA7A1E]" /> Certified Veterinary Clearance Endorsement Block
+              <div className="p-2.5 sm:p-2 bg-white border border-[#D4AF37]/60 rounded-lg space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[#D4AF37]/40 pb-0.5">
+                  <div className="text-[8.5px] font-extrabold text-[#7E5311] uppercase tracking-wider flex items-center gap-1.5">
+                    <Stethoscope className="w-3.5 h-3.5 text-[#AA7A1E]" /> Veterinary Clearance Endorsement
                   </div>
                   <div className="text-[8px] font-bold text-slate-500 uppercase tracking-wider">
-                    Medical Exam Protocol ISO-VET-9001
+                    Protocol ISO-VET-9001
                   </div>
                 </div>
 
-                <div className="grid grid-cols-12 gap-2 items-center">
+                <div className="grid grid-cols-1 sm:grid-cols-12 print:grid-cols-12 gap-2 items-center">
                   {/* Clinic and Doctor Endorsement Info */}
-                  <div className="col-span-7 space-y-1 text-[9.5px]">
-                    <div className="flex items-baseline gap-1.5">
+                  <div className="sm:col-span-7 print:col-span-7 space-y-1 text-[9.5px] min-w-0">
+                    <div className="flex items-baseline gap-1.5 min-w-0">
                       <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider shrink-0">Vet Clinic:</span>
                       <span className="font-bold text-slate-900 truncate">{vetClinicName}</span>
                     </div>
-                    <div className="flex items-baseline gap-1.5">
+                    <div className="flex items-baseline gap-1.5 min-w-0">
                       <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider shrink-0">Examining Doctor:</span>
                       <span className="font-extrabold text-slate-900 truncate">{vetDoctorName}</span>
                     </div>
@@ -721,19 +715,19 @@ export default function PetCertificatePage() {
                   </div>
 
                   {/* Official Fit-For-Travel Seal */}
-                  <div className="col-span-5">
+                  <div className="sm:col-span-5 print:col-span-5">
                     <FitForTravelSeal isApproved={isMedApproved} />
                   </div>
                 </div>
               </div>
 
               {/* 5. Registered Customer Custodian Block */}
-              <div className="bg-white border border-[#D4AF37]/50 rounded-lg p-2 shadow-2xs flex items-center justify-between gap-3">
-                <div className="space-y-0.5">
+              <div className="bg-white border border-[#D4AF37]/50 rounded-lg p-2.5 sm:p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                <div className="space-y-0.5 min-w-0">
                   <div className="text-[8px] font-extrabold text-[#7E5311] uppercase tracking-widest flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3 text-[#AA7A1E]" /> Registered Customer Custodian
+                    <ShieldCheck className="w-3 h-3 text-[#AA7A1E] shrink-0" /> Registered Customer Custodian
                   </div>
-                  <div className="text-xs sm:text-[13px] font-extrabold text-slate-900 tracking-tight">
+                  <div className="text-xs sm:text-[13px] font-extrabold text-slate-900 tracking-tight truncate">
                     {customerName}
                   </div>
                   <div className="text-[8px] text-slate-500 leading-tight">
@@ -741,21 +735,21 @@ export default function PetCertificatePage() {
                   </div>
                 </div>
 
-                <div className="text-right shrink-0 bg-[#FAF7F0] border border-[#D4AF37]/40 px-2.5 py-1 rounded text-[8.5px]">
+                <div className="text-left sm:text-right shrink-0 bg-[#FAF7F0] border border-[#D4AF37]/40 px-2.5 py-1.5 rounded text-[8.5px]">
                   <div className="text-[7.5px] font-bold text-slate-400 uppercase tracking-wider">Custody Status</div>
-                  <div className="font-extrabold text-emerald-800 flex items-center justify-end gap-1">
-                    <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" /> ACTIVE & CERTIFIED
+                  <div className="font-extrabold text-emerald-800 flex items-center sm:justify-end gap-1">
+                    <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600 shrink-0" /> ACTIVE &amp; CERTIFIED
                   </div>
                   <div className="text-[7.5px] text-slate-500 font-mono mt-0.5">ID: {order.orderId}</div>
                 </div>
               </div>
 
               {/* 6. Live Verification QR Code, Authority Seal & Authorized Signatures */}
-              <div className="pt-1 border-t border-[#D4AF37]/50 grid grid-cols-12 gap-2 items-center">
+              <div className="pt-2 sm:pt-1 border-t border-[#D4AF37]/50 grid grid-cols-1 sm:grid-cols-12 print:grid-cols-12 gap-3 sm:gap-2 items-center">
                 {/* Live Verification QR Code & Digital Serial */}
-                <div className="col-span-4 flex items-center gap-2">
+                <div className="sm:col-span-4 print:col-span-4 flex items-center justify-center sm:justify-start gap-2.5">
                   {qrCodeUrl ? (
-                    <div className="p-1 bg-white border border-slate-200 rounded-lg shadow-2xs shrink-0">
+                    <div className="p-1 bg-white border border-slate-200 rounded-lg shrink-0">
                       <img
                         src={qrCodeUrl}
                         alt="Verification QR"
@@ -768,26 +762,26 @@ export default function PetCertificatePage() {
                     </div>
                   )}
 
-                  <div className="text-left text-[9px] space-y-0.5">
+                  <div className="text-left text-[9px] space-y-0.5 min-w-0">
                     <div className="font-extrabold text-slate-900 flex items-center gap-1">
-                      <QrCode className="w-3 h-3 text-slate-700" /> Live Verification
+                      <QrCode className="w-3 h-3 text-slate-700 shrink-0" /> Live Verification
                     </div>
                     <p className="text-slate-500 text-[7.5px] leading-tight">
-                      Scan to verify live pet provenance & medical clearance records online.
+                      Scan to verify live pet provenance &amp; medical clearance records online.
                     </p>
-                    <div className="font-mono text-[7px] text-slate-600 font-bold truncate max-w-[130px]">
+                    <div className="font-mono text-[7px] text-slate-600 font-bold truncate max-w-[140px]">
                       {digitalSerial}
                     </div>
                   </div>
                 </div>
 
                 {/* Furora Provenance Authority Embossed Seal */}
-                <div className="col-span-4 flex justify-center">
+                <div className="sm:col-span-4 print:col-span-4 flex justify-center">
                   <AuthorityEmbossedSeal />
                 </div>
 
                 {/* Authorized Signatures */}
-                <div className="col-span-4 flex items-center justify-end gap-3 text-center">
+                <div className="sm:col-span-4 print:col-span-4 flex items-center justify-center sm:justify-end gap-4 sm:gap-3 text-center">
                   {/* Registrar Signature */}
                   <div className="space-y-0.5">
                     <RegistrarSignature />

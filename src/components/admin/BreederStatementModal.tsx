@@ -168,7 +168,7 @@ export default function BreederStatementModal({
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-scaleUp"
+        className="bg-white border border-slate-200 rounded-3xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -273,7 +273,7 @@ export default function BreederStatementModal({
             <>
               {/* Financial & Medical Summary KPI Strip */}
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Total Discussed Quote
                   </span>
@@ -285,7 +285,7 @@ export default function BreederStatementModal({
                   </span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-2xs">
+                <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
                     Total Amount Paid
                   </span>
@@ -297,7 +297,7 @@ export default function BreederStatementModal({
                   </span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-2xs">
+                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">
                     Total Amount Unpaid
                   </span>
@@ -309,7 +309,7 @@ export default function BreederStatementModal({
                   </span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Medical Clinic Results
                   </span>
@@ -321,7 +321,7 @@ export default function BreederStatementModal({
                   </span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Voided / Failed Orders
                   </span>
@@ -456,7 +456,7 @@ export default function BreederStatementModal({
                       {filteredOrders.map((o: any) => {
                         const isExpanded = expandedOrderId === o.id;
                         return (
-                          <div key={o.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs">
+                          <div key={o.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2 flex-wrap">

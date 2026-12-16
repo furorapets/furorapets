@@ -106,7 +106,7 @@ export default function PetPicker({
               onClick={() => setGenderFilter('ALL')}
               className={`px-2 py-0.5 rounded-md font-medium transition ${
                 genderFilter === 'ALL'
-                  ? 'bg-slate-900 text-white font-bold shadow-2xs'
+                  ? 'bg-slate-900 text-white font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -117,7 +117,7 @@ export default function PetPicker({
               onClick={() => setGenderFilter('Male')}
               className={`px-2 py-0.5 rounded-md font-medium transition ${
                 genderFilter === 'Male'
-                  ? 'bg-blue-600 text-white font-bold shadow-2xs'
+                  ? 'bg-blue-600 text-white font-bold'
                   : 'text-slate-600 hover:text-blue-700'
               }`}
             >
@@ -128,7 +128,7 @@ export default function PetPicker({
               onClick={() => setGenderFilter('Female')}
               className={`px-2 py-0.5 rounded-md font-medium transition ${
                 genderFilter === 'Female'
-                  ? 'bg-rose-600 text-white font-bold shadow-2xs'
+                  ? 'bg-rose-600 text-white font-bold'
                   : 'text-slate-600 hover:text-rose-700'
               }`}
             >
@@ -151,7 +151,7 @@ export default function PetPicker({
             onClick={() => onSelectPet('')}
             className={`w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-3 ${
               !selectedPetId
-                ? 'bg-white border-slate-900 ring-2 ring-slate-900 shadow-xs'
+                ? 'bg-white border-slate-900 ring-2 ring-slate-900'
                 : 'bg-white/80 border-slate-200 hover:border-slate-300 hover:bg-white text-slate-600'
             }`}
           >
@@ -205,7 +205,7 @@ export default function PetPicker({
                 onClick={() => onSelectPet(p.id)}
                 className={`w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-3 ${
                   isSelected
-                    ? 'bg-white border-slate-900 ring-2 ring-slate-900 shadow-xs'
+                    ? 'bg-white border-slate-900 ring-2 ring-slate-900'
                     : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
                 }`}
               >
@@ -269,7 +269,7 @@ export default function PetPicker({
                 {/* Radio selection check */}
                 <div className="shrink-0">
                   {isSelected ? (
-                    <div className="w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-2xs">
+                    <div className="w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center">
                       <Check className="w-3 h-3 stroke-[2.5]" />
                     </div>
                   ) : (

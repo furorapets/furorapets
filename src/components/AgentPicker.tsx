@@ -93,7 +93,7 @@ export default function AgentPicker({
             onClick={() => onSelectAgent('')}
             className={`p-2.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${
               !selectedAgentId
-                ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
             }`}
           >
@@ -120,7 +120,7 @@ export default function AgentPicker({
                 onClick={() => onSelectAgent(a.id)}
                 className={`p-3 rounded-xl border cursor-pointer transition flex items-center justify-between gap-3 ${
                   isSelected
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-soft'
+                    ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-white hover:bg-slate-50/80 border-slate-200 text-slate-800'
                 }`}
               >
@@ -173,7 +173,7 @@ export default function AgentPicker({
 
                 <div className="flex-shrink-0">
                   {isSelected ? (
-                    <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+                    <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
                       <Check className="w-3 h-3 stroke-[3]" />
                     </div>
                   ) : (

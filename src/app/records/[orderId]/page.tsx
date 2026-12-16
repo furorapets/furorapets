@@ -135,13 +135,13 @@ function ImageLightboxModal({
             onClick={handlePrev}
             type="button"
             aria-label="Previous photo"
-            className="absolute left-2 sm:left-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
+            className="absolute left-2 sm:left-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6 group-hover:-translate-x-0.5 transition-transform" />
           </button>
         )}
 
-        <div className="relative max-w-full max-h-[72vh] flex items-center justify-center overflow-hidden rounded-2xl shadow-2xl">
+        <div className="relative max-w-full max-h-[72vh] flex items-center justify-center overflow-hidden rounded-2xl">
           <img
             src={currentPhoto}
             alt={`Image ${currentIndex + 1} of ${photos.length}`}
@@ -154,7 +154,7 @@ function ImageLightboxModal({
             onClick={handleNext}
             type="button"
             aria-label="Next photo"
-            className="absolute right-2 sm:right-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
+            className="absolute right-2 sm:right-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
           >
             <ChevronRight className="w-6 h-6 group-hover:translate-x-0.5 transition-transform" />
           </button>
@@ -293,7 +293,7 @@ export default function VerifiedCustomerRecordPage() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4 py-6 px-4 select-none">
+    <div className="max-w-5xl mx-auto space-y-4 py-3 sm:py-5 px-3 sm:px-4 select-none">
       {/* Top Breadcrumb & Return Bar (Public-safe customer navigation; no internal Admin links) */}
       <div className="flex items-center justify-between text-xs px-1">
         <Link
@@ -309,7 +309,7 @@ export default function VerifiedCustomerRecordPage() {
       </div>
 
       {/* Official Top Hero Banner with Scannable QR Code */}
-      <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-floating flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+      <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
         <div className="space-y-3 text-center md:text-left relative z-10 flex-1">
@@ -328,7 +328,7 @@ export default function VerifiedCustomerRecordPage() {
           </div>
 
           <div>
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+            <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight">
               {pet.breed}
             </h1>
             <p className="text-xs text-slate-300 font-medium mt-1">
@@ -351,7 +351,7 @@ export default function VerifiedCustomerRecordPage() {
 
         {/* Live Scannable QR Code Card */}
         {certificate && (
-          <div className="bg-white p-4 rounded-2xl shadow-xl flex flex-col items-center text-center relative z-10 border border-slate-100 flex-shrink-0">
+          <div className="bg-white p-3 rounded-xl flex flex-col items-center text-center relative z-10 border border-slate-200 flex-shrink-0">
             <div className="w-36 h-36 bg-slate-50 rounded-xl overflow-hidden p-1 flex items-center justify-center">
               <img
                 src={certificate.qrCodeUrl}
@@ -369,7 +369,7 @@ export default function VerifiedCustomerRecordPage() {
             </div>
             <Link
               href={`/certificate/${record.orderId}${qrToken ? `?t=${encodeURIComponent(qrToken)}` : ''}`}
-              className="mt-2 w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 transition shadow-xs"
+              className="mt-2 w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 transition"
             >
               <Printer className="w-3 h-3" /> Print Certificate
             </Link>
@@ -379,7 +379,7 @@ export default function VerifiedCustomerRecordPage() {
 
       {/* Customer Refund Banner if Cancelled / Refunded */}
       {(record.status === 'CANCELLED_REFUNDED' || record.paymentStatus === 'REFUNDED') && (
-        <div className="p-5 rounded-3xl bg-violet-50 border border-violet-200 text-violet-950 space-y-1.5">
+          <div className="p-4 rounded-2xl bg-violet-50 border border-violet-200 text-violet-950 space-y-1.5">
           <div className="font-extrabold text-sm flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-violet-700" />
             <span>Order Cancelled &amp; Refund Issued by Furora</span>
@@ -398,7 +398,7 @@ export default function VerifiedCustomerRecordPage() {
 
       {/* SWIGGY / ZOMATO STYLE LIVE DELIVERY TRACKING DASHBOARD */}
       {record.liveTracking && (
-        <div className="card-clean p-6 bg-gradient-to-b from-white to-slate-50/70 border border-slate-200/90 rounded-3xl shadow-soft space-y-5">
+        <div className="card-clean p-6 bg-gradient-to-b from-white to-slate-50/70 border border-slate-200/90 rounded-3xl space-y-5">
           {/* Top Status & Live Pulse */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div className="flex items-start gap-3">
@@ -427,7 +427,7 @@ export default function VerifiedCustomerRecordPage() {
             </div>
 
             {/* Estimated Arrival / Status Pill */}
-            <div className="flex sm:flex-col items-center sm:items-end justify-between bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-sm flex-shrink-0">
+            <div className="flex sm:flex-col items-center sm:items-end justify-between bg-slate-900 text-white px-4 py-2.5 rounded-2xl flex-shrink-0">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                 <Clock className="w-3 h-3 text-emerald-400" /> Estimated Arrival
               </span>
@@ -452,7 +452,7 @@ export default function VerifiedCustomerRecordPage() {
           </div>
 
           {/* Interactive Route Milestones Graphic */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-3">
+          <div className="p-3 sm:p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
             <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-100">
               <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
                 <Navigation className="w-3.5 h-3.5 text-blue-600" />
@@ -590,17 +590,17 @@ export default function VerifiedCustomerRecordPage() {
           </div>
 
           {/* Swiggy / Zomato Style Delivery Partner Card */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div className="relative">
                 {record.liveTracking.deliveryPartner.avatar ? (
                   <img
                     src={record.liveTracking.deliveryPartner.avatar}
                     alt={record.liveTracking.deliveryPartner.name}
-                    className="w-12 h-12 rounded-2xl object-cover border-2 border-white shadow-xs"
+                    className="w-12 h-12 rounded-2xl object-cover border-2 border-white"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center border-2 border-white shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center border-2 border-white">
                     {(record.liveTracking.deliveryPartner.name || 'FD')
                       .split(' ')
                       .map((w: string) => w[0])
@@ -639,7 +639,7 @@ export default function VerifiedCustomerRecordPage() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <a
                 href={`tel:${record.liveTracking.deliveryPartner.phone}`}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition"
               >
                 <Phone className="w-3.5 h-3.5" /> Call Delivery Partner
               </a>
@@ -660,7 +660,7 @@ export default function VerifiedCustomerRecordPage() {
                   openLightbox(pet.photos, 0, `${pet.breed || 'Pet'} Verified Photos`);
                 }
               }}
-              className={`h-64 rounded-2xl bg-slate-100 overflow-hidden flex items-center justify-center relative shadow-inner group ${
+              className={`h-64 rounded-2xl bg-slate-100 overflow-hidden flex items-center justify-center relative group ${
                 pet.photos && pet.photos.length > 0 ? 'cursor-pointer' : ''
               }`}
             >
@@ -672,7 +672,7 @@ export default function VerifiedCustomerRecordPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all flex items-center justify-center">
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white text-xs font-semibold px-3 py-1.5 rounded-full backdrop-blur-xs flex items-center gap-1.5 shadow-lg">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white text-xs font-semibold px-3 py-1.5 rounded-full backdrop-blur-xs flex items-center gap-1.5">
                       <Camera className="w-3.5 h-3.5" />
                       <span>View {pet.photos.length > 1 ? `${pet.photos.length} Photos` : 'Photo'}</span>
                     </span>
@@ -769,7 +769,7 @@ export default function VerifiedCustomerRecordPage() {
             </div>
 
             {/* Place 1: Furora Certified Partner Network Origin */}
-            <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3 shadow-2xs">
+            <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
@@ -857,7 +857,7 @@ export default function VerifiedCustomerRecordPage() {
                         href={doc.fileUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 text-slate-800 font-bold rounded-lg text-[10px] hover:bg-slate-50 transition shadow-2xs"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 text-slate-800 font-bold rounded-lg text-[10px] hover:bg-slate-50 transition"
                       >
                         View <ExternalLink className="w-3 h-3" />
                       </a>
@@ -868,7 +868,7 @@ export default function VerifiedCustomerRecordPage() {
             </div>
 
             {/* Place 2: Veterinary Medical Center */}
-            <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3 shadow-2xs">
+            <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold">
@@ -934,7 +934,7 @@ export default function VerifiedCustomerRecordPage() {
                         href={doc.fileUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 text-slate-800 font-bold rounded-lg text-[10px] hover:bg-slate-50 transition shadow-2xs"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 text-slate-800 font-bold rounded-lg text-[10px] hover:bg-slate-50 transition"
                       >
                         View <ExternalLink className="w-3 h-3" />
                       </a>
@@ -949,7 +949,7 @@ export default function VerifiedCustomerRecordPage() {
             </div>
 
             {/* Place 3: Customer Delivery Residence */}
-            <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3 shadow-2xs">
+            <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
@@ -1036,7 +1036,7 @@ export default function VerifiedCustomerRecordPage() {
                             href={doc.fileUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-800 font-bold rounded-lg text-[10px] hover:bg-slate-100 transition shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-800 font-bold rounded-lg text-[10px] hover:bg-slate-100 transition"
                           >
                             View <ExternalLink className="w-3 h-3" />
                           </a>

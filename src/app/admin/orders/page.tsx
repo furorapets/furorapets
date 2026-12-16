@@ -564,7 +564,7 @@ function OrdersContent() {
     try {
       const finalRef = payoutRefInput.trim();
       if (!finalRef) {
-        setPayoutError('Please enter the Bank UTR reference or Razorpay Payment ID from your netbanking or Razorpay receipt');
+        setPayoutError('Please enter the Bank UTR or Payment Transaction Reference from your netbanking or payment receipt');
         setPayoutSubmitting(false);
         return;
       }
@@ -680,7 +680,7 @@ function OrdersContent() {
     const cfg = config[status] || { dot: 'bg-slate-400', text: 'text-slate-700', bg: 'bg-slate-100 border-slate-200', label: status.replace(/_/g, ' ') };
 
     return (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap shadow-xs ${cfg.bg} ${cfg.text}`}>
+      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${cfg.bg} ${cfg.text}`}>
         <span className={`w-1.5 h-1.5 rounded-full mr-1.5 flex-shrink-0 ${cfg.dot}`}></span>
         {cfg.label || status.replace(/_/g, ' ')}
       </span>
@@ -829,7 +829,7 @@ function OrdersContent() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition shadow-soft"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition"
         >
           Return to Dashboard
         </Link>
@@ -860,7 +860,7 @@ function OrdersContent() {
           <button
             onClick={() => loadData(false)}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition shadow-xs active:scale-95 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition active:scale-95 cursor-pointer disabled:opacity-50"
             title="Refresh orders list"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -868,7 +868,7 @@ function OrdersContent() {
           </button>
           <button
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition shadow-xs active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" /> Create Order
           </button>
@@ -877,7 +877,7 @@ function OrdersContent() {
 
       {/* Financial Payouts & Settlement Executive Ribbon */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="p-3.5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs">
+        <div className="p-3.5 bg-white border border-slate-200/80 rounded-2xl">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Procurement</span>
             <DollarSign className="w-3.5 h-3.5 text-slate-400" />
@@ -888,7 +888,7 @@ function OrdersContent() {
           <span className="text-[10px] text-slate-500 font-medium">{financialSummary.assignedCount} breeder orders assigned</span>
         </div>
 
-        <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl shadow-2xs">
+        <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Settled to Breeders</span>
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -899,7 +899,7 @@ function OrdersContent() {
           <span className="text-[10px] text-emerald-700 font-semibold">{financialSummary.settledCount} orders paid with Bank UTR</span>
         </div>
 
-        <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-2xl shadow-2xs">
+        <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-2xl">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Ready for Disbursal</span>
             <Clock className="w-3.5 h-3.5 text-amber-600" />
@@ -910,7 +910,7 @@ function OrdersContent() {
           <span className="text-[10px] text-amber-700 font-semibold">{financialSummary.readyCount} orders at clinic / ready</span>
         </div>
 
-        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl shadow-2xs">
+        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">In Escrow Hold</span>
             <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
@@ -1032,21 +1032,21 @@ function OrdersContent() {
       </div>
 
       {/* Spacious, Beautifully Aligned Orders Table */}
-      <div className="card-clean overflow-hidden border border-slate-200/80 shadow-xs">
+      <div className="card-clean overflow-hidden border border-slate-200/80">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
-                <th className="py-3 px-4 whitespace-nowrap w-[130px]">Order ID</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Customer</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[160px]">Requested Breed</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Assigned Breeder</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[160px]">Linked Pet (Inventory)</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[160px]">Ops Agent</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Medical Location / Vet</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[150px] text-center">Document Journey</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[140px] text-center">Status</th>
-                <th className="py-3 px-4 whitespace-nowrap text-right min-w-[210px]">Dispatch Action</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Order ID</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Customer</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Breed</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Breeder</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Pet ID</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Agent</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Clinic / Vet</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap text-center">Docs</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap text-center">Status</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1063,7 +1063,7 @@ function OrdersContent() {
                     className="hover:bg-slate-50/70 transition-colors duration-150 h-[56px]"
                   >
                     {/* Order ID */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
@@ -1094,7 +1094,7 @@ function OrdersContent() {
                     </td>
 
                     {/* Customer - Link to Customers Tab */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap">
                       <Link
                         href={`/admin/customers?q=${encodeURIComponent(o.customerName)}`}
                         className="font-semibold text-slate-900 leading-tight hover:underline flex items-center gap-1 group w-fit"
@@ -1128,7 +1128,7 @@ function OrdersContent() {
                     </td>
 
                     {/* Requested Breed - Link to Category & Inventory */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap">
                       <Link
                         href={`/admin/categories?q=${encodeURIComponent(o.breed?.name || '')}`}
                         className="font-semibold text-slate-800 leading-tight hover:underline block w-fit"
@@ -1142,11 +1142,11 @@ function OrdersContent() {
                     </td>
 
                     {/* Assigned Vendor - Link to Vendors Tab */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap">
                       {o.vendor ? (
                         <Link
                           href={`/admin/vendors?q=${encodeURIComponent(o.vendor.name)}`}
-                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shadow-xs transition group"
+                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition group"
                           title="View breeder / seller details in Breeders & Sellers tab"
                         >
                           <Store className="w-3 h-3 mr-1 text-slate-500 group-hover:text-slate-800 flex-shrink-0" />
@@ -1158,11 +1158,11 @@ function OrdersContent() {
                     </td>
 
                     {/* Linked Pet - Seamless Clickable Bridge to Inventory */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap">
                       {o.pet ? (
                         <Link
                           href={`/admin/categories?q=${o.pet.petId}`}
-                          className="font-mono font-bold text-slate-900 hover:text-slate-700 text-[11px] bg-slate-100 hover:bg-slate-200 border border-slate-200 px-2.5 py-1 rounded-md shadow-xs inline-flex items-center gap-1.5 transition group"
+                          className="font-mono font-bold text-slate-900 hover:text-slate-700 text-[11px] bg-slate-100 hover:bg-slate-200 border border-slate-200 px-2.5 py-1 rounded-md inline-flex items-center gap-1.5 transition group"
                           title="Click to view full pet profile in Inventory"
                         >
                           <Layers className="w-3 h-3 text-slate-500 group-hover:scale-110 transition-transform" />
@@ -1176,12 +1176,12 @@ function OrdersContent() {
                     </td>
 
                     {/* Ops Agent - Link to Staff & Accounts */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap">
                       {o.agent ? (
                         <button
                           type="button"
                           onClick={() => setInspectingAgent({ id: o.agent.id, name: o.agent.name })}
-                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-sky-900 border border-slate-200 hover:border-sky-300 shadow-xs transition group cursor-pointer"
+                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-sky-900 border border-slate-200 hover:border-sky-300 transition group cursor-pointer"
                           title="Click to view Delivery Agent complete Delivered / Failed history & monthly ledger"
                         >
                           <Truck className="w-3 h-3 mr-1 text-slate-500 group-hover:text-sky-700 flex-shrink-0" />
@@ -1193,12 +1193,12 @@ function OrdersContent() {
                     </td>
 
                     {/* Medical Location / Vet Clinic Assignment */}
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap">
                       {o.vetClinicName ? (
                         <button
                           type="button"
                           onClick={() => openClinicModal(o)}
-                          className="inline-flex items-center text-left gap-1.5 px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition group shadow-2xs max-w-[190px]"
+                          className="inline-flex items-center text-left gap-1.5 px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition group max-w-[190px]"
                           title={`Click to edit clinic: ${o.vetClinicName}${o.vetDoctorName ? ` (${o.vetDoctorName})` : ''}`}
                         >
                           <Stethoscope className="w-3.5 h-3.5 text-teal-600 flex-shrink-0 group-hover:scale-110 transition-transform" />
@@ -1223,7 +1223,7 @@ function OrdersContent() {
                     </td>
 
                     {/* Document Journey (3 Physical Locations) */}
-                    <td className="py-3 px-4 whitespace-nowrap text-center">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap text-center">
                       <div className="inline-flex items-center gap-1 text-[10px] font-bold">
                         {/* 1. Kennel Origin Docs */}
                         <span
@@ -1271,12 +1271,12 @@ function OrdersContent() {
                     </td>
 
                     {/* Status Badge */}
-                    <td className="py-3 px-4 whitespace-nowrap text-center">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap text-center">
                       {getOrderStatusBadge(o.status, o)}
                     </td>
 
                     {/* Dispatch Action - State-Aware Clean Buttons */}
-                    <td className="py-3 px-4 whitespace-nowrap text-right">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap text-right">
                       <div className="inline-flex items-center justify-end gap-2">
                         {/* 1. ORDER_RECEIVED: Sourcing Choice */}
                         {o.status === 'ORDER_RECEIVED' && !o.petId && (
@@ -1290,14 +1290,14 @@ function OrdersContent() {
                                 setQuotedPriceInput(o.procurementCost ? String(o.procurementCost) : '');
                                 setAssigningVendorOrder(o);
                               }}
-                              className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition active:scale-95 shadow-xs"
+                              className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition active:scale-95"
                               title="Assign order to an approved, unexpired Breeder / Seller"
                             >
                               <Store className="w-3 h-3 mr-1 text-slate-500" /> Assign Breeder
                             </button>
                             <button
                               onClick={() => openAllocateModal(o)}
-                              className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95 shadow-xs"
+                              className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95"
                               title="Directly allocate an in-stock puppy from Inventory"
                             >
                               <Layers className="w-3 h-3 mr-1" /> Allocate In-Stock
@@ -1327,7 +1327,7 @@ function OrdersContent() {
                               setQuotedPriceInput(o.procurementCost ? String(o.procurementCost) : '');
                               setAssigningVendorOrder(o);
                             }}
-                            className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100 transition shadow-xs"
+                            className="inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100 transition"
                           >
                             <Store className="w-3 h-3 mr-1" /> Reassign Breeder
                           </button>
@@ -1337,7 +1337,7 @@ function OrdersContent() {
                         {((o.status === 'PET_ASSIGNED' || (o.status === 'VENDOR_ACCEPTED' && Boolean(o.petId))) && !o.agentId) && (
                           <button
                             onClick={() => openAssignAgentModal(o)}
-                            className="inline-flex items-center text-[11px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95 shadow-xs"
+                            className="inline-flex items-center text-[11px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95"
                           >
                             <Truck className="w-3 h-3 mr-1.5" /> Assign Agent &amp; Clinic
                           </button>
@@ -1361,7 +1361,7 @@ function OrdersContent() {
                           <Link
                             href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
-                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition shadow-2xs group"
+                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition group"
                             title="Live Tracking: Agent Assigned & Heading to Pickup"
                           >
                             <Truck className="w-3 h-3 mr-1 text-blue-600 animate-pulse" />
@@ -1374,7 +1374,7 @@ function OrdersContent() {
                           <Link
                             href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
-                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition shadow-2xs group"
+                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition group"
                             title="Live Swiggy Tracking: Dispatched for Pet Pickup"
                           >
                             <Truck className="w-3 h-3 mr-1 text-amber-600 animate-pulse" />
@@ -1387,7 +1387,7 @@ function OrdersContent() {
                           <Link
                             href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
-                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 transition shadow-2xs group"
+                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 transition group"
                             title="Live Tracking: Agent at Kennel Collecting Pet & Documents"
                           >
                             <Store className="w-3 h-3 mr-1 text-purple-600 animate-pulse" />
@@ -1400,7 +1400,7 @@ function OrdersContent() {
                           <Link
                             href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
-                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition shadow-2xs group"
+                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition group"
                             title="Live Swiggy Tracking: At Veterinary Diagnostics Center"
                           >
                             <Stethoscope className="w-3 h-3 mr-1 text-teal-600 animate-pulse" />
@@ -1413,7 +1413,7 @@ function OrdersContent() {
                           <Link
                             href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
-                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition shadow-2xs group"
+                            className="inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition group"
                             title="Live Swiggy Tracking: Out for Customer Delivery"
                           >
                             <Truck className="w-3 h-3 mr-1 text-indigo-600 animate-pulse" />
@@ -1426,7 +1426,7 @@ function OrdersContent() {
                           <button
                             type="button"
                             onClick={() => setResolvingOrder(o)}
-                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
                             title="Return to Breeder for replacement pet, switch breeder, or refund customer"
                           >
                             <AlertCircle className="w-3 h-3 mr-1 text-white" /> Resolve Fail / Refund / Reassign
@@ -1444,7 +1444,7 @@ function OrdersContent() {
                           <Link
                             href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
-                            className="text-emerald-700 font-bold text-[11px] inline-flex items-center px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200/80 transition shadow-2xs group"
+                            className="text-emerald-700 font-bold text-[11px] inline-flex items-center px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200/80 transition group"
                             title="Open Official Verified Customer Digital Certificate & Proof of Delivery Record"
                           >
                             <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600" />
@@ -1473,8 +1473,8 @@ function OrdersContent() {
                                 setPayoutNotesInput('');
                                 setPayoutError('');
                               }}
-                              className="inline-flex items-center text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition cursor-pointer shrink-0 animate-pulse"
-                              title="Pet arrived at medical center! Click to pay breeder via Razorpay / UTR"
+                              className="inline-flex items-center text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer shrink-0 animate-pulse"
+                              title="Pet arrived at medical center! Click to settle breeder payout via Bank UTR / Payment Ref"
                             >
                               <DollarSign className="w-3 h-3 mr-0.5 text-white" />
                               <span>Pay Breeder: ₹{o.procurementCost ? o.procurementCost.toLocaleString('en-IN') : 'Quote'}</span>
@@ -1534,7 +1534,7 @@ function OrdersContent() {
               </span>
               <button
                 onClick={() => setVisibleCount((prev) => Math.min(prev + 25, filteredOrders.length))}
-                className="ml-2 px-3 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-xs transition"
+                className="ml-2 px-3 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
               >
                 Load next 25 ({filteredOrders.length - visibleCount} more)
               </button>
@@ -1554,7 +1554,7 @@ function OrdersContent() {
           onClick={() => setAllocatingOrder(null)}
         >
           <div 
-            className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll"
+            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1642,7 +1642,7 @@ function OrdersContent() {
                   <button
                     type="submit"
                     disabled={allocateSubmitting || !selectedPetToAllocate}
-                    className="px-5 py-2 bg-purple-700 text-white rounded-xl text-xs font-bold hover:bg-purple-800 transition disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
+                    className="px-5 py-2 bg-purple-700 text-white rounded-xl text-xs font-bold hover:bg-purple-800 transition disabled:opacity-50 flex items-center gap-1.5"
                   >
                     {allocateSubmitting ? (
                       <>
@@ -1667,7 +1667,7 @@ function OrdersContent() {
           onClick={() => setIsCreateModalOpen(false)}
         >
           <div 
-            className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll"
+            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1928,7 +1928,7 @@ function OrdersContent() {
           onClick={() => setAssigningVendorOrder(null)}
         >
           <div 
-            className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
+            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -2009,7 +2009,7 @@ function OrdersContent() {
           onClick={() => setAssigningAgentOrder(null)}
         >
           <div 
-            className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
+            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -2128,7 +2128,7 @@ function OrdersContent() {
           onClick={() => setAssigningClinicOrder(null)}
         >
           <div 
-            className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
+            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -2279,7 +2279,7 @@ function OrdersContent() {
                 <button
                   type="submit"
                   disabled={clinicSubmitting || !clinicNameInput.trim()}
-                  className="px-5 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold hover:bg-teal-700 transition disabled:opacity-50 flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="px-5 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold hover:bg-teal-700 transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                 >
                   {clinicSubmitting ? (
                     <>
@@ -2301,11 +2301,11 @@ function OrdersContent() {
       ======================================================== */}
       {inspectingOrderDossier && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn">
-          <div className="card-clean bg-white border border-slate-200/90 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp">
+          <div className="card-clean bg-white border border-slate-200/90 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp">
             {/* Modal Header */}
             <div className="p-5 md:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold shadow-2xs">
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div>
@@ -2329,7 +2329,7 @@ function OrdersContent() {
                     setInspectingOrderDossier(null);
                     setOverwritingOrderId(id);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition cursor-pointer"
                   title="Admin Overwrite: Modify or re-submit any detail on this order"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -2367,7 +2367,7 @@ function OrdersContent() {
             <div className="p-5 md:p-6 overflow-y-auto space-y-6 text-xs">
               {/* Stepper Timeline Header */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 select-none">
-                <div className="p-2 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+                <div className="p-2 rounded-xl bg-white border border-slate-200 space-y-0.5">
                   <div className="flex items-center justify-between text-[10px] font-bold text-amber-700 uppercase">
                     <span>1. Origin</span>
                     <Store className="w-3 h-3 text-amber-600" />
@@ -2377,7 +2377,7 @@ function OrdersContent() {
                   </div>
                 </div>
 
-                <div className="p-2 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+                <div className="p-2 rounded-xl bg-white border border-slate-200 space-y-0.5">
                   <div className="flex items-center justify-between text-[10px] font-bold text-blue-700 uppercase">
                     <span>2. Agent Custody</span>
                     <Truck className="w-3 h-3 text-blue-600" />
@@ -2387,7 +2387,7 @@ function OrdersContent() {
                   </div>
                 </div>
 
-                <div className="p-2 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+                <div className="p-2 rounded-xl bg-white border border-slate-200 space-y-0.5">
                   <div className="flex items-center justify-between text-[10px] font-bold text-teal-700 uppercase">
                     <span>3. Medical Center</span>
                     <Stethoscope className="w-3 h-3 text-teal-600" />
@@ -2397,7 +2397,7 @@ function OrdersContent() {
                   </div>
                 </div>
 
-                <div className="p-2 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+                <div className="p-2 rounded-xl bg-white border border-slate-200 space-y-0.5">
                   <div className="flex items-center justify-between text-[10px] font-bold text-emerald-700 uppercase">
                     <span>4. Destination</span>
                     <CheckCircle2 className="w-3 h-3 text-emerald-600" />
@@ -2886,7 +2886,7 @@ function OrdersContent() {
                           setPayoutNotesInput('');
                           setPayoutError('');
                         }}
-                        className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                        className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                       >
                         <DollarSign className="w-3.5 h-3.5" />
                         <span>Disburse & Record Payout Now</span>
@@ -2907,7 +2907,7 @@ function OrdersContent() {
                     setInspectingOrderDossier(null);
                     setOverwritingOrderId(id);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition cursor-pointer"
                   title="Admin Overwrite: Modify or re-submit any detail on this order"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -2916,7 +2916,7 @@ function OrdersContent() {
                 <Link
                   href={`/records/${inspectingOrderDossier.orderId}${inspectingOrderDossier.qrAccessToken ? `?t=${encodeURIComponent(inspectingOrderDossier.qrAccessToken)}` : ''}`}
                   target="_blank"
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition shadow-xs inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition inline-flex items-center gap-1.5"
                 >
                   <QrCode className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Public QR Provenance Pass</span>
@@ -2924,7 +2924,7 @@ function OrdersContent() {
                 <Link
                   href={`/certificate/${inspectingOrderDossier.orderId}${inspectingOrderDossier.qrAccessToken ? `?t=${encodeURIComponent(inspectingOrderDossier.qrAccessToken)}` : ''}`}
                   target="_blank"
-                  className="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 transition shadow-xs inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 transition inline-flex items-center gap-1.5"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print A4 Certificate</span>
@@ -2937,7 +2937,7 @@ function OrdersContent() {
                         setRevertTarget('ORDER_RECEIVED');
                         setRevertReason('');
                       }}
-                      className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
                       title="Revert order across Admin, Breeder, Pet & Delivery Agent accounts cleanly"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -2949,7 +2949,7 @@ function OrdersContent() {
               <button
                 type="button"
                 onClick={() => setInspectingOrderDossier(null)}
-                className="px-5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer shadow-xs"
+                className="px-5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
               >
                 Close Dossier
               </button>
@@ -2967,7 +2967,7 @@ function OrdersContent() {
           onClick={() => setSettlingPayoutOrder(null)}
         >
           <div
-            className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp bg-white border border-slate-200"
+            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp bg-white border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -2998,7 +2998,7 @@ function OrdersContent() {
             )}
 
             {/* Vendor Beneficiary Bank Details Card with One-Click Copy */}
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/60 border border-indigo-200/80 space-y-3 text-xs shadow-xs">
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/60 border border-indigo-200/80 space-y-3 text-xs">
               <div className="flex items-center justify-between font-bold text-slate-900 border-b border-indigo-100 pb-2.5">
                 <span className="flex items-center gap-1.5 text-indigo-950">
                   <Building2 className="w-4 h-4 text-indigo-600" />
@@ -3013,7 +3013,7 @@ function OrdersContent() {
               {/* Grid of Bank Details with One-Click Copy Buttons */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {/* 1. Beneficiary Name */}
-                <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between shadow-2xs">
+                <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between">
                   <div className="min-w-0 pr-2">
                     <span className="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">Beneficiary Name</span>
                     <span className="font-bold text-slate-900 text-xs truncate block" title={settlingPayoutOrder.vendor?.bankAccountName || settlingPayoutOrder.vendor?.name}>
@@ -3032,7 +3032,7 @@ function OrdersContent() {
                 </div>
 
                 {/* 2. Bank Name */}
-                <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                <div className="p-2.5 rounded-xl bg-white border border-slate-200/80">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">Bank Name</span>
                   <span className="font-bold text-slate-900 text-xs">
                     {settlingPayoutOrder.vendor?.bankName || (settlingPayoutOrder.vendor?.bankDetailsDoc ? 'Check Uploaded Document' : 'Pending Verification')}
@@ -3040,7 +3040,7 @@ function OrdersContent() {
                 </div>
 
                 {/* 3. Bank Account Number with One-Click Copy */}
-                <div className="p-2.5 rounded-xl bg-white border border-indigo-200 ring-1 ring-indigo-200/60 flex items-center justify-between shadow-2xs">
+                <div className="p-2.5 rounded-xl bg-white border border-indigo-200 ring-1 ring-indigo-200/60 flex items-center justify-between">
                   <div className="min-w-0 pr-2">
                     <span className="text-[10px] font-bold uppercase text-indigo-700 block tracking-wider">Account Number</span>
                     <span className={`font-mono font-black text-sm tracking-wider ${settlingPayoutOrder.vendor?.bankAccountNumber ? 'text-slate-900' : 'text-slate-400 font-normal italic'}`}>
@@ -3051,7 +3051,7 @@ function OrdersContent() {
                     <button
                       type="button"
                       onClick={() => handleCopyBankDetail(settlingPayoutOrder.vendor.bankAccountNumber, 'acc')}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95"
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95"
                       title="Copy Account Number"
                     >
                       {copiedBankField === 'acc' ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5 text-white" />}
@@ -3063,7 +3063,7 @@ function OrdersContent() {
                 </div>
 
                 {/* 4. IFSC Code with One-Click Copy */}
-                <div className="p-2.5 rounded-xl bg-white border border-indigo-200 ring-1 ring-indigo-200/60 flex items-center justify-between shadow-2xs">
+                <div className="p-2.5 rounded-xl bg-white border border-indigo-200 ring-1 ring-indigo-200/60 flex items-center justify-between">
                   <div className="min-w-0 pr-2">
                     <span className="text-[10px] font-bold uppercase text-indigo-700 block tracking-wider">IFSC Code</span>
                     <span className={`font-mono font-black text-sm tracking-wider uppercase ${settlingPayoutOrder.vendor?.bankIfsc ? 'text-slate-900' : 'text-slate-400 font-normal italic'}`}>
@@ -3074,7 +3074,7 @@ function OrdersContent() {
                     <button
                       type="button"
                       onClick={() => handleCopyBankDetail(settlingPayoutOrder.vendor.bankIfsc, 'ifsc')}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95"
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95"
                       title="Copy IFSC Code"
                     >
                       {copiedBankField === 'ifsc' ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5 text-white" />}
@@ -3109,7 +3109,7 @@ function OrdersContent() {
               <div className="space-y-0.5 leading-relaxed">
                 <span className="font-extrabold text-amber-900 block">Mode B: Assisted Disbursal (One-Click Copy)</span>
                 <p className="text-[11px] text-amber-800">
-                  Copy the vendor&apos;s verified bank account and IFSC code above into your <strong>Razorpay Dashboard</strong> (Payouts / Bank Transfer) or <strong>Bank Netbanking (IMPS / NEFT)</strong>. Once transferred, record the official Bank UTR or Payment Reference below to mark this escrow settlement complete.
+                  Copy the vendor&apos;s verified bank account and IFSC code above into your <strong>Payment Gateway</strong> (Payouts / Bank Transfer) or <strong>Bank Netbanking (IMPS / NEFT)</strong>. Once transferred, record the official Bank UTR or Payment Reference below to mark this escrow settlement complete.
                 </p>
               </div>
             </div>
@@ -3135,7 +3135,7 @@ function OrdersContent() {
 
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Razorpay Payment ID / Bank UTR Reference *
+                  Payment Transaction ID / Bank UTR Reference *
                 </label>
                 <input
                   type="text"
@@ -3146,7 +3146,7 @@ function OrdersContent() {
                   className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 bg-white"
                 />
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Enter the bank transfer UTR or Razorpay transaction reference to permanently clear vendor escrow.
+                  Enter the bank transfer UTR or payment transaction reference to permanently clear vendor escrow.
                 </p>
               </div>
 
@@ -3174,7 +3174,7 @@ function OrdersContent() {
                 <button
                   type="submit"
                   disabled={payoutSubmitting}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {payoutSubmitting ? (
                     <>
@@ -3228,7 +3228,7 @@ function OrdersContent() {
           onClick={() => setRevertingOrder(null)}
         >
           <div
-            className="card-clean max-w-lg w-full p-6 rounded-3xl bg-white shadow-2xl border border-slate-200 space-y-4 animate-scaleUp"
+            className="card-clean max-w-lg w-full p-6 rounded-3xl bg-white border border-slate-200 space-y-4 animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">

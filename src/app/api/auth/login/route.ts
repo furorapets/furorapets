@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Authentication database is unavailable. Please verify Turso environment configuration.',
+          error: 'Authentication database is unavailable. Please try again shortly.',
         },
         { status: 503 }
       );

@@ -80,7 +80,7 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
   return (
     <div className="min-h-screen bg-[#F4F5F9] flex flex-col antialiased text-slate-800">
       {/* Mobile Top Header */}
-      <div className="lg:hidden bg-white border-b border-slate-100 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+      <div className="lg:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center">
           <img
             src="/logo.png"
@@ -121,7 +121,7 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
               className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
               onClick={() => setIsMobileMenuOpen(false)}
             />
-            <div className="relative z-10 bg-white w-64 h-full shadow-2xl flex flex-col">
+            <div className="relative z-10 bg-white w-64 h-full border-r border-slate-200 flex flex-col">
               <DashboardSidebar
                 currentUser={currentUser}
                 onOpenChangePasswordModal={() => {
@@ -134,7 +134,7 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
         )}
 
         {/* Center Workspace Area */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        <main className="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 overflow-y-auto">
           {children}
         </main>
       </div>

@@ -83,7 +83,7 @@ export default function DeliveryAgentStatementModal({
       onClick={onClose}
     >
       <div
-        className="card-clean max-w-5xl w-full p-6 shadow-2xl space-y-5 rounded-3xl bg-white max-h-[92vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
+        className="card-clean max-w-5xl w-full p-6 space-y-5 rounded-3xl bg-white max-h-[92vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -168,7 +168,7 @@ export default function DeliveryAgentStatementModal({
                 onClick={() => setOutcomeFilter(f.id as any)}
                 className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${
                   outcomeFilter === f.id
-                    ? 'bg-sky-700 text-white shadow-2xs'
+                    ? 'bg-sky-700 text-white'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                 }`}
               >

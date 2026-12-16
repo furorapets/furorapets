@@ -345,7 +345,7 @@ function UsersContent() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition shadow-soft"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition"
         >
           Return to Dashboard
         </Link>
@@ -375,7 +375,7 @@ function UsersContent() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition shadow-xs active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95"
           >
             <UserPlus className="w-3.5 h-3.5" /> Create Staff Account
           </button>
@@ -461,7 +461,7 @@ function UsersContent() {
                 onClick={() => setRoleFilter(tab.id)}
                 className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
                   roleFilter === tab.id
-                    ? 'bg-slate-900 text-white shadow-xs'
+                    ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
                 }`}
               >
@@ -477,18 +477,18 @@ function UsersContent() {
       </div>
 
       {/* Users Table */}
-      <div className="card-clean overflow-hidden border border-slate-200/80 shadow-xs">
+      <div className="card-clean overflow-hidden border border-slate-200/80">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
-                <th className="py-3 px-4 whitespace-nowrap min-w-[170px]">Staff Member</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[120px]">Role</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[200px]">Login Email &amp; Contact</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[210px]">Security &amp; 2FA</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[120px]">Documents</th>
-                <th className="py-3 px-4 whitespace-nowrap min-w-[160px]">Field Hub / City</th>
-                <th className="py-3 px-4 whitespace-nowrap text-right min-w-[140px]">Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500 select-none">
+                <th className="py-2 px-2.5 whitespace-nowrap">Staff Member</th>
+                <th className="py-2 px-2.5 whitespace-nowrap">Role</th>
+                <th className="py-2 px-2.5 whitespace-nowrap">Login Email &amp; Contact</th>
+                <th className="py-2 px-2.5 whitespace-nowrap">Security &amp; 2FA</th>
+                <th className="py-2 px-2.5 whitespace-nowrap">Documents</th>
+                <th className="py-2 px-2.5 whitespace-nowrap">Field Hub / City</th>
+                <th className="py-2 px-2.5 whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -506,7 +506,7 @@ function UsersContent() {
                   return (
                     <tr key={u.id} className="hover:bg-slate-50/70 transition-colors h-[58px]">
                       {/* Name & Avatar */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
                           <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 uppercase">
                             {u.name?.[0] || 'U'}
@@ -530,10 +530,10 @@ function UsersContent() {
                       </td>
 
                       {/* Role Badge */}
-                      <td className="py-3 px-4 whitespace-nowrap">{getRoleBadge(u.role)}</td>
+                      <td className="py-2.5 px-2.5 whitespace-nowrap">{getRoleBadge(u.role)}</td>
 
                       {/* Login Email & Contact */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 text-slate-800 font-semibold font-mono text-[11px]">
                           <Mail className="w-3 h-3 text-blue-500 flex-shrink-0" />
                           <span>{u.email}</span>
@@ -547,7 +547,7 @@ function UsersContent() {
                       </td>
 
                       {/* Encryption & 2FA Status */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 flex-wrap">
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
                             <Lock className="w-2.5 h-2.5" /> Scrypt
@@ -582,7 +582,7 @@ function UsersContent() {
                       </td>
 
                       {/* Staff Compliance Documents */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setViewingStaffDocsUser(u)}
@@ -598,7 +598,7 @@ function UsersContent() {
                       </td>
 
                       {/* Field Hub / Location */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 text-slate-700 font-medium text-[11px]">
                           <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
                           <span className="truncate max-w-[180px]" title={u.assignedHub || u.address || 'Field Hub'}>
@@ -608,7 +608,7 @@ function UsersContent() {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 px-4 whitespace-nowrap text-right">
+                      <td className="py-2.5 px-2.5 whitespace-nowrap text-right">
                         <div className="inline-flex items-center justify-end gap-2">
                           {u.role === 'DELIVERY_AGENT' && (
                             <button
@@ -674,7 +674,7 @@ function UsersContent() {
           onClick={() => setIsCreateModalOpen(false)}
         >
           <div
-            className={`card-clean ${formData.role === 'VENDOR' ? 'max-w-2xl' : 'max-w-xl'} max-h-[90vh] w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 overflow-y-auto my-auto`}
+            className={`card-clean ${formData.role === 'VENDOR' ? 'max-w-2xl' : 'max-w-xl'} max-h-[90vh] w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 overflow-y-auto my-auto`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -733,7 +733,7 @@ function UsersContent() {
                         onClick={() => setFormData({ ...formData, role: r.id })}
                         className={`p-3 rounded-2xl border text-left transition flex flex-col justify-between ${
                           isSelected
-                            ? `${r.color} ring-2 ring-slate-900 font-bold shadow-xs`
+                            ? `${r.color} ring-2 ring-slate-900 font-bold`
                             : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                         }`}
                       >
@@ -930,7 +930,7 @@ function UsersContent() {
           onClick={() => setEditingStaff(null)}
         >
           <div
-            className="card-clean max-w-xl max-h-[90vh] overflow-y-auto w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 my-auto modal-content-scroll"
+            className="card-clean max-w-xl max-h-[90vh] overflow-y-auto w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 my-auto modal-content-scroll"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1096,7 +1096,7 @@ function UsersContent() {
                 <button
                   type="submit"
                   disabled={resetSubmitting}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50"
                 >
                   {resetSubmitting ? 'Saving Overwrite...' : 'Save Staff Changes'}
                 </button>
@@ -1109,7 +1109,7 @@ function UsersContent() {
       {/* Delete Confirmation Modal */}
       {deletingUser && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-sm w-full p-6 shadow-2xl space-y-4 rounded-3xl">
+          <div className="card-clean max-w-sm w-full p-6 space-y-4 rounded-3xl">
             <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
               <Trash2 className="w-5 h-5" />
             </div>
@@ -1150,7 +1150,7 @@ function UsersContent() {
       {/* Vendor Compliance Documents Inspector Modal */}
       {viewingVendorDocs && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-xl w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95">
+          <div className="card-clean max-w-xl w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2">
@@ -1312,7 +1312,7 @@ function UsersContent() {
           onClick={() => setViewingStaffDocsUser(null)}
         >
           <div
-            className="card-clean max-w-lg w-full p-6 shadow-2xl space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95"
+            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">

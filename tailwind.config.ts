@@ -21,9 +21,9 @@ const config: Config = {
         },
       },
       boxShadow: {
-        soft: "0 2px 14px -2px rgba(15, 23, 42, 0.03)",
-        card: "0 4px 24px -4px rgba(15, 23, 42, 0.04)",
-        floating: "0 12px 36px -6px rgba(15, 23, 42, 0.14)",
+        soft: "none",
+        card: "none",
+        floating: "none",
       },
       borderRadius: {
         "2.5xl": "1.25rem", // 20px
