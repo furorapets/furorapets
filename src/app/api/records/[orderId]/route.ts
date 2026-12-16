@@ -471,11 +471,11 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
         kciRegistered: order.pet.kciRegistered,
       } : {
         id: 'pending',
-        petId: 'ALLOCATION_IN_PROGRESS',
+        petId: order.status === 'CANCELLED_REFUNDED' ? 'CANCELLED_REFUNDED' : 'ALLOCATION_IN_PROGRESS',
         category: order.category?.name || 'Pets',
         breed: order.breed?.name || 'Registered Breed',
         dob: null,
-        age: 'Sourcing in Progress',
+        age: order.status === 'CANCELLED_REFUNDED' ? 'Order Cancelled' : 'Sourcing in Progress',
         sex: 'Standard',
         colour: 'Standard',
         microchipNumber: null,

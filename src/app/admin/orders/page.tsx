@@ -1479,7 +1479,7 @@ function OrdersContent() {
                               <DollarSign className="w-3 h-3 mr-0.5 text-white" />
                               <span>Pay Breeder: ₹{o.procurementCost ? o.procurementCost.toLocaleString('en-IN') : 'Quote'}</span>
                             </button>
-                          ) : o.procurementCost ? (
+                          ) : o.procurementCost && o.status !== 'CANCELLED_REFUNDED' && o.paymentStatus !== 'REFUNDED' ? (
                             <span
                               className="inline-flex items-center text-[9px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 shrink-0"
                               title="Held in escrow until delivery agent delivers pet to medical center"

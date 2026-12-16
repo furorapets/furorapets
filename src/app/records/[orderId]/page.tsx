@@ -562,11 +562,20 @@ export default function VerifiedCustomerRecordPage() {
                 <h4 className="font-bold text-xs text-slate-900 truncate">
                   {record.customerName}
                 </h4>
+                {record.customerContact && (
+                  <p className="text-[10px] font-mono text-slate-400 truncate">
+                    {record.customerContact}
+                  </p>
+                )}
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   {record.deliveryAddress}
                 </p>
                 <div className="mt-2 text-[10px] font-bold flex items-center gap-1">
-                  {record.liveTracking.currentMilestone === 4 ? (
+                  {record.status === 'CANCELLED_REFUNDED' ? (
+                    <span className="text-rose-700 flex items-center gap-1">
+                      Cancelled &amp; Refunded
+                    </span>
+                  ) : record.liveTracking.currentMilestone === 4 ? (
                     <span className="text-emerald-700 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> Handover Complete
                     </span>
@@ -953,8 +962,17 @@ export default function VerifiedCustomerRecordPage() {
                     </h4>
                   </div>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 flex items-center gap-1">
-                  <HeartHandshake className="w-3 h-3" /> {deliveryRecord ? 'Delivered' : 'In Transit / Ready'}
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
+                  record.status === 'CANCELLED_REFUNDED'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : 'bg-purple-50 text-purple-700 border-purple-200'
+                }`}>
+                  <HeartHandshake className="w-3 h-3" />{' '}
+                  {record.status === 'CANCELLED_REFUNDED'
+                    ? 'Cancelled / Refunded'
+                    : deliveryRecord
+                    ? 'Delivered'
+                    : 'In Transit / Ready'}
                 </span>
               </div>
 

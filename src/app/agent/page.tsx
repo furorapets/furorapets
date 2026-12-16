@@ -158,7 +158,7 @@ export default function AgentDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl font-black text-slate-900">
-              {loading ? '...' : activeOrders.length}
+              {loading ? <span className="inline-block w-7 h-7 rounded-lg bg-slate-200 animate-pulse align-middle" /> : activeOrders.length}
             </span>
             <span className="text-xs text-slate-400 font-medium">in progress</span>
           </div>
@@ -179,7 +179,7 @@ export default function AgentDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl font-black text-amber-600">
-              {loading ? '...' : pendingPickups.length}
+              {loading ? <span className="inline-block w-7 h-7 rounded-lg bg-amber-100 animate-pulse align-middle" /> : pendingPickups.length}
             </span>
             <span className="text-xs text-slate-400 font-medium">at breeder facility</span>
           </div>
@@ -200,7 +200,7 @@ export default function AgentDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl font-black text-indigo-600">
-              {loading ? '...' : pendingMedical.length}
+              {loading ? <span className="inline-block w-7 h-7 rounded-lg bg-indigo-100 animate-pulse align-middle" /> : pendingMedical.length}
             </span>
             <span className="text-xs text-slate-400 font-medium">clinical checks</span>
           </div>
@@ -221,7 +221,7 @@ export default function AgentDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl font-black text-emerald-600">
-              {loading ? '...' : completedDeliveries.length}
+              {loading ? <span className="inline-block w-7 h-7 rounded-lg bg-emerald-100 animate-pulse align-middle" /> : completedDeliveries.length}
             </span>
             <span className="text-xs text-slate-400 font-medium">safe deliveries</span>
           </div>
@@ -324,7 +324,10 @@ export default function AgentDashboardPage() {
           <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: 'ALL', label: `All (${statementData?.orders?.length ?? orders.length})` },
-              { id: 'ACTIVE', label: `Active (${activeOrders.length})` },
+              {
+                id: 'ACTIVE',
+                label: `Active (${(statementData?.orders ?? orders).filter((o: any) => o.status !== 'DELIVERY_COMPLETED' && o.status !== 'CANCELLED_REFUNDED').length})`,
+              },
               { id: 'DELIVERED', label: `Delivered (${statementData?.summary?.deliveredCount ?? completedDeliveries.length})` },
               {
                 id: 'FAILED',

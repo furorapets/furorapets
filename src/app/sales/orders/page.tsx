@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -53,6 +53,7 @@ function SalesOrdersContent() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [createCatId, setCreateCatId] = useState('');
   const [createBreedId, setCreateBreedId] = useState('');
+  const hasInitializedCreateDefaults = useRef(false);
   const [createCustomerName, setCreateCustomerName] = useState('');
   const [createCustomerContact, setCreateCustomerContact] = useState('');
   const [createCustomerEmail, setCreateCustomerEmail] = useState('');
@@ -100,11 +101,13 @@ function SalesOrdersContent() {
         });
       }
       if (catsData.success) {
-        setCategories(catsData.data || []);
-        if (catsData.data?.length > 0 && !createCatId) {
-          setCreateCatId(catsData.data[0].id);
-          if (catsData.data[0].breeds?.length > 0) {
-            setCreateBreedId(catsData.data[0].breeds[0].id);
+        const cats = catsData.data || [];
+        setCategories(cats);
+        if (cats.length > 0 && !hasInitializedCreateDefaults.current) {
+          hasInitializedCreateDefaults.current = true;
+          setCreateCatId(cats[0].id);
+          if (cats[0].breeds?.length > 0) {
+            setCreateBreedId(cats[0].breeds[0].id);
           }
         }
       }
@@ -242,14 +245,35 @@ function SalesOrdersContent() {
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Failed to save coordination note');
       }
+      const trimmedNote = salesNoteText.trim();
+      const appliedTag = salesNoteTag;
+      const wasRefundReq = salesRefundRequested;
       setSalesNoteText('');
       setSalesNoteTag('');
       setSalesRefundRequested(false);
       setNoteFeedback(
-        salesRefundRequested
+        wasRefundReq
           ? 'Note saved and HQ Admin alerted for refund review.'
           : 'Coordination call note added to booking timeline.'
       );
+      setInspectingOrder((curr: any | null) => {
+        if (!curr || curr.id !== inspectingOrder.id) return curr;
+        const syntheticAudit = {
+          id: `local_${Date.now()}`,
+          action: wasRefundReq ? 'SALES_REFUND_REQUESTED' : 'SALES_NOTE_ADDED',
+          fromState: curr.status,
+          toState: curr.status,
+          actorName: currentUser?.name || 'Sales Executive',
+          actorRole: currentUser?.role || 'SALES',
+          timestamp: new Date().toISOString(),
+          meta: { note: trimmedNote, tag: appliedTag || undefined, refundRequested: wasRefundReq },
+        };
+        return {
+          ...curr,
+          internalNotes: data.data?.internalNotes || curr.internalNotes,
+          auditLogs: [syntheticAudit, ...(Array.isArray(curr.auditLogs) ? curr.auditLogs : [])],
+        };
+      });
       await loadData(true);
     } catch (err: any) {
       setNoteFeedback(`Error: ${err.message}`);
@@ -912,7 +936,7 @@ function SalesOrdersContent() {
                           {order.agent.assignedHub && (
                             <div className="text-[10px] text-slate-500">Hub: {order.agent.assignedHub}</div>
                           )}
-                          {order.estimatedDeliveryTime && (
+                          {order.estimatedDeliveryTime && !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(order.status) && (
                             <div className="text-[10px] font-semibold text-emerald-700">ETA: {order.estimatedDeliveryTime}</div>
                           )}
                         </div>

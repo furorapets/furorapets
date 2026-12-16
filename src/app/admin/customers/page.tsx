@@ -269,7 +269,7 @@ function CustomersContent() {
   const [inspectingCustomer, setInspectingCustomer] = useState<any | null>(null);
   const [resolvingOrder, setResolvingOrder] = useState<any | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
-  const [editCustomerForm, setEditCustomerForm] = useState({ name: '', email: '', phone: '', address: '' });
+  const [editCustomerForm, setEditCustomerForm] = useState({ name: '', email: '', phone: '', address: '', password: '' });
   const [editCustSubmitting, setEditCustSubmitting] = useState(false);
   const [editCustError, setEditCustError] = useState('');
 
@@ -1176,6 +1176,7 @@ function CustomersContent() {
                                   email: c.email || '',
                                   phone: c.phone || '',
                                   address: c.address || '',
+                                  password: '',
                                 });
                                 setEditCustError('');
                               }}
@@ -2420,10 +2421,23 @@ function CustomersContent() {
                 setEditCustSubmitting(true);
                 setEditCustError('');
                 try {
+                  if (editCustomerForm.password.trim() && editCustomerForm.password.trim().length < 6) {
+                    throw new Error('Portal password must be at least 6 characters.');
+                  }
+                  const payload: Record<string, any> = {
+                    name: editCustomerForm.name,
+                    email: editCustomerForm.email,
+                    phone: editCustomerForm.phone,
+                    address: editCustomerForm.address,
+                  };
+                  if (editCustomerForm.password.trim()) {
+                    payload.password = editCustomerForm.password.trim();
+                    payload.sendCredentialsEmail = false;
+                  }
                   const res = await fetch(`/api/users/${editingCustomer.id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(editCustomerForm),
+                    body: JSON.stringify(payload),
                   });
                   const data = await res.json();
                   if (!res.ok || !data.success) throw new Error(data.error || 'Failed to overwrite customer');
@@ -2472,6 +2486,16 @@ function CustomersContent() {
                   rows={2}
                   value={editCustomerForm.address}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, address: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Set / Reset Customer Login Password (Optional)</label>
+                <input
+                  type="password"
+                  placeholder="Min 6 characters (leave blank to keep unchanged)"
+                  value={editCustomerForm.password}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, password: e.target.value })}
                   className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
                 />
               </div>

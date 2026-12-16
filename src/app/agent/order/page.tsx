@@ -616,6 +616,7 @@ function AgentOrderWorkflowContent() {
   const [deliveryAck, setDeliveryAck] = useState('Customer verified pet health and accepted companion handover safely.');
   const [otpSending, setOtpSending] = useState(false);
   const [otpStatusMsg, setOtpStatusMsg] = useState('');
+  const [deliveryError, setDeliveryError] = useState('');
   const [stageQrData, setStageQrData] = useState<{ qrCodeUrl: string; verificationUrl: string } | null>(null);
 
   // Load agent orders (auto-clears stale selectedOrder when reverted/reassigned by Admin)
@@ -762,6 +763,7 @@ function AgentOrderWorkflowContent() {
 
     setDeliveryOtp('');
     setOtpStatusMsg('');
+    setDeliveryError('');
     setStageQrData(null);
 
     if (
@@ -1056,11 +1058,13 @@ function AgentOrderWorkflowContent() {
       if (!res.ok) throw new Error(data.error || 'Failed to submit inspection');
 
       alert(
-        `Pickup inspection submitted: ${
-          result === 'ACCEPT'
-            ? 'PASSED! Documents and pet collected. Moving to Partner Medical Center.'
-            : 'FAILED! Pet rejected and retained by vendor.'
-        }`
+        isStage2Update
+          ? data.message || 'Kennel pickup inspection and compliance documents updated cleanly.'
+          : `Pickup inspection submitted: ${
+              result === 'ACCEPT'
+                ? 'PASSED! Documents and pet collected. Moving to Partner Medical Center.'
+                : 'FAILED! Pet rejected and retained by vendor.'
+            }`
       );
       await loadData();
     } catch (err: any) {
@@ -1139,11 +1143,13 @@ function AgentOrderWorkflowContent() {
 
       setIsMedicalFailModalOpen(false);
       alert(
-        `Medical examination: ${
-          result === 'APPROVED'
-            ? 'APPROVED! Pet is certified Fit-for-Travel. Advance to Customer Doorstep Handover.'
-            : 'FAILED! Pet quarantined and returned.'
-        }`
+        isStage3Update
+          ? data.message || 'Medical clearance documents and clinic details updated cleanly.'
+          : `Medical examination: ${
+              result === 'APPROVED'
+                ? 'APPROVED! Pet is certified Fit-for-Travel. Advance to Customer Doorstep Handover.'
+                : 'FAILED! Pet quarantined and returned.'
+            }`
       );
       await loadData();
     } catch (err: any) {
@@ -1169,9 +1175,11 @@ function AgentOrderWorkflowContent() {
         throw new Error(data.error || 'Failed to dispatch delivery OTP');
       }
       setOtpStatusMsg(data.message || '6-digit Delivery OTP emailed to Customer & HQ Admin.');
-      await loadData(true);
+      setDeliveryError('');
+      setOtpSending(false);
+      void loadData(true);
     } catch (err: any) {
-      alert(err.message || 'Unable to send OTP');
+      setDeliveryError(err.message || 'Unable to send OTP');
     } finally {
       setOtpSending(false);
     }
@@ -1180,20 +1188,21 @@ function AgentOrderWorkflowContent() {
   // Stage 4 Action: Complete Final Delivery with Verified Email OTP, Handover Photo & Signed Customer Document
   const handleCompleteDelivery = async () => {
     if (!selectedOrder) return;
+    setDeliveryError('');
     if (!deliveryOtp.trim()) {
-      alert('Please enter the 6-digit Customer / Admin fallback Email OTP before completing delivery.');
+      setDeliveryError('Please enter the 6-digit Customer / Admin fallback Email OTP before completing delivery.');
       return;
     }
     if (!deliveryCustId.trim()) {
-      alert('Recipient Government ID / verification detail is mandatory.');
+      setDeliveryError('Recipient Government ID / verification detail is mandatory.');
       return;
     }
     if (!deliveryPhoto.trim()) {
-      alert('Customer doorstep handover photo is mandatory.');
+      setDeliveryError('Customer doorstep handover photo is mandatory.');
       return;
     }
     if (!deliverySignature.trim()) {
-      alert('Signed Customer Handover Document upload/photo is mandatory.');
+      setDeliveryError('Signed Customer Handover Document upload/photo is mandatory.');
       return;
     }
 
@@ -1216,11 +1225,12 @@ function AgentOrderWorkflowContent() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to complete delivery');
 
+      setDeliveryError('');
       alert('Delivery successfully completed! Proof of Delivery registered, Customer QR email sent, and Certificate issued.');
       setActiveStageTab(null);
       await loadData();
     } catch (err: any) {
-      alert(err.message);
+      setDeliveryError(err.message || 'Failed to complete delivery');
     } finally {
       setSubmitting(false);
     }
@@ -2432,7 +2442,19 @@ function AgentOrderWorkflowContent() {
                   <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-2.5">
                     <button
                       type="button"
-                      onClick={() => setIsMedicalFailModalOpen(true)}
+                      onClick={() => {
+                        if (parvoTestResult === 'POSITIVE') {
+                          setMedicalFailReason('Canine Parvovirus (CPV) Positive');
+                        } else if (distemperTestResult === 'POSITIVE') {
+                          setMedicalFailReason('Canine Distemper (CDV) Positive');
+                        } else if (coronaTestResult === 'POSITIVE') {
+                          setMedicalFailReason('Canine Coronavirus (CCV) Positive');
+                        }
+                        if (medicalNotes.trim() && !medicalFailNotes.trim()) {
+                          setMedicalFailNotes(medicalNotes.trim());
+                        }
+                        setIsMedicalFailModalOpen(true);
+                      }}
                       disabled={submitting}
                       className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition disabled:opacity-50 cursor-pointer"
                     >
@@ -2621,7 +2643,10 @@ function AgentOrderWorkflowContent() {
                         type="text"
                         maxLength={6}
                         value={deliveryOtp}
-                        onChange={(e) => setDeliveryOtp(e.target.value.replace(/[^0-9]/g, ''))}
+                        onChange={(e) => {
+                          setDeliveryOtp(e.target.value.replace(/[^0-9]/g, ''));
+                          if (deliveryError) setDeliveryError('');
+                        }}
                         className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-mono font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 bg-white"
                         placeholder="Enter 6-digit OTP"
                         required
@@ -2702,6 +2727,13 @@ function AgentOrderWorkflowContent() {
                       required
                     />
                   </div>
+
+                  {deliveryError && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <span>{deliveryError}</span>
+                    </div>
+                  )}
 
                   <div className="pt-3 border-t border-slate-100 flex justify-end">
                     <button
