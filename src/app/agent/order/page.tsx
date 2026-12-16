@@ -449,7 +449,7 @@ function AgentDocumentUpload({
         </div>
       ) : value ? (
         /* Uploaded Document Card with Clean Non-Overlapping Wrapping */
-        <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition">
+        <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex flex-col gap-2 transition">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {isImageFile && !imgError ? (
               <div className="w-9 h-9 rounded-lg overflow-hidden border border-emerald-200 bg-slate-100 flex-shrink-0">
@@ -476,7 +476,7 @@ function AgentDocumentUpload({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0 self-end sm:self-center">
+          <div className="flex items-center justify-end gap-1.5 flex-shrink-0 border-t border-emerald-100/80 pt-1.5">
             <a
               href={value}
               target="_blank"

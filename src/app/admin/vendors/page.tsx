@@ -760,22 +760,23 @@ function VendorsContent() {
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
-            {allCategories.length > 0 && (
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                aria-label="Filter breeders by category"
-                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
-              >
-                <option value="ALL">All Categories</option>
-                {allCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
           </div>
+
+          {allCategories.length > 0 && (
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              aria-label="Filter breeders by category"
+              className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900 shrink-0"
+            >
+              <option value="ALL">All Categories</option>
+              {allCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {/* Status Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5">

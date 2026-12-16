@@ -3040,10 +3040,10 @@ function OrdersContent() {
                 </div>
 
                 {/* 3. Bank Account Number with One-Click Copy */}
-                <div className="p-2.5 rounded-xl bg-white border border-indigo-200 ring-1 ring-indigo-200/60 flex items-center justify-between">
-                  <div className="min-w-0 pr-2">
+                <div className="p-2.5 rounded-xl bg-white border border-indigo-200 ring-1 ring-indigo-200/60 flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
                     <span className="text-[10px] font-bold uppercase text-indigo-700 block tracking-wider">Account Number</span>
-                    <span className={`font-mono font-black text-sm tracking-wider ${settlingPayoutOrder.vendor?.bankAccountNumber ? 'text-slate-900' : 'text-slate-400 font-normal italic'}`}>
+                    <span className={`block font-mono font-bold text-xs break-all ${settlingPayoutOrder.vendor?.bankAccountNumber ? 'text-slate-900' : 'text-slate-400 font-normal italic'}`}>
                       {settlingPayoutOrder.vendor?.bankAccountNumber || (settlingPayoutOrder.vendor?.bankDetailsDoc ? 'Refer to attached cheque' : 'Not Provided')}
                     </span>
                   </div>
@@ -3051,22 +3051,22 @@ function OrdersContent() {
                     <button
                       type="button"
                       onClick={() => handleCopyBankDetail(settlingPayoutOrder.vendor.bankAccountNumber, 'acc')}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95"
+                      className="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
                       title="Copy Account Number"
                     >
-                      {copiedBankField === 'acc' ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5 text-white" />}
+                      {copiedBankField === 'acc' ? <Check className="w-3 h-3 text-white" /> : <Copy className="w-3 h-3 text-white" />}
                       <span>{copiedBankField === 'acc' ? 'Copied!' : 'Copy A/C'}</span>
                     </button>
                   ) : (
-                    <span className="text-[10px] text-slate-400 italic">No A/C #</span>
+                    <span className="text-[10px] text-slate-400 italic shrink-0">No A/C #</span>
                   )}
                 </div>
 
                 {/* 4. IFSC Code with One-Click Copy */}
-                <div className="p-2.5 rounded-xl bg-white border border-indigo-200 ring-1 ring-indigo-200/60 flex items-center justify-between">
-                  <div className="min-w-0 pr-2">
+                <div className="p-2.5 rounded-xl bg-white border border-indigo-200 ring-1 ring-indigo-200/60 flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
                     <span className="text-[10px] font-bold uppercase text-indigo-700 block tracking-wider">IFSC Code</span>
-                    <span className={`font-mono font-black text-sm tracking-wider uppercase ${settlingPayoutOrder.vendor?.bankIfsc ? 'text-slate-900' : 'text-slate-400 font-normal italic'}`}>
+                    <span className={`block font-mono font-bold text-xs break-all uppercase ${settlingPayoutOrder.vendor?.bankIfsc ? 'text-slate-900' : 'text-slate-400 font-normal italic'}`}>
                       {settlingPayoutOrder.vendor?.bankIfsc || (settlingPayoutOrder.vendor?.bankDetailsDoc ? 'Refer to attached cheque' : 'Not Provided')}
                     </span>
                   </div>
@@ -3074,14 +3074,14 @@ function OrdersContent() {
                     <button
                       type="button"
                       onClick={() => handleCopyBankDetail(settlingPayoutOrder.vendor.bankIfsc, 'ifsc')}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95"
+                      className="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
                       title="Copy IFSC Code"
                     >
-                      {copiedBankField === 'ifsc' ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5 text-white" />}
+                      {copiedBankField === 'ifsc' ? <Check className="w-3 h-3 text-white" /> : <Copy className="w-3 h-3 text-white" />}
                       <span>{copiedBankField === 'ifsc' ? 'Copied!' : 'Copy IFSC'}</span>
                     </button>
                   ) : (
-                    <span className="text-[10px] text-slate-400 italic">No IFSC</span>
+                    <span className="text-[10px] text-slate-400 italic shrink-0">No IFSC</span>
                   )}
                 </div>
               </div>
