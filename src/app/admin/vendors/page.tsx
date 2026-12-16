@@ -637,7 +637,7 @@ function VendorsContent() {
           }`}
         >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Breeders / Sellers</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">Total Breeders</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.total}</p>
             <span className="text-[9px] text-slate-400 font-medium">All accounts</span>
           </div>
@@ -653,9 +653,9 @@ function VendorsContent() {
           }`}
         >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-sky-600">New Registered</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-sky-600 whitespace-nowrap">New Registered</p>
             <p className="text-xl font-extrabold text-sky-900 mt-0.5">{metrics.draft}</p>
-            <span className="text-[9px] text-sky-600 font-medium">OTP Verified • In Wizard</span>
+            <span className="text-[9px] text-sky-600 font-medium">In Onboarding</span>
           </div>
           <div className="w-8 h-8 rounded-md bg-sky-100 flex items-center justify-center text-sky-600">
             <Sparkles className="w-4 h-4" />
@@ -780,11 +780,11 @@ function VendorsContent() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500 select-none">
-                <th className="py-2.5 px-3 whitespace-nowrap">Breeder / Seller</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Contact &amp; Location</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Categories &amp; Stock</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Status &amp; Compliance</th>
-                <th className="py-2.5 px-3 whitespace-nowrap text-right">Actions</th>
+                <th className="py-2.5 px-2.5">Breeder / Seller</th>
+                <th className="py-2.5 px-2.5">Contact &amp; Location</th>
+                <th className="py-2.5 px-2.5">Categories &amp; Stock</th>
+                <th className="py-2.5 px-2.5">Status &amp; Compliance</th>
+                <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -818,7 +818,7 @@ function VendorsContent() {
                   return (
                     <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* 1. Breeder / Seller */}
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-2.5">
                         <div className="flex items-center gap-2">
                           <div
                             className={`w-7 h-7 rounded flex items-center justify-center font-bold text-xs flex-shrink-0 border ${
@@ -834,7 +834,7 @@ function VendorsContent() {
                               <button
                                 type="button"
                                 onClick={() => setStatementVendorId(v.id)}
-                                className="font-bold text-slate-900 hover:text-indigo-700 hover:underline leading-tight text-xs truncate max-w-[180px] text-left cursor-pointer"
+                                className="font-bold text-slate-900 hover:text-indigo-700 hover:underline leading-tight text-xs truncate max-w-[155px] text-left cursor-pointer"
                                 title={`Open complete statement & payout ledger for ${v.name}`}
                               >
                                 {v.name}
@@ -846,7 +846,7 @@ function VendorsContent() {
                               )}
                             </div>
                             <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-400">
-                              <span className="font-mono truncate max-w-[125px]">{v.kennelRegNumber || v.id}</span>
+                              <span className="font-mono truncate max-w-[110px]">{v.kennelRegNumber || v.id}</span>
                               {v.createdAt && (
                                 <span className="whitespace-nowrap">
                                   • {new Date(v.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
@@ -858,23 +858,22 @@ function VendorsContent() {
                       </td>
 
                       {/* 2. Contact & Location */}
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-2.5">
                         <div className="text-[11px] min-w-0">
                           <div className="flex items-center text-slate-700 font-medium">
                             <Mail className="w-3 h-3 mr-1 text-slate-400 flex-shrink-0" />
-                            <span className="truncate max-w-[180px]" title={v.email}>{v.email}</span>
+                            <span className="truncate max-w-[155px]" title={v.email}>{v.email}</span>
                           </div>
                           {(v.phone || v.address) && (
-                            <div className="flex items-center text-slate-500 text-[10px] mt-0.5 gap-1.5 whitespace-nowrap">
+                            <div className="flex flex-wrap items-center text-slate-500 text-[10px] mt-0.5 gap-x-1.5 gap-y-0.5">
                               {v.phone && (
-                                <span className="flex items-center">
+                                <span className="flex items-center whitespace-nowrap">
                                   <Phone className="w-2.5 h-2.5 mr-1 text-slate-400 flex-shrink-0" />
                                   <span>{v.phone}</span>
                                 </span>
                               )}
-                              {v.phone && v.address && <span className="text-slate-300">•</span>}
                               {v.address && (
-                                <span className="truncate max-w-[95px] text-slate-400" title={v.address}>
+                                <span className="truncate max-w-[80px] text-slate-400" title={v.address}>
                                   {v.address}
                                 </span>
                               )}
@@ -895,9 +894,9 @@ function VendorsContent() {
                       </td>
 
                       {/* 3. Categories & Stock */}
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-2.5">
                         <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1 max-w-[160px]">
+                          <div className="flex flex-wrap items-center gap-1 max-w-[135px]">
                             {assignedNames.length > 0 ? (
                               assignedNames.slice(0, 3).map((name) => (
                                 <span
@@ -936,9 +935,9 @@ function VendorsContent() {
                       </td>
 
                       {/* 4. Status & Compliance */}
-                      <td className="py-2.5 px-3 whitespace-nowrap">
+                      <td className="py-2.5 px-2.5">
                         <div className="space-y-1">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1">
                             {getStatusBadge(v.onboardingStatus)}
                             <button
                               type="button"
@@ -980,7 +979,7 @@ function VendorsContent() {
                       </td>
 
                       {/* 5. Clean Primary CTA + Overflow Menu */}
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"

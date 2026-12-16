@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Truck,
@@ -32,6 +32,7 @@ export default function AgentDashboardPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>('ALL');
   const [historyFilter, setHistoryFilter] = useState<'ALL' | 'ACTIVE' | 'DELIVERED' | 'FAILED' | 'REDELIVERED'>('ALL');
   const [loading, setLoading] = useState(true);
+  const hasLoadedOnceRef = useRef(false);
 
   useEffect(() => {
     async function loadAgentOrders(silent = false) {
@@ -50,6 +51,7 @@ export default function AgentDashboardPage() {
           } else if (d.success && Array.isArray(d.data)) {
             setOrders(d.data);
           }
+          hasLoadedOnceRef.current = true;
         }
         if (stmtRes && stmtRes.ok) {
           const sd = await stmtRes.json();
@@ -62,7 +64,7 @@ export default function AgentDashboardPage() {
       }
     }
 
-    loadAgentOrders(orders.length > 0 || statementData !== null);
+    loadAgentOrders(hasLoadedOnceRef.current);
     const onFocus = () => loadAgentOrders(true);
     window.addEventListener('focus', onFocus);
     const interval = setInterval(() => {
