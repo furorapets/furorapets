@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
   Truck,
@@ -37,10 +37,10 @@ export default function AgentDashboardPage() {
     async function loadAgentOrders(silent = false) {
       if (!silent) setLoading(true);
       try {
-        const requests: Promise<Response>[] = [fetch('/api/orders')];
+        const requests: Promise<Response>[] = [fetch('/api/orders', { cache: 'no-store' })];
         if (currentUser?.id && currentUser?.role === 'DELIVERY_AGENT') {
           const monthQuery = selectedMonth !== 'ALL' ? `?month=${encodeURIComponent(selectedMonth)}` : '';
-          requests.push(fetch(`/api/agents/${encodeURIComponent(currentUser.id)}${monthQuery}`));
+          requests.push(fetch(`/api/agents/${encodeURIComponent(currentUser.id)}${monthQuery}`, { cache: 'no-store' }));
         }
         const [res, stmtRes] = await Promise.all(requests);
         if (res.ok) {
@@ -96,6 +96,29 @@ export default function AgentDashboardPage() {
   const completedDeliveries = orders.filter(
     (o) => o.status === 'DELIVERY_COMPLETED'
   );
+
+  const isTripActive = (o: any) =>
+    !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED', 'MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(o.status);
+  const isTripFailed = (o: any) =>
+    o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED' || Boolean(o.wasPreviouslyFailed);
+
+  const sourceTrips = useMemo(() => {
+    const baseTrips = Array.isArray(statementData?.orders) ? statementData.orders : orders;
+    if (selectedMonth === 'ALL') return baseTrips;
+    return baseTrips.filter((o: any) => {
+      if (o.monthKey) return o.monthKey === selectedMonth;
+      const d = new Date(o.deliveryRecord?.dateTime || o.updatedAt || o.createdAt);
+      if (Number.isNaN(d.getTime())) return false;
+      const key = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+      })
+        .format(d)
+        .slice(0, 7);
+      return key === selectedMonth;
+    });
+  }, [statementData, orders, selectedMonth]);
 
   return (
     <div className="space-y-8 select-none max-w-7xl mx-auto pb-12">
@@ -323,19 +346,19 @@ export default function AgentDashboardPage() {
         <div className="px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { id: 'ALL', label: `All (${statementData?.orders?.length ?? orders.length})` },
+              { id: 'ALL', label: `All (${sourceTrips.length})` },
+              { id: 'ACTIVE', label: `Active (${sourceTrips.filter(isTripActive).length})` },
               {
-                id: 'ACTIVE',
-                label: `Active (${(statementData?.orders ?? orders).filter((o: any) => o.status !== 'DELIVERY_COMPLETED' && o.status !== 'CANCELLED_REFUNDED').length})`,
+                id: 'DELIVERED',
+                label: `Delivered (${sourceTrips.filter((o: any) => o.status === 'DELIVERY_COMPLETED').length})`,
               },
-              { id: 'DELIVERED', label: `Delivered (${statementData?.summary?.deliveredCount ?? completedDeliveries.length})` },
               {
                 id: 'FAILED',
-                label: `Failed (${(statementData?.summary?.pickupFailedCount || 0) + (statementData?.summary?.medicalFailedCount || 0)})`,
+                label: `Failed (${sourceTrips.filter(isTripFailed).length})`,
               },
               {
                 id: 'REDELIVERED',
-                label: `Failed -> Re-delivered (${statementData?.summary?.failedThenRedeliveredCount || 0})`,
+                label: `Failed -> Re-delivered (${sourceTrips.filter((o: any) => Boolean(o.isFailedThenRedelivered)).length})`,
               },
             ].map((tab) => (
               <button
@@ -377,15 +400,10 @@ export default function AgentDashboardPage() {
           <div className="p-8 text-center text-xs text-slate-400">Loading assigned trips...</div>
         ) : (
           (() => {
-            const sourceTrips = Array.isArray(statementData?.orders) ? statementData.orders : orders;
             const visibleTrips = sourceTrips.filter((o: any) => {
-              if (historyFilter === 'ACTIVE') {
-                return !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED', 'MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(o.status);
-              }
+              if (historyFilter === 'ACTIVE') return isTripActive(o);
               if (historyFilter === 'DELIVERED') return o.status === 'DELIVERY_COMPLETED';
-              if (historyFilter === 'FAILED') {
-                return o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED' || o.wasPreviouslyFailed;
-              }
+              if (historyFilter === 'FAILED') return isTripFailed(o);
               if (historyFilter === 'REDELIVERED') return Boolean(o.isFailedThenRedelivered);
               return true;
             });
