@@ -304,7 +304,7 @@ function SalesCatalogContent() {
     <div className="w-full pb-16 space-y-4 animate-fadeIn">
       {/* Success Booking Toast */}
       {bookingSuccess && (
-        <div className="fixed top-5 right-5 z-50 bg-emerald-950 text-white px-4 py-3 rounded-2xl flex items-center space-x-3 border border-emerald-700 animate-in fade-in slide-in-from-top-4">
+        <div className="fixed top-5 right-5 z-50 bg-emerald-950 text-white px-4 py-3 rounded-md flex items-center space-x-3 border border-emerald-700 animate-in fade-in slide-in-from-top-4">
           <CheckCircle2 className="w-5 h-5 text-emerald-400" />
           <div>
             <p className="text-xs font-bold">{bookingSuccess}</p>
@@ -317,7 +317,7 @@ function SalesCatalogContent() {
 
       {/* Copied Reservation Link Toast */}
       {reservedToast && (
-        <div className="fixed top-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl flex items-center space-x-3 border border-slate-700 animate-in fade-in slide-in-from-top-4">
+        <div className="fixed top-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-md flex items-center space-x-3 border border-slate-700 animate-in fade-in slide-in-from-top-4">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           <div>
             <p className="text-xs font-bold">{reservedToast}</p>
@@ -345,12 +345,12 @@ function SalesCatalogContent() {
         <div className="flex items-center gap-2">
           <Link
             href="/sales/orders"
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
           >
             <ClipboardList className="w-3.5 h-3.5" />
             <span>Customer Orders & Bookings</span>
           </Link>
-          <span className="hidden sm:inline-flex items-center text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl text-xs font-semibold border border-slate-200">
+          <span className="hidden sm:inline-flex items-center text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200">
             <Lock className="w-3 h-3 mr-1.5 text-slate-500" /> Private Costs Protected
           </span>
         </div>
@@ -358,7 +358,7 @@ function SalesCatalogContent() {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card-clean p-4 rounded-2xl border border-slate-100">
+        <div className="card-clean p-4 rounded-md border border-slate-100">
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
             <span>Available In Stock</span>
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -367,7 +367,7 @@ function SalesCatalogContent() {
           <div className="text-[10px] text-emerald-600 font-bold mt-1">Ready for Customer Booking</div>
         </div>
 
-        <div className="card-clean p-4 rounded-2xl border border-slate-100">
+        <div className="card-clean p-4 rounded-md border border-slate-100">
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
             <span>Categories Represented</span>
             <Layers className="w-4 h-4 text-blue-600" />
@@ -376,7 +376,7 @@ function SalesCatalogContent() {
           <div className="text-[10px] text-blue-600 font-bold mt-1">Dogs, Birds, Cats, Reptiles...</div>
         </div>
 
-        <div className="card-clean p-4 rounded-2xl border border-slate-100">
+        <div className="card-clean p-4 rounded-md border border-slate-100">
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-1">
             <span>KCI Certified Pedigree</span>
             <ShieldCheck className="w-4 h-4 text-indigo-600" />
@@ -387,7 +387,7 @@ function SalesCatalogContent() {
           <div className="text-[10px] text-indigo-600 font-bold mt-1">Verified Parent Provenance</div>
         </div>
 
-        <div className="card-clean p-4 rounded-2xl border border-purple-100 bg-purple-50/20">
+        <div className="card-clean p-4 rounded-md border border-purple-100 bg-purple-50/20">
           <div className="flex items-center justify-between text-xs text-purple-600 font-semibold mb-1">
             <span>Bookings &amp; Refunds</span>
             <ClipboardList className="w-4 h-4 text-purple-600" />
@@ -409,7 +409,7 @@ function SalesCatalogContent() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="card-clean p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="card-clean p-4 rounded-md flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -417,7 +417,7 @@ function SalesCatalogContent() {
             placeholder="Search by Pet ID, breed, category, colour, or parent..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-md border border-slate-200/90 focus:outline-none focus:border-slate-900 focus:border-slate-400 transition"
           />
           {searchQuery && (
             <button
@@ -434,7 +434,7 @@ function SalesCatalogContent() {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 cursor-pointer"
+            className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="">All Categories</option>
             {categories.map((c) => (
@@ -448,7 +448,7 @@ function SalesCatalogContent() {
           <select
             value={sexFilter}
             onChange={(e) => setSexFilter(e.target.value)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 cursor-pointer"
+            className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="ALL">All Genders</option>
             <option value="Male">Male</option>
@@ -458,7 +458,7 @@ function SalesCatalogContent() {
           {/* KCI Toggle */}
           <button
             onClick={() => setKciFilter(!kciFilter)}
-            className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition cursor-pointer flex items-center gap-1.5 ${
+            className={`text-xs font-bold px-3 py-1.5 rounded-md border transition cursor-pointer flex items-center gap-1.5 ${
               kciFilter
                 ? 'bg-indigo-600 text-white border-indigo-600'
                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -472,7 +472,7 @@ function SalesCatalogContent() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 cursor-pointer"
+            className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="DEFAULT">Sort: Default</option>
             <option value="YOUNGEST">Age: Youngest First</option>
@@ -492,7 +492,7 @@ function SalesCatalogContent() {
           <div className="w-8 h-8 rounded-full border-2 border-slate-900 border-t-transparent animate-spin"></div>
         </div>
       ) : filteredPets.length === 0 ? (
-        <div className="card-clean p-12 text-center text-slate-400 text-xs rounded-2xl">
+        <div className="card-clean p-12 text-center text-slate-400 text-xs rounded-md">
           No available pets found matching your query. All newly added or vendor-available stock appears here in real time.
         </div>
       ) : (
@@ -504,7 +504,7 @@ function SalesCatalogContent() {
             return (
               <div
                 key={pet.id}
-                className="card-clean card-clean-hover overflow-hidden rounded-2xl flex flex-col justify-between border border-slate-100 group transition-all"
+                className="card-clean card-clean-hover overflow-hidden rounded-md flex flex-col justify-between border border-slate-100 group transition-all"
               >
                 {/* Pet Image Header */}
                 <div className="relative h-52 bg-slate-100 overflow-hidden cursor-pointer" onClick={() => { setSelectedPet(pet); setActiveMediaIndex(0); setActiveTab('MEDIA'); }}>
@@ -523,7 +523,7 @@ function SalesCatalogContent() {
 
                   {/* Top Bar: Monospace Pet ID on Left, AVAILABLE Status on Right */}
                   <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
-                    <span className="bg-slate-900/90 backdrop-blur-xs text-white font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                    <span className="bg-slate-900/90 backdrop-blur-xs text-white font-mono text-[11px] font-bold px-2.5 py-1 rounded">
                       {pet.petId}
                     </span>
                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-500 text-white shrink-0">
@@ -566,14 +566,14 @@ function SalesCatalogContent() {
                     {/* Breeder / Ownership Origin Tag */}
                     <div className="mt-2">
                       {pet.inventoryOwner === 'VENDOR' ? (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200/90 w-full">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200/90 w-full">
                           <Store className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                           <span className="truncate">
                             Source: <strong className="font-extrabold text-indigo-950">Partner Breeder Stock (Assigned by Admin)</strong>
                           </span>
                         </div>
                       ) : (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/90 w-full">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/90 w-full">
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           <span className="truncate">
                             Source: <strong className="font-extrabold text-emerald-950">Furora HQ Direct Stock</strong>
@@ -583,7 +583,7 @@ function SalesCatalogContent() {
                     </div>
 
                     {/* Age, DOB, Sex, Colour, Microchip grid */}
-                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50/80 p-2.5 rounded-xl border border-slate-100/80 mt-2.5">
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50/80 p-2.5 rounded-md border border-slate-100/80 mt-2.5">
                       <div>
                         <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">
                           Age
@@ -630,7 +630,7 @@ function SalesCatalogContent() {
                   </div>
 
                   {/* Privacy note */}
-                  <div className="text-[10px] text-slate-400 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100 flex items-center justify-between">
+                  <div className="text-[10px] text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100 flex items-center justify-between">
                     <span>Privacy: Costs & Medical Files Redacted</span>
                     <Lock className="w-3 h-3 text-slate-400" />
                   </div>
@@ -645,7 +645,7 @@ function SalesCatalogContent() {
                         setActiveMediaIndex(0);
                         setActiveTab('MEDIA');
                       }}
-                      className="flex-1 inline-flex items-center justify-center text-xs font-bold px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center text-xs font-bold px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md transition cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5 mr-1" /> View Media
                     </button>
@@ -658,7 +658,7 @@ function SalesCatalogContent() {
                         setDeliveryAddress('');
                         setBookingError('');
                       }}
-                      className="flex-1 inline-flex items-center justify-center text-xs font-bold px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center text-xs font-bold px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md transition cursor-pointer"
                       title="Book this Pet for Customer"
                     >
                       <ShoppingBag className="w-3.5 h-3.5 mr-1.5" /> Book Pet
@@ -669,7 +669,7 @@ function SalesCatalogContent() {
                   <button
                     type="button"
                     onClick={() => handleCopyReservationLink(pet)}
-                    className="w-full inline-flex items-center justify-center text-xs font-semibold px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl transition cursor-pointer"
+                    className="w-full inline-flex items-center justify-center text-xs font-semibold px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md transition cursor-pointer"
                     title="Copy Client Reservation Link"
                   >
                     {copiedPetId === pet.petId ? (
@@ -702,12 +702,12 @@ function SalesCatalogContent() {
       {/* Pet Profile, Provenance & Media Modal */}
       {selectedPet && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="card-clean max-w-2xl w-full p-6 space-y-5 rounded-3xl max-h-[92vh] overflow-y-auto animate-scaleUp">
+          <div className="card-clean max-w-2xl w-full p-6 space-y-5 rounded-md max-h-[92vh] overflow-y-auto animate-scaleUp">
             {/* Modal Header */}
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-xs bg-slate-900 text-white px-2.5 py-0.5 rounded-lg">
+                  <span className="font-mono font-bold text-xs bg-slate-900 text-white px-2.5 py-0.5 rounded">
                     {selectedPet.petId}
                   </span>
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -762,7 +762,7 @@ function SalesCatalogContent() {
             {activeTab === 'MEDIA' && (
               <div className="space-y-4">
                 {/* Main Preview */}
-                <div className="relative h-72 bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center">
+                <div className="relative h-72 bg-slate-900 rounded-md overflow-hidden flex items-center justify-center">
                   {getPetImage(selectedPet, activeMediaIndex) ? (
                     <img
                       src={getPetImage(selectedPet, activeMediaIndex)}
@@ -775,7 +775,7 @@ function SalesCatalogContent() {
                       <span className="text-xs font-semibold">No Photo Available</span>
                     </div>
                   )}
-                  <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                  <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded">
                     Photo {activeMediaIndex + 1} of {selectedPet.photos?.length || 1}
                   </div>
                 </div>
@@ -787,7 +787,7 @@ function SalesCatalogContent() {
                       <button
                         key={idx}
                         onClick={() => setActiveMediaIndex(idx)}
-                        className={`w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${
+                        className={`w-16 h-16 rounded-md overflow-hidden flex-shrink-0 border-2 transition cursor-pointer ${
                           activeMediaIndex === idx ? 'border-slate-900' : 'border-transparent opacity-70 hover:opacity-100'
                         }`}
                       >
@@ -799,7 +799,7 @@ function SalesCatalogContent() {
 
                 {/* Video Player */}
                 {selectedPet.videos && selectedPet.videos.length > 0 ? (
-                  <div className="card-clean p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                  <div className="card-clean p-4 rounded-md bg-slate-50 border border-slate-100 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                         <Video className="w-4 h-4 text-rose-600" /> Verified Pet Activity Video
@@ -808,7 +808,7 @@ function SalesCatalogContent() {
                     </div>
                     <video
                       controls
-                      className="w-full rounded-xl max-h-56 bg-black"
+                      className="w-full rounded-md max-h-56 bg-black"
                       src={selectedPet.videos[0]}
                       poster={getPetImage(selectedPet, 0)}
                     >
@@ -816,7 +816,7 @@ function SalesCatalogContent() {
                     </video>
                   </div>
                 ) : (
-                  <div className="p-3 bg-slate-50 rounded-xl text-center text-xs text-slate-400">
+                  <div className="p-3 bg-slate-50 rounded-md text-center text-xs text-slate-400">
                     No video clip uploaded for this pet profile yet.
                   </div>
                 )}
@@ -832,8 +832,8 @@ function SalesCatalogContent() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Sire (Father) Card */}
-                  <div className="card-clean p-4 rounded-2xl border border-slate-100 bg-white space-y-3">
-                    <div className="relative h-44 rounded-xl overflow-hidden bg-slate-100">
+                  <div className="card-clean p-4 rounded-md border border-slate-100 bg-white space-y-3">
+                    <div className="relative h-44 rounded-md overflow-hidden bg-slate-100">
                       <img
                         src={getSireImage(selectedPet)}
                         alt="Sire"
@@ -861,14 +861,14 @@ function SalesCatalogContent() {
                         <Play className="w-3 h-3 mr-1" /> Watch Sire Video Clip &rarr;
                       </a>
                     )}
-                    <div className="text-[10px] text-slate-400 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                    <div className="text-[10px] text-slate-400 bg-slate-50 p-2 rounded border border-slate-100">
                       Private Sire Breeding Contract: <strong className="text-slate-600">Redacted</strong>
                     </div>
                   </div>
 
                   {/* Dam (Mother) Card */}
-                  <div className="card-clean p-4 rounded-2xl border border-slate-100 bg-white space-y-3">
-                    <div className="relative h-44 rounded-xl overflow-hidden bg-slate-100">
+                  <div className="card-clean p-4 rounded-md border border-slate-100 bg-white space-y-3">
+                    <div className="relative h-44 rounded-md overflow-hidden bg-slate-100">
                       <img
                         src={getDamImage(selectedPet)}
                         alt="Dam"
@@ -896,7 +896,7 @@ function SalesCatalogContent() {
                         <Play className="w-3 h-3 mr-1" /> Watch Dam Video Clip &rarr;
                       </a>
                     )}
-                    <div className="text-[10px] text-slate-400 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                    <div className="text-[10px] text-slate-400 bg-slate-50 p-2 rounded border border-slate-100">
                       Private Dam Health Dossier: <strong className="text-slate-600">Redacted</strong>
                     </div>
                   </div>
@@ -907,7 +907,7 @@ function SalesCatalogContent() {
             {/* Tab 3: Vital Stats & Breed */}
             {activeTab === 'DETAILS' && (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3 bg-slate-50/80 p-4 rounded-2xl border border-slate-100">
+                <div className="grid grid-cols-2 gap-3 bg-slate-50/80 p-4 rounded-md border border-slate-100">
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                       Calculated Dynamic Age
@@ -956,7 +956,7 @@ function SalesCatalogContent() {
                   </div>
                 </div>
 
-                <div className="card-clean p-4 rounded-2xl border border-slate-100 space-y-2">
+                <div className="card-clean p-4 rounded-md border border-slate-100 space-y-2">
                   <h4 className="text-xs font-bold text-slate-900">Customer Public Verification QR & Reservation Link</h4>
                   <p className="text-[11px] text-slate-400">
                     Customers can scan the verification QR code upon delivery to inspect digital authenticity and origin certificate.
@@ -972,7 +972,7 @@ function SalesCatalogContent() {
                     <button
                       type="button"
                       onClick={() => handleCopyReservationLink(selectedPet)}
-                      className="inline-flex items-center text-xs font-bold text-slate-700 hover:text-slate-900 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
+                      className="inline-flex items-center text-xs font-bold text-slate-700 hover:text-slate-900 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded transition cursor-pointer"
                     >
                       {copiedPetId === selectedPet.petId ? (
                         <>
@@ -994,7 +994,7 @@ function SalesCatalogContent() {
             {/* Tab 4: RBAC Privacy Guard */}
             {activeTab === 'PRIVACY' && (
               <div className="space-y-4">
-                <div className="p-4 rounded-2xl border border-purple-200 bg-purple-50/40 text-purple-950 space-y-2">
+                <div className="p-4 rounded-md border border-purple-200 bg-purple-50/40 text-purple-950 space-y-2">
                   <div className="font-bold text-xs flex items-center">
                     <ShieldCheck className="w-4 h-4 text-purple-700 mr-1.5" />
                     Strict Server-Side Access Controls
@@ -1005,31 +1005,31 @@ function SalesCatalogContent() {
                 </div>
 
                 <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-white">
+                  <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Vendor Purchase & Procurement Costs</span>
                     <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
                       REDACTED (Inaccessible)
                     </span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-white">
+                  <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Private Breeder Contracts & Documents</span>
                     <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
                       REDACTED (Inaccessible)
                     </span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-white">
+                  <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Internal Veterinary Clinical Reports</span>
                     <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
                       REDACTED (Inaccessible)
                     </span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-white">
+                  <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Customer Booking & Order Creation</span>
                     <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                       ENABLED (Full Booking Access)
                     </span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-white">
+                  <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Audit Logs & Admin Infrastructure</span>
                     <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
                       BLOCKED (Admin Restricted)
@@ -1049,7 +1049,7 @@ function SalesCatalogContent() {
                 <button
                   type="button"
                   onClick={() => handleCopyReservationLink(selectedPet)}
-                  className="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer flex items-center gap-1.5"
+                  className="px-3.5 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer flex items-center gap-1.5"
                   title="Copy Client Reservation Link"
                 >
                   {copiedPetId === selectedPet.petId ? (
@@ -1066,14 +1066,14 @@ function SalesCatalogContent() {
                 </button>
                 <button
                   onClick={() => setSelectedPet(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
                 >
                   Close
                 </button>
                 {currentUser?.role === 'ADMIN' ? (
                   <Link
                     href={`/admin/orders?q=${selectedPet.petId}`}
-                    className="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl text-xs hover:bg-slate-800 transition cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2 bg-slate-900 text-white font-bold rounded-md text-xs hover:bg-slate-800 transition cursor-pointer flex items-center gap-1.5"
                   >
                     <ShoppingBag className="w-3.5 h-3.5" /> Allocate to Order
                   </Link>
@@ -1088,7 +1088,7 @@ function SalesCatalogContent() {
                       setDeliveryAddress('');
                       setBookingError('');
                     }}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-md text-xs transition cursor-pointer flex items-center gap-1.5"
                   >
                     <ShoppingBag className="w-3.5 h-3.5" />
                     <span>Book this Pet for Customer</span>
@@ -1103,7 +1103,7 @@ function SalesCatalogContent() {
       {/* Instant Pet Booking Modal */}
       {bookingPet && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 space-y-4 my-8">
+          <div className="bg-white rounded-md max-w-lg w-full p-6 border border-slate-200 space-y-4 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Book Pet for Customer</h3>
@@ -1120,22 +1120,22 @@ function SalesCatalogContent() {
             </div>
 
             {bookingError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-md text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                 <span>{bookingError}</span>
               </div>
             )}
 
             {/* Selected Pet Summary Card */}
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3">
+            <div className="p-3 rounded-md bg-slate-50 border border-slate-100 flex items-center gap-3">
               {getPetImage(bookingPet, 0) ? (
                 <img
                   src={getPetImage(bookingPet, 0)}
                   alt={bookingPet.breed?.name}
-                  className="w-14 h-14 rounded-xl object-cover border border-slate-200"
+                  className="w-14 h-14 rounded-md object-cover border border-slate-200"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-xl bg-slate-200 text-slate-400 flex items-center justify-center border border-slate-200">
+                <div className="w-14 h-14 rounded-md bg-slate-200 text-slate-400 flex items-center justify-center border border-slate-200">
                   <Camera className="w-5 h-5" />
                 </div>
               )}
@@ -1169,7 +1169,7 @@ function SalesCatalogContent() {
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Customer Full Name"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                     required
                   />
                 </div>
@@ -1183,7 +1183,7 @@ function SalesCatalogContent() {
                     value={customerContact}
                     onChange={(e) => setCustomerContact(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                     required
                   />
                 </div>
@@ -1199,7 +1199,7 @@ function SalesCatalogContent() {
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   placeholder="Street address, City, State, Pincode"
                   rows={2}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   required
                 />
               </div>
@@ -1213,7 +1213,7 @@ function SalesCatalogContent() {
                   <select
                     value={paymentMode}
                     onChange={(e) => setPaymentMode(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   >
                     <option value="ADVANCE_COD">Advance Token + Balance on Delivery</option>
                     <option value="FULL_PREPAID">Full Prepaid Online</option>
@@ -1232,7 +1232,7 @@ function SalesCatalogContent() {
                     value={advancePaid}
                     onChange={(e) => setAdvancePaid(e.target.value)}
                     placeholder="15000"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -1247,7 +1247,7 @@ function SalesCatalogContent() {
                   value={packageTitle}
                   onChange={(e) => setPackageTitle(e.target.value)}
                   placeholder="Standard Verified Pet Delivery Package"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1256,14 +1256,14 @@ function SalesCatalogContent() {
                 <button
                   type="button"
                   onClick={() => setBookingPet(null)}
-                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-md text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={bookingSubmitting}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-bold transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
                   {bookingSubmitting ? (
                     <>

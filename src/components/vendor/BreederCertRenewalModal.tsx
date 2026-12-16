@@ -159,7 +159,7 @@ export default function BreederCertRenewalModal({
       }}
     >
       <div
-        className="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
+        className="bg-white border border-slate-200 rounded-md max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -170,7 +170,7 @@ export default function BreederCertRenewalModal({
         >
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+              className={`w-10 h-10 rounded-md flex items-center justify-center shrink-0 ${
                 expiredCerts.length > 0 ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
               }`}
             >
@@ -211,21 +211,21 @@ export default function BreederCertRenewalModal({
           ) : (
             <form onSubmit={handleSave} className="space-y-4">
               {errorMsg && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
+                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
               {successMsg && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
+                <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{successMsg}</span>
                 </div>
               )}
 
               {expiredCerts.length > 0 && (
-                <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-1.5">
+                <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200 space-y-1.5">
                   <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 block">
                     Expired Certificate(s) Blocking Account
                   </span>
@@ -241,7 +241,7 @@ export default function BreederCertRenewalModal({
               )}
 
               {expiringCerts.length > 0 && (
-                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-1">
+                <div className="p-3 rounded-md bg-amber-50 border border-amber-200 space-y-1">
                   <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">
                     Expiring Within 7 Days — Renew Now
                   </span>
@@ -257,7 +257,7 @@ export default function BreederCertRenewalModal({
               )}
 
               {/* 1. AWBI / Kennel Registration Certificate */}
-              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+              <div className="p-4 rounded-md border border-slate-200 bg-slate-50/50 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-extrabold text-slate-900 flex items-center gap-1.5">
                     <Award className="w-4 h-4 text-amber-600" />
@@ -274,7 +274,7 @@ export default function BreederCertRenewalModal({
                       value={kennelRegNumber}
                       onChange={(e) => setKennelRegNumber(e.target.value)}
                       placeholder="e.g. KCI-KEN-2026-8891"
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
                     />
                   </div>
                   <div>
@@ -285,7 +285,7 @@ export default function BreederCertRenewalModal({
                       type="date"
                       value={kennelRegExpiry}
                       onChange={(e) => setKennelRegExpiry(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs font-semibold bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs font-semibold bg-white"
                     />
                   </div>
                 </div>
@@ -299,7 +299,7 @@ export default function BreederCertRenewalModal({
               </div>
 
               {/* 2. KCI Certificate & Municipal Trade License */}
-              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+              <div className="p-4 rounded-md border border-slate-200 bg-slate-50/50 space-y-3">
                 <h4 className="font-extrabold text-slate-900 flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-indigo-600" />
                   <span>2. KCI Certificate &amp; Municipal Trade License</span>
@@ -313,7 +313,7 @@ export default function BreederCertRenewalModal({
                       type="date"
                       value={kciExpiryDate}
                       onChange={(e) => setKciExpiryDate(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs font-semibold bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs font-semibold bg-white"
                     />
                   </div>
                   <div>
@@ -324,7 +324,7 @@ export default function BreederCertRenewalModal({
                       type="date"
                       value={tradeLicenseExpiry}
                       onChange={(e) => setTradeLicenseExpiry(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs font-semibold bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs font-semibold bg-white"
                     />
                   </div>
                 </div>
@@ -338,7 +338,7 @@ export default function BreederCertRenewalModal({
               </div>
 
               {/* 3. Supporting Certificates with Optional Expiry Dates */}
-              <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+              <div className="p-4 rounded-md border border-slate-200 bg-white space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="font-extrabold text-slate-900">
@@ -362,7 +362,7 @@ export default function BreederCertRenewalModal({
                         },
                       ])
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold cursor-pointer hover:bg-slate-800"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-900 text-white text-[11px] font-bold cursor-pointer hover:bg-slate-800"
                   >
                     <Plus className="w-3 h-3" /> Add Certificate
                   </button>
@@ -373,7 +373,7 @@ export default function BreederCertRenewalModal({
                 ) : (
                   <div className="space-y-2.5">
                     {otherDocs.map((doc, idx) => (
-                      <div key={doc.id || idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div key={doc.id || idx} className="p-3 rounded-md bg-slate-50 border border-slate-200 space-y-2">
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                           <div className="sm:col-span-6">
                             <input
@@ -385,7 +385,7 @@ export default function BreederCertRenewalModal({
                                 )
                               }
                               placeholder="Certificate Name"
-                              className="w-full border border-slate-200 rounded-lg p-1.5 text-xs bg-white font-semibold"
+                              className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white font-semibold"
                             />
                           </div>
                           <div className="sm:col-span-5">
@@ -397,14 +397,14 @@ export default function BreederCertRenewalModal({
                                   prev.map((d, i) => (i === idx ? { ...d, expiryDate: e.target.value } : d))
                                 )
                               }
-                              className="w-full border border-slate-200 rounded-lg p-1.5 text-xs bg-white"
+                              className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white"
                             />
                           </div>
                           <div className="sm:col-span-1 text-right">
                             <button
                               type="button"
                               onClick={() => setOtherDocs((prev) => prev.filter((_, i) => i !== idx))}
-                              className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                              className="p-1.5 text-rose-500 hover:bg-rose-50 rounded cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -430,7 +430,7 @@ export default function BreederCertRenewalModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
+                    className="px-4 py-2 rounded-md border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -438,7 +438,7 @@ export default function BreederCertRenewalModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-50"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>{saving ? 'Updating Certificate...' : 'Save Renewed Certificate & Continue'}</span>

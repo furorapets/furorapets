@@ -97,7 +97,7 @@ export default function ActiveTasksList() {
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setFilter(filter === 'All' ? 'Week' : 'All')}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200/80 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition"
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-slate-50 border border-slate-200/80 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition"
           >
             <span>{filter === 'All' ? 'All Operations' : 'This Week'}</span>
             <ChevronDown className="w-3 h-3 text-slate-400" />
@@ -110,7 +110,7 @@ export default function ActiveTasksList() {
         {defaultTasks.map((task) => (
           <div
             key={task.id}
-            className="py-3.5 flex items-center justify-between group hover:bg-slate-50/50 rounded-xl px-2 transition"
+            className="py-3.5 flex items-center justify-between group hover:bg-slate-50/50 rounded-md px-2 transition"
           >
             {/* Left: Icon + Title */}
             <div className="flex items-center space-x-3.5 min-w-0 pr-4">

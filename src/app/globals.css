@@ -34,20 +34,30 @@ body {
   background: #CBD5E1;
 }
 
-/* Utility classes matching flat compact design */
-.card-clean {
-  background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 0.875rem;
-  box-shadow: none;
+/* Strict flat UI: eliminate all box shadows globally */
+*, *::before, *::after {
+  box-shadow: none !important;
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
 
-.card-clean-hover {
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-.card-clean-hover:hover {
-  border-color: #CBD5E1;
-  box-shadow: none;
+/* Utility classes matching flat crisp compact design */
+@layer components {
+  .card-clean {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 0.375rem;
+    box-shadow: none !important;
+  }
+
+  .card-clean-hover {
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+  .card-clean-hover:hover {
+    border-color: #CBD5E1;
+    box-shadow: none !important;
+  }
 }
 
 /* Prevent background scrolling when any modal, popup, or drawer is open */

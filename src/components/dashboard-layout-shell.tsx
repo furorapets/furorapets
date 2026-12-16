@@ -97,7 +97,7 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
           </span>
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600"
+            className="w-8 h-8 rounded border border-slate-200 flex items-center justify-center text-slate-600"
           >
             {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>

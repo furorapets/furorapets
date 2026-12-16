@@ -55,7 +55,7 @@ export default function AdminAuditPage() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-md hover:bg-slate-800 transition"
         >
           Return to Dashboard
         </Link>

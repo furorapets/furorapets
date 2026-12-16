@@ -151,13 +151,13 @@ export default function AdminVendorOverwriteModal({
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
+        className="bg-white border border-slate-200 rounded-md max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-5 border-b border-slate-100 bg-amber-50/50 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+            <div className="w-9 h-9 rounded-md bg-amber-500 text-white flex items-center justify-center">
               <RefreshCw className="w-4 h-4" />
             </div>
             <div>
@@ -180,13 +180,13 @@ export default function AdminVendorOverwriteModal({
 
         <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4 text-xs flex-1">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
+            <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
           {successMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
+            <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
@@ -201,7 +201,7 @@ export default function AdminVendorOverwriteModal({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
               />
             </div>
             <div>
@@ -211,7 +211,7 @@ export default function AdminVendorOverwriteModal({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
               />
             </div>
             <div>
@@ -220,7 +220,7 @@ export default function AdminVendorOverwriteModal({
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
               />
             </div>
             <div>
@@ -228,7 +228,7 @@ export default function AdminVendorOverwriteModal({
               <select
                 value={onboardingStatus}
                 onChange={(e) => setOnboardingStatus(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-bold"
+                className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-bold"
               >
                 <option value="DRAFT">DRAFT</option>
                 <option value="PENDING">PENDING</option>
@@ -244,13 +244,13 @@ export default function AdminVendorOverwriteModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Leave blank to keep existing"
-                className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-mono"
+                className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-mono"
               />
             </div>
           </div>
 
           {/* Registration & Locations */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">AWBI / Kennel Reg #</label>
@@ -258,7 +258,7 @@ export default function AdminVendorOverwriteModal({
                   type="text"
                   value={kennelRegNumber}
                   onChange={(e) => setKennelRegNumber(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono bg-white"
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
                 />
               </div>
               <div>
@@ -267,7 +267,7 @@ export default function AdminVendorOverwriteModal({
                   type="date"
                   value={kennelRegExpiry}
                   onChange={(e) => setKennelRegExpiry(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                 />
               </div>
               <div>
@@ -276,7 +276,7 @@ export default function AdminVendorOverwriteModal({
                   type="date"
                   value={kciExpiryDate}
                   onChange={(e) => setKciExpiryDate(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                 />
               </div>
               <div>
@@ -285,7 +285,7 @@ export default function AdminVendorOverwriteModal({
                   type="date"
                   value={tradeLicenseExpiry}
                   onChange={(e) => setTradeLicenseExpiry(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                 />
               </div>
               <div>
@@ -294,7 +294,7 @@ export default function AdminVendorOverwriteModal({
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                 />
               </div>
               <div>
@@ -303,7 +303,7 @@ export default function AdminVendorOverwriteModal({
                   type="url"
                   value={mapUrl}
                   onChange={(e) => setMapUrl(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                 />
               </div>
               <div>
@@ -312,7 +312,7 @@ export default function AdminVendorOverwriteModal({
                   type="text"
                   value={secondaryAddress}
                   onChange={(e) => setSecondaryAddress(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                 />
               </div>
               <div>
@@ -321,21 +321,21 @@ export default function AdminVendorOverwriteModal({
                   type="url"
                   value={secondaryMapUrl}
                   onChange={(e) => setSecondaryMapUrl(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                 />
               </div>
             </div>
           </div>
 
           {/* Bank Details */}
-          <div className="p-3.5 rounded-2xl bg-indigo-50/40 border border-indigo-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="p-3.5 rounded-md bg-indigo-50/40 border border-indigo-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Beneficiary Name</label>
               <input
                 type="text"
                 value={bankAccountName}
                 onChange={(e) => setBankAccountName(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
               />
             </div>
             <div>
@@ -344,7 +344,7 @@ export default function AdminVendorOverwriteModal({
                 type="text"
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
               />
             </div>
             <div>
@@ -353,7 +353,7 @@ export default function AdminVendorOverwriteModal({
                 type="text"
                 value={bankAccountNumber}
                 onChange={(e) => setBankAccountNumber(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono bg-white"
+                className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
               />
             </div>
             <div>
@@ -362,7 +362,7 @@ export default function AdminVendorOverwriteModal({
                 type="text"
                 value={bankIfsc}
                 onChange={(e) => setBankIfsc(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono uppercase bg-white"
+                className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono uppercase bg-white"
               />
             </div>
           </div>
@@ -432,7 +432,7 @@ export default function AdminVendorOverwriteModal({
               rows={2}
               value={onboardingNotes}
               onChange={(e) => setOnboardingNotes(e.target.value)}
-              className="w-full border border-slate-200 rounded-xl p-2 text-xs"
+              className="w-full border border-slate-200 rounded-md p-2 text-xs"
             />
           </div>
 
@@ -440,14 +440,14 @@ export default function AdminVendorOverwriteModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-2 rounded-md border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer disabled:opacity-50"
             >
               {submitting ? 'Overwriting...' : 'Save & Overwrite Breeder / Seller'}
             </button>

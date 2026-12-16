@@ -353,7 +353,7 @@ function VendorDashboardContent() {
   return (
     <div className="space-y-6 select-none max-w-7xl mx-auto pb-12">
       {/* Compact Clean Header */}
-      <div className="card-clean p-5 md:p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl">
+      <div className="card-clean p-5 md:p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-md">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -384,14 +384,14 @@ function VendorDashboardContent() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
               href="/vendor/pets"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition"
             >
               <Plus className="w-3.5 h-3.5 text-indigo-600" />
               <span>Add / Manage Pets</span>
             </Link>
             <Link
               href="/vendor/orders"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition"
             >
               <ClipboardList className="w-3.5 h-3.5" />
               <span>Orders ({orderMetrics.awaitingAcceptanceCount || 0} Pending)</span>
@@ -399,7 +399,7 @@ function VendorDashboardContent() {
             <button
               type="button"
               onClick={() => setIsRenewModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition cursor-pointer"
             >
               <Award className="w-3.5 h-3.5" />
               <span>Certificates</span>
@@ -410,7 +410,7 @@ function VendorDashboardContent() {
 
       {/* Certificate Expiring Soon Warning Banner */}
       {currentUser?.breederCompliance?.hasExpiringSoonCert && !currentUser?.breederCompliance?.hasExpiredCert && (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-md bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 text-xs">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
@@ -425,7 +425,7 @@ function VendorDashboardContent() {
           <button
             type="button"
             onClick={() => setIsRenewModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0"
+            className="px-4 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0"
           >
             Update Renewed Certificate
           </button>
@@ -433,7 +433,7 @@ function VendorDashboardContent() {
       )}
 
       {/* Month-Wise Calendar Filter Bar */}
-      <div className="card-clean p-4 bg-white border border-slate-200/80 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="card-clean p-4 bg-white border border-slate-200/80 rounded-md flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2.5 flex-wrap">
           <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-700 uppercase tracking-wider text-[10px]">
             <Calendar className="w-3.5 h-3.5 text-indigo-600" />
@@ -444,12 +444,12 @@ function VendorDashboardContent() {
             aria-label="Filter by month"
             value={selectedMonth === 'ALL' ? '' : selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value || 'ALL')}
-            className="border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-900"
+            className="border border-slate-200 rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:border-slate-900"
           />
           <button
             type="button"
             onClick={() => setSelectedMonth('ALL')}
-            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
               selectedMonth === 'ALL'
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -462,7 +462,7 @@ function VendorDashboardContent() {
               key={m.monthKey}
               type="button"
               onClick={() => setSelectedMonth(m.monthKey)}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                 selectedMonth === m.monthKey
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -481,7 +481,7 @@ function VendorDashboardContent() {
       {/* Focused 4-Card KPI Strip: Payment Received, Pending, Order Counters, Medical/Returns */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* 1. Payment Received */}
-        <div className="card-clean p-4 bg-gradient-to-br from-emerald-50/80 to-teal-50/40 border border-emerald-200 rounded-2xl">
+        <div className="card-clean p-4 bg-gradient-to-br from-emerald-50/80 to-teal-50/40 border border-emerald-200 rounded-md">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
               Payment Received
@@ -497,7 +497,7 @@ function VendorDashboardContent() {
         </div>
 
         {/* 2. Still Pending Payout */}
-        <div className="card-clean p-4 bg-gradient-to-br from-amber-50/80 to-orange-50/30 border border-amber-200 rounded-2xl">
+        <div className="card-clean p-4 bg-gradient-to-br from-amber-50/80 to-orange-50/30 border border-amber-200 rounded-md">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
               Payment Still Pending
@@ -513,7 +513,7 @@ function VendorDashboardContent() {
         </div>
 
         {/* 3. Order Assignment & Acceptance Summary */}
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-2xl">
+        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
               Orders &amp; Unassigned Stock
@@ -537,7 +537,7 @@ function VendorDashboardContent() {
         </div>
 
         {/* 4. Medical Completed vs Failed & Return Tracker */}
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-2xl">
+        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
               Medical &amp; Failed Pet Returns
@@ -581,7 +581,7 @@ function VendorDashboardContent() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-bold transition cursor-pointer ${
                 active
                   ? 'bg-slate-900 text-white'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -599,7 +599,7 @@ function VendorDashboardContent() {
       ======================================================== */}
       {activeTab === 'PAYMENTS' && (
         <div className="space-y-6">
-          <div className="card-clean bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
+          <div className="card-clean bg-white border border-slate-200/80 rounded-md overflow-hidden">
             <div className="p-4 md:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900">
@@ -740,7 +740,7 @@ function VendorDashboardContent() {
                               {isPendingAccept && (
                                 <Link
                                   href="/vendor/orders"
-                                  className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px]"
+                                  className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px]"
                                 >
                                   Respond
                                 </Link>
@@ -751,7 +751,7 @@ function VendorDashboardContent() {
                                   setSelectedQrTarget(o.orderId);
                                   setActiveTab('QR');
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[10px] cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[10px] cursor-pointer"
                               >
                                 <QrCode className="w-3 h-3" />
                                 <span>QR</span>
@@ -768,7 +768,7 @@ function VendorDashboardContent() {
           </div>
 
           {/* Unassigned Kennel Pets Summary */}
-          <div className="card-clean p-4 md:p-5 bg-white border border-slate-200/80 rounded-2xl space-y-3">
+          <div className="card-clean p-4 md:p-5 bg-white border border-slate-200/80 rounded-md space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">
@@ -796,7 +796,7 @@ function VendorDashboardContent() {
                       setSelectedQrTarget(p.order?.orderId || p.petId);
                       setActiveTab('QR');
                     }}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-xs transition cursor-pointer"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-xs transition cursor-pointer"
                   >
                     <span className="font-mono font-bold text-indigo-700">{p.petId}</span>
                     <span className="text-slate-600">{p.breed?.name} • {p.sex}</span>
@@ -836,7 +836,7 @@ function VendorDashboardContent() {
                 key={chip.id}
                 type="button"
                 onClick={() => setMedicalSubFilter(chip.id)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                   medicalSubFilter === chip.id
                     ? 'bg-slate-900 text-white'
                     : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -847,7 +847,7 @@ function VendorDashboardContent() {
             ))}
           </div>
 
-          <div className="card-clean bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
+          <div className="card-clean bg-white border border-slate-200/80 rounded-md overflow-hidden">
             {medicalRows.length === 0 ? (
               <div className="p-10 text-center space-y-2">
                 <Stethoscope className="w-8 h-8 text-slate-300 mx-auto" />
@@ -902,7 +902,7 @@ function VendorDashboardContent() {
                       </p>
 
                       {row.latestMedical?.reason && (
-                        <p className="text-[11px] text-rose-800 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-200">
+                        <p className="text-[11px] text-rose-800 bg-rose-50 px-3 py-1.5 rounded-md border border-rose-200">
                           <strong>Vet Clinical Notes:</strong> {row.latestMedical.reason}
                         </p>
                       )}
@@ -921,7 +921,7 @@ function VendorDashboardContent() {
                               href={url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10px] hover:bg-teal-100"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10px] hover:bg-teal-100"
                             >
                               <FileText className="w-3 h-3" /> Medical Proof {idx + 1} <ExternalLink className="w-2.5 h-2.5" />
                             </a>
@@ -936,7 +936,7 @@ function VendorDashboardContent() {
                           type="button"
                           disabled={confirmingReturnPetId === row.pet.id}
                           onClick={() => handleConfirmPetReturned(row.pet.id)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>
@@ -952,7 +952,7 @@ function VendorDashboardContent() {
                           setSelectedQrTarget(row.pet?.petId || row.orderId);
                           setActiveTab('QR');
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer"
                       >
                         <QrCode className="w-3.5 h-3.5" />
                         <span>View Breeder QR Tab</span>
@@ -971,7 +971,7 @@ function VendorDashboardContent() {
       ======================================================== */}
       {activeTab === 'QR' && (
         <div className="space-y-4">
-          <div className="card-clean p-4 bg-white border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="card-clean p-4 bg-white border border-slate-200 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 flex-1">
               <QrCode className="w-5 h-5 text-indigo-600 shrink-0" />
               <div className="flex-1">
@@ -981,7 +981,7 @@ function VendorDashboardContent() {
                 <select
                   value={selectedQrTarget}
                   onChange={(e) => setSelectedQrTarget(e.target.value)}
-                  className="w-full max-w-md border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50"
+                  className="w-full max-w-md border border-slate-200 rounded-md px-3 py-2 text-xs font-bold text-slate-900 bg-slate-50"
                 >
                   {qrSelectorOptions.length === 0 ? (
                     <option value="">No pets or orders available yet</option>
@@ -1000,7 +1000,7 @@ function VendorDashboardContent() {
               <Link
                 href={`/vendor/qr/${encodeURIComponent(selectedQrTarget)}`}
                 target="_blank"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 shrink-0"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Open Printable Breeder QR Page</span>
@@ -1012,7 +1012,7 @@ function VendorDashboardContent() {
           {qrLoading ? (
             <div className="card-clean p-12 text-center text-xs text-slate-400">Generating Breeder-Side QR Pass...</div>
           ) : qrError ? (
-            <div className="card-clean p-6 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-2xl">
+            <div className="card-clean p-6 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-md">
               {qrError}
             </div>
           ) : !qrRecord ? (
@@ -1020,7 +1020,7 @@ function VendorDashboardContent() {
               Select a pet or order above to inspect its breeder-side QR verification record.
             </div>
           ) : (
-            <div className="card-clean p-5 md:p-6 bg-white border border-slate-200 rounded-3xl space-y-5">
+            <div className="card-clean p-5 md:p-6 bg-white border border-slate-200 rounded-md space-y-5">
               {/* Top QR Banner */}
               <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5 pb-5 border-b border-slate-100">
                 <div className="space-y-2">
@@ -1043,7 +1043,7 @@ function VendorDashboardContent() {
                 </div>
 
                 {qrRecord.qrCodeDataUrl && (
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center shrink-0">
+                  <div className="p-3 rounded-md bg-slate-50 border border-slate-200 text-center shrink-0">
                     <img src={qrRecord.qrCodeDataUrl} alt={`QR ${qrRecord.code}`} className="w-36 h-36 mx-auto" />
                     <span className="text-[10px] font-mono font-bold text-slate-600 block mt-1">{qrRecord.code}</span>
                   </div>
@@ -1052,13 +1052,13 @@ function VendorDashboardContent() {
 
               {/* Payment + Medical + Return Summary */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">Agreed Pet Order Quote</span>
                   <strong className="text-base font-black text-slate-900">
                     ₹{Number(qrRecord.payment?.discussedAmount || 0).toLocaleString('en-IN')}
                   </strong>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-200">
                   <span className="text-[10px] font-bold uppercase text-emerald-700 block">Received for This Pet</span>
                   <strong className="text-base font-black text-emerald-800">
                     ₹{Number(qrRecord.payment?.receivedAmount || 0).toLocaleString('en-IN')}
@@ -1067,7 +1067,7 @@ function VendorDashboardContent() {
                     {qrRecord.payment?.ref ? `UTR: ${qrRecord.payment.ref}` : 'Pending settlement'}
                   </span>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+                <div className="p-3.5 rounded-md bg-amber-50 border border-amber-200">
                   <span className="text-[10px] font-bold uppercase text-amber-800 block">Still Pending</span>
                   <strong className="text-base font-black text-amber-900">
                     ₹{Number(qrRecord.payment?.pendingAmount || 0).toLocaleString('en-IN')}
@@ -1077,7 +1077,7 @@ function VendorDashboardContent() {
                   </span>
                 </div>
                 <div
-                  className={`p-3.5 rounded-2xl border ${
+                  className={`p-3.5 rounded-md border ${
                     qrRecord.medicalCheck?.outcome === 'APPROVED'
                       ? 'bg-emerald-50 border-emerald-200'
                       : qrRecord.medicalCheck?.outcome === 'FAILED'
@@ -1105,7 +1105,7 @@ function VendorDashboardContent() {
 
               {/* Failed Pet Return Action inside QR Tab */}
               {qrRecord.failedPetReturn?.isFailed && !qrRecord.failedPetReturn?.physicallyReturnedToBreeder && qrRecord.pet?.id && (
-                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="p-4 rounded-md bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div>
                     <strong className="text-rose-900 block">Failed Pet Awaiting Return Confirmation</strong>
                     <span className="text-rose-800">
@@ -1116,7 +1116,7 @@ function VendorDashboardContent() {
                     type="button"
                     disabled={confirmingReturnPetId === qrRecord.pet.id}
                     onClick={() => handleConfirmPetReturned(qrRecord.pet.id)}
-                    className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold cursor-pointer shrink-0 disabled:opacity-50"
+                    className="px-4 py-2 rounded-md bg-rose-700 hover:bg-rose-800 text-white font-bold cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     {confirmingReturnPetId === qrRecord.pet.id ? 'Confirming...' : 'Confirm Pet Returned to Breeder'}
                   </button>
@@ -1125,7 +1125,7 @@ function VendorDashboardContent() {
 
               {/* Pickup Inspection + Vet Clinic + Documents */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="p-4 rounded-md bg-slate-50 border border-slate-200 space-y-2">
                   <div className="font-bold text-slate-900 flex items-center gap-1.5">
                     <Camera className="w-4 h-4 text-amber-600" />
                     <span>Kennel Pickup Inspection</span>
@@ -1153,7 +1153,7 @@ function VendorDashboardContent() {
                   )}
                 </div>
 
-                <div className="p-4 rounded-2xl bg-teal-50/40 border border-teal-200 space-y-2">
+                <div className="p-4 rounded-md bg-teal-50/40 border border-teal-200 space-y-2">
                   <div className="font-bold text-teal-950 flex items-center gap-1.5">
                     <Stethoscope className="w-4 h-4 text-teal-600" />
                     <span>Medical Clinic Area &amp; Proofs</span>
@@ -1172,7 +1172,7 @@ function VendorDashboardContent() {
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-teal-800 border border-teal-200 font-bold text-[10px]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white text-teal-800 border border-teal-200 font-bold text-[10px]"
                         >
                           <FileText className="w-3 h-3" /> Medical Proof {idx + 1}
                         </a>
@@ -1187,12 +1187,12 @@ function VendorDashboardContent() {
       )}
 
       {/* Partner Support Strip */}
-      <div className="card-clean p-4 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="card-clean p-4 bg-slate-50 border border-slate-200/80 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 text-xs text-slate-600">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>Breeder data stops cleanly at the Medical Clinic Area &amp; Failed Pet Return confirmation.</span>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-slate-200 text-xs font-bold text-slate-800">
           <Phone className="w-3.5 h-3.5 text-emerald-600" /> +91 800-FURORA-OPS
         </span>
       </div>

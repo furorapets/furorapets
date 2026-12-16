@@ -622,7 +622,7 @@ export default function PartnerOnboardPage() {
             {pageMode === 'TRACK' && (
               <button
                 onClick={() => setPageMode('LANDING')}
-                className="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition"
+                className="px-3 py-1.5 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition"
               >
                 &larr; Back to Home
               </button>
@@ -633,7 +633,7 @@ export default function PartnerOnboardPage() {
                 setPageMode('TRACK');
                 setTrackError('');
               }}
-              className={`px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded transition flex items-center gap-1.5 ${
                 pageMode === 'TRACK'
                   ? 'bg-slate-900 text-white font-bold'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100 font-semibold'
@@ -645,7 +645,7 @@ export default function PartnerOnboardPage() {
 
             <Link
               href="/login"
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold transition"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded font-bold transition"
             >
               <span>Breeder Login</span>
               <ArrowRight className="w-3 h-3 text-slate-300" />
@@ -680,32 +680,32 @@ export default function PartnerOnboardPage() {
 
                   {/* 4 Value Pillars */}
                   <div className="grid grid-cols-2 gap-3 pt-2">
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80">
-                      <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2">
+                    <div className="bg-white p-3.5 rounded-md border border-slate-200/80">
+                      <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center mb-2">
                         <DollarSign className="w-4 h-4" />
                       </div>
                       <h3 className="text-xs font-bold text-slate-900">Guaranteed Payouts</h3>
                       <p className="text-[11px] text-slate-500 mt-0.5">Prompt bank transfer upon customer delivery sign-off.</p>
                     </div>
 
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80">
-                      <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-2">
+                    <div className="bg-white p-3.5 rounded-md border border-slate-200/80">
+                      <div className="w-8 h-8 rounded-md bg-sky-50 text-sky-600 flex items-center justify-center mb-2">
                         <Truck className="w-4 h-4" />
                       </div>
                       <h3 className="text-xs font-bold text-slate-900">100% Logistics Covered</h3>
                       <p className="text-[11px] text-slate-500 mt-0.5">Doorstep pickup by Furora agents in temperature-controlled cabs.</p>
                     </div>
 
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80">
-                      <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
+                    <div className="bg-white p-3.5 rounded-md border border-slate-200/80">
+                      <div className="w-8 h-8 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
                         <ShieldCheck className="w-4 h-4" />
                       </div>
                       <h3 className="text-xs font-bold text-slate-900">Free Medical Checks</h3>
                       <p className="text-[11px] text-slate-500 mt-0.5">Full veterinary fitness exam & health reports at no cost to you.</p>
                     </div>
 
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80">
-                      <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-2">
+                    <div className="bg-white p-3.5 rounded-md border border-slate-200/80">
+                      <div className="w-8 h-8 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center mb-2">
                         <Heart className="w-4 h-4" />
                       </div>
                       <h3 className="text-xs font-bold text-slate-900">Ethical Accreditation</h3>
@@ -716,7 +716,7 @@ export default function PartnerOnboardPage() {
 
                 {/* Right Column: Swiggy/Zomato style Registration Card with Captcha & Email OTP */}
                 <div className="lg:col-span-5">
-                  <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-7">
+                  <div className="bg-white rounded-md border border-slate-200/90 p-6 sm:p-7">
                     {!otpSent ? (
                       <>
                         <div className="text-left mb-5">
@@ -734,7 +734,7 @@ export default function PartnerOnboardPage() {
                         </div>
 
                         {registeredVendor && (
-                          <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-center justify-between gap-2">
+                          <div className="mb-4 p-3.5 rounded-md bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-center justify-between gap-2">
                             <div>
                               <div className="font-extrabold text-slate-900">Active Application: {registeredVendor.name}</div>
                               <div className="text-[11px] text-slate-600">You are currently in Step {wizardStep} of document verification.</div>
@@ -742,7 +742,7 @@ export default function PartnerOnboardPage() {
                             <button
                               type="button"
                               onClick={() => setPageMode('WIZARD')}
-                              className="px-3 py-1.5 bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-amber-700 transition shrink-0 cursor-pointer"
+                              className="px-3 py-1.5 bg-amber-600 text-white rounded-md text-xs font-bold hover:bg-amber-700 transition shrink-0 cursor-pointer"
                             >
                               Return to Documents &rarr;
                             </button>
@@ -750,14 +750,14 @@ export default function PartnerOnboardPage() {
                         )}
 
                         {resumeBanner && (
-                          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2">
+                          <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2">
                             <Info className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                             <span>{resumeBanner}</span>
                           </div>
                         )}
 
                         {regError && (
-                          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                          <div className="mb-4 p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
                             <AlertTriangle className="w-4 h-4 text-rose-500 flex-shrink-0 mt-0.5" />
                             <span>{regError}</span>
                           </div>
@@ -776,7 +776,7 @@ export default function PartnerOnboardPage() {
                                 placeholder="e.g. Royal Paws Kennels"
                                 value={regForm.kennelName}
                                 onChange={(e) => setRegForm({ ...regForm, kennelName: e.target.value })}
-                                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                                className="w-full pl-9 pr-3 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
                               />
                             </div>
                           </div>
@@ -790,7 +790,7 @@ export default function PartnerOnboardPage() {
                               placeholder="e.g. Rajesh Sharma"
                               value={regForm.contactName}
                               onChange={(e) => setRegForm({ ...regForm, contactName: e.target.value })}
-                              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                              className="w-full px-3 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
                             />
                           </div>
 
@@ -807,7 +807,7 @@ export default function PartnerOnboardPage() {
                                   placeholder={resumeBanner ? 'Optional' : '9876543210'}
                                   value={regForm.phone}
                                   onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                                  className="w-full pl-9 pr-3 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
                                 />
                               </div>
                             </div>
@@ -824,7 +824,7 @@ export default function PartnerOnboardPage() {
                                   placeholder={resumeBanner ? 'Optional' : 'e.g. Pune, MH'}
                                   value={regForm.city}
                                   onChange={(e) => setRegForm({ ...regForm, city: e.target.value })}
-                                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                                  className="w-full pl-9 pr-3 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
                                 />
                               </div>
                             </div>
@@ -842,7 +842,7 @@ export default function PartnerOnboardPage() {
                                 placeholder="breeder@royalpaws.com"
                                 value={regForm.email}
                                 onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
-                                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                                className="w-full pl-9 pr-3 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
                               />
                             </div>
                           </div>
@@ -850,7 +850,7 @@ export default function PartnerOnboardPage() {
                           {/* Vendor Login Credentials Creation */}
                           {!registeredVendor && (
                             <div className="pt-2 border-t border-slate-100 space-y-3">
-                              <div className="md:col-span-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[11px] text-amber-900">
+                              <div className="md:col-span-2 p-2.5 rounded-md bg-amber-50/70 border border-amber-200/70 text-[11px] text-amber-900">
                                 Your <strong>Registered Email Address</strong> and the <strong>Password</strong> below will serve as your login credentials once Furora Admin approves your kennel.
                               </div>
 
@@ -868,7 +868,7 @@ export default function PartnerOnboardPage() {
                                       placeholder="Min. 6 chars"
                                       value={regForm.password}
                                       onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
-                                      className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                                      className="w-full pl-9 pr-8 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
                                     />
                                     <button
                                       type="button"
@@ -893,12 +893,12 @@ export default function PartnerOnboardPage() {
                                       placeholder="Repeat password"
                                       value={regForm.confirmPassword}
                                       onChange={(e) => setRegForm({ ...regForm, confirmPassword: e.target.value })}
-                                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
+                                      className="w-full pl-9 pr-3 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
                                     />
                                   </div>
                                 </div>
                               </div>
-                              <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 leading-relaxed">
+                              <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 leading-relaxed">
                                 ℹ️ Note: You will be able to log in with these credentials once your kennel is verified and approved by Furora Admin HQ.
                               </p>
                             </div>
@@ -914,7 +914,7 @@ export default function PartnerOnboardPage() {
                                 <span className="text-[10px] text-slate-400">Case-insensitive</span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <div className="flex-shrink-0 border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                                <div className="flex-shrink-0 border border-slate-200 rounded-md overflow-hidden bg-slate-50">
                                   {captchaSvg ? (
                                     <div dangerouslySetInnerHTML={{ __html: captchaSvg }} />
                                   ) : (
@@ -926,7 +926,7 @@ export default function PartnerOnboardPage() {
                                 <button
                                   type="button"
                                   onClick={fetchCaptcha}
-                                  className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-800 transition flex-shrink-0 cursor-pointer"
+                                  className="p-2.5 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-800 transition flex-shrink-0 cursor-pointer"
                                   title="Refresh Captcha"
                                 >
                                   <RotateCw className={`w-4 h-4 ${captchaLoading ? 'animate-spin' : ''}`} />
@@ -938,7 +938,7 @@ export default function PartnerOnboardPage() {
                                   placeholder="Code"
                                   value={captchaInput}
                                   onChange={(e) => setCaptchaInput(e.target.value.toUpperCase())}
-                                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs font-mono font-bold tracking-widest uppercase transition"
+                                  className="w-full px-3 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs font-mono font-bold tracking-widest uppercase transition"
                                 />
                               </div>
                             </div>
@@ -947,7 +947,7 @@ export default function PartnerOnboardPage() {
                           <button
                             type="submit"
                             disabled={regLoading}
-                            className="w-full mt-2 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
+                            className="w-full mt-2 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
                           >
                             {regLoading ? (
                               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -988,21 +988,21 @@ export default function PartnerOnboardPage() {
                         </div>
 
                         {resumeBanner && (
-                          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2">
+                          <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2">
                             <Info className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                             <span>{resumeBanner}</span>
                           </div>
                         )}
 
                         {regError && (
-                          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                          <div className="mb-4 p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
                             <AlertTriangle className="w-4 h-4 text-rose-500 flex-shrink-0 mt-0.5" />
                             <span>{regError}</span>
                           </div>
                         )}
 
                         {otpSuccessMessage && !regError && (
-                          <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+                          <div className="mb-4 p-3 rounded-md bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
                             <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                             <span>{otpSuccessMessage}</span>
                           </div>
@@ -1021,7 +1021,7 @@ export default function PartnerOnboardPage() {
                               placeholder="• • • • • •"
                               value={otpCode}
                               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                              className="w-full py-3.5 px-4 text-center text-2xl font-mono font-extrabold tracking-[0.45em] rounded-2xl border-2 border-amber-500/40 bg-amber-50/20 text-slate-900 focus:ring-4 focus:ring-amber-500/20 focus:border-amber-500 focus:outline-none transition"
+                              className="w-full py-3.5 px-4 text-center text-2xl font-mono font-extrabold tracking-[0.45em] rounded-md border-2 border-amber-500/40 bg-amber-50/20 text-slate-900 focus:border-slate-900 focus:border-amber-500 focus:outline-none transition"
                             />
                             <p className="text-[10px] text-slate-400 text-center mt-1.5">
                               Check your inbox and spam folder &bull; Valid for 10 minutes
@@ -1060,7 +1060,7 @@ export default function PartnerOnboardPage() {
                           <button
                             type="submit"
                             disabled={otpLoading || otpCode.length !== 6}
-                            className="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
+                            className="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
                           >
                             {otpLoading ? (
                               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1094,8 +1094,8 @@ export default function PartnerOnboardPage() {
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-10 text-left">
-                <div className="bg-[#fafbfc] p-5 rounded-2xl border border-slate-200 relative">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
+                <div className="bg-[#fafbfc] p-5 rounded-md border border-slate-200 relative">
+                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
                     1
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Quick Registration</h3>
@@ -1104,8 +1104,8 @@ export default function PartnerOnboardPage() {
                   </p>
                 </div>
 
-                <div className="bg-[#fafbfc] p-5 rounded-2xl border border-slate-200 relative">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
+                <div className="bg-[#fafbfc] p-5 rounded-md border border-slate-200 relative">
+                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
                     2
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Upload Documents</h3>
@@ -1114,8 +1114,8 @@ export default function PartnerOnboardPage() {
                   </p>
                 </div>
 
-                <div className="bg-[#fafbfc] p-5 rounded-2xl border border-slate-200 relative">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
+                <div className="bg-[#fafbfc] p-5 rounded-md border border-slate-200 relative">
+                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
                     3
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Admin Verification</h3>
@@ -1124,8 +1124,8 @@ export default function PartnerOnboardPage() {
                   </p>
                 </div>
 
-                <div className="bg-[#fafbfc] p-5 rounded-2xl border border-slate-200 relative">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black text-xs flex items-center justify-center mb-3">
+                <div className="bg-[#fafbfc] p-5 rounded-md border border-slate-200 relative">
+                  <div className="w-8 h-8 rounded-md bg-emerald-600 text-white font-black text-xs flex items-center justify-center mb-3">
                     4
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Start Earning</h3>
@@ -1153,8 +1153,8 @@ export default function PartnerOnboardPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                <div className="bg-white p-4 rounded-md border border-slate-200 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
                     1
                   </div>
                   <div>
@@ -1163,8 +1163,8 @@ export default function PartnerOnboardPage() {
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                <div className="bg-white p-4 rounded-md border border-slate-200 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
                     2
                   </div>
                   <div>
@@ -1173,8 +1173,8 @@ export default function PartnerOnboardPage() {
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                <div className="bg-white p-4 rounded-md border border-slate-200 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
                     3
                   </div>
                   <div>
@@ -1183,8 +1183,8 @@ export default function PartnerOnboardPage() {
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                <div className="bg-white p-4 rounded-md border border-slate-200 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
                     4
                   </div>
                   <div>
@@ -1193,8 +1193,8 @@ export default function PartnerOnboardPage() {
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3 sm:col-span-2">
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                <div className="bg-white p-4 rounded-md border border-slate-200 flex items-start gap-3 sm:col-span-2">
+                  <div className="w-8 h-8 rounded bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
                     5
                   </div>
                   <div>
@@ -1224,7 +1224,7 @@ export default function PartnerOnboardPage() {
                   return (
                     <div
                       key={idx}
-                      className="border border-slate-200 rounded-xl overflow-hidden transition bg-[#fafbfc]"
+                      className="border border-slate-200 rounded-md overflow-hidden transition bg-[#fafbfc]"
                     >
                       <button
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
@@ -1260,7 +1260,7 @@ export default function PartnerOnboardPage() {
               <div className="pt-2">
                 <button
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs transition"
+                  className="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs transition"
                 >
                   Register Your Kennel &uarr;
                 </button>
@@ -1280,9 +1280,9 @@ export default function PartnerOnboardPage() {
       {pageMode === 'WIZARD' && (
         <div className="max-w-3xl mx-auto px-4 py-8">
           {/* Active Vendor Profile Ribbon */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white rounded-md border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center font-black text-sm">
+              <div className="w-10 h-10 rounded-md bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center font-black text-sm">
                 <Building className="w-5 h-5" />
               </div>
               <div>
@@ -1305,13 +1305,13 @@ export default function PartnerOnboardPage() {
               <button
                 type="button"
                 onClick={() => setPageMode('LANDING')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer border border-slate-200"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer border border-slate-200"
                 title="Return to initial registration form to edit kennel or contact details"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
                 <span>Edit Basic Details</span>
               </button>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 font-semibold">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-600 font-semibold">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span>Draft Auto-Saved</span>
               </div>
@@ -1320,7 +1320,7 @@ export default function PartnerOnboardPage() {
 
           {/* Admin Changes Requested Alert Banner */}
           {registeredVendor?.onboardingStatus === 'CHANGES_REQUESTED' && registeredVendor?.onboardingNotes && (
-            <div className="mb-6 p-4 rounded-2xl bg-orange-50 border border-orange-300 text-xs text-orange-950 flex items-start gap-3">
+            <div className="mb-6 p-4 rounded-md bg-orange-50 border border-orange-300 text-xs text-orange-950 flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <strong className="font-bold text-orange-900">Compliance Verification Feedback from Admin:</strong>
@@ -1335,7 +1335,7 @@ export default function PartnerOnboardPage() {
           )}
 
           {/* Step Progress Indicators */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 space-y-3">
+          <div className="bg-white rounded-md border border-slate-200 p-4 mb-6 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-slate-500">
               <span className="text-slate-900">Step {wizardStep} of 3</span>
               <span className="text-amber-800 font-extrabold">
@@ -1354,7 +1354,7 @@ export default function PartnerOnboardPage() {
               <button
                 type="button"
                 onClick={() => setWizardStep(1)}
-                className={`py-2 px-2.5 rounded-xl border font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`py-2 px-2.5 rounded-md border font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   wizardStep === 1
                     ? 'bg-amber-500 text-white border-amber-600'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1375,7 +1375,7 @@ export default function PartnerOnboardPage() {
                     nextWizardStep();
                   }
                 }}
-                className={`py-2 px-2.5 rounded-xl border font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`py-2 px-2.5 rounded-md border font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   wizardStep === 2
                     ? 'bg-amber-500 text-white border-amber-600'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1403,7 +1403,7 @@ export default function PartnerOnboardPage() {
                   }
                   setWizardStep(3);
                 }}
-                className={`py-2 px-2.5 rounded-xl border font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`py-2 px-2.5 rounded-md border font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   wizardStep === 3
                     ? 'bg-amber-500 text-white border-amber-600'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1424,7 +1424,7 @@ export default function PartnerOnboardPage() {
           </div>
 
           {wizardError && (
-            <div className="mb-6 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
+            <div className="mb-6 p-3.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
               <span>{wizardError}</span>
             </div>
@@ -1432,7 +1432,7 @@ export default function PartnerOnboardPage() {
 
           {/* WIZARD STEP 1: Accreditation & 4 Documents */}
           {wizardStep === 1 && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
+            <div className="bg-white rounded-md border border-slate-200 p-6 sm:p-8 space-y-6">
               <div className="text-left border-b border-slate-100 pb-4">
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                   Step 1 of 3: Documents
@@ -1455,7 +1455,7 @@ export default function PartnerOnboardPage() {
                       placeholder="e.g. KCI-KEN-2024-8841"
                       value={formData.kennelRegNumber}
                       onChange={(e) => setFormData({ ...formData, kennelRegNumber: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                     />
                   </div>
 
@@ -1470,7 +1470,7 @@ export default function PartnerOnboardPage() {
                         required
                         value={formData.kennelRegExpiry}
                         onChange={(e) => setFormData({ ...formData, kennelRegExpiry: e.target.value })}
-                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
                       <p className="text-[10px] text-slate-400 mt-1">
@@ -1489,7 +1489,7 @@ export default function PartnerOnboardPage() {
                         type="date"
                         value={formData.kciExpiryDate}
                         onChange={(e) => setFormData({ ...formData, kciExpiryDate: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                        className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
                     <div>
@@ -1500,7 +1500,7 @@ export default function PartnerOnboardPage() {
                         type="date"
                         value={formData.tradeLicenseExpiry}
                         onChange={(e) => setFormData({ ...formData, tradeLicenseExpiry: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                        className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
                   </div>
@@ -1528,7 +1528,7 @@ export default function PartnerOnboardPage() {
                         placeholder="e.g. Survey No. 42, Baner Road, Baner"
                         value={formData.address}
                         onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
                   </div>
@@ -1547,7 +1547,7 @@ export default function PartnerOnboardPage() {
                         placeholder="https://maps.app.goo.gl/... or https://maps.google.com/?q=..."
                         value={formData.mapUrl}
                         onChange={(e) => setFormData({ ...formData, mapUrl: e.target.value })}
-                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-800 text-xs transition font-mono"
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-emerald-500 text-slate-800 text-xs transition font-mono"
                       />
                     </div>
                     <p className="text-[10px] text-slate-400 mt-1">
@@ -1556,7 +1556,7 @@ export default function PartnerOnboardPage() {
                   </div>
 
                   {/* Secondary / Alternative Facility Toggle */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                  <div className="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-2">
                     <label
                       onClick={() => setFormData({ ...formData, hasSecondaryLocation: !formData.hasSecondaryLocation })}
                       className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none"
@@ -1565,7 +1565,7 @@ export default function PartnerOnboardPage() {
                         type="checkbox"
                         checked={formData.hasSecondaryLocation}
                         onChange={() => {}}
-                        className="rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                        className="rounded border-slate-300 text-amber-600 focus:border-slate-900 cursor-pointer"
                       />
                       <span>+ Add Secondary / Alternative Kennel Location (Optional)</span>
                     </label>
@@ -1581,7 +1581,7 @@ export default function PartnerOnboardPage() {
                             placeholder="e.g. Kennel Branch 2, Hinjewadi Phase 3, Pune"
                             value={formData.secondaryAddress}
                             onChange={(e) => setFormData({ ...formData, secondaryAddress: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 bg-white"
+                            className="w-full px-3 py-2 rounded-md border border-slate-200 text-xs text-slate-800 bg-white"
                           />
                         </div>
                         <div>
@@ -1593,7 +1593,7 @@ export default function PartnerOnboardPage() {
                             placeholder="https://maps.app.goo.gl/..."
                             value={formData.secondaryMapUrl}
                             onChange={(e) => setFormData({ ...formData, secondaryMapUrl: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 bg-white font-mono"
+                            className="w-full px-3 py-2 rounded-md border border-slate-200 text-xs text-slate-800 bg-white font-mono"
                           />
                         </div>
                       </div>
@@ -1654,7 +1654,7 @@ export default function PartnerOnboardPage() {
                   {formData.otherDocs && formData.otherDocs.length > 0 && (
                     <div className="space-y-2">
                       {formData.otherDocs.map((doc, idx) => (
-                        <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                        <div key={idx} className="flex items-center justify-between p-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs">
                           <div className="flex items-center gap-2 min-w-0">
                             <FileText className="w-4 h-4 text-amber-600 flex-shrink-0" />
                             <div className="truncate">
@@ -1687,7 +1687,7 @@ export default function PartnerOnboardPage() {
                     </div>
                   )}
 
-                  <div className="p-3.5 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 space-y-2.5">
+                  <div className="p-3.5 rounded-md border border-dashed border-slate-300 bg-slate-50/60 space-y-2.5">
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 mb-1">
                         Add New Supporting Document
@@ -1697,7 +1697,7 @@ export default function PartnerOnboardPage() {
                         placeholder="Document Title (e.g. Champion Bloodline Certificate, Clinic MoU)"
                         value={newDocName}
                         onChange={(e) => setNewDocName(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                        className="w-full px-3 py-2 rounded-md border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-slate-900"
                       />
                     </div>
                     <FileUploadField
@@ -1731,7 +1731,7 @@ export default function PartnerOnboardPage() {
                 <button
                   type="button"
                   onClick={() => setPageMode('LANDING')}
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-2 transition cursor-pointer"
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-xs flex items-center gap-2 transition cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back to Basic Details</span>
@@ -1739,7 +1739,7 @@ export default function PartnerOnboardPage() {
                 <button
                   type="button"
                   onClick={nextWizardStep}
-                  className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition cursor-pointer"
+                  className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold text-xs flex items-center gap-2 transition cursor-pointer"
                 >
                   <span>Continue to Bank Details</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1750,7 +1750,7 @@ export default function PartnerOnboardPage() {
 
           {/* WIZARD STEP 2: Bank Settlement Details */}
           {wizardStep === 2 && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
+            <div className="bg-white rounded-md border border-slate-200 p-6 sm:p-8 space-y-6">
               <div className="text-left border-b border-slate-100 pb-4">
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                   Step 2 of 3: Bank Settlement
@@ -1772,7 +1772,7 @@ export default function PartnerOnboardPage() {
                       placeholder="e.g. Royal Paws Kennel / Ganesan"
                       value={formData.bankAccountName}
                       onChange={(e) => setFormData({ ...formData, bankAccountName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                     />
                   </div>
 
@@ -1785,7 +1785,7 @@ export default function PartnerOnboardPage() {
                       placeholder="e.g. HDFC Bank, ICICI Bank, SBI"
                       value={formData.bankName}
                       onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                     />
                   </div>
                 </div>
@@ -1800,7 +1800,7 @@ export default function PartnerOnboardPage() {
                       placeholder="e.g. 50200088991122"
                       value={formData.accountNumber}
                       onChange={(e) => setFormData({ ...formData, accountNumber: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition font-mono"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition font-mono"
                     />
                   </div>
 
@@ -1813,7 +1813,7 @@ export default function PartnerOnboardPage() {
                       placeholder="e.g. HDFC0001234"
                       value={formData.ifscCode}
                       onChange={(e) => setFormData({ ...formData, ifscCode: e.target.value.toUpperCase() })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 uppercase transition font-mono"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 uppercase transition font-mono"
                     />
                   </div>
                 </div>
@@ -1835,7 +1835,7 @@ export default function PartnerOnboardPage() {
                 <button
                   type="button"
                   onClick={prevWizardStep}
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-2 transition"
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-xs flex items-center gap-2 transition"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back to Documents</span>
@@ -1843,7 +1843,7 @@ export default function PartnerOnboardPage() {
                 <button
                   type="button"
                   onClick={nextWizardStep}
-                  className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition"
+                  className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold text-xs flex items-center gap-2 transition"
                 >
                   <span>Review & Submit</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1854,7 +1854,7 @@ export default function PartnerOnboardPage() {
 
           {/* WIZARD STEP 3: Review & Ethical Declaration */}
           {wizardStep === 3 && (
-            <form onSubmit={handleWizardSubmit} className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
+            <form onSubmit={handleWizardSubmit} className="bg-white rounded-md border border-slate-200 p-6 sm:p-8 space-y-6">
               <div className="text-left border-b border-slate-100 pb-4">
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                   Step 3 of 3: Final Review
@@ -1867,7 +1867,7 @@ export default function PartnerOnboardPage() {
 
               {/* Summary Review Cards */}
               <div className="space-y-4 text-left text-xs">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="p-4 rounded-md bg-slate-50 border border-slate-200/80 space-y-2">
                   <div className="flex items-center justify-between">
                     <h4 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                       <Building className="w-3.5 h-3.5 text-amber-600" />
@@ -1943,7 +1943,7 @@ export default function PartnerOnboardPage() {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="p-4 rounded-md bg-slate-50 border border-slate-200/80 space-y-2">
                   <div className="flex items-center justify-between">
                     <h4 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                       <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -2001,7 +2001,7 @@ export default function PartnerOnboardPage() {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="p-4 rounded-md bg-slate-50 border border-slate-200/80 space-y-2">
                   <div className="flex items-center justify-between">
                     <h4 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                       <DollarSign className="w-3.5 h-3.5 text-blue-600" />
@@ -2038,14 +2038,14 @@ export default function PartnerOnboardPage() {
                 </div>
 
                 {/* Ethical Breeding Declaration Checkbox */}
-                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+                <div className="p-4 rounded-md bg-amber-50/70 border border-amber-200">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
                       required
                       checked={formData.ethicalDeclaration}
                       onChange={(e) => setFormData({ ...formData, ethicalDeclaration: e.target.checked })}
-                      className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300 mt-0.5"
+                      className="w-4 h-4 rounded text-amber-600 focus:border-slate-900 border-slate-300 mt-0.5"
                     />
                     <div className="text-[11px] text-amber-950 leading-relaxed">
                       <strong className="block text-slate-900 font-bold mb-0.5">Ethical Breeder & AWBI Code Compliance Declaration *</strong>
@@ -2059,7 +2059,7 @@ export default function PartnerOnboardPage() {
                 <button
                   type="button"
                   onClick={prevWizardStep}
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-2 transition"
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-xs flex items-center gap-2 transition"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back</span>
@@ -2067,7 +2067,7 @@ export default function PartnerOnboardPage() {
                 <button
                   type="submit"
                   disabled={wizardSubmitting}
-                  className="px-7 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition disabled:opacity-50"
+                  className="px-7 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs flex items-center gap-2 transition disabled:opacity-50"
                 >
                   {wizardSubmitting ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -2084,7 +2084,7 @@ export default function PartnerOnboardPage() {
 
           {/* WIZARD STEP 4: Success & Verification Tracking Screen */}
           {wizardStep === 4 && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 text-center space-y-6">
+            <div className="bg-white rounded-md border border-slate-200 p-8 sm:p-10 text-center space-y-6">
               <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
@@ -2101,7 +2101,7 @@ export default function PartnerOnboardPage() {
               </div>
 
               {/* Progress Timeline */}
-              <div className="bg-[#fafbfc] border border-slate-200 rounded-2xl p-5 max-w-md mx-auto text-left text-xs space-y-3.5">
+              <div className="bg-[#fafbfc] border border-slate-200 rounded-md p-5 max-w-md mx-auto text-left text-xs space-y-3.5">
                 <div className="flex items-center gap-3">
                   <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-[10px]">
                     ✓
@@ -2146,13 +2146,13 @@ export default function PartnerOnboardPage() {
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button
                   onClick={() => setPageMode('LANDING')}
-                  className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs transition"
+                  className="px-5 py-2.5 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs transition"
                 >
                   Return to Home
                 </button>
                 <Link
                   href="/login"
-                  className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs transition"
+                  className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold text-xs transition"
                 >
                   Go to Login Portal
                 </Link>
@@ -2167,7 +2167,7 @@ export default function PartnerOnboardPage() {
       {/* ========================================================================= */}
       {pageMode === 'TRACK' && (
         <div className="max-w-2xl mx-auto px-4 py-12">
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-left">
+          <div className="bg-white rounded-md border border-slate-200 p-6 sm:p-8 text-left">
             <div className="mb-6 border-b border-slate-100 pb-4">
               <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 uppercase">
                 Application Status
@@ -2197,13 +2197,13 @@ export default function PartnerOnboardPage() {
                     placeholder="Enter email e.g. breeder@royalpaws.com"
                     value={trackEmail}
                     onChange={(e) => setTrackEmail(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs text-slate-800 transition"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                   />
                 </div>
               </div>
 
               {trackError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700">
                   {trackError}
                 </div>
               )}
@@ -2211,7 +2211,7 @@ export default function PartnerOnboardPage() {
               <button
                 type="submit"
                 disabled={trackingLoading}
-                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition"
+                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold text-xs flex items-center justify-center gap-2 transition"
               >
                 {trackingLoading ? 'Checking...' : 'Check Status'}
               </button>
@@ -2253,12 +2253,12 @@ export default function PartnerOnboardPage() {
                 </div>
 
                 {trackResult.onboardingStatus === 'APPROVED' && (
-                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                  <div className="p-4 rounded-md bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
                     <p className="font-bold">Your kennel is verified and approved!</p>
                     <p className="mt-1">You have full access to add live pets and receive customer assignments.</p>
                     <Link
                       href="/login"
-                      className="inline-block mt-3 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold transition"
+                      className="inline-block mt-3 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md font-bold transition"
                     >
                       Login to Breeder Dashboard &rarr;
                     </Link>
@@ -2266,7 +2266,7 @@ export default function PartnerOnboardPage() {
                 )}
 
                 {trackResult.onboardingStatus === 'CHANGES_REQUESTED' && (
-                  <div className="p-4 rounded-2xl bg-orange-50 border border-orange-300 text-xs text-orange-950 space-y-2">
+                  <div className="p-4 rounded-md bg-orange-50 border border-orange-300 text-xs text-orange-950 space-y-2">
                     <strong className="font-bold text-orange-900">Admin Document Feedback:</strong>
                     <p className="whitespace-pre-wrap">{trackResult.onboardingNotes}</p>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -2290,7 +2290,7 @@ export default function PartnerOnboardPage() {
                             setPageMode('LANDING');
                           }
                         }}
-                        className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold transition flex items-center gap-1.5"
+                        className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-md font-bold transition flex items-center gap-1.5"
                       >
                         <span>{trackResult.phone ? 'Update Flagged Documents Now' : 'Verify Email & Resume Application'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -2298,7 +2298,7 @@ export default function PartnerOnboardPage() {
                       {!trackResult.phone && (
                         <Link
                           href="/login"
-                          className="px-3.5 py-2 bg-white border border-orange-300 text-orange-900 hover:bg-orange-100 rounded-xl font-bold transition"
+                          className="px-3.5 py-2 bg-white border border-orange-300 text-orange-900 hover:bg-orange-100 rounded-md font-bold transition"
                         >
                           Already have a password? Sign in
                         </Link>
@@ -2308,7 +2308,7 @@ export default function PartnerOnboardPage() {
                 )}
 
                 {trackResult.onboardingStatus === 'DRAFT' && (
-                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  <div className="p-4 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-900">
                     <p className="font-bold">Registration in Progress</p>
                     <p className="mt-0.5">Please upload your compliance documents to submit for approval.</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -2332,7 +2332,7 @@ export default function PartnerOnboardPage() {
                             setPageMode('LANDING');
                           }
                         }}
-                        className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold transition flex items-center gap-1.5"
+                        className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold transition flex items-center gap-1.5"
                       >
                         <span>{trackResult.phone ? 'Continue Filling Documents' : 'Verify Email & Continue'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -2340,7 +2340,7 @@ export default function PartnerOnboardPage() {
                       {!trackResult.phone && (
                         <Link
                           href="/login"
-                          className="px-3.5 py-2 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 rounded-xl font-bold transition"
+                          className="px-3.5 py-2 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 rounded-md font-bold transition"
                         >
                           Already have a password? Sign in
                         </Link>

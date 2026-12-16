@@ -168,13 +168,13 @@ export default function BreederStatementModal({
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-3xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-scaleUp"
+        className="bg-white border border-slate-200 rounded-md w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-5 border-b border-slate-100 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-md bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
               <Store className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -224,7 +224,7 @@ export default function BreederStatementModal({
               <button
                 type="button"
                 onClick={() => onOpenCertRenewal(breederData.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
               >
                 <Award className="w-3.5 h-3.5" />
                 <span>Renew Certificates</span>
@@ -234,7 +234,7 @@ export default function BreederStatementModal({
               <button
                 type="button"
                 onClick={() => onOpenOverwrite(breederData)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer border border-white/15"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer border border-white/15"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>Edit Profile</span>
@@ -243,7 +243,7 @@ export default function BreederStatementModal({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer border border-white/15"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer border border-white/15"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
@@ -266,14 +266,14 @@ export default function BreederStatementModal({
               <span className="font-semibold">Loading complete breeder / seller ledger &amp; history...</span>
             </div>
           ) : errorMsg ? (
-            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+            <div className="p-4 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
               {errorMsg}
             </div>
           ) : (
             <>
               {/* Financial & Medical Summary KPI Strip */}
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                <div className="p-4 rounded-2xl bg-white border border-slate-200">
+                <div className="p-4 rounded-md bg-white border border-slate-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Total Discussed Quote
                   </span>
@@ -285,7 +285,7 @@ export default function BreederStatementModal({
                   </span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+                <div className="p-4 rounded-md bg-emerald-50/70 border border-emerald-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
                     Total Amount Paid
                   </span>
@@ -297,7 +297,7 @@ export default function BreederStatementModal({
                   </span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+                <div className="p-4 rounded-md bg-amber-50/70 border border-amber-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">
                     Total Amount Unpaid
                   </span>
@@ -309,7 +309,7 @@ export default function BreederStatementModal({
                   </span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200">
+                <div className="p-4 rounded-md bg-white border border-slate-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Medical Clinic Results
                   </span>
@@ -321,7 +321,7 @@ export default function BreederStatementModal({
                   </span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white border border-slate-200">
+                <div className="p-4 rounded-md bg-white border border-slate-200">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Voided / Failed Orders
                   </span>
@@ -336,7 +336,7 @@ export default function BreederStatementModal({
 
               {/* Monthly Summary Strip */}
               {breederData.monthlySummary && breederData.monthlySummary.length > 0 && (
-                <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
+                <div className="bg-white border border-slate-200 rounded-md p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-indigo-600" />
@@ -356,7 +356,7 @@ export default function BreederStatementModal({
                     <button
                       type="button"
                       onClick={() => setMonthFilter('ALL')}
-                      className={`px-3 py-1.5 rounded-xl border text-left shrink-0 cursor-pointer transition ${
+                      className={`px-3 py-1.5 rounded-md border text-left shrink-0 cursor-pointer transition ${
                         monthFilter === 'ALL'
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -370,7 +370,7 @@ export default function BreederStatementModal({
                         key={m.monthKey}
                         type="button"
                         onClick={() => setMonthFilter(monthFilter === m.monthKey ? 'ALL' : m.monthKey)}
-                        className={`px-3 py-1.5 rounded-xl border text-left shrink-0 cursor-pointer transition ${
+                        className={`px-3 py-1.5 rounded-md border text-left shrink-0 cursor-pointer transition ${
                           monthFilter === m.monthKey
                             ? 'bg-indigo-600 text-white border-indigo-600'
                             : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
@@ -399,7 +399,7 @@ export default function BreederStatementModal({
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id as any)}
-                    className={`px-3.5 py-2 rounded-xl font-bold text-xs cursor-pointer transition ${
+                    className={`px-3.5 py-2 rounded-md font-bold text-xs cursor-pointer transition ${
                       activeTab === t.id
                         ? 'bg-slate-900 text-white'
                         : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
@@ -413,7 +413,7 @@ export default function BreederStatementModal({
               {activeTab === 'ORDERS' && (
                 <div className="space-y-3">
                   {/* Filters */}
-                  <div className="flex flex-wrap items-center gap-2.5 bg-white p-3 rounded-2xl border border-slate-200">
+                  <div className="flex flex-wrap items-center gap-2.5 bg-white p-3 rounded-md border border-slate-200">
                     <div className="relative flex-1 min-w-[200px]">
                       <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
@@ -421,13 +421,13 @@ export default function BreederStatementModal({
                         placeholder="Search Order ID, Pet ID, Breed, Clinic, or UTR..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs"
+                        className="w-full pl-8 pr-3 py-1.5 rounded-md border border-slate-200 text-xs"
                       />
                     </div>
                     <select
                       value={payoutFilter}
                       onChange={(e) => setPayoutFilter(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+                      className="px-3 py-1.5 rounded-md border border-slate-200 text-xs font-semibold bg-white"
                     >
                       <option value="ALL">All Payouts</option>
                       <option value="PAID">Paid Only</option>
@@ -437,7 +437,7 @@ export default function BreederStatementModal({
                     <select
                       value={medicalFilter}
                       onChange={(e) => setMedicalFilter(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+                      className="px-3 py-1.5 rounded-md border border-slate-200 text-xs font-semibold bg-white"
                     >
                       <option value="ALL">All Medical Outcomes</option>
                       <option value="APPROVED">Medical Passed</option>
@@ -448,7 +448,7 @@ export default function BreederStatementModal({
 
                   {/* Chronological Orders & Full Detail List */}
                   {filteredOrders.length === 0 ? (
-                    <div className="p-8 text-center bg-white border border-dashed border-slate-200 rounded-2xl text-slate-400">
+                    <div className="p-8 text-center bg-white border border-dashed border-slate-200 rounded-md text-slate-400">
                       No orders found for the selected filters.
                     </div>
                   ) : (
@@ -456,7 +456,7 @@ export default function BreederStatementModal({
                       {filteredOrders.map((o: any) => {
                         const isExpanded = expandedOrderId === o.id;
                         return (
-                          <div key={o.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+                          <div key={o.id} className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2 flex-wrap">
@@ -497,20 +497,20 @@ export default function BreederStatementModal({
 
                               {/* Financial Pills per Order */}
                               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                <div className="px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200 text-right">
+                                <div className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-right">
                                   <span className="text-[9px] uppercase font-bold text-slate-400 block">Discussed</span>
                                   <span className="font-mono font-bold text-slate-900">
                                     ₹{Number(o.discussedAmount || 0).toLocaleString('en-IN')}
                                   </span>
                                 </div>
-                                <div className="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
+                                <div className="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-right">
                                   <span className="text-[9px] uppercase font-bold text-emerald-700 block">Paid</span>
                                   <span className="font-mono font-bold text-emerald-800">
                                     ₹{Number(o.paidAmount || 0).toLocaleString('en-IN')}
                                   </span>
                                 </div>
                                 <div
-                                  className={`px-2.5 py-1 rounded-xl border text-right ${
+                                  className={`px-2.5 py-1 rounded-md border text-right ${
                                     o.unpaidAmount > 0 ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'
                                   }`}
                                 >
@@ -524,7 +524,7 @@ export default function BreederStatementModal({
                                 <button
                                   type="button"
                                   onClick={() => setExpandedOrderId(isExpanded ? null : o.id)}
-                                  className="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-md bg-slate-900 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <span>{isExpanded ? 'Hide Details' : 'Medical & Timeline'}</span>
                                   {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -534,7 +534,7 @@ export default function BreederStatementModal({
 
                             {/* Quick Summary Strip: Medical & Payout */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-[11px]">
-                              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                              <div className="p-2.5 rounded-md bg-slate-50 border border-slate-100">
                                 <span className="text-[10px] font-bold uppercase text-slate-400 block">
                                   Medical Clinic Check
                                 </span>
@@ -600,7 +600,7 @@ export default function BreederStatementModal({
                                 )}
                               </div>
 
-                              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                              <div className="p-2.5 rounded-md bg-slate-50 border border-slate-100">
                                 <span className="text-[10px] font-bold uppercase text-slate-400 block">
                                   Kennel Pickup &amp; Agent
                                 </span>
@@ -621,7 +621,7 @@ export default function BreederStatementModal({
                                 )}
                               </div>
 
-                              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                              <div className="p-2.5 rounded-md bg-slate-50 border border-slate-100">
                                 <span className="text-[10px] font-bold uppercase text-slate-400 block">
                                   Settlement Reference
                                 </span>
@@ -652,7 +652,7 @@ export default function BreederStatementModal({
                                         href={url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="flex items-center justify-between p-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 hover:bg-teal-100 transition"
+                                        className="flex items-center justify-between p-2 rounded-md bg-teal-50 border border-teal-200 text-teal-900 hover:bg-teal-100 transition"
                                       >
                                         <span className="font-bold flex items-center gap-1.5">
                                           <Stethoscope className="w-3.5 h-3.5" /> Medical Report / Certificate #{idx + 1}
@@ -666,7 +666,7 @@ export default function BreederStatementModal({
                                         href={d.fileUrl}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100 transition"
+                                        className="flex items-center justify-between p-2 rounded-md bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100 transition"
                                       >
                                         <span className="font-semibold truncate flex items-center gap-1.5">
                                           <FileText className="w-3.5 h-3.5 text-slate-500" />
@@ -688,7 +688,7 @@ export default function BreederStatementModal({
                                   ) : (
                                     <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                                       {o.milestones.map((ev: any) => (
-                                        <div key={ev.id} className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                                        <div key={ev.id} className="p-2 rounded-md bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-[11px]">
                                           <div>
                                             <span className="font-bold text-slate-800 block">{ev.action.replace(/_/g, ' ')}</span>
                                             {(ev.fromState || ev.toState) && (
@@ -723,7 +723,7 @@ export default function BreederStatementModal({
               )}
 
               {activeTab === 'PAYMENTS' && (
-                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase text-slate-400">
@@ -789,7 +789,7 @@ export default function BreederStatementModal({
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {comp.certificates.map((cert: any) => (
-                      <div key={cert.key} className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
+                      <div key={cert.key} className="p-4 rounded-md bg-white border border-slate-200 flex items-center justify-between gap-3">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-slate-900">{cert.label}</span>
@@ -825,7 +825,7 @@ export default function BreederStatementModal({
                             href={cert.docUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                            className="px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0"
                           >
                             <span>View File</span>
                             <ExternalLink className="w-3 h-3" />
@@ -848,7 +848,7 @@ export default function BreederStatementModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
+            className="px-5 py-2 rounded-md bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
           >
             Close Statement
           </button>

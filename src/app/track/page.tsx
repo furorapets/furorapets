@@ -98,7 +98,7 @@ export default function TrackOrderPage() {
         </div>
 
         {/* Search Card */}
-        <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-3xl space-y-5">
+        <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-md space-y-5">
           <form onSubmit={handleTrack} className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
@@ -114,7 +114,7 @@ export default function TrackOrderPage() {
                     if (errorMessage) setErrorMessage('');
                   }}
                   placeholder="e.g. FUR-ORD-000006"
-                  className="w-full pl-11 pr-4 py-3.5 text-sm font-mono font-bold bg-slate-50/60 border border-slate-200 rounded-2xl text-slate-900 placeholder:font-sans placeholder:font-normal placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"
+                  className="w-full pl-11 pr-4 py-3.5 text-sm font-mono font-bold bg-slate-50/60 border border-slate-200 rounded-md text-slate-900 placeholder:font-sans placeholder:font-normal placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition"
                 />
               </div>
             </div>
@@ -133,7 +133,7 @@ export default function TrackOrderPage() {
                     if (errorMessage) setErrorMessage('');
                   }}
                   placeholder="Last 4 phone digits (e.g. 4321) or registered email"
-                  className="w-full pl-11 pr-4 py-3 text-sm font-semibold bg-slate-50/60 border border-slate-200 rounded-2xl text-slate-900 placeholder:font-sans placeholder:font-normal placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"
+                  className="w-full pl-11 pr-4 py-3 text-sm font-semibold bg-slate-50/60 border border-slate-200 rounded-md text-slate-900 placeholder:font-sans placeholder:font-normal placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition"
                 />
               </div>
               <p className="text-[11px] text-slate-400 mt-1.5">
@@ -142,7 +142,7 @@ export default function TrackOrderPage() {
             </div>
 
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                 {errorMessage}
               </div>
             )}
@@ -150,7 +150,7 @@ export default function TrackOrderPage() {
             <button
               type="submit"
               disabled={isSearching}
-              className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {isSearching ? (
                 <>
@@ -168,7 +168,7 @@ export default function TrackOrderPage() {
         </div>
 
         {/* 3-Location Custody Architecture Visualizer */}
-        <div className="card-clean p-6 bg-white border border-slate-200/90 rounded-3xl space-y-4">
+        <div className="card-clean p-6 bg-white border border-slate-200/90 rounded-md space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
@@ -181,7 +181,7 @@ export default function TrackOrderPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             {/* Step 1 */}
-            <div className="p-4 rounded-2xl bg-amber-50/40 border border-amber-200/60 space-y-1.5">
+            <div className="p-4 rounded-md bg-amber-50/40 border border-amber-200/60 space-y-1.5">
               <div className="flex items-center gap-2 font-bold text-amber-900">
                 <span className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px]">
                   1
@@ -194,7 +194,7 @@ export default function TrackOrderPage() {
             </div>
 
             {/* Step 2 */}
-            <div className="p-4 rounded-2xl bg-teal-50/40 border border-teal-200/60 space-y-1.5">
+            <div className="p-4 rounded-md bg-teal-50/40 border border-teal-200/60 space-y-1.5">
               <div className="flex items-center gap-2 font-bold text-teal-900">
                 <span className="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px]">
                   2
@@ -207,7 +207,7 @@ export default function TrackOrderPage() {
             </div>
 
             {/* Step 3 */}
-            <div className="p-4 rounded-2xl bg-indigo-50/40 border border-indigo-200/60 space-y-1.5">
+            <div className="p-4 rounded-md bg-indigo-50/40 border border-indigo-200/60 space-y-1.5">
               <div className="flex items-center gap-2 font-bold text-indigo-900">
                 <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px]">
                   3

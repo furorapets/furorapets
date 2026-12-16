@@ -161,11 +161,11 @@ export default function ChangePasswordModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 overflow-hidden animate-scaleUp">
+      <div className="w-full max-w-md bg-white rounded-md border border-slate-200 overflow-hidden animate-scaleUp">
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center">
+            <div className="w-10 h-10 rounded-md bg-amber-500 text-white flex items-center justify-center">
               <Key className="w-5 h-5" />
             </div>
             <div>
@@ -179,7 +179,7 @@ export default function ChangePasswordModal({
           </div>
           <button
             onClick={handleClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -220,7 +220,7 @@ export default function ChangePasswordModal({
                     placeholder="e.g. staff@furora.in or partner@furora.com"
                     disabled={!!currentUser?.email}
                     required
-                    className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-50/70 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white disabled:bg-slate-100 disabled:text-slate-600 transition"
+                    className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-50/70 border border-slate-200 rounded-md text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white disabled:bg-slate-100 disabled:text-slate-600 transition"
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -229,7 +229,7 @@ export default function ChangePasswordModal({
               </div>
 
               {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -238,7 +238,7 @@ export default function ChangePasswordModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-md text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -258,7 +258,7 @@ export default function ChangePasswordModal({
           {/* STEP 2: VERIFY OTP & ENTER NEW PASSWORD */}
           {step === 'VERIFY_OTP' && (
             <form onSubmit={handleVerifyAndUpdate} className="space-y-4">
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-md">
                 <p className="text-xs text-amber-900 font-medium">
                   A 6-digit code has been dispatched to{' '}
                   <strong className="font-bold text-amber-950">{maskedEmail || email}</strong>.
@@ -296,7 +296,7 @@ export default function ChangePasswordModal({
                   placeholder="123456"
                   autoFocus
                   required
-                  className="w-full px-4 py-2.5 text-center text-lg font-mono font-bold tracking-widest bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
+                  className="w-full px-4 py-2.5 text-center text-lg font-mono font-bold tracking-widest bg-slate-50 border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:border-slate-900 focus:bg-white transition"
                 />
               </div>
 
@@ -317,7 +317,7 @@ export default function ChangePasswordModal({
                     placeholder="Min. 6 characters"
                     required
                     minLength={6}
-                    className="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
+                    className="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition"
                   />
                   <button
                     type="button"
@@ -346,7 +346,7 @@ export default function ChangePasswordModal({
                     placeholder="Re-enter new password"
                     required
                     minLength={6}
-                    className="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
+                    className="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition"
                   />
                   <button
                     type="button"
@@ -359,7 +359,7 @@ export default function ChangePasswordModal({
               </div>
 
               {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -369,14 +369,14 @@ export default function ChangePasswordModal({
                 <button
                   type="button"
                   onClick={() => setStep('REQUEST_OTP')}
-                  className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition"
+                  className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-md text-xs transition"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   {loading ? (
                     <>
@@ -413,7 +413,7 @@ export default function ChangePasswordModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition cursor-pointer"
               >
                 Close & Continue Working
               </button>

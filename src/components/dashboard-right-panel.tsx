@@ -91,7 +91,7 @@ export default function DashboardRightPanel({ currentUser }: DashboardRightPanel
           <div className="space-y-3 max-h-[58vh] overflow-y-auto pr-1">
             {logs.length > 0
               ? logs.map((log) => (
-                  <div key={log.id} className="p-3 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-1.5 text-xs">
+                  <div key={log.id} className="p-3 rounded-md bg-slate-50/70 border border-slate-100 space-y-1.5 text-xs">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center space-x-2">
                         <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[9px]">
@@ -113,7 +113,7 @@ export default function DashboardRightPanel({ currentUser }: DashboardRightPanel
                   </div>
                 ))
               : defaultActivities.map((act) => (
-                  <div key={act.id} className="p-3 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-1.5 text-xs">
+                  <div key={act.id} className="p-3 rounded-md bg-slate-50/70 border border-slate-100 space-y-1.5 text-xs">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center space-x-2">
                         <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[9px]">
@@ -132,9 +132,9 @@ export default function DashboardRightPanel({ currentUser }: DashboardRightPanel
                       </p>
 
                       {act.attachment && (
-                        <div className="p-2 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-[11px]">
+                        <div className="p-2 rounded-md bg-white border border-slate-200/80 flex items-center justify-between text-[11px]">
                           <div className="flex items-center space-x-2 truncate">
-                            <div className="w-5 h-5 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center flex-shrink-0">
+                            <div className="w-5 h-5 rounded bg-blue-50 text-blue-700 flex items-center justify-center flex-shrink-0">
                               <FileText className="w-3 h-3" />
                             </div>
                             <div className="truncate">

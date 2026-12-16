@@ -143,10 +143,10 @@ export default function LoginPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md space-y-6">
-        <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-3xl space-y-5">
+        <div className="card-clean p-6 sm:p-8 bg-white border border-slate-200/90 rounded-md space-y-5">
           {twoFactorChallenge ? (
             <form onSubmit={handleVerifyTwoFactor} className="space-y-4">
-              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+              <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
                 <div className="font-bold flex items-center gap-1.5 text-emerald-800">
                   <ShieldCheck className="w-4 h-4" /> 2-Factor Email OTP Verification
                 </div>
@@ -157,7 +157,7 @@ export default function LoginPage() {
               </div>
 
               {errorMessage && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
                   {errorMessage}
                 </div>
               )}
@@ -177,14 +177,14 @@ export default function LoginPage() {
                   maxLength={6}
                   required
                   autoFocus
-                  className="w-full px-4 py-3 text-center text-lg font-mono font-bold tracking-[0.4em] bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full px-4 py-3 text-center text-lg font-mono font-bold tracking-[0.4em] bg-slate-50 border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-md transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? 'Verifying...' : 'Verify & Complete Sign In'}
                 <ArrowRight className="w-4 h-4" />
@@ -221,7 +221,7 @@ export default function LoginPage() {
                   placeholder="e.g. admin@furora.com"
                   autoComplete="email"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-50/60 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"
+                  className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-50/60 border border-slate-200 rounded-md text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition"
                 />
               </div>
             </div>
@@ -252,7 +252,7 @@ export default function LoginPage() {
                   placeholder="••••••••••••"
                   autoComplete="current-password"
                   required
-                  className="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-50/60 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"
+                  className="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-50/60 border border-slate-200 rounded-md text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition"
                 />
                 <button
                   type="button"
@@ -266,7 +266,7 @@ export default function LoginPage() {
 
             {/* Error Message */}
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold leading-relaxed">
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold leading-relaxed">
                 {errorMessage}
               </div>
             )}
@@ -275,7 +275,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? (
                 <>
@@ -304,7 +304,7 @@ export default function LoginPage() {
                     setPassword('admin123');
                     handleLogin(undefined, 'admin@furora.com', 'admin123');
                   }}
-                  className="px-3 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition flex items-center gap-2 cursor-pointer active:scale-95"
+                  className="px-3 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
                   <span className="truncate">HQ Admin</span>
@@ -317,7 +317,7 @@ export default function LoginPage() {
                     setPassword('vendor123');
                     handleLogin(undefined, 'vendor@furora.in', 'vendor123');
                   }}
-                  className="px-3 py-2 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl transition flex items-center gap-2 cursor-pointer active:scale-95"
+                  className="px-3 py-2 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-md transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
                   <span className="truncate">Breeder / Seller</span>
@@ -330,7 +330,7 @@ export default function LoginPage() {
                     setPassword('sales123');
                     handleLogin(undefined, 'sales@furora.in', 'sales123');
                   }}
-                  className="px-3 py-2 text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl transition flex items-center gap-2 cursor-pointer active:scale-95"
+                  className="px-3 py-2 text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-md transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
                   <span className="truncate">Sales Team</span>
@@ -343,7 +343,7 @@ export default function LoginPage() {
                     setPassword('delivery123');
                     handleLogin(undefined, 'delivery@furora.in', 'delivery123');
                   }}
-                  className="px-3 py-2 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-xl transition flex items-center gap-2 cursor-pointer active:scale-95"
+                  className="px-3 py-2 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-md transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
                   <span className="truncate">Delivery Agent</span>

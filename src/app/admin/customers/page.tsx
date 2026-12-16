@@ -160,8 +160,8 @@ function DeliveryPhotoUpload({
       />
 
       {value && !isUploading ? (
-        <div className="rounded-2xl border border-purple-200 bg-purple-50/40 p-2.5 space-y-2">
-          <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-slate-900 border border-purple-100 group">
+        <div className="rounded-md border border-purple-200 bg-purple-50/40 p-2.5 space-y-2">
+          <div className="relative aspect-video w-full rounded-md overflow-hidden bg-slate-900 border border-purple-100 group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={value}
@@ -189,7 +189,7 @@ function DeliveryPhotoUpload({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition active:scale-95"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition active:scale-95"
               >
                 <Camera className="w-3 h-3 text-purple-600" />
                 <span>Change Photo</span>
@@ -200,7 +200,7 @@ function DeliveryPhotoUpload({
                   onChange('');
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
-                className="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition"
+                className="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition"
                 title="Remove photo"
               >
                 <X className="w-3.5 h-3.5" />
@@ -209,7 +209,7 @@ function DeliveryPhotoUpload({
           </div>
         </div>
       ) : isUploading ? (
-        <div className="p-5 rounded-2xl border border-dashed border-purple-300 bg-purple-50/50 text-center space-y-2">
+        <div className="p-5 rounded-md border border-dashed border-purple-300 bg-purple-50/50 text-center space-y-2">
           <div className="w-6 h-6 rounded-full border-2 border-purple-600 border-t-transparent animate-spin mx-auto" />
           <p className="text-[11px] font-semibold text-purple-900">
             Compressing &amp; uploading photo...
@@ -221,13 +221,13 @@ function DeliveryPhotoUpload({
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
-          className={`p-4 rounded-2xl border-2 border-dashed cursor-pointer transition text-center space-y-1.5 ${
+          className={`p-4 rounded-md border-2 border-dashed cursor-pointer transition text-center space-y-1.5 ${
             isDragging
               ? 'border-purple-600 bg-purple-50/80 scale-[1.01]'
               : 'border-slate-200/90 bg-slate-50/50 hover:bg-purple-50/30 hover:border-purple-300'
           }`}
         >
-          <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mx-auto">
+          <div className="w-9 h-9 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center mx-auto">
             <Camera className="w-4 h-4" />
           </div>
           <div>
@@ -818,7 +818,7 @@ function CustomersContent() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-md hover:bg-slate-800 transition"
         >
           Return to Dashboard
         </Link>
@@ -848,13 +848,13 @@ function CustomersContent() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => openManualOrderModal()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Manual Order
           </button>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-50 transition active:scale-95"
           >
             <UserPlus className="w-3.5 h-3.5" /> Register Customer
           </button>
@@ -868,7 +868,7 @@ function CustomersContent() {
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Customers</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.total}</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-700">
             <Users className="w-4 h-4" />
           </div>
         </div>
@@ -878,7 +878,7 @@ function CustomersContent() {
             <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Active Buyers</p>
             <p className="text-xl font-extrabold text-emerald-700 mt-0.5">{metrics.activeBuyers}</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700 border border-emerald-200">
+          <div className="w-8 h-8 rounded-md bg-emerald-50 flex items-center justify-center text-emerald-700 border border-emerald-200">
             <ShoppingBag className="w-4 h-4" />
           </div>
         </div>
@@ -890,7 +890,7 @@ function CustomersContent() {
               {metrics.totalOrders} <span className="text-xs text-slate-500 font-semibold">&bull; ₹{metrics.totalRevenue.toLocaleString('en-IN')}</span>
             </p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-700">
             <Package className="w-4 h-4" />
           </div>
         </div>
@@ -900,7 +900,7 @@ function CustomersContent() {
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Delivered Orders</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.deliveredOrders}</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-700">
             <CheckCircle2 className="w-4 h-4" />
           </div>
         </div>
@@ -922,7 +922,7 @@ function CustomersContent() {
               {metrics.failedOrders}
             </p>
           </div>
-          <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${metrics.failedOrders > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
+          <div className={`w-8 h-8 rounded-md flex items-center justify-center ${metrics.failedOrders > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
             <AlertTriangle className="w-4 h-4" />
           </div>
         </button>
@@ -939,7 +939,7 @@ function CustomersContent() {
               placeholder="Search customer, email, phone, order ID, vendor, clinic, or creator..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
             />
             {searchQuery && (
               <button
@@ -963,7 +963,7 @@ function CustomersContent() {
               <button
                 key={src.id}
                 onClick={() => setSourceFilter(src.id as any)}
-                className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                   sourceFilter === src.id
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
@@ -988,7 +988,7 @@ function CustomersContent() {
               <button
                 key={tab.id}
                 onClick={() => setOrderFilter(tab.id as any)}
-                className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                   orderFilter === tab.id
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
@@ -1100,7 +1100,7 @@ function CustomersContent() {
                               </span>
                               <button
                                 onClick={() => openQrPreview(latestOrder)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-mono text-[10px] font-bold hover:bg-slate-200 transition cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 font-mono text-[10px] font-bold hover:bg-slate-200 transition cursor-pointer"
                                 title="Scan & View QR Certificate"
                               >
                                 <QrCode className="w-3 h-3 text-slate-600" />
@@ -1158,7 +1158,7 @@ function CustomersContent() {
                             <button
                               type="button"
                               onClick={() => setResolvingOrder(failedOrder)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
                               title="Refund Customer OR Reassign Pet from Another Breeder / Seller"
                             >
                               <AlertTriangle className="w-3 h-3" />
@@ -1180,7 +1180,7 @@ function CustomersContent() {
                                 });
                                 setEditCustError('');
                               }}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer"
                               title="Edit / Overwrite customer profile"
                             >
                               <Edit2 className="w-3 h-3" />
@@ -1189,7 +1189,7 @@ function CustomersContent() {
 
                           <button
                             onClick={() => openManualOrderModal(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
                             title={`Create new order for ${c.name}`}
                           >
                             <Plus className="w-3 h-3" />
@@ -1198,7 +1198,7 @@ function CustomersContent() {
 
                           <button
                             onClick={() => setInspectingCustomer(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition cursor-pointer"
                             title="Full Admin Audit Statement (Creator, Breeder, Clinic, Agent & End-to-End Docs)"
                           >
                             <Eye className="w-3 h-3" />
@@ -1222,7 +1222,7 @@ function CustomersContent() {
           onClick={() => setInspectingCustomer(null)}
         >
           <div
-            className="card-clean max-w-4xl w-full p-6 space-y-5 rounded-3xl animate-in fade-in-50 zoom-in-95 max-h-[92vh] overflow-y-auto bg-white my-auto"
+            className="card-clean max-w-4xl w-full p-6 space-y-5 rounded-md animate-in fade-in-50 zoom-in-95 max-h-[92vh] overflow-y-auto bg-white my-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1254,19 +1254,19 @@ function CustomersContent() {
 
             {/* Customer Metrics & White-Label Reminder */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div className="p-3 rounded-md bg-slate-50 border border-slate-200/80">
                 <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Orders</span>
                 <strong className="text-base font-extrabold text-slate-900">{inspectingCustomer.customerOrders?.length || 0}</strong>
               </div>
-              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+              <div className="p-3 rounded-md bg-emerald-50/70 border border-emerald-200/80">
                 <span className="text-[10px] font-bold uppercase text-emerald-700 block">Active Orders</span>
                 <strong className="text-base font-extrabold text-emerald-800">{inspectingCustomer.summary?.activeOrdersCount ?? 0}</strong>
               </div>
-              <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80">
+              <div className="p-3 rounded-md bg-blue-50/70 border border-blue-200/80">
                 <span className="text-[10px] font-bold uppercase text-blue-700 block">Delivered</span>
                 <strong className="text-base font-extrabold text-blue-800">{inspectingCustomer.summary?.deliveredOrdersCount ?? 0}</strong>
               </div>
-              <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+              <div className="p-3 rounded-md bg-amber-50/70 border border-amber-200/80">
                 <span className="text-[10px] font-bold uppercase text-amber-800 block">Customer Net Spend</span>
                 <strong className="text-base font-extrabold text-amber-900">
                   ₹{Number(inspectingCustomer.summary?.totalSpend || 0).toLocaleString('en-IN')}
@@ -1274,7 +1274,7 @@ function CustomersContent() {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-900 text-slate-200 text-[11px] flex items-center justify-between gap-2">
+            <div className="p-3 rounded-md bg-slate-900 text-slate-200 text-[11px] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-amber-300 shrink-0" />
                 <span>
@@ -1303,7 +1303,7 @@ function CustomersContent() {
               </div>
 
               {(!inspectingCustomer.customerOrders || inspectingCustomer.customerOrders.length === 0) ? (
-                <div className="p-8 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-2xl">
+                <div className="p-8 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-md">
                   This customer has not placed any orders yet.
                 </div>
               ) : (
@@ -1315,7 +1315,7 @@ function CustomersContent() {
                   return (
                     <div
                       key={ord.id}
-                      className={`p-4 rounded-2xl border space-y-3.5 ${
+                      className={`p-4 rounded-md border space-y-3.5 ${
                         isFailed
                           ? 'border-rose-300 bg-rose-50/30'
                           : ord.status === 'CANCELLED_REFUNDED'
@@ -1328,7 +1328,7 @@ function CustomersContent() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <Link
                             href={`/admin/orders?q=${ord.orderId}`}
-                            className="font-mono text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 transition inline-flex items-center gap-1"
+                            className="font-mono text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded border border-slate-200 transition inline-flex items-center gap-1"
                           >
                             <span>{ord.orderId}</span>
                             <ExternalLink className="w-3 h-3 text-slate-500" />
@@ -1367,7 +1367,7 @@ function CustomersContent() {
 
                       {/* Refund Banner if Refunded */}
                       {ord.status === 'CANCELLED_REFUNDED' && (
-                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                        <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <strong>Refund Issued:</strong> ₹{Number(ord.refundAmount || 0).toLocaleString('en-IN')}{' '}
                             {ord.refundRef && <span className="font-mono">({ord.refundRef})</span>} &bull;{' '}
@@ -1383,7 +1383,7 @@ function CustomersContent() {
 
                       {/* Medical / Pickup Failure Action Callout */}
                       {isFailed && (
-                        <div className="p-3 rounded-xl bg-rose-100/80 border border-rose-300 flex flex-wrap items-center justify-between gap-3">
+                        <div className="p-3 rounded-md bg-rose-100/80 border border-rose-300 flex flex-wrap items-center justify-between gap-3">
                           <div className="text-xs text-rose-950">
                             <strong className="flex items-center gap-1">
                               <AlertTriangle className="w-3.5 h-3.5 text-rose-700" />
@@ -1396,7 +1396,7 @@ function CustomersContent() {
                           <button
                             type="button"
                             onClick={() => setResolvingOrder(ord)}
-                            className="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition cursor-pointer"
+                            className="px-3.5 py-2 rounded-md bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition cursor-pointer"
                           >
                             Refund Customer or Reassign Pet / Breeder
                           </button>
@@ -1406,7 +1406,7 @@ function CustomersContent() {
                       {/* 4-Party Admin Trace Cards */}
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
                         {/* 1. Vendor / Breeder */}
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div className="p-2.5 rounded-md bg-slate-50 border border-slate-200 space-y-1">
                           <div className="font-bold text-slate-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
                             <Store className="w-3 h-3 text-amber-600" /> Breeder / Seller
                           </div>
@@ -1427,7 +1427,7 @@ function CustomersContent() {
                         </div>
 
                         {/* 2. Vet Clinic */}
-                        <div className="p-2.5 rounded-xl bg-teal-50/40 border border-teal-200/80 space-y-1">
+                        <div className="p-2.5 rounded-md bg-teal-50/40 border border-teal-200/80 space-y-1">
                           <div className="font-bold text-teal-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
                             <Stethoscope className="w-3 h-3 text-teal-600" /> Vet Clinic
                           </div>
@@ -1464,7 +1464,7 @@ function CustomersContent() {
                         </div>
 
                         {/* 3. Delivery Agent */}
-                        <div className="p-2.5 rounded-xl bg-purple-50/40 border border-purple-200/80 space-y-1">
+                        <div className="p-2.5 rounded-md bg-purple-50/40 border border-purple-200/80 space-y-1">
                           <div className="font-bold text-purple-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
                             <Truck className="w-3 h-3 text-purple-600" /> Delivery Agent
                           </div>
@@ -1487,7 +1487,7 @@ function CustomersContent() {
                         </div>
 
                         {/* 4. Linked Pet & Shipping */}
-                        <div className="p-2.5 rounded-xl bg-blue-50/40 border border-blue-200/80 space-y-1">
+                        <div className="p-2.5 rounded-md bg-blue-50/40 border border-blue-200/80 space-y-1">
                           <div className="font-bold text-blue-900 flex items-center gap-1 text-[10px] uppercase tracking-wider">
                             <Layers className="w-3 h-3 text-blue-600" /> Pet &amp; Delivery
                           </div>
@@ -1516,7 +1516,7 @@ function CustomersContent() {
                       </div>
 
                       {/* Start-to-End Documents Repository */}
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div className="p-3 rounded-md bg-slate-50 border border-slate-200 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1">
                             <FileText className="w-3.5 h-3.5 text-indigo-600" />
@@ -1540,7 +1540,7 @@ function CustomersContent() {
                                 href={doc.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-[10px] font-semibold text-slate-800 transition"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-[10px] font-semibold text-slate-800 transition"
                               >
                                 <span className="px-1 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[9px]">
                                   {doc.stage.replace('_', ' ')}
@@ -1559,7 +1559,7 @@ function CustomersContent() {
                           <button
                             type="button"
                             onClick={() => openProgressiveModal(ord)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition cursor-pointer"
                           >
                             <Upload className="w-3 h-3 text-slate-600" />
                             Update Docs (Breeder / Vet / POD)
@@ -1569,7 +1569,7 @@ function CustomersContent() {
                             <button
                               type="button"
                               onClick={() => setResolvingOrder(ord)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded transition cursor-pointer"
                             >
                               <Repeat className="w-3 h-3" />
                               Reassign Pet/Breeder or Refund
@@ -1580,7 +1580,7 @@ function CustomersContent() {
                         <button
                           type="button"
                           onClick={() => openQrPreview(ord)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[11px] font-bold hover:bg-emerald-700 transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded text-[11px] font-bold hover:bg-emerald-700 transition cursor-pointer"
                         >
                           <QrCode className="w-3 h-3" />
                           Scan / View QR Certificate
@@ -1596,7 +1596,7 @@ function CustomersContent() {
               <button
                 type="button"
                 onClick={() => setInspectingCustomer(null)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
               >
                 Close Audit View
               </button>
@@ -1608,7 +1608,7 @@ function CustomersContent() {
       {/* Manual Order Creation Modal */}
       {isManualOrderModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto overscroll-contain modal-backdrop">
-          <div className="card-clean max-w-2xl w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 max-h-[92vh] overflow-y-auto overscroll-contain modal-content-scroll my-auto">
+          <div className="card-clean max-w-2xl w-full p-6 space-y-4 rounded-md animate-in fade-in-50 zoom-in-95 max-h-[92vh] overflow-y-auto overscroll-contain modal-content-scroll my-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Create Manual / Ad Campaign Order</h3>
@@ -1625,13 +1625,13 @@ function CustomersContent() {
             </div>
 
             {orderFormError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
                 {orderFormError}
               </div>
             )}
 
             {orderSuccessMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md text-xs font-semibold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 {orderSuccessMessage}
               </div>
@@ -1639,7 +1639,7 @@ function CustomersContent() {
 
             <form onSubmit={handleCreateManualOrder} className="space-y-4 text-xs">
               {/* Customer Selection */}
-              <div className="p-3 bg-purple-50/50 rounded-2xl border border-purple-150 space-y-2.5">
+              <div className="p-3 bg-purple-50/50 rounded-md border border-purple-150 space-y-2.5">
                 <span className="font-bold text-xs text-purple-950 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-purple-700" /> Customer Information
                 </span>
@@ -1652,7 +1652,7 @@ function CustomersContent() {
                     <select
                       value={orderFormData.customerId}
                       onChange={(e) => handleCustomerSelection(e.target.value)}
-                      className="w-full border border-purple-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full border border-purple-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none"
                     >
                       <option value="">-- Choose Customer --</option>
                       {customers.map((c) => (
@@ -1673,7 +1673,7 @@ function CustomersContent() {
                       value={orderFormData.customerName}
                       onChange={(e) => setOrderFormData({ ...orderFormData, customerName: e.target.value })}
                       placeholder="e.g. Rahul Sharma"
-                      className="w-full border border-purple-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full border border-purple-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1689,7 +1689,7 @@ function CustomersContent() {
                       value={orderFormData.customerContact}
                       onChange={(e) => setOrderFormData({ ...orderFormData, customerContact: e.target.value })}
                       placeholder="+91 9876543210"
-                      className="w-full border border-purple-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full border border-purple-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none"
                     />
                   </div>
 
@@ -1702,7 +1702,7 @@ function CustomersContent() {
                       value={orderFormData.customerEmail}
                       onChange={(e) => setOrderFormData({ ...orderFormData, customerEmail: e.target.value })}
                       placeholder="customer@example.com"
-                      className="w-full border border-purple-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full border border-purple-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none"
                     />
                   </div>
 
@@ -1716,14 +1716,14 @@ function CustomersContent() {
                       value={orderFormData.deliveryAddress}
                       onChange={(e) => setOrderFormData({ ...orderFormData, deliveryAddress: e.target.value })}
                       placeholder="e.g. 104, Palm Grove, Whitefield, Bangalore"
-                      className="w-full border border-purple-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full border border-purple-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Payment Terms & Advance Deposit */}
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+              <div className="p-3 bg-slate-50 rounded-md border border-slate-200 space-y-2.5">
                 <span className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
                   <CreditCard className="w-3.5 h-3.5 text-slate-700" /> Payment Terms & Advance Token
                 </span>
@@ -1736,7 +1736,7 @@ function CustomersContent() {
                     <select
                       value={orderFormData.paymentMode}
                       onChange={(e) => setOrderFormData({ ...orderFormData, paymentMode: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                     >
                       <option value="ADVANCE_COD">Advance Token + Balance on Handover (COD)</option>
                       <option value="FULL_PREPAID">100% Full Pre-payment Completed</option>
@@ -1755,14 +1755,14 @@ function CustomersContent() {
                       value={orderFormData.advancePaid || ''}
                       onChange={(e) => setOrderFormData({ ...orderFormData, advancePaid: Number(e.target.value) })}
                       placeholder="e.g. 15000"
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono font-bold"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900 font-mono font-bold"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Pet & Category Selection */}
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+              <div className="p-3 bg-slate-50 rounded-md border border-slate-200 space-y-2.5">
                 <span className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5 text-slate-700" /> Animal & Package Details
                 </span>
@@ -1776,7 +1776,7 @@ function CustomersContent() {
                       required
                       value={orderFormData.categoryId}
                       onChange={(e) => handleCategoryChange(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                     >
                       {categories.map((cat) => (
                         <option key={cat.id} value={cat.id}>
@@ -1794,7 +1794,7 @@ function CustomersContent() {
                       required
                       value={orderFormData.breedId}
                       onChange={(e) => handleBreedChange(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                     >
                       {availableBreeds.map((br) => (
                         <option key={br.id} value={br.id}>
@@ -1813,7 +1813,7 @@ function CustomersContent() {
                     <select
                       value={orderFormData.productOrPackage}
                       onChange={(e) => setOrderFormData({ ...orderFormData, productOrPackage: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                     >
                       <option value="Companion Animal Standard Package">Companion Animal Standard Package</option>
                       <option value="Show Quality Champion Pedigree Package">Show Quality Champion Pedigree Package</option>
@@ -1828,7 +1828,7 @@ function CustomersContent() {
                     <select
                       value={orderFormData.paymentStatus}
                       onChange={(e) => setOrderFormData({ ...orderFormData, paymentStatus: e.target.value as any })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 font-semibold"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900 font-semibold"
                     >
                       <option value="PAID">PAID (Online Gateway / Wire Verified)</option>
                       <option value="PENDING">PENDING (Payment Upon Handover)</option>
@@ -1888,14 +1888,14 @@ function CustomersContent() {
                 <button
                   type="button"
                   onClick={() => setIsManualOrderModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={orderSubmitting}
-                  className="px-5 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 bg-purple-600 text-white rounded-md text-xs font-bold hover:bg-purple-700 transition active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   {orderSubmitting ? 'Creating Order...' : 'Create & Link Order'}
                 </button>
@@ -1908,7 +1908,7 @@ function CustomersContent() {
       {/* QR Code Preview & Scan Modal */}
       {previewingQrOrder && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-md w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 text-center">
+          <div className="card-clean max-w-md w-full p-6 space-y-4 rounded-md animate-in fade-in-50 zoom-in-95 text-center">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="text-left">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 block">
@@ -1927,7 +1927,7 @@ function CustomersContent() {
             </div>
 
             {/* QR Code Canvas */}
-            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-150 inline-block mx-auto">
+            <div className="bg-slate-50 p-6 rounded-md border border-slate-150 inline-block mx-auto">
               {qrCodeDataUrl ? (
                 <img
                   src={qrCodeDataUrl}
@@ -1944,7 +1944,7 @@ function CustomersContent() {
               </p>
             </div>
 
-            <div className="space-y-1.5 text-xs text-slate-500 text-left bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <div className="space-y-1.5 text-xs text-slate-500 text-left bg-slate-50 p-3 rounded-md border border-slate-100">
               <div className="flex justify-between">
                 <span>Customer:</span>
                 <strong className="text-slate-800">{previewingQrOrder.customerName}</strong>
@@ -1963,7 +1963,7 @@ function CustomersContent() {
               <Link
                 href={previewingQrOrder.qrVerificationUrl || `/records/${previewingQrOrder.orderId}`}
                 target="_blank"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open Verified Record
@@ -1971,7 +1971,7 @@ function CustomersContent() {
               <Link
                 href={`/certificate/${previewingQrOrder.orderId}${previewingQrOrder.qrVerificationUrl?.includes('t=') ? `?t=${encodeURIComponent(new URL(previewingQrOrder.qrVerificationUrl).searchParams.get('t') || '')}` : ''}`}
                 target="_blank"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 bg-white border border-slate-200 text-slate-800 rounded-xl text-xs font-bold hover:bg-slate-50 transition"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 bg-white border border-slate-200 text-slate-800 rounded-md text-xs font-bold hover:bg-slate-50 transition"
               >
                 <Printer className="w-3.5 h-3.5" />
                 Print Certificate
@@ -1984,7 +1984,7 @@ function CustomersContent() {
       {/* Progressive Locations Document Updating Modal */}
       {progressiveOrderModal && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 max-h-[90vh] overflow-y-auto">
+          <div className="card-clean max-w-lg w-full p-6 space-y-4 rounded-md animate-in fade-in-50 zoom-in-95 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
@@ -2003,18 +2003,18 @@ function CustomersContent() {
             </div>
 
             {progressiveSuccess && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md text-xs font-semibold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span>{progressiveSuccess}</span>
               </div>
             )}
 
             {/* Stage Selector Pills */}
-            <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl text-xs">
+            <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-md text-xs">
               <button
                 type="button"
                 onClick={() => setProgressiveStage('INSPECTION')}
-                className={`flex-1 py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${
+                className={`flex-1 py-1.5 rounded-md font-bold transition flex items-center justify-center gap-1 ${
                   progressiveStage === 'INSPECTION'
                     ? 'bg-white text-slate-900'
                     : 'text-slate-500 hover:text-slate-900'
@@ -2026,7 +2026,7 @@ function CustomersContent() {
               <button
                 type="button"
                 onClick={() => setProgressiveStage('MEDICAL')}
-                className={`flex-1 py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${
+                className={`flex-1 py-1.5 rounded-md font-bold transition flex items-center justify-center gap-1 ${
                   progressiveStage === 'MEDICAL'
                     ? 'bg-white text-slate-900'
                     : 'text-slate-500 hover:text-slate-900'
@@ -2038,7 +2038,7 @@ function CustomersContent() {
               <button
                 type="button"
                 onClick={() => setProgressiveStage('DELIVERY')}
-                className={`flex-1 py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 ${
+                className={`flex-1 py-1.5 rounded-md font-bold transition flex items-center justify-center gap-1 ${
                   progressiveStage === 'DELIVERY'
                     ? 'bg-white text-slate-900'
                     : 'text-slate-500 hover:text-slate-900'
@@ -2053,7 +2053,7 @@ function CustomersContent() {
               {/* Stage 1: Vendor Place */}
               {progressiveStage === 'INSPECTION' && (
                 <div className="space-y-2.5">
-                  <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px]">
+                  <div className="p-2.5 bg-amber-50 rounded-md border border-amber-200 text-amber-900 text-[11px]">
                     <strong>Location 1: Breeder Kennel Place</strong> &bull; Record physical pickup condition and photo inspection evidence.
                   </div>
 
@@ -2066,7 +2066,7 @@ function CustomersContent() {
                       required
                       value={progressiveForm.inspectionCondition}
                       onChange={(e) => setProgressiveForm({ ...progressiveForm, inspectionCondition: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800"
                     />
                   </div>
 
@@ -2079,7 +2079,7 @@ function CustomersContent() {
                       required
                       value={progressiveForm.inspectionPhoto}
                       onChange={(e) => setProgressiveForm({ ...progressiveForm, inspectionPhoto: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 font-mono text-[11px]"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono text-[11px]"
                     />
                   </div>
 
@@ -2091,7 +2091,7 @@ function CustomersContent() {
                       rows={2}
                       value={progressiveForm.inspectionNotes}
                       onChange={(e) => setProgressiveForm({ ...progressiveForm, inspectionNotes: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800"
                     />
                   </div>
                 </div>
@@ -2100,7 +2100,7 @@ function CustomersContent() {
               {/* Stage 2: Vet Medical Center */}
               {progressiveStage === 'MEDICAL' && (
                 <div className="space-y-3">
-                  <div className="p-2.5 bg-teal-50 rounded-xl border border-teal-200 text-teal-900 text-[11px]">
+                  <div className="p-2.5 bg-teal-50 rounded-md border border-teal-200 text-teal-900 text-[11px]">
                     <strong>Location 2: Veterinary Medical Center</strong> &bull; Upload certified clinical medical clearance & customer-visible health documents.
                   </div>
 
@@ -2150,7 +2150,7 @@ function CustomersContent() {
                       type="text"
                       value={progressiveForm.medicalHospital}
                       onChange={(e) => setProgressiveForm({ ...progressiveForm, medicalHospital: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800"
                     />
                   </div>
                 </div>
@@ -2159,11 +2159,11 @@ function CustomersContent() {
               {/* Stage 3: Customer Residence Delivery */}
               {progressiveStage === 'DELIVERY' && (
                 <div className="space-y-3">
-                  <div className="p-2.5 bg-purple-50 rounded-xl border border-purple-200 text-purple-900 text-[11px]">
+                  <div className="p-2.5 bg-purple-50 rounded-md border border-purple-200 text-purple-900 text-[11px]">
                     <strong>Location 3: Customer Residence</strong> &bull; Verify 6-digit Delivery Email OTP, record POD photo, customer ID verification, and signed report.
                   </div>
 
-                  <div className="p-3 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-2">
+                  <div className="p-3 bg-indigo-50/70 rounded-md border border-indigo-200 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-indigo-950 text-[11px]">
                         6-Digit Delivery Verification OTP (Customer + Admin Fallback) *
@@ -2189,7 +2189,7 @@ function CustomersContent() {
                             setProgressiveOtpSending(false);
                           }
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[10px] transition disabled:opacity-50 cursor-pointer"
+                        className="px-3 py-1.5 rounded bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[10px] transition disabled:opacity-50 cursor-pointer"
                       >
                         {progressiveOtpSending ? 'Sending OTP...' : 'Send Delivery OTP'}
                       </button>
@@ -2206,7 +2206,7 @@ function CustomersContent() {
                           deliveryOtp: e.target.value.replace(/[^0-9]/g, ''),
                         })
                       }
-                      className="w-full border border-indigo-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-900 font-mono font-bold tracking-widest"
+                      className="w-full border border-indigo-200 rounded-md px-3 py-2 text-xs bg-white text-slate-900 font-mono font-bold tracking-widest"
                     />
                     {progressiveOtpMsg && (
                       <p className="text-[10px] font-semibold text-emerald-700">✓ {progressiveOtpMsg}</p>
@@ -2228,7 +2228,7 @@ function CustomersContent() {
                       required
                       value={progressiveForm.deliveryCustId}
                       onChange={(e) => setProgressiveForm({ ...progressiveForm, deliveryCustId: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 font-mono"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono"
                     />
                   </div>
 
@@ -2257,7 +2257,7 @@ function CustomersContent() {
                       rows={2}
                       value={progressiveForm.deliveryAck}
                       onChange={(e) => setProgressiveForm({ ...progressiveForm, deliveryAck: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800"
                     />
                   </div>
                 </div>
@@ -2267,14 +2267,14 @@ function CustomersContent() {
                 <button
                   type="button"
                   onClick={() => setProgressiveOrderModal(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={progressiveSubmitting}
-                  className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
+                  className="px-5 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
                 >
                   {progressiveSubmitting ? 'Recording Updates...' : 'Submit Location Documents'}
                 </button>
@@ -2287,7 +2287,7 @@ function CustomersContent() {
       {/* Register Customer Modal */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-md w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95">
+          <div className="card-clean max-w-md w-full p-6 space-y-4 rounded-md animate-in fade-in-50 zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Register Customer Account</h3>
@@ -2307,7 +2307,7 @@ function CustomersContent() {
             </div>
 
             {formError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
                 {formError}
               </div>
             )}
@@ -2323,7 +2323,7 @@ function CustomersContent() {
                   placeholder="e.g. Rahul Verma"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -2337,7 +2337,7 @@ function CustomersContent() {
                   placeholder="e.g. rahul.verma@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -2350,7 +2350,7 @@ function CustomersContent() {
                   placeholder="+91 9876543210"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -2363,7 +2363,7 @@ function CustomersContent() {
                   placeholder="e.g. Flat 302, Green Valley Apartments, Indiranagar, Bangalore"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -2371,14 +2371,14 @@ function CustomersContent() {
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
+                  className="px-5 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
                 >
                   {submitting ? 'Registering...' : 'Register Customer'}
                 </button>
@@ -2395,7 +2395,7 @@ function CustomersContent() {
           onClick={() => setEditingCustomer(null)}
         >
           <div
-            className="card-clean max-w-md w-full p-6 space-y-4 rounded-3xl bg-white"
+            className="card-clean max-w-md w-full p-6 space-y-4 rounded-md bg-white"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -2410,7 +2410,7 @@ function CustomersContent() {
             </div>
 
             {editCustError && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+              <div className="p-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                 {editCustError}
               </div>
             )}
@@ -2458,7 +2458,7 @@ function CustomersContent() {
                   required
                   value={editCustomerForm.name}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, name: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs"
                 />
               </div>
               <div>
@@ -2468,7 +2468,7 @@ function CustomersContent() {
                   required
                   value={editCustomerForm.email}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, email: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs"
                 />
               </div>
               <div>
@@ -2477,7 +2477,7 @@ function CustomersContent() {
                   type="text"
                   value={editCustomerForm.phone}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, phone: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs"
                 />
               </div>
               <div>
@@ -2486,7 +2486,7 @@ function CustomersContent() {
                   rows={2}
                   value={editCustomerForm.address}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, address: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs"
                 />
               </div>
               <div>
@@ -2496,21 +2496,21 @@ function CustomersContent() {
                   placeholder="Min 6 characters (leave blank to keep unchanged)"
                   value={editCustomerForm.password}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, password: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingCustomer(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600"
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={editCustSubmitting}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-md text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   {editCustSubmitting ? 'Saving...' : 'Overwrite Customer'}
                 </button>

@@ -201,7 +201,7 @@ export default function PetMediaUpload({
             }
           }}
           onClick={() => photoInputRef.current?.click()}
-          className={`relative border-2 border-dashed rounded-2xl p-5 text-center cursor-pointer transition-all duration-200 ${
+          className={`relative border-2 border-dashed rounded-md p-5 text-center cursor-pointer transition-all duration-200 ${
             isDraggingPhoto
               ? 'border-slate-900 bg-slate-50 scale-[1.01]'
               : 'border-slate-200 hover:border-slate-400 bg-slate-50/50 hover:bg-slate-50'
@@ -218,7 +218,7 @@ export default function PetMediaUpload({
           />
 
           <div className="flex flex-col items-center justify-center space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-md bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
               <Upload className="w-5 h-5 text-slate-700" />
             </div>
             <div>
@@ -234,14 +234,14 @@ export default function PetMediaUpload({
 
         {/* Upload Status / Errors */}
         {isUploadingPhoto && (
-          <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center gap-2.5 text-xs text-blue-800">
+          <div className="p-3 rounded-md bg-blue-50 border border-blue-200 flex items-center gap-2.5 text-xs text-blue-800">
             <div className="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin shrink-0"></div>
             <span className="font-semibold">{uploadProgressText || 'Uploading image...'}</span>
           </div>
         )}
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between">
+          <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between">
             <span>{errorMsg}</span>
             <button
               type="button"
@@ -259,7 +259,7 @@ export default function PetMediaUpload({
             {photoList.map((url, idx) => (
               <div
                 key={`${url}-${idx}`}
-                className="group relative rounded-xl border border-slate-200 overflow-hidden bg-white aspect-square"
+                className="group relative rounded-md border border-slate-200 overflow-hidden bg-white aspect-square"
               >
                 {/* Image */}
                 <img
@@ -345,7 +345,7 @@ export default function PetMediaUpload({
               type="button"
               onClick={() => videoInputRef.current?.click()}
               disabled={disabled || isUploadingVideo}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold transition cursor-pointer"
             >
               <Film className="w-3.5 h-3.5 text-slate-700" />
               <span>Upload Video (MP4 / WebM up to 100MB)</span>
@@ -353,7 +353,7 @@ export default function PetMediaUpload({
           </div>
 
           {isUploadingVideo && (
-            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center gap-2.5 text-xs text-blue-800">
+            <div className="p-3 rounded-md bg-blue-50 border border-blue-200 flex items-center gap-2.5 text-xs text-blue-800">
               <div className="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin shrink-0"></div>
               <span className="font-semibold">{uploadProgressText}</span>
             </div>
@@ -365,7 +365,7 @@ export default function PetMediaUpload({
               {videoList.map((vUrl, idx) => (
                 <div
                   key={`${vUrl}-${idx}`}
-                  className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs"
+                  className="flex items-center justify-between p-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs"
                 >
                   <div className="flex items-center gap-2 truncate">
                     <Film className="w-4 h-4 text-slate-600 shrink-0" />
@@ -376,14 +376,14 @@ export default function PetMediaUpload({
                       href={vUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-semibold text-slate-700 flex items-center gap-1"
+                      className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded text-[10px] font-semibold text-slate-700 flex items-center gap-1"
                     >
                       <ExternalLink className="w-3 h-3" /> Preview
                     </a>
                     <button
                       type="button"
                       onClick={() => removeVideo(idx)}
-                      className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                      className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                     >
                       <X className="w-4 h-4" />
                     </button>

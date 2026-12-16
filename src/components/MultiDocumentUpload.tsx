@@ -180,7 +180,7 @@ export default function MultiDocumentUpload({
           type="button"
           disabled={isUploading || disabled}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
         >
           <Plus className="w-3 h-3" />
           <span>Add Files</span>
@@ -224,7 +224,7 @@ export default function MultiDocumentUpload({
           e.preventDefault();
           setIsDragging(false);
         }}
-        className={`p-3.5 rounded-2xl border-2 border-dashed text-center transition cursor-pointer ${
+        className={`p-3.5 rounded-md border-2 border-dashed text-center transition cursor-pointer ${
           isDragging
             ? 'border-teal-600 bg-teal-50/70'
             : 'border-slate-200 bg-slate-50/50 hover:border-slate-400 hover:bg-slate-50'
@@ -249,7 +249,7 @@ export default function MultiDocumentUpload({
       </div>
 
       {errorMsg && (
-        <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] flex items-center gap-1.5">
+        <div className="p-2 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[11px] flex items-center gap-1.5">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -261,11 +261,11 @@ export default function MultiDocumentUpload({
           {documents.map((doc, idx) => (
             <div
               key={doc.id || `${doc.url}-${idx}`}
-              className="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2"
+              className="p-2.5 rounded-md bg-white border border-slate-200 space-y-2"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
                     <FileText className="w-3.5 h-3.5" />
                   </div>
                   <input
@@ -274,7 +274,7 @@ export default function MultiDocumentUpload({
                     onChange={(e) => updateDocField(idx, { name: e.target.value })}
                     placeholder="Document title"
                     disabled={disabled}
-                    className="w-full text-[11px] font-bold text-slate-800 bg-slate-50/70 border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                    className="w-full text-[11px] font-bold text-slate-800 bg-slate-50/70 border border-slate-200 rounded px-2 py-1 focus:outline-none focus:border-slate-900"
                   />
                 </div>
 
@@ -283,7 +283,7 @@ export default function MultiDocumentUpload({
                     href={doc.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition"
                     title="Open document"
                   >
                     <ExternalLink className="w-3 h-3" />
@@ -296,7 +296,7 @@ export default function MultiDocumentUpload({
                       setReplacingIndex(idx);
                       replaceInputRef.current?.click();
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer"
                     title="Replace uploaded file"
                   >
                     <RefreshCw className="w-3 h-3" />
@@ -306,7 +306,7 @@ export default function MultiDocumentUpload({
                     type="button"
                     disabled={disabled}
                     onClick={() => removeDoc(idx)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                    className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                     title="Remove document"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -320,7 +320,7 @@ export default function MultiDocumentUpload({
                     value={doc.category || categories[0]}
                     onChange={(e) => updateDocField(idx, { category: e.target.value })}
                     disabled={disabled}
-                    className="border border-slate-200 rounded-lg px-2 py-0.5 text-[10px] font-semibold text-slate-700 bg-slate-50 focus:outline-none"
+                    className="border border-slate-200 rounded px-2 py-0.5 text-[10px] font-semibold text-slate-700 bg-slate-50 focus:outline-none"
                   >
                     {categories.map((cat) => (
                       <option key={cat} value={cat}>

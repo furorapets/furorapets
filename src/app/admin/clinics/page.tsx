@@ -599,17 +599,17 @@ function AdminClinicsContent() {
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-6 right-6 z-[70] bg-emerald-600 text-white text-xs font-bold px-4 py-3 rounded-2xl flex items-center gap-2">
+        <div className="fixed top-6 right-6 z-[70] bg-emerald-600 text-white text-xs font-bold px-4 py-3 rounded-md flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-100">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-md border border-slate-100">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
               <Stethoscope className="w-5 h-5" />
             </div>
             <div>
@@ -625,7 +625,7 @@ function AdminClinicsContent() {
 
         <button
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition cursor-pointer active:scale-95"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition cursor-pointer active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>Add Veterinary Clinic</span>
@@ -634,7 +634,7 @@ function AdminClinicsContent() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-3xl border border-slate-100">
+        <div className="bg-white p-5 rounded-md border border-slate-100">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">Registered Clinics</span>
             <Building2 className="w-4 h-4 text-teal-600" />
@@ -643,7 +643,7 @@ function AdminClinicsContent() {
           <div className="text-[11px] text-slate-400 mt-1">{activeCount} active in presets</div>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-100">
+        <div className="bg-white p-5 rounded-md border border-slate-100">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">Total Orders Checked</span>
             <ClipboardList className="w-4 h-4 text-indigo-600" />
@@ -652,7 +652,7 @@ function AdminClinicsContent() {
           <div className="text-[11px] text-slate-400 mt-1">Across all clinic hubs</div>
         </div>
 
-        <div className="bg-emerald-50/60 p-5 rounded-3xl border border-emerald-200/70">
+        <div className="bg-emerald-50/60 p-5 rounded-md border border-emerald-200/70">
           <div className="flex items-center justify-between text-emerald-700 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">Medical Passed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -661,7 +661,7 @@ function AdminClinicsContent() {
           <div className="text-[11px] text-emerald-700/80 mt-1">Cleared for customer delivery</div>
         </div>
 
-        <div className="bg-rose-50/60 p-5 rounded-3xl border border-rose-200/70">
+        <div className="bg-rose-50/60 p-5 rounded-md border border-rose-200/70">
           <div className="flex items-center justify-between text-rose-700 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">Medical Failed</span>
             <XCircle className="w-4 h-4 text-rose-600" />
@@ -672,7 +672,7 @@ function AdminClinicsContent() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-100">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-md border border-slate-100">
         <div className="relative w-full sm:w-96">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -680,7 +680,7 @@ function AdminClinicsContent() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by clinic name, address, doctor, or certificate #..."
-            className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 transition"
+            className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900 transition"
           />
         </div>
 
@@ -690,7 +690,7 @@ function AdminClinicsContent() {
       </div>
 
       {/* Table of Clinics */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-md border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -805,7 +805,7 @@ function AdminClinicsContent() {
                         <button
                           type="button"
                           onClick={() => openEditModal(clinic)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold border transition cursor-pointer ${
                             docsCount > 0
                               ? 'bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200'
                               : 'bg-slate-50 hover:bg-slate-100 text-slate-500 border-dashed border-slate-300'
@@ -879,7 +879,7 @@ function AdminClinicsContent() {
                           <button
                             type="button"
                             onClick={() => openStatementModal(clinic)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded text-[11px] font-bold transition cursor-pointer"
                             title="View Complete Clinic Statement & Order Checks"
                           >
                             <ClipboardList className="w-3 h-3" />
@@ -888,7 +888,7 @@ function AdminClinicsContent() {
                           <button
                             type="button"
                             onClick={() => openEditModal(clinic)}
-                            className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                            className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition cursor-pointer"
                             title="Edit / Overwrite Clinic Details & Documents"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -896,7 +896,7 @@ function AdminClinicsContent() {
                           <button
                             type="button"
                             onClick={() => setDeletingClinic(clinic)}
-                            className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                            className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition cursor-pointer"
                             title="Delete Clinic"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -921,12 +921,12 @@ function AdminClinicsContent() {
           onClick={() => setIsModalOpen(false)}
         >
           <div
-            className="card-clean max-w-2xl w-full p-6 space-y-4 rounded-3xl max-h-[92vh] overflow-y-auto overscroll-contain my-auto bg-white border border-slate-200 animate-scaleUp"
+            className="card-clean max-w-2xl w-full p-6 space-y-4 rounded-md max-h-[92vh] overflow-y-auto overscroll-contain my-auto bg-white border border-slate-200 animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
                   <Stethoscope className="w-5 h-5" />
                 </div>
                 <div>
@@ -948,7 +948,7 @@ function AdminClinicsContent() {
             </div>
 
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
                 <span>{formError}</span>
               </div>
@@ -965,7 +965,7 @@ function AdminClinicsContent() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. Cessna Lifeline Veterinary Hospital & ICU"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -979,7 +979,7 @@ function AdminClinicsContent() {
                   value={formAddress}
                   onChange={(e) => setFormAddress(e.target.value)}
                   placeholder="Street, Landmark, City, State, Pincode"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -993,7 +993,7 @@ function AdminClinicsContent() {
                     value={formMapsUrl}
                     onChange={(e) => setFormMapsUrl(e.target.value)}
                     placeholder="https://maps.app.goo.gl/..."
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
 
@@ -1006,7 +1006,7 @@ function AdminClinicsContent() {
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
                     placeholder="+91 98450 12345"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -1021,7 +1021,7 @@ function AdminClinicsContent() {
                     value={formDoctorName}
                     onChange={(e) => setFormDoctorName(e.target.value)}
                     placeholder="e.g. Dr. Aditi Mukherjee, BVSc"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
 
@@ -1034,13 +1034,13 @@ function AdminClinicsContent() {
                     value={formCertNum}
                     onChange={(e) => setFormCertNum(e.target.value)}
                     placeholder="e.g. VCI-2018-9941"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
 
               {/* MULTIPLE DOCUMENTS UPLOADER */}
-              <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200">
+              <div className="p-4 rounded-md bg-slate-50/70 border border-slate-200">
                 <MultiDocumentUpload
                   label="Clinic Accreditation & Compliance Documents"
                   description="Upload multiple VCI certificates, hospital licenses, doctor credentials, diagnostic MoUs, etc."
@@ -1060,7 +1060,7 @@ function AdminClinicsContent() {
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Timings, parvo kit availability, special diagnostic equipment, or audit remarks..."
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1071,7 +1071,7 @@ function AdminClinicsContent() {
                     id="clinicActive"
                     checked={formIsActive}
                     onChange={(e) => setFormIsActive(e.target.checked)}
-                    className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 cursor-pointer"
+                    className="w-4 h-4 rounded text-teal-600 cursor-pointer"
                   />
                   <label htmlFor="clinicActive" className="text-xs font-semibold text-slate-700 cursor-pointer">
                     Active in Admin Order Dispatch Presets
@@ -1085,7 +1085,7 @@ function AdminClinicsContent() {
                       id="syncToOrders"
                       checked={formSyncToOrders}
                       onChange={(e) => setFormSyncToOrders(e.target.checked)}
-                      className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer"
+                      className="w-4 h-4 rounded text-amber-600 focus:border-slate-900 cursor-pointer"
                     />
                     <label htmlFor="syncToOrders" className="text-xs font-semibold text-amber-800 cursor-pointer">
                       Overwrite &amp; sync updated clinic name, address, Maps URL, and doctor to linked existing orders
@@ -1098,14 +1098,14 @@ function AdminClinicsContent() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-md text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
                   {submitting ? (
                     <>
@@ -1131,13 +1131,13 @@ function AdminClinicsContent() {
           onClick={() => setStatementClinic(null)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-3xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-scaleUp"
+            className="bg-white border border-slate-200 rounded-md w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="p-5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-md bg-teal-600 text-white flex items-center justify-center shrink-0">
                   <Stethoscope className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">
@@ -1168,7 +1168,7 @@ function AdminClinicsContent() {
                     const target = statementData?.clinic || statementClinic;
                     openEditModal(target);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                   <span>Edit Clinic &amp; Docs</span>
@@ -1177,7 +1177,7 @@ function AdminClinicsContent() {
                   type="button"
                   onClick={handleExportCsv}
                   disabled={!statementData || filteredStatementOrders.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-40"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Export CSV</span>
@@ -1185,7 +1185,7 @@ function AdminClinicsContent() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print</span>
@@ -1208,14 +1208,14 @@ function AdminClinicsContent() {
                   <span className="font-semibold">Generating complete veterinary check statement...</span>
                 </div>
               ) : statementError ? (
-                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
+                <div className="p-4 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{statementError}</span>
                 </div>
               ) : statementData ? (
                 <>
                   {/* Clinic Profile & Uploaded Compliance Docs Strip */}
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <div className="p-4 rounded-md bg-slate-50 border border-slate-200/80 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
                         {statementData.clinic.phone && (
@@ -1252,7 +1252,7 @@ function AdminClinicsContent() {
                             href={doc.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-800 transition"
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-800 transition"
                           >
                             <FileText className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                             <div className="text-left">
@@ -1280,7 +1280,7 @@ function AdminClinicsContent() {
                         setStmtTab('ALL_ORDERS');
                         setStmtOutcomeFilter('ALL');
                       }}
-                      className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                      className={`p-3.5 rounded-md border text-left transition cursor-pointer ${
                         stmtOutcomeFilter === 'ALL' && stmtTab === 'ALL_ORDERS'
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white border-slate-200 hover:border-slate-300'
@@ -1301,7 +1301,7 @@ function AdminClinicsContent() {
                         setStmtTab('ALL_ORDERS');
                         setStmtOutcomeFilter('PASSED');
                       }}
-                      className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                      className={`p-3.5 rounded-md border text-left transition cursor-pointer ${
                         stmtOutcomeFilter === 'PASSED'
                           ? 'bg-emerald-600 text-white border-emerald-600'
                           : 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:bg-emerald-100/70'
@@ -1322,7 +1322,7 @@ function AdminClinicsContent() {
                         setStmtTab('FAILED_SPOTLIGHT');
                         setStmtOutcomeFilter('FAILED');
                       }}
-                      className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                      className={`p-3.5 rounded-md border text-left transition cursor-pointer ${
                         stmtOutcomeFilter === 'FAILED' || stmtTab === 'FAILED_SPOTLIGHT'
                           ? 'bg-rose-600 text-white border-rose-600'
                           : 'bg-rose-50/70 border-rose-200 text-rose-900 hover:bg-rose-100/70'
@@ -1341,7 +1341,7 @@ function AdminClinicsContent() {
                         setStmtTab('ALL_ORDERS');
                         setStmtOutcomeFilter('PENDING');
                       }}
-                      className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                      className={`p-3.5 rounded-md border text-left transition cursor-pointer ${
                         stmtOutcomeFilter === 'PENDING'
                           ? 'bg-amber-500 text-white border-amber-500'
                           : 'bg-amber-50/70 border-amber-200 text-amber-900 hover:bg-amber-100/70'
@@ -1354,7 +1354,7 @@ function AdminClinicsContent() {
                       <span className="text-[10px] opacity-85">Awaiting vet result</span>
                     </button>
 
-                    <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50">
+                    <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                         Last Check Date
                       </span>
@@ -1378,7 +1378,7 @@ function AdminClinicsContent() {
                       <button
                         type="button"
                         onClick={() => setStmtTab('ALL_ORDERS')}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                        className={`px-3.5 py-2 rounded-md text-xs font-bold transition cursor-pointer ${
                           stmtTab === 'ALL_ORDERS'
                             ? 'bg-slate-900 text-white'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -1389,7 +1389,7 @@ function AdminClinicsContent() {
                       <button
                         type="button"
                         onClick={() => setStmtTab('FAILED_SPOTLIGHT')}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-3.5 py-2 rounded-md text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                           stmtTab === 'FAILED_SPOTLIGHT'
                             ? 'bg-rose-600 text-white'
                             : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
@@ -1401,7 +1401,7 @@ function AdminClinicsContent() {
                       <button
                         type="button"
                         onClick={() => setStmtTab('TIMELINE')}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-3.5 py-2 rounded-md text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                           stmtTab === 'TIMELINE'
                             ? 'bg-teal-600 text-white'
                             : 'bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200'
@@ -1417,7 +1417,7 @@ function AdminClinicsContent() {
                   {stmtTab === 'ALL_ORDERS' && (
                     <div className="space-y-4">
                       {/* Multi-Filter Toolbar */}
-                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                      <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                           {/* Search */}
                           <div className="relative lg:col-span-2">
@@ -1427,7 +1427,7 @@ function AdminClinicsContent() {
                               value={stmtSearch}
                               onChange={(e) => setStmtSearch(e.target.value)}
                               placeholder="Search Order #, Pet ID, Breed, Customer, Vendor, Doctor, Failure Reason..."
-                              className="w-full pl-8 pr-7 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                              className="w-full pl-8 pr-7 py-2 rounded-md border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-slate-900"
                             />
                             {stmtSearch && (
                               <button
@@ -1444,7 +1444,7 @@ function AdminClinicsContent() {
                           <select
                             value={stmtOutcomeFilter}
                             onChange={(e: any) => setStmtOutcomeFilter(e.target.value)}
-                            className="border border-slate-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                            className="border border-slate-200 rounded-md px-2.5 py-2 text-xs bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900"
                           >
                             <option value="ALL">Outcome: All Results</option>
                             <option value="PASSED">Outcome: Passed Only</option>
@@ -1456,7 +1456,7 @@ function AdminClinicsContent() {
                           <select
                             value={stmtStatusFilter}
                             onChange={(e) => setStmtStatusFilter(e.target.value)}
-                            className="border border-slate-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                            className="border border-slate-200 rounded-md px-2.5 py-2 text-xs bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900"
                           >
                             <option value="ALL">Order Stage: All</option>
                             <option value="ORDER_RECEIVED">ORDER RECEIVED</option>
@@ -1478,7 +1478,7 @@ function AdminClinicsContent() {
                           <select
                             value={stmtSort}
                             onChange={(e: any) => setStmtSort(e.target.value)}
-                            className="border border-slate-200 rounded-xl px-2.5 py-2 text-xs bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                            className="border border-slate-200 rounded-md px-2.5 py-2 text-xs bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900"
                           >
                             <option value="NEWEST">Sort: Newest Checked First</option>
                             <option value="OLDEST">Sort: Oldest First</option>
@@ -1496,14 +1496,14 @@ function AdminClinicsContent() {
                               type="date"
                               value={stmtDateFrom}
                               onChange={(e) => setStmtDateFrom(e.target.value)}
-                              className="border border-slate-200 rounded-lg px-2 py-1 text-[11px] bg-white text-slate-700"
+                              className="border border-slate-200 rounded px-2 py-1 text-[11px] bg-white text-slate-700"
                             />
                             <span className="text-slate-400">to</span>
                             <input
                               type="date"
                               value={stmtDateTo}
                               onChange={(e) => setStmtDateTo(e.target.value)}
-                              className="border border-slate-200 rounded-lg px-2 py-1 text-[11px] bg-white text-slate-700"
+                              className="border border-slate-200 rounded px-2 py-1 text-[11px] bg-white text-slate-700"
                             />
                             <div className="flex items-center gap-1 ml-1">
                               {[
@@ -1516,7 +1516,7 @@ function AdminClinicsContent() {
                                   key={preset.label}
                                   type="button"
                                   onClick={() => applyDatePreset(preset.days)}
-                                  className="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[10px] font-bold text-slate-600 cursor-pointer"
+                                  className="px-2 py-1 rounded bg-white border border-slate-200 hover:bg-slate-100 text-[10px] font-bold text-slate-600 cursor-pointer"
                                 >
                                   {preset.label}
                                 </button>
@@ -1549,7 +1549,7 @@ function AdminClinicsContent() {
 
                       {/* Orders Statement Table */}
                       {filteredStatementOrders.length === 0 ? (
-                        <div className="p-10 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/40 text-slate-400">
+                        <div className="p-10 text-center rounded-md border border-dashed border-slate-200 bg-slate-50/40 text-slate-400">
                           <ClipboardList className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                           <p className="font-bold text-slate-700">No clinic orders match these filters</p>
                           <p className="text-[11px] mt-1">
@@ -1557,7 +1557,7 @@ function AdminClinicsContent() {
                           </p>
                         </div>
                       ) : (
-                        <div className="border border-slate-200 rounded-2xl overflow-hidden">
+                        <div className="border border-slate-200 rounded-md overflow-hidden">
                           <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse text-xs">
                               <thead>
@@ -1641,7 +1641,7 @@ function AdminClinicsContent() {
                                             )}
                                           </div>
                                           {ord.failureReason ? (
-                                            <p className="mt-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50/80 border border-rose-200 rounded-lg p-2 leading-snug">
+                                            <p className="mt-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50/80 border border-rose-200 rounded p-2 leading-snug">
                                               <strong>Reason:</strong> {ord.failureReason}
                                             </p>
                                           ) : ord.medicalOutcome === 'PASSED' ? (
@@ -1683,7 +1683,7 @@ function AdminClinicsContent() {
                                             <button
                                               type="button"
                                               onClick={() => openOverwriteMedicalModal(ord)}
-                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer"
+                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer"
                                               title="Admin Overwrite: Modify result, failure reason, doctor, or re-upload medical certificates"
                                             >
                                               <Edit2 className="w-3 h-3" />
@@ -1692,7 +1692,7 @@ function AdminClinicsContent() {
                                             <button
                                               type="button"
                                               onClick={() => toggleExpandOrder(ord.id)}
-                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition cursor-pointer"
+                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition cursor-pointer"
                                             >
                                               <span>{isExpanded ? 'Hide' : 'Full Data'}</span>
                                               {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -1707,7 +1707,7 @@ function AdminClinicsContent() {
                                           <td colSpan={6} className="p-4 border-t border-slate-200">
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[11px]">
                                               {/* Column 1: Medical History & Reasons */}
-                                              <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                                              <div className="p-3 rounded-md bg-white border border-slate-200 space-y-2">
                                                 <div className="font-extrabold text-slate-900 flex items-center justify-between border-b border-slate-100 pb-1.5">
                                                   <span>Medical Check History ({ord.medicalRecords?.length || 0})</span>
                                                   <Link
@@ -1722,7 +1722,7 @@ function AdminClinicsContent() {
                                                 ) : (
                                                   <div className="space-y-2">
                                                     {ord.medicalRecords.map((mr: any, mIdx: number) => (
-                                                      <div key={mr.id} className="p-2 rounded-lg bg-slate-50 border border-slate-100 space-y-1">
+                                                      <div key={mr.id} className="p-2 rounded bg-slate-50 border border-slate-100 space-y-1">
                                                         <div className="flex items-center justify-between">
                                                           <span className={`font-bold text-[10px] px-1.5 py-0.5 rounded ${mr.result === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                                                             Attempt #{ord.medicalRecords.length - mIdx}: {mr.result}
@@ -1756,7 +1756,7 @@ function AdminClinicsContent() {
                                               </div>
 
                                               {/* Column 2: Uploaded Order & Medical Documents */}
-                                              <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                                              <div className="p-3 rounded-md bg-white border border-slate-200 space-y-2">
                                                 <div className="font-extrabold text-slate-900 border-b border-slate-100 pb-1.5">
                                                   All Attached Order &amp; Pet Documents ({ord.documents?.length || 0})
                                                 </div>
@@ -1785,7 +1785,7 @@ function AdminClinicsContent() {
                                               </div>
 
                                               {/* Column 3: Order & Custody Summary */}
-                                              <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                                              <div className="p-3 rounded-md bg-white border border-slate-200 space-y-1.5">
                                                 <div className="font-extrabold text-slate-900 border-b border-slate-100 pb-1.5">
                                                   Custody &amp; Audit Details
                                                 </div>
@@ -1840,7 +1840,7 @@ function AdminClinicsContent() {
                   {stmtTab === 'FAILED_SPOTLIGHT' && (
                     <div className="space-y-3">
                       {statementData.failedOrders.length === 0 ? (
-                        <div className="p-10 text-center rounded-2xl bg-emerald-50/50 border border-emerald-200 text-emerald-800">
+                        <div className="p-10 text-center rounded-md bg-emerald-50/50 border border-emerald-200 text-emerald-800">
                           <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
                           <p className="font-extrabold">Zero Failed Orders Recorded at This Clinic</p>
                           <p className="text-[11px] mt-1 text-emerald-700">
@@ -1851,11 +1851,11 @@ function AdminClinicsContent() {
                         statementData.failedOrders.map((fOrd) => (
                           <div
                             key={fOrd.id}
-                            className="p-4 rounded-2xl bg-rose-50/50 border border-rose-200 space-y-2.5"
+                            className="p-4 rounded-md bg-rose-50/50 border border-rose-200 space-y-2.5"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <span className="font-mono font-black text-rose-900 bg-white border border-rose-200 px-2.5 py-0.5 rounded-lg">
+                                <span className="font-mono font-black text-rose-900 bg-white border border-rose-200 px-2.5 py-0.5 rounded">
                                   {fOrd.orderId}
                                 </span>
                                 <span className="font-bold text-slate-900">
@@ -1870,7 +1870,7 @@ function AdminClinicsContent() {
                               </span>
                             </div>
 
-                            <div className="p-3 rounded-xl bg-white border border-rose-200 text-rose-950">
+                            <div className="p-3 rounded-md bg-white border border-rose-200 text-rose-950">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 block mb-0.5">
                                 Documented Veterinary Failure Reason (Why Failed):
                               </span>
@@ -1892,7 +1892,7 @@ function AdminClinicsContent() {
                                     href={url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-800 font-bold text-[10px] hover:underline"
+                                    className="px-2.5 py-1 rounded bg-white border border-rose-200 text-rose-800 font-bold text-[10px] hover:underline"
                                   >
                                     Failure Proof {idx + 1} ↗
                                   </a>
@@ -1903,7 +1903,7 @@ function AdminClinicsContent() {
                                     const fullOrder = statementData.orders.find((o) => o.id === fOrd.id);
                                     if (fullOrder) openOverwriteMedicalModal(fullOrder);
                                   }}
-                                  className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] cursor-pointer"
+                                  className="px-3 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] cursor-pointer"
                                 >
                                   Overwrite / Correct Result
                                 </button>
@@ -1919,14 +1919,14 @@ function AdminClinicsContent() {
                   {stmtTab === 'TIMELINE' && (
                     <div className="space-y-2.5">
                       {statementData.checkTimeline.length === 0 ? (
-                        <div className="p-10 text-center rounded-2xl border border-dashed border-slate-200 text-slate-400">
+                        <div className="p-10 text-center rounded-md border border-dashed border-slate-200 text-slate-400">
                           No historical medical check logs recorded for this clinic yet.
                         </div>
                       ) : (
                         statementData.checkTimeline.map((evt) => (
                           <div
                             key={evt.recordId}
-                            className="p-3.5 rounded-2xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            className="p-3.5 rounded-md bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                           >
                             <div className="space-y-1">
                               <div className="flex items-center gap-2 flex-wrap">
@@ -1948,7 +1948,7 @@ function AdminClinicsContent() {
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className="font-mono text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
+                              <span className="font-mono text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded">
                                 {new Date(evt.timestamp).toLocaleString('en-IN')}
                               </span>
                             </div>
@@ -1969,7 +1969,7 @@ function AdminClinicsContent() {
               <button
                 type="button"
                 onClick={() => setStatementClinic(null)}
-                className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer"
+                className="px-5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer"
               >
                 Close Statement
               </button>
@@ -1987,7 +1987,7 @@ function AdminClinicsContent() {
           onClick={() => setOverwritingOrder(null)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
+            className="bg-white border border-slate-200 rounded-md max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -2010,7 +2010,7 @@ function AdminClinicsContent() {
             </div>
 
             {ovError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                 {ovError}
               </div>
             )}
@@ -2027,7 +2027,7 @@ function AdminClinicsContent() {
                       setOvResult('APPROVED');
                       setOvTargetOrderStatus('READY_FOR_DELIVERY');
                     }}
-                    className={`p-3 rounded-xl border font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                    className={`p-3 rounded-md border font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
                       ovResult === 'APPROVED'
                         ? 'bg-emerald-600 text-white border-emerald-600'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -2042,7 +2042,7 @@ function AdminClinicsContent() {
                       setOvResult('FAILED');
                       setOvTargetOrderStatus('MEDICAL_FAILED');
                     }}
-                    className={`p-3 rounded-xl border font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                    className={`p-3 rounded-md border font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
                       ovResult === 'FAILED'
                         ? 'bg-rose-600 text-white border-rose-600'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -2064,7 +2064,7 @@ function AdminClinicsContent() {
                     value={ovDoctorName}
                     onChange={(e) => setOvDoctorName(e.target.value)}
                     placeholder="e.g. Dr. Aditi Mukherjee"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white text-slate-800"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white text-slate-800"
                   />
                 </div>
                 <div>
@@ -2074,7 +2074,7 @@ function AdminClinicsContent() {
                   <select
                     value={ovTargetOrderStatus}
                     onChange={(e) => setOvTargetOrderStatus(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-semibold text-slate-800"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-semibold text-slate-800"
                   >
                     <option value="">Keep Current Status ({overwritingOrder.status})</option>
                     <option value="MEDICAL_CHECK">MEDICAL_CHECK</option>
@@ -2096,7 +2096,7 @@ function AdminClinicsContent() {
                   value={ovReason}
                   onChange={(e) => setOvReason(e.target.value)}
                   placeholder="Enter exact clinical finding or reason for medical verdict..."
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white text-slate-800"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white text-slate-800"
                 />
               </div>
 
@@ -2121,14 +2121,14 @@ function AdminClinicsContent() {
                 <button
                   type="button"
                   onClick={() => setOverwritingOrder(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={ovSubmitting}
-                  className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-md text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   {ovSubmitting ? 'Overwriting...' : 'Overwrite & Re-Submit Check'}
                 </button>
@@ -2145,11 +2145,11 @@ function AdminClinicsContent() {
           onClick={() => setDeletingClinic(null)}
         >
           <div
-            className="card-clean max-w-sm w-full p-6 space-y-4 rounded-3xl bg-white border border-slate-200 animate-scaleUp"
+            className="card-clean max-w-sm w-full p-6 space-y-4 rounded-md bg-white border border-slate-200 animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
@@ -2166,7 +2166,7 @@ function AdminClinicsContent() {
               <button
                 type="button"
                 onClick={() => setDeletingClinic(null)}
-                className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+                className="px-4 py-2 border border-slate-200 text-slate-600 rounded-md text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -2174,7 +2174,7 @@ function AdminClinicsContent() {
                 type="button"
                 onClick={handleDeleteClinic}
                 disabled={deleteSubmitting}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-xs font-bold transition disabled:opacity-50 cursor-pointer"
               >
                 {deleteSubmitting ? 'Deleting...' : 'Confirm Delete'}
               </button>

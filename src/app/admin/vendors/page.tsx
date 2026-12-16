@@ -571,7 +571,7 @@ function VendorsContent() {
             type="button"
             onClick={handleTriggerExpiryAlerts}
             disabled={alertSweeping}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-bold hover:bg-amber-100 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-md text-xs font-bold hover:bg-amber-100 transition cursor-pointer disabled:opacity-50"
             title="Check 7-day pre-expiry and expired certificates & send emails to Admin and Breeders"
           >
             <Bell className="w-3.5 h-3.5 text-amber-600" />
@@ -580,13 +580,13 @@ function VendorsContent() {
           <Link
             href="/partner/onboard"
             target="_blank"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-semibold hover:bg-slate-50 transition"
           >
             <ExternalLink className="w-3.5 h-3.5 text-slate-500" /> Onboarding Form
           </Link>
           <button
             onClick={() => setIsOnboardModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" /> Onboard Breeder / Seller
           </button>
@@ -594,7 +594,7 @@ function VendorsContent() {
       </div>
 
       {alertSweepToast && (
-        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
+        <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
           <span>{alertSweepToast}</span>
           <button type="button" onClick={() => setAlertSweepToast('')} className="text-emerald-600 hover:text-emerald-900 cursor-pointer">
             <X className="w-3.5 h-3.5" />
@@ -604,9 +604,9 @@ function VendorsContent() {
 
       {/* Kennel License Expiration Alerts Banner */}
       {(expiryAlerts.expired.length > 0 || expiryAlerts.expiringSoon.length > 0) && (
-        <div className="p-4 rounded-2xl bg-rose-50/90 border border-rose-200/90 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
+        <div className="p-4 rounded-md bg-rose-50/90 border border-rose-200/90 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+            <div className="w-9 h-9 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
@@ -633,7 +633,7 @@ function VendorsContent() {
             </div>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-            <span className="text-[10px] font-bold text-slate-500 bg-white/80 border border-rose-200 px-2.5 py-1 rounded-xl">
+            <span className="text-[10px] font-bold text-slate-500 bg-white/80 border border-rose-200 px-2.5 py-1 rounded-md">
               Compliance Monitor
             </span>
           </div>
@@ -645,7 +645,7 @@ function VendorsContent() {
         <button
           onClick={() => setStatusFilter('ALL')}
           className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-slate-300 ${
-            statusFilter === 'ALL' ? 'ring-2 ring-slate-900 bg-slate-50/50' : ''
+            statusFilter === 'ALL' ? 'border-2 border-slate-900 bg-slate-50/50' : ''
           }`}
         >
           <div>
@@ -653,7 +653,7 @@ function VendorsContent() {
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.total}</p>
             <span className="text-[9px] text-slate-400 font-medium">All accounts</span>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
             <Building className="w-4 h-4" />
           </div>
         </button>
@@ -661,7 +661,7 @@ function VendorsContent() {
         <button
           onClick={() => setStatusFilter('DRAFT')}
           className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-sky-300 ${
-            statusFilter === 'DRAFT' ? 'ring-2 ring-sky-600 bg-sky-50/50' : ''
+            statusFilter === 'DRAFT' ? 'border-2 border-sky-600 bg-sky-50/50' : ''
           }`}
         >
           <div>
@@ -669,7 +669,7 @@ function VendorsContent() {
             <p className="text-xl font-extrabold text-sky-900 mt-0.5">{metrics.draft}</p>
             <span className="text-[9px] text-sky-600 font-medium">OTP Verified • In Wizard</span>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-sky-100 flex items-center justify-center text-sky-600">
+          <div className="w-8 h-8 rounded-md bg-sky-100 flex items-center justify-center text-sky-600">
             <Sparkles className="w-4 h-4" />
           </div>
         </button>
@@ -677,7 +677,7 @@ function VendorsContent() {
         <button
           onClick={() => setStatusFilter('PENDING')}
           className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-amber-300 ${
-            statusFilter === 'PENDING' ? 'ring-2 ring-amber-600 bg-amber-50/50' : ''
+            statusFilter === 'PENDING' ? 'border-2 border-amber-600 bg-amber-50/50' : ''
           }`}
         >
           <div>
@@ -685,7 +685,7 @@ function VendorsContent() {
             <p className="text-xl font-extrabold text-amber-900 mt-0.5">{metrics.pending}</p>
             <span className="text-[9px] text-amber-600 font-medium">Docs Submitted</span>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600">
+          <div className="w-8 h-8 rounded-md bg-amber-100 flex items-center justify-center text-amber-600">
             <Clock className="w-4 h-4" />
           </div>
         </button>
@@ -693,7 +693,7 @@ function VendorsContent() {
         <button
           onClick={() => setStatusFilter('CHANGES_REQUESTED')}
           className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-orange-300 ${
-            statusFilter === 'CHANGES_REQUESTED' ? 'ring-2 ring-orange-500 bg-orange-50/50' : ''
+            statusFilter === 'CHANGES_REQUESTED' ? 'border-2 border-orange-500 bg-orange-50/50' : ''
           }`}
         >
           <div>
@@ -701,7 +701,7 @@ function VendorsContent() {
             <p className="text-xl font-extrabold text-orange-900 mt-0.5">{metrics.changes}</p>
             <span className="text-[9px] text-orange-500 font-medium">Action Pending</span>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600">
+          <div className="w-8 h-8 rounded-md bg-orange-100 flex items-center justify-center text-orange-600">
             <AlertTriangle className="w-4 h-4" />
           </div>
         </button>
@@ -709,7 +709,7 @@ function VendorsContent() {
         <button
           onClick={() => setStatusFilter('APPROVED')}
           className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-emerald-300 ${
-            statusFilter === 'APPROVED' ? 'ring-2 ring-emerald-600 bg-emerald-50/50' : ''
+            statusFilter === 'APPROVED' ? 'border-2 border-emerald-600 bg-emerald-50/50' : ''
           }`}
         >
           <div>
@@ -717,7 +717,7 @@ function VendorsContent() {
             <p className="text-xl font-extrabold text-emerald-900 mt-0.5">{metrics.approved}</p>
             <span className="text-[9px] text-emerald-600 font-medium">Active Partners</span>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600">
+          <div className="w-8 h-8 rounded-md bg-emerald-100 flex items-center justify-center text-emerald-600">
             <CheckCircle2 className="w-4 h-4" />
           </div>
         </button>
@@ -725,7 +725,7 @@ function VendorsContent() {
         <button
           onClick={() => setStatusFilter('REJECTED')}
           className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-rose-300 ${
-            statusFilter === 'REJECTED' ? 'ring-2 ring-rose-600 bg-rose-50/50' : ''
+            statusFilter === 'REJECTED' ? 'border-2 border-rose-600 bg-rose-50/50' : ''
           }`}
         >
           <div>
@@ -733,7 +733,7 @@ function VendorsContent() {
             <p className="text-xl font-extrabold text-rose-900 mt-0.5">{metrics.rejected}</p>
             <span className="text-[9px] text-rose-500 font-medium">Not Qualified</span>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600">
+          <div className="w-8 h-8 rounded-md bg-rose-100 flex items-center justify-center text-rose-600">
             <XCircle className="w-4 h-4" />
           </div>
         </button>
@@ -750,7 +750,7 @@ function VendorsContent() {
               placeholder="Search by kennel name, owner, phone, email, or KCI Reg #..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
             />
             {searchQuery && (
               <button
@@ -767,7 +767,7 @@ function VendorsContent() {
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               aria-label="Filter breeders by category"
-              className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900 shrink-0"
+              className="px-2.5 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-900 shrink-0"
             >
               <option value="ALL">All Categories</option>
               {allCategories.map((c) => (
@@ -791,7 +791,7 @@ function VendorsContent() {
               <button
                 key={tab.id}
                 onClick={() => setStatusFilter(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition ${
                   statusFilter === tab.id
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
@@ -855,7 +855,7 @@ function VendorsContent() {
                       <td className="py-2.5 px-3.5">
                         <div className="flex items-center gap-2">
                           <div
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 border ${
+                            className={`w-7 h-7 rounded flex items-center justify-center font-bold text-xs flex-shrink-0 border ${
                               v.onboardingStatus === 'DRAFT'
                                 ? 'bg-sky-50 text-sky-700 border-sky-200'
                                 : 'bg-amber-50 text-amber-700 border-amber-200'
@@ -1048,7 +1048,7 @@ function VendorsContent() {
                         <button
                           type="button"
                           onClick={() => setInspectingVendorDocs(v)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition active:scale-95 cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-bold border transition active:scale-95 cursor-pointer ${
                             v.onboardingStatus === 'DRAFT'
                               ? 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200'
                               : hasAllDocs
@@ -1075,7 +1075,7 @@ function VendorsContent() {
                           <button
                             type="button"
                             onClick={() => openVendorPetsModal(v)}
-                            className="font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition inline-flex items-center gap-1 cursor-pointer"
+                            className="font-bold px-2.5 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition inline-flex items-center gap-1 cursor-pointer"
                             title={`Click to inspect ${v._count?.vendorPets || 0} pets registered by ${v.name}`}
                           >
                             <Layers className="w-3 h-3 text-blue-600" />
@@ -1098,7 +1098,7 @@ function VendorsContent() {
                           <button
                             type="button"
                             onClick={() => setStatementVendorId(v.id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded text-[11px] font-bold transition cursor-pointer"
                             title="Complete History: All Orders, Medicals, Discussed / Paid / Unpaid Financials"
                           >
                             <ClipboardList className="w-3 h-3" />
@@ -1107,7 +1107,7 @@ function VendorsContent() {
                           <button
                             type="button"
                             onClick={() => setRenewCertVendorId(v.id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded text-[11px] font-bold transition cursor-pointer"
                             title="Update or renew KCI, AWBI, or Trade License certificates & expiry dates"
                           >
                             <Award className="w-3 h-3 text-amber-600" />
@@ -1116,7 +1116,7 @@ function VendorsContent() {
                           <button
                             type="button"
                             onClick={() => setOverwritingVendor(v)}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded text-[11px] font-bold transition cursor-pointer"
                             title="Admin Overwrite: Edit breeder details, bank info, expiry date, or replace compliance docs"
                           >
                             <Edit2 className="w-3 h-3" />
@@ -1124,7 +1124,7 @@ function VendorsContent() {
                           </button>
                           <button
                             onClick={() => openAssignCategoriesModal(v)}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold transition"
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-semibold transition"
                             title="Assign categories"
                           >
                             <Layers className="w-3 h-3 text-slate-500" />
@@ -1132,7 +1132,7 @@ function VendorsContent() {
                           </button>
                           <button
                             onClick={() => openReviewModal(v)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold transition ${
                               v.onboardingStatus === 'DRAFT'
                                 ? 'bg-sky-600 hover:bg-sky-700 text-white'
                                 : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -1155,11 +1155,11 @@ function VendorsContent() {
       {/* Review & Verification Modal */}
       {reviewingVendor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
+          <div className="bg-white rounded-md max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
@@ -1173,7 +1173,7 @@ function VendorsContent() {
               </div>
               <button
                 onClick={() => setReviewingVendor(null)}
-                className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition"
+                className="w-7 h-7 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1182,20 +1182,20 @@ function VendorsContent() {
             {/* Modal Body */}
             <div className="p-5 overflow-y-auto space-y-4">
               {reviewError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                   {reviewError}
                 </div>
               )}
               {reviewSuccess && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
                   {reviewSuccess}
                 </div>
               )}
 
               {/* Informational Banner for DRAFT applicants */}
               {reviewingVendor.onboardingStatus === 'DRAFT' && (
-                <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 text-xs flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="p-3.5 rounded-md bg-sky-50 border border-sky-200 text-sky-950 text-xs flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <Sparkles className="w-4 h-4 text-sky-600" />
                   </div>
                   <div className="space-y-1.5 flex-1">
@@ -1228,7 +1228,7 @@ function VendorsContent() {
               )}
 
               {/* Status Header Bar */}
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="flex items-center justify-between p-3 rounded-md bg-slate-50 border border-slate-100">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">Current Status</span>
                   <div className="mt-0.5">{getStatusBadge(reviewingVendor.onboardingStatus)}</div>
@@ -1242,7 +1242,7 @@ function VendorsContent() {
               </div>
 
               {/* Facility Address & Navigation Links */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-2">
+              <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200/80 text-xs space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                     <Store className="w-3.5 h-3.5 text-amber-600" /> Primary Kennel Address
@@ -1331,9 +1331,9 @@ function VendorsContent() {
                     return (
                       <div
                         key={idx}
-                        className={`p-3 rounded-2xl border transition text-xs space-y-2 ${
+                        className={`p-3 rounded-md border transition text-xs space-y-2 ${
                           flag?.status === 'NEEDS_UPDATE'
-                            ? 'border-orange-300 bg-orange-50/30 ring-1 ring-orange-200'
+                            ? 'border-orange-300 bg-orange-50/30 border-orange-200'
                             : flag?.status === 'VERIFIED'
                             ? 'border-emerald-200 bg-emerald-50/20'
                             : 'border-slate-200/80 bg-white hover:border-slate-300'
@@ -1364,7 +1364,7 @@ function VendorsContent() {
                               <button
                                 type="button"
                                 onClick={() => setViewingDocument({ title: doc.title, url: doc.url })}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-[11px] font-bold transition cursor-pointer"
                                 title="Open in-app document viewer"
                               >
                                 <Eye className="w-3 h-3 text-slate-600" /> View Doc
@@ -1387,7 +1387,7 @@ function VendorsContent() {
                             <button
                               type="button"
                               onClick={() => handleVerifyDoc(doc.key)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold transition ${
                                 flag?.status === 'VERIFIED'
                                   ? 'bg-emerald-600 text-white'
                                   : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
@@ -1401,7 +1401,7 @@ function VendorsContent() {
                             <button
                               type="button"
                               onClick={() => setActiveFlaggingDoc(isFlaggingThis ? null : doc.key)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold transition ${
                                 flag?.status === 'NEEDS_UPDATE' || isFlaggingThis
                                   ? 'bg-orange-600 text-white'
                                   : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200'
@@ -1426,7 +1426,7 @@ function VendorsContent() {
 
                         {/* Inline Issue Picker when Admin clicks 'Flag Issue' */}
                         {isFlaggingThis && (
-                          <div className="p-3 bg-white rounded-xl border border-orange-200 space-y-2 mt-2 animate-in fade-in">
+                          <div className="p-3 bg-white rounded-md border border-orange-200 space-y-2 mt-2 animate-in fade-in">
                             <span className="font-extrabold text-[10px] uppercase text-orange-800 tracking-wider block">
                               Select issue with {doc.title}:
                             </span>
@@ -1443,7 +1443,7 @@ function VendorsContent() {
                                   key={rIdx}
                                   type="button"
                                   onClick={() => handleFlagDoc(doc.key, doc.title, reason)}
-                                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200/80 transition"
+                                  className="px-2.5 py-1 rounded text-[10px] font-bold bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200/80 transition"
                                 >
                                   + {reason}
                                 </button>
@@ -1497,9 +1497,9 @@ function VendorsContent() {
                             isChecked ? prev.filter((id) => id !== cat.id) : [...prev, cat.id]
                           );
                         }}
-                        className={`p-2.5 rounded-xl border text-left transition flex items-center justify-between ${
+                        className={`p-2.5 rounded-md border text-left transition flex items-center justify-between ${
                           isChecked
-                            ? 'border-emerald-300 bg-emerald-50/60 ring-1 ring-emerald-200'
+                            ? 'border-emerald-300 bg-emerald-50/60 border-emerald-200'
                             : 'border-slate-200 bg-white hover:border-slate-300'
                         }`}
                       >
@@ -1525,7 +1525,7 @@ function VendorsContent() {
               {/* Certificate Expiries, Bank Settlement, and Supporting Documents */}
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 {allCategories.length === 0 && (
-                  <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-900">
+                  <div className="p-2.5 rounded-md bg-sky-50 border border-sky-200 text-[11px] text-sky-900">
                     No pet categories created yet. You can create categories under{' '}
                     <strong>Catalog &rarr; Categories</strong> and assign them later, or approve all breeds by default.
                   </div>
@@ -1533,7 +1533,7 @@ function VendorsContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Certificate Expiry Summary */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-[11px]">
+                  <div className="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-1.5 text-[11px]">
                     <div className="font-bold text-slate-900 flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-amber-600" />
                       <span>Certificate Validity &amp; Expiries</span>
@@ -1565,7 +1565,7 @@ function VendorsContent() {
                   </div>
 
                   {/* Bank Settlement Account */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-[11px]">
+                  <div className="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-1.5 text-[11px]">
                     <div className="font-bold text-slate-900 flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Bank Settlement Account</span>
@@ -1603,13 +1603,13 @@ function VendorsContent() {
                   }
                   if (!Array.isArray(extraDocs) || extraDocs.length === 0) return null;
                   return (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div className="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-2">
                       <div className="text-[11px] font-bold text-slate-900">
                         Other Supporting Documents ({extraDocs.length})
                       </div>
                       <div className="space-y-1.5">
                         {extraDocs.map((d, dIdx) => (
-                          <div key={dIdx} className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px]">
+                          <div key={dIdx} className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200 text-[11px]">
                             <span className="font-medium text-slate-800 truncate">{d.name || `Document ${dIdx + 1}`}</span>
                             <button
                               type="button"
@@ -1642,7 +1642,7 @@ function VendorsContent() {
                           ? 'Approve breeder account'
                           : 'Locked until KCI/AWBI Reg #, Certificate, Govt ID, Trade License & Bank Proof are uploaded'
                       }
-                      className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed ${
+                      className={`p-2.5 rounded-md border text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed ${
                         feedbackAction === 'APPROVE'
                           ? 'bg-emerald-600 text-white border-emerald-600'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -1654,7 +1654,7 @@ function VendorsContent() {
                     <button
                       type="button"
                       onClick={() => setFeedbackAction('REQUEST_CHANGES')}
-                      className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                      className={`p-2.5 rounded-md border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                         feedbackAction === 'REQUEST_CHANGES'
                           ? 'bg-orange-500 text-white border-orange-500'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -1666,7 +1666,7 @@ function VendorsContent() {
                     <button
                       type="button"
                       onClick={() => setFeedbackAction('REJECT')}
-                      className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                      className={`p-2.5 rounded-md border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                         feedbackAction === 'REJECT'
                           ? 'bg-rose-600 text-white border-rose-600'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -1676,7 +1676,7 @@ function VendorsContent() {
                     </button>
                   </div>
                   {!reviewingCanApprove && (
-                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+                    <div className="p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                       <span>
                         <strong>Approval locked:</strong> The breeder must upload their Kennel Reg #, KCI/AWBI Certificate, Govt ID, Trade License, and Bank Proof before approval. Use <strong>Request Changes</strong> or wait for the breeder&apos;s onboarding submission.
@@ -1704,7 +1704,7 @@ function VendorsContent() {
                     }
                     value={feedbackNotes}
                     onChange={(e) => setFeedbackNotes(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                   />
                   {feedbackAction === 'REQUEST_CHANGES' && (
                     <p className="text-[10px] text-orange-600 mt-1">
@@ -1717,14 +1717,14 @@ function VendorsContent() {
                   <button
                     type="button"
                     onClick={() => setReviewingVendor(null)}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+                    className="px-3.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={reviewSubmitting || (feedbackAction === 'APPROVE' && !reviewingCanApprove)}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-bold text-white transition flex items-center gap-1.5 active:scale-95 ${
+                    className={`px-4 py-1.5 rounded-md text-xs font-bold text-white transition flex items-center gap-1.5 active:scale-95 ${
                       feedbackAction === 'APPROVE'
                         ? 'bg-emerald-600 hover:bg-emerald-700'
                         : feedbackAction === 'REQUEST_CHANGES'
@@ -1751,11 +1751,11 @@ function VendorsContent() {
       {/* Assign Categories Modal */}
       {assigningVendor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-lg w-full flex flex-col overflow-hidden border border-slate-100">
+          <div className="bg-white rounded-md max-w-lg w-full flex flex-col overflow-hidden border border-slate-100">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
@@ -1769,7 +1769,7 @@ function VendorsContent() {
               </div>
               <button
                 onClick={() => setAssigningVendor(null)}
-                className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition"
+                className="w-7 h-7 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1777,12 +1777,12 @@ function VendorsContent() {
 
             <form onSubmit={handleSaveAssignedCategories} className="p-5 space-y-4">
               {assignError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                   {assignError}
                 </div>
               )}
               {assignSuccess && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
                   {assignSuccess}
                 </div>
               )}
@@ -1829,9 +1829,9 @@ function VendorsContent() {
                           isChecked ? prev.filter((id) => id !== cat.id) : [...prev, cat.id]
                         );
                       }}
-                      className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition select-none ${
+                      className={`flex items-center justify-between p-3 rounded-md border cursor-pointer transition select-none ${
                         isChecked
-                          ? 'border-emerald-300 bg-emerald-50/50 ring-1 ring-emerald-200'
+                          ? 'border-emerald-300 bg-emerald-50/50 border-emerald-200'
                           : 'border-slate-200 hover:border-slate-300 bg-white'
                       }`}
                     >
@@ -1864,7 +1864,7 @@ function VendorsContent() {
               </div>
 
               {/* Summary */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 text-xs">
+              <div className="p-3 rounded-md bg-slate-50 border border-slate-200/60 text-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
                   Assignment Summary
                 </span>
@@ -1885,14 +1885,14 @@ function VendorsContent() {
                 <button
                   type="button"
                   onClick={() => setAssigningVendor(null)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+                  className="px-3.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={assignSubmitting}
-                  className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 active:scale-95"
+                  className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition flex items-center gap-1.5 active:scale-95"
                 >
                   {assignSubmitting ? (
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -1912,7 +1912,7 @@ function VendorsContent() {
       {/* Direct Onboard Modal */}
       {isOnboardModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
+          <div className="bg-white rounded-md max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
             <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
               <div className="flex items-center gap-2">
                 <Store className="w-4 h-4 text-amber-600" />
@@ -1920,7 +1920,7 @@ function VendorsContent() {
               </div>
               <button
                 onClick={() => setIsOnboardModalOpen(false)}
-                className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition"
+                className="w-7 h-7 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1928,7 +1928,7 @@ function VendorsContent() {
 
             <form onSubmit={handleDirectOnboard} className="p-5 overflow-y-auto space-y-4">
               {onboardError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                   {onboardError}
                 </div>
               )}
@@ -1943,7 +1943,7 @@ function VendorsContent() {
                   placeholder="e.g. Royal Paws Kennel & Breeding Facility"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1957,7 +1957,7 @@ function VendorsContent() {
                   placeholder="e.g. partner@royalpaws.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1972,7 +1972,7 @@ function VendorsContent() {
                     placeholder="+91 9876543210"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
@@ -1985,7 +1985,7 @@ function VendorsContent() {
                     placeholder="e.g. Whitefield, Bangalore"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -1999,11 +1999,11 @@ function VendorsContent() {
                   placeholder="https://maps.google.com/?q=... or https://maps.app.goo.gl/..."
                   value={formData.mapUrl}
                   onChange={(e) => setFormData({ ...formData, mapUrl: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900 font-mono"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+              <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-md border border-slate-200/80">
                 <div className="col-span-2 text-[10px] font-bold uppercase text-slate-500">
                   Optional Secondary / Alternative Facility Location
                 </div>
@@ -2016,7 +2016,7 @@ function VendorsContent() {
                     placeholder="e.g. Branch 2, Pune"
                     value={formData.secondaryAddress}
                     onChange={(e) => setFormData({ ...formData, secondaryAddress: e.target.value })}
-                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800"
+                    className="w-full border border-slate-200 rounded px-2.5 py-1.5 text-xs bg-white text-slate-800"
                   />
                 </div>
                 <div>
@@ -2028,7 +2028,7 @@ function VendorsContent() {
                     placeholder="https://maps.app.goo.gl/..."
                     value={formData.secondaryMapUrl}
                     onChange={(e) => setFormData({ ...formData, secondaryMapUrl: e.target.value })}
-                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800 font-mono"
+                    className="w-full border border-slate-200 rounded px-2.5 py-1.5 text-xs bg-white text-slate-800 font-mono"
                   />
                 </div>
               </div>
@@ -2044,7 +2044,7 @@ function VendorsContent() {
                     placeholder="e.g. KCI-KEN-2024-9982"
                     value={formData.kennelRegNumber}
                     onChange={(e) => setFormData({ ...formData, kennelRegNumber: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900 font-mono"
                   />
                 </div>
                 <div>
@@ -2055,7 +2055,7 @@ function VendorsContent() {
                     type="date"
                     value={formData.kennelRegExpiry}
                     onChange={(e) => setFormData({ ...formData, kennelRegExpiry: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
@@ -2066,7 +2066,7 @@ function VendorsContent() {
                     type="date"
                     value={formData.kciExpiryDate}
                     onChange={(e) => setFormData({ ...formData, kciExpiryDate: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
@@ -2077,7 +2077,7 @@ function VendorsContent() {
                     type="date"
                     value={formData.tradeLicenseExpiry}
                     onChange={(e) => setFormData({ ...formData, tradeLicenseExpiry: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -2141,7 +2141,7 @@ function VendorsContent() {
                   badge="Bank Settlement"
                 />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-md bg-slate-50 border border-slate-200/80">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">Beneficiary Account Name</label>
                     <input
@@ -2149,7 +2149,7 @@ function VendorsContent() {
                       placeholder="Account holder name"
                       value={formData.bankAccountName}
                       onChange={(e) => setFormData((prev) => ({ ...prev, bankAccountName: e.target.value }))}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                     />
                   </div>
                   <div>
@@ -2159,7 +2159,7 @@ function VendorsContent() {
                       placeholder="e.g. HDFC Bank"
                       value={formData.bankName}
                       onChange={(e) => setFormData((prev) => ({ ...prev, bankName: e.target.value }))}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                     />
                   </div>
                   <div>
@@ -2169,7 +2169,7 @@ function VendorsContent() {
                       placeholder="e.g. 50200088991122"
                       value={formData.bankAccountNumber}
                       onChange={(e) => setFormData((prev) => ({ ...prev, bankAccountNumber: e.target.value }))}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono focus:outline-none focus:border-slate-900"
                     />
                   </div>
                   <div>
@@ -2179,7 +2179,7 @@ function VendorsContent() {
                       placeholder="e.g. HDFC0001234"
                       value={formData.bankIfsc}
                       onChange={(e) => setFormData((prev) => ({ ...prev, bankIfsc: e.target.value.toUpperCase() }))}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono uppercase focus:outline-none focus:border-slate-900"
                     />
                   </div>
                 </div>
@@ -2197,14 +2197,14 @@ function VendorsContent() {
                 <button
                   type="button"
                   onClick={() => setIsOnboardModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+                  className="px-3.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={onboardSubmitting}
-                  className="px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition flex items-center gap-1.5 active:scale-95"
+                  className="px-4 py-1.5 rounded-md text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition flex items-center gap-1.5 active:scale-95"
                 >
                   {onboardSubmitting ? (
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -2220,11 +2220,11 @@ function VendorsContent() {
       {/* VENDOR PETS INSPECT MODAL */}
       {inspectingVendorPets && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
+          <div className="bg-white rounded-md max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
             {/* Modal Header */}
             <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-slate-50/70">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center">
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
@@ -2253,12 +2253,12 @@ function VendorsContent() {
                   <span>Loading vendor pets...</span>
                 </div>
               ) : vendorPetsError ? (
-                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="p-4 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                   {vendorPetsError}
                 </div>
               ) : vendorPetsList.length === 0 ? (
                 <div className="py-12 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-md bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                     <Layers className="w-6 h-6" />
                   </div>
                   <div>
@@ -2272,7 +2272,7 @@ function VendorsContent() {
                 vendorPetsList.map((pet) => (
                   <div
                     key={pet.id}
-                    className="p-4 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 transition space-y-3"
+                    className="p-4 rounded-md border border-slate-200 bg-white hover:border-slate-300 transition space-y-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -2280,10 +2280,10 @@ function VendorsContent() {
                           <img
                             src={pet.photos[0]}
                             alt={pet.petId}
-                            className="w-14 h-14 rounded-xl object-cover border border-slate-100 shrink-0"
+                            className="w-14 h-14 rounded-md object-cover border border-slate-100 shrink-0"
                           />
                         ) : (
-                          <div className="w-14 h-14 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
+                          <div className="w-14 h-14 rounded-md bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
                             <Layers className="w-6 h-6" />
                           </div>
                         )}
@@ -2316,7 +2316,7 @@ function VendorsContent() {
                     </div>
 
                     {(pet.fatherName || pet.motherName) && (
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600 flex items-center justify-between">
+                      <div className="p-2.5 rounded-md bg-slate-50 border border-slate-100 text-[11px] text-slate-600 flex items-center justify-between">
                         <span>Sire (Father): <strong className="text-slate-800">{pet.fatherName || 'Not recorded'}</strong></span>
                         <span>Dam (Mother): <strong className="text-slate-800">{pet.motherName || 'Not recorded'}</strong></span>
                       </div>
@@ -2326,7 +2326,7 @@ function VendorsContent() {
                       <Link
                         href={`/pets/${pet.petId}`}
                         target="_blank"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
                       >
                         <span>Customer Page</span>
                         <ExternalLink className="w-3 h-3 text-slate-500" />
@@ -2334,7 +2334,7 @@ function VendorsContent() {
                       <Link
                         href={`/admin/categories?vendor=${inspectingVendorPets.id}&q=${encodeURIComponent(inspectingVendorPets.name)}`}
                         onClick={() => setInspectingVendorPets(null)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition"
                       >
                         <span>Manage in Category Inventory</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -2353,7 +2353,7 @@ function VendorsContent() {
               <button
                 type="button"
                 onClick={() => setInspectingVendorPets(null)}
-                className="px-4 py-1.5 rounded-xl font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition"
+                className="px-4 py-1.5 rounded-md font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition"
               >
                 Close
               </button>
@@ -2365,11 +2365,11 @@ function VendorsContent() {
       {/* COMPLIANCE DOCUMENTS INSTANT INSPECTION DRAWER / MODAL */}
       {inspectingVendorDocs && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+          <div className="bg-white rounded-md max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
             {/* Header */}
             <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-slate-50/70">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5 text-amber-700" />
                 </div>
                 <div>
@@ -2397,7 +2397,7 @@ function VendorsContent() {
             {/* Body */}
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
               {/* Compliance Summary Banner */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-md bg-slate-50 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Accreditation Status Overview
@@ -2470,7 +2470,7 @@ function VendorsContent() {
                       setInspectingVendorDocs(null);
                       setOverwritingVendor(target);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-md text-xs font-bold transition active:scale-95 cursor-pointer"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     <span>Overwrite / Replace Docs</span>
@@ -2482,7 +2482,7 @@ function VendorsContent() {
                       setInspectingVendorDocs(null);
                       openReviewModal(target);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition active:scale-95 cursor-pointer"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
                     <span>Verification & Review Flow</span>
@@ -2536,7 +2536,7 @@ function VendorsContent() {
                   return (
                     <div
                       key={idx}
-                      className={`p-3.5 rounded-2xl border transition text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      className={`p-3.5 rounded-md border transition text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                         hasDoc
                           ? 'border-slate-200 bg-white hover:border-slate-300'
                           : 'border-dashed border-amber-200 bg-amber-50/20'
@@ -2568,7 +2568,7 @@ function VendorsContent() {
                             <button
                               type="button"
                               onClick={() => setViewingDocument({ title: doc.title, url: doc.url })}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition active:scale-95 cursor-pointer"
                               title="Inspect document preview in full viewer"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -2578,14 +2578,14 @@ function VendorsContent() {
                               href={doc.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition border border-slate-200"
+                              className="w-8 h-8 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition border border-slate-200"
                               title="Open file in new tab"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                             </a>
                           </>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 text-amber-700 rounded-xl text-xs font-semibold border border-amber-200">
+                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 text-amber-700 rounded-md text-xs font-semibold border border-amber-200">
                             <AlertTriangle className="w-3 h-3 text-amber-600" />
                             <span>Not Uploaded</span>
                           </span>
@@ -2627,7 +2627,7 @@ function VendorsContent() {
                     </div>
 
                     {otherDocsList.length === 0 ? (
-                      <div className="p-3 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                      <div className="p-3 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-md bg-slate-50/50">
                         No additional supporting documents uploaded yet.
                       </div>
                     ) : (
@@ -2635,7 +2635,7 @@ function VendorsContent() {
                         {otherDocsList.map((doc, dIdx) => (
                           <div
                             key={dIdx}
-                            className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3 text-xs"
+                            className="p-3 rounded-md border border-slate-200 bg-white flex items-center justify-between gap-3 text-xs"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <FileText className="w-4 h-4 text-amber-600 flex-shrink-0" />
@@ -2652,7 +2652,7 @@ function VendorsContent() {
                               <button
                                 type="button"
                                 onClick={() => setViewingDocument({ title: doc.name, url: doc.url })}
-                                className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                                className="px-2.5 py-1 bg-slate-900 text-white rounded text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
                               >
                                 Inspect
                               </button>
@@ -2660,7 +2660,7 @@ function VendorsContent() {
                                 href={doc.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500"
+                                className="p-1 rounded hover:bg-slate-100 text-slate-500"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
                               </a>
@@ -2682,7 +2682,7 @@ function VendorsContent() {
               <button
                 type="button"
                 onClick={() => setInspectingVendorDocs(null)}
-                className="px-4 py-1.5 rounded-xl font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition"
+                className="px-4 py-1.5 rounded-md font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition"
               >
                 Close
               </button>
@@ -2702,11 +2702,11 @@ function VendorsContent() {
 
         return (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-150">
-            <div className="bg-slate-900 text-white rounded-3xl max-w-5xl w-full h-[90vh] flex flex-col overflow-hidden border border-slate-700">
+            <div className="bg-slate-900 text-white rounded-md max-w-5xl w-full h-[90vh] flex flex-col overflow-hidden border border-slate-700">
               {/* Viewer Header */}
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-900/90">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-md bg-slate-800 border border-slate-700 text-amber-400 flex items-center justify-center shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
@@ -2728,11 +2728,11 @@ function VendorsContent() {
                 <div className="flex items-center gap-2 shrink-0">
                   {/* Zoom controls for Image */}
                   {!currentDocIsPdf && viewingDocument.url && !docImageError && (
-                    <div className="flex items-center gap-1 bg-slate-800/80 rounded-xl p-1 border border-slate-700 mr-1">
+                    <div className="flex items-center gap-1 bg-slate-800/80 rounded-md p-1 border border-slate-700 mr-1">
                       <button
                         type="button"
                         onClick={() => setDocZoom((prev) => Math.max(0.5, Number((prev - 0.25).toFixed(2))))}
-                        className="w-7 h-7 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
+                        className="w-7 h-7 rounded hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
                         title="Zoom Out"
                       >
                         <ZoomOut className="w-3.5 h-3.5" />
@@ -2743,7 +2743,7 @@ function VendorsContent() {
                           setDocZoom(1);
                           setPanOffset({ x: 0, y: 0 });
                         }}
-                        className="px-2 h-7 rounded-lg hover:bg-slate-700 text-[11px] font-mono text-slate-300 hover:text-white flex items-center justify-center transition"
+                        className="px-2 h-7 rounded hover:bg-slate-700 text-[11px] font-mono text-slate-300 hover:text-white flex items-center justify-center transition"
                         title="Reset Zoom (100%)"
                       >
                         {Math.round(docZoom * 100)}%
@@ -2751,7 +2751,7 @@ function VendorsContent() {
                       <button
                         type="button"
                         onClick={() => setDocZoom((prev) => Math.min(3.5, Number((prev + 0.25).toFixed(2))))}
-                        className="w-7 h-7 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
+                        className="w-7 h-7 rounded hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
                         title="Zoom In"
                       >
                         <ZoomIn className="w-3.5 h-3.5" />
@@ -2762,7 +2762,7 @@ function VendorsContent() {
                           setDocZoom(1);
                           setPanOffset({ x: 0, y: 0 });
                         }}
-                        className="w-7 h-7 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
+                        className="w-7 h-7 rounded hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
                         title="Reset Position"
                       >
                         <RotateCcw className="w-3 h-3" />
@@ -2775,7 +2775,7 @@ function VendorsContent() {
                     <button
                       type="button"
                       onClick={() => setViewModeOverride((prev) => (prev === 'pdf' ? 'image' : 'pdf'))}
-                      className="text-[11px] font-semibold text-slate-400 hover:text-slate-200 px-2 py-1.5 rounded-lg hover:bg-slate-800 transition hidden sm:inline-block"
+                      className="text-[11px] font-semibold text-slate-400 hover:text-slate-200 px-2 py-1.5 rounded hover:bg-slate-800 transition hidden sm:inline-block"
                       title="Toggle between PDF iframe and Image viewer"
                     >
                       {currentDocIsPdf ? 'Switch to Image' : 'Switch to PDF'}
@@ -2789,7 +2789,7 @@ function VendorsContent() {
                       download
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold border border-slate-700 transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-md text-xs font-bold border border-slate-700 transition"
                       title="Download Document"
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -2803,7 +2803,7 @@ function VendorsContent() {
                       href={viewingDocument.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700 transition"
+                      className="w-8 h-8 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700 transition"
                       title="Open in new window"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -2814,7 +2814,7 @@ function VendorsContent() {
                   <button
                     type="button"
                     onClick={() => setViewingDocument(null)}
-                    className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 flex items-center justify-center border border-slate-700 hover:border-rose-700 transition"
+                    className="w-8 h-8 rounded-md bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 flex items-center justify-center border border-slate-700 hover:border-rose-700 transition"
                     title="Close viewer (Esc)"
                   >
                     <X className="w-4 h-4" />
@@ -2827,7 +2827,7 @@ function VendorsContent() {
                 {!viewingDocument.url || viewingDocument.url.trim() === '' || viewingDocument.url === '#' ? (
                   /* Safe Fallback: Empty URL */
                   <div className="p-8 text-center max-w-md space-y-4">
-                    <div className="w-16 h-16 rounded-3xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
+                    <div className="w-16 h-16 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
                       <FileWarning className="w-8 h-8" />
                     </div>
                     <div className="space-y-1">
@@ -2839,7 +2839,7 @@ function VendorsContent() {
                     <button
                       type="button"
                       onClick={() => setViewingDocument(null)}
-                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition"
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-xs font-bold transition"
                     >
                       Close Viewer
                     </button>
@@ -2856,7 +2856,7 @@ function VendorsContent() {
                 ) : docImageError ? (
                   /* Safe Fallback: Image failed to render */
                   <div className="p-8 text-center max-w-md space-y-4">
-                    <div className="w-16 h-16 rounded-3xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
+                    <div className="w-16 h-16 rounded-md bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
                       <FileWarning className="w-8 h-8" />
                     </div>
                     <div className="space-y-1">
@@ -2869,7 +2869,7 @@ function VendorsContent() {
                       <button
                         type="button"
                         onClick={() => setViewModeOverride('pdf')}
-                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition"
+                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-xs font-bold transition"
                       >
                         Switch to PDF View
                       </button>
@@ -2877,7 +2877,7 @@ function VendorsContent() {
                         href={viewingDocument.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5"
+                        className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-xs font-bold transition inline-flex items-center gap-1.5"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open in New Tab</span>
@@ -2942,7 +2942,7 @@ function VendorsContent() {
                 <button
                   type="button"
                   onClick={() => setViewingDocument(null)}
-                  className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"
+                  className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"
                 >
                   Close
                 </button>

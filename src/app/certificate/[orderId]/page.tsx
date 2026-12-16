@@ -173,7 +173,7 @@ function MicrochipBarcode({ code = '953010008492019' }: { code: string }) {
   let currentX = 8;
 
   return (
-    <div className="flex flex-col items-center bg-white border border-[#D4AF37]/50 rounded-lg p-1.5">
+    <div className="flex flex-col items-center bg-white border border-[#D4AF37]/50 rounded p-1.5">
       <div className="w-full flex items-center justify-between text-[7.5px] font-bold text-slate-500 uppercase tracking-widest px-0.5 mb-0.5">
         <span>ISO 11784/11785 RFID</span>
         <span className="text-[#AA7A1E]">134.2 kHz FDX-B</span>
@@ -195,7 +195,7 @@ function MicrochipBarcode({ code = '953010008492019' }: { code: string }) {
 // Official Veterinary Fit-For-Travel Seal
 function FitForTravelSeal({ isApproved = true }: { isApproved?: boolean }) {
   return (
-    <div className={`flex items-center gap-2 border rounded-lg p-2 ${isApproved ? 'bg-emerald-50/80 border-emerald-300' : 'bg-amber-50/80 border-amber-300'}`}>
+    <div className={`flex items-center gap-2 border rounded p-2 ${isApproved ? 'bg-emerald-50/80 border-emerald-300' : 'bg-amber-50/80 border-amber-300'}`}>
       <svg viewBox="0 0 64 64" className="w-11 h-11 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="32" cy="32" r="30" stroke={isApproved ? '#047857' : '#B45309'} strokeWidth="2" strokeDasharray="3 1.5" fill={isApproved ? '#ECFDF5' : '#FFFBEB'} />
         <circle cx="32" cy="32" r="26" stroke={isApproved ? '#059669' : '#D97706'} strokeWidth="1" fill="#FFFFFF" />
@@ -493,7 +493,7 @@ export default function PetCertificatePage() {
       <div className="w-full max-w-[210mm] mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden print-hide">
         <Link
           href={`/records/${orderId}${qrToken ? `?t=${encodeURIComponent(qrToken)}` : ''}`}
-          className="print-hide inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 transition"
+          className="print-hide inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded px-3 py-1.5 transition"
         >
           <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
           <span>Back to Record</span>
@@ -505,7 +505,7 @@ export default function PetCertificatePage() {
           </span>
           <button
             onClick={() => window.print()}
-            className="print-hide inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition active:scale-95"
+            className="print-hide inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-bold transition active:scale-95"
           >
             <Printer className="w-3.5 h-3.5 text-amber-400" />
             <span>Print Certificate</span>
@@ -516,7 +516,7 @@ export default function PetCertificatePage() {
       {/* Official A4 Certificate Canvas Container */}
       <div className="certificate-print-container w-full max-w-[210mm] min-h-0 sm:min-h-[297mm] bg-[#FCFBF8] text-slate-900 border border-[#D4AF37]/60 relative box-border overflow-hidden p-2.5 sm:p-[7mm_8mm] print:p-[7mm_8mm] flex flex-col justify-between">
         {/* Double-Gold Foil Border Wrapper */}
-        <div className="relative w-full h-full border-[2px] sm:border-[3px] border-[#B47B2B] rounded-lg p-[2px] sm:p-[3px] flex flex-col justify-between box-border">
+        <div className="relative w-full h-full border-[2px] sm:border-[3px] border-[#B47B2B] rounded p-[2px] sm:p-[3px] flex flex-col justify-between box-border">
           {/* Inner Fine Gold Border */}
           <div className="relative w-full h-full border border-[#D4AF37] rounded-md p-3 sm:p-3.5 flex flex-col justify-between bg-gradient-to-b from-[#FCFBF8] via-[#FAF7F0] to-[#FCFBF8]">
             {/* Guilloche Corner Ornaments in All 4 Corners */}
@@ -581,7 +581,7 @@ export default function PetCertificatePage() {
               <div className="grid grid-cols-1 sm:grid-cols-12 print:grid-cols-12 gap-2.5 items-stretch">
                 {/* Left Column (5 Cols): High Resolution Pet Photo & Microchip Barcode */}
                 <div className="sm:col-span-5 print:col-span-5 flex flex-col justify-between space-y-2">
-                  <div className="w-full aspect-[4/3] rounded-lg overflow-hidden border-2 border-[#D4AF37] relative bg-slate-100">
+                  <div className="w-full aspect-[4/3] rounded overflow-hidden border-2 border-[#D4AF37] relative bg-slate-100">
                     {petPhoto ? (
                       <img
                         src={petPhoto}
@@ -614,7 +614,7 @@ export default function PetCertificatePage() {
                 {/* Right Column (7 Cols): Biological Details Ledger & Parental Lineage */}
                 <div className="sm:col-span-7 print:col-span-7 flex flex-col justify-between space-y-2">
                   {/* Biological Details Ledger Table */}
-                  <div className="bg-white border border-[#D4AF37]/50 rounded-lg p-2.5 sm:p-2 text-[10px] space-y-1.5 sm:space-y-1">
+                  <div className="bg-white border border-[#D4AF37]/50 rounded p-2.5 sm:p-2 text-[10px] space-y-1.5 sm:space-y-1">
                     <div className="flex justify-between items-center gap-2 border-b border-slate-100 pb-0.5">
                       <span className="text-[8.5px] text-slate-500 font-bold uppercase tracking-wider shrink-0">Pet ID</span>
                       <span className="font-mono font-extrabold text-slate-900 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/60 truncate">
@@ -645,7 +645,7 @@ export default function PetCertificatePage() {
                   </div>
 
                   {/* Sire (Father) & Dam (Mother) Lineage Certification */}
-                  <div className="p-2 bg-[#FAF7F0] border border-[#D4AF37]/60 rounded-lg space-y-1.5">
+                  <div className="p-2 bg-[#FAF7F0] border border-[#D4AF37]/60 rounded space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[#D4AF37]/40 pb-0.5">
                       <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-[#7E5311] flex items-center gap-1">
                         <Award className="w-3 h-3 text-[#AA7A1E]" /> Parental Pedigree Lineage
@@ -681,7 +681,7 @@ export default function PetCertificatePage() {
               </div>
 
               {/* 4. Certified Veterinary Clearance Endorsement Block */}
-              <div className="p-2.5 sm:p-2 bg-white border border-[#D4AF37]/60 rounded-lg space-y-1.5">
+              <div className="p-2.5 sm:p-2 bg-white border border-[#D4AF37]/60 rounded space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[#D4AF37]/40 pb-0.5">
                   <div className="text-[8.5px] font-extrabold text-[#7E5311] uppercase tracking-wider flex items-center gap-1.5">
                     <Stethoscope className="w-3.5 h-3.5 text-[#AA7A1E]" /> Veterinary Clearance Endorsement
@@ -722,7 +722,7 @@ export default function PetCertificatePage() {
               </div>
 
               {/* 5. Registered Customer Custodian Block */}
-              <div className="bg-white border border-[#D4AF37]/50 rounded-lg p-2.5 sm:p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="bg-white border border-[#D4AF37]/50 rounded p-2.5 sm:p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                 <div className="space-y-0.5 min-w-0">
                   <div className="text-[8px] font-extrabold text-[#7E5311] uppercase tracking-widest flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-[#AA7A1E] shrink-0" /> Registered Customer Custodian
@@ -749,7 +749,7 @@ export default function PetCertificatePage() {
                 {/* Live Verification QR Code & Digital Serial */}
                 <div className="sm:col-span-4 print:col-span-4 flex items-center justify-center sm:justify-start gap-2.5">
                   {qrCodeUrl ? (
-                    <div className="p-1 bg-white border border-slate-200 rounded-lg shrink-0">
+                    <div className="p-1 bg-white border border-slate-200 rounded shrink-0">
                       <img
                         src={qrCodeUrl}
                         alt="Verification QR"
@@ -757,7 +757,7 @@ export default function PetCertificatePage() {
                       />
                     </div>
                   ) : (
-                    <div className="w-14 h-14 bg-slate-100 border border-slate-200 rounded-lg flex items-center justify-center shrink-0">
+                    <div className="w-14 h-14 bg-slate-100 border border-slate-200 rounded flex items-center justify-center shrink-0">
                       <QrCode className="w-6 h-6 text-slate-400" />
                     </div>
                   )}

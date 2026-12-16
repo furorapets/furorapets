@@ -683,13 +683,13 @@ export default function AdminOrderOverwriteModal({
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
+        className="bg-white border border-slate-200 rounded-md w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-5 border-b border-slate-100 bg-amber-50/50 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center">
+            <div className="w-10 h-10 rounded-md bg-amber-500 text-white flex items-center justify-center">
               <RefreshCw className="w-5 h-5" />
             </div>
             <div>
@@ -730,7 +730,7 @@ export default function AdminOrderOverwriteModal({
                   setErrorMsg('');
                   setSuccessMsg('');
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold whitespace-nowrap transition cursor-pointer ${
                   active
                     ? 'bg-slate-900 text-white'
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
@@ -746,13 +746,13 @@ export default function AdminOrderOverwriteModal({
         {/* Modal Body */}
         <div className="p-5 overflow-y-auto flex-1 space-y-4 text-xs">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
+            <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
           {successMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
+            <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
@@ -765,7 +765,7 @@ export default function AdminOrderOverwriteModal({
             </div>
           ) : !order ? null : activeTab === 'ORDER' ? (
             <form onSubmit={handleSaveOrderFields} className="space-y-4">
-              <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-amber-950 font-semibold text-[11px] space-y-2">
+              <div className="p-3 rounded-md bg-amber-50/70 border border-amber-200 text-amber-950 font-semibold text-[11px] space-y-2">
                 <div>
                   Admin Force Override &amp; Synchronized Revert: Any change here immediately updates Pet, Breeder / Seller, Delivery Agent, Sales, and Customer portals and forwards appropriate email notifications.
                 </div>
@@ -775,13 +775,13 @@ export default function AdminOrderOverwriteModal({
                     value={revertReason}
                     onChange={(e) => setRevertReason(e.target.value)}
                     placeholder="Optional revert note (included in recall emails)..."
-                    className="flex-1 min-w-[200px] border border-amber-300 bg-white rounded-lg px-2.5 py-1 text-[11px] font-normal"
+                    className="flex-1 min-w-[200px] border border-amber-300 bg-white rounded px-2.5 py-1 text-[11px] font-normal"
                   />
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => handleStageRevert('ORDER_RECEIVED')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" /> Full Revert to Pool
                   </button>
@@ -790,7 +790,7 @@ export default function AdminOrderOverwriteModal({
                       type="button"
                       disabled={saving}
                       onClick={() => handleStageRevert('VENDOR_ASSIGNED')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" /> Reset to Breeder Assigned
                     </button>
@@ -800,7 +800,7 @@ export default function AdminOrderOverwriteModal({
                       type="button"
                       disabled={saving}
                       onClick={() => handleStageRevert('PET_ASSIGNED')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-[10px] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold text-[10px] cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" /> Recall Agent Only
                     </button>
@@ -814,7 +814,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={orderStatus}
                     onChange={(e) => setOrderStatus(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-900 bg-white"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-bold text-slate-900 bg-white"
                   >
                     {ALL_ORDER_STATUSES.map((s) => (
                       <option key={s} value={s}>{s}</option>
@@ -827,7 +827,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={overwritePetId}
                     onChange={(e) => setOverwritePetId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold text-slate-800 bg-white"
                   >
                     <option value="">-- Unlink Pet (No Pet Assigned) --</option>
                     {allPets.map((p) => (
@@ -843,7 +843,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={vendorId}
                     onChange={(e) => setVendorId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold text-slate-800 bg-white"
                   >
                     <option value="">-- Unassigned --</option>
                     {vendors.map((v) => {
@@ -862,7 +862,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={vendorAcceptedOverride}
                     onChange={(e: any) => setVendorAcceptedOverride(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold text-slate-800 bg-white"
                   >
                     <option value="AUTO">Keep Existing / Reset on Breeder Change</option>
                     <option value="TRUE">Force Accepted (True)</option>
@@ -875,7 +875,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={agentId}
                     onChange={(e) => setAgentId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold text-slate-800 bg-white"
                   >
                     <option value="">-- Unassigned --</option>
                     {agents.map((a) => (
@@ -890,7 +890,7 @@ export default function AdminOrderOverwriteModal({
                     <select
                       value={paymentStatus}
                       onChange={(e) => setPaymentStatus(e.target.value)}
-                      className="border border-slate-200 rounded-xl p-2 text-[11px] font-bold"
+                      className="border border-slate-200 rounded-md p-2 text-[11px] font-bold"
                     >
                       <option value="PAID">PAID</option>
                       <option value="PENDING">PENDING</option>
@@ -900,7 +900,7 @@ export default function AdminOrderOverwriteModal({
                     <select
                       value={paymentMode}
                       onChange={(e) => setPaymentMode(e.target.value)}
-                      className="border border-slate-200 rounded-xl p-2 text-[11px]"
+                      className="border border-slate-200 rounded-md p-2 text-[11px]"
                     >
                       <option value="FULL_PREPAID">FULL_PREPAID</option>
                       <option value="ADVANCE_COD">ADVANCE_COD</option>
@@ -913,7 +913,7 @@ export default function AdminOrderOverwriteModal({
                       value={advancePaid}
                       onChange={(e) => setAdvancePaid(e.target.value)}
                       placeholder="Advance ₹"
-                      className="border border-slate-200 rounded-xl p-2 text-[11px] font-mono"
+                      className="border border-slate-200 rounded-md p-2 text-[11px] font-mono"
                     />
                   </div>
                 </div>
@@ -927,7 +927,7 @@ export default function AdminOrderOverwriteModal({
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div>
@@ -937,7 +937,7 @@ export default function AdminOrderOverwriteModal({
                     required
                     value={customerContact}
                     onChange={(e) => setCustomerContact(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div>
@@ -947,7 +947,7 @@ export default function AdminOrderOverwriteModal({
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
                     placeholder="customer@email.com"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -956,7 +956,7 @@ export default function AdminOrderOverwriteModal({
                     <select
                       value={createdByRole}
                       onChange={(e) => setCreatedByRole(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white"
                     >
                       <option value="ADMIN">ADMIN</option>
                       <option value="SALES">SALES</option>
@@ -972,7 +972,7 @@ export default function AdminOrderOverwriteModal({
                       value={createdByName}
                       onChange={(e) => setCreatedByName(e.target.value)}
                       placeholder="Staff / Source Name"
-                      className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                     />
                   </div>
                 </div>
@@ -983,7 +983,7 @@ export default function AdminOrderOverwriteModal({
                     required
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div>
@@ -996,7 +996,7 @@ export default function AdminOrderOverwriteModal({
                       const c = categories.find((x) => x.id === nextCat);
                       if (c?.breeds?.[0]?.id) setBreedId(c.breeds[0].id);
                     }}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
@@ -1008,7 +1008,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={breedId}
                     onChange={(e) => setBreedId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   >
                     {availableBreeds.map((b: any) => (
                       <option key={b.id} value={b.id}>{b.name}</option>
@@ -1020,7 +1020,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={preferredGender}
                     onChange={(e) => setPreferredGender(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   >
                     <option value="">Any Gender</option>
                     <option value="MALE">Male</option>
@@ -1034,7 +1034,7 @@ export default function AdminOrderOverwriteModal({
                     value={preferredColour}
                     onChange={(e) => setPreferredColour(e.target.value)}
                     placeholder="e.g. Golden, Cream"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1043,7 +1043,7 @@ export default function AdminOrderOverwriteModal({
                     type="text"
                     value={productOrPackage}
                     onChange={(e) => setProductOrPackage(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1052,7 +1052,7 @@ export default function AdminOrderOverwriteModal({
                     rows={2}
                     value={internalNotes}
                     onChange={(e) => setInternalNotes(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
               </div>
@@ -1061,7 +1061,7 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'Saving Overwrite...' : 'Overwrite Order Details & Status'}
                 </button>
@@ -1073,7 +1073,7 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="button"
                   onClick={() => setInspResult('ACCEPT')}
-                  className={`p-3 rounded-xl border font-bold cursor-pointer ${
+                  className={`p-3 rounded-md border font-bold cursor-pointer ${
                     inspResult === 'ACCEPT' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
@@ -1082,7 +1082,7 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="button"
                   onClick={() => setInspResult('FAIL')}
-                  className={`p-3 rounded-xl border font-bold cursor-pointer ${
+                  className={`p-3 rounded-md border font-bold cursor-pointer ${
                     inspResult === 'FAIL' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
@@ -1097,7 +1097,7 @@ export default function AdminOrderOverwriteModal({
                     type="text"
                     value={inspCondition}
                     onChange={(e) => setInspCondition(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div>
@@ -1107,7 +1107,7 @@ export default function AdminOrderOverwriteModal({
                     value={inspMicrochip}
                     onChange={(e) => setInspMicrochip(e.target.value)}
                     placeholder="ISO 15-digit chip"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-mono"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-mono"
                   />
                 </div>
                 <div>
@@ -1115,7 +1115,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={inspTargetStatus}
                     onChange={(e) => setInspTargetStatus(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold"
                   >
                     <option value="">Auto / Keep Existing</option>
                     {ALL_ORDER_STATUSES.map((s) => (
@@ -1131,7 +1131,7 @@ export default function AdminOrderOverwriteModal({
                   rows={2}
                   value={inspNotes}
                   onChange={(e) => setInspNotes(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                 />
               </div>
 
@@ -1144,7 +1144,7 @@ export default function AdminOrderOverwriteModal({
                     value={inspFailureReason}
                     onChange={(e) => setInspFailureReason(e.target.value)}
                     placeholder="Exact physical rejection reason..."
-                    className="w-full border border-rose-300 bg-rose-50/40 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-rose-300 bg-rose-50/40 rounded-md p-2.5 text-xs"
                   />
                 </div>
               )}
@@ -1189,7 +1189,7 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'Overwriting...' : 'Overwrite & Re-Submit Pickup Inspection'}
                 </button>
@@ -1212,7 +1212,7 @@ export default function AdminOrderOverwriteModal({
                       setClinicMapUrl(c.googleMapsUrl || '');
                     }
                   }}
-                  className="w-full border border-teal-200 bg-teal-50/40 rounded-xl p-2.5 text-xs font-semibold"
+                  className="w-full border border-teal-200 bg-teal-50/40 rounded-md p-2.5 text-xs font-semibold"
                 >
                   <option value="">-- Choose Clinic Preset (or edit manually) --</option>
                   {clinics.map((c) => (
@@ -1228,7 +1228,7 @@ export default function AdminOrderOverwriteModal({
                     type="text"
                     value={vetClinicName}
                     onChange={(e) => setVetClinicName(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div>
@@ -1237,7 +1237,7 @@ export default function AdminOrderOverwriteModal({
                     type="text"
                     value={vetDoctorName}
                     onChange={(e) => setVetDoctorName(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
               </div>
@@ -1246,7 +1246,7 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="button"
                   onClick={() => setMedResult('APPROVED')}
-                  className={`p-3 rounded-xl border font-bold cursor-pointer ${
+                  className={`p-3 rounded-md border font-bold cursor-pointer ${
                     medResult === 'APPROVED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
@@ -1255,7 +1255,7 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="button"
                   onClick={() => setMedResult('FAILED')}
-                  className={`p-3 rounded-xl border font-bold cursor-pointer ${
+                  className={`p-3 rounded-md border font-bold cursor-pointer ${
                     medResult === 'FAILED' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
@@ -1274,7 +1274,7 @@ export default function AdminOrderOverwriteModal({
                     value={medReason}
                     onChange={(e) => setMedReason(e.target.value)}
                     placeholder="Reason or viral screening notes..."
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
                   />
                 </div>
                 <div>
@@ -1282,7 +1282,7 @@ export default function AdminOrderOverwriteModal({
                   <select
                     value={medTargetStatus}
                     onChange={(e) => setMedTargetStatus(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-semibold"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold"
                   >
                     <option value="">Auto ({medResult === 'APPROVED' ? 'READY_FOR_DELIVERY' : 'MEDICAL_FAILED'})</option>
                     {ALL_ORDER_STATUSES.map((s) => (
@@ -1313,7 +1313,7 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-md bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'Overwriting...' : 'Overwrite & Re-Submit Medical Record'}
                 </button>
@@ -1322,7 +1322,7 @@ export default function AdminOrderOverwriteModal({
           ) : activeTab === 'DELIVERY' ? (
             <div className="space-y-6">
               {/* POD Overwrite Form */}
-              <form onSubmit={handleSaveDelivery} className="space-y-4 p-4 rounded-2xl border border-slate-200 bg-slate-50/40">
+              <form onSubmit={handleSaveDelivery} className="space-y-4 p-4 rounded-md border border-slate-200 bg-slate-50/40">
                 <div className="font-extrabold text-slate-900 flex items-center gap-2 border-b border-slate-200 pb-2">
                   <Truck className="w-4 h-4 text-blue-600" />
                   <span>Overwrite Doorstep Proof of Delivery (POD)</span>
@@ -1360,7 +1360,7 @@ export default function AdminOrderOverwriteModal({
                         value={delCustomerIdCaptured}
                         onChange={(e) => setDelCustomerIdCaptured(e.target.value)}
                         placeholder="e.g. Aadhaar Last 4 / OTP"
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                       />
                     </div>
                     <div>
@@ -1370,7 +1370,7 @@ export default function AdminOrderOverwriteModal({
                         value={delAck}
                         onChange={(e) => setDelAck(e.target.value)}
                         placeholder="Signed & verified"
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                       />
                     </div>
                   </div>
@@ -1383,7 +1383,7 @@ export default function AdminOrderOverwriteModal({
                       type="datetime-local"
                       value={delDateTime}
                       onChange={(e) => setDelDateTime(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                     />
                   </div>
                   <div>
@@ -1391,7 +1391,7 @@ export default function AdminOrderOverwriteModal({
                     <select
                       value={delTargetStatus}
                       onChange={(e) => setDelTargetStatus(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white font-semibold"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white font-semibold"
                     >
                       {ALL_ORDER_STATUSES.map((s) => (
                         <option key={s} value={s}>{s}</option>
@@ -1404,7 +1404,7 @@ export default function AdminOrderOverwriteModal({
                   <button
                     type="submit"
                     disabled={saving || !delPhoto}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer disabled:opacity-50"
                   >
                     {saving ? 'Saving POD...' : 'Overwrite Delivery POD'}
                   </button>
@@ -1412,14 +1412,14 @@ export default function AdminOrderOverwriteModal({
               </form>
 
               {/* Unified Financial Overwrite Form: Customer Payments, Refunds & Breeder / Seller Payouts */}
-              <form onSubmit={handleSaveFinancials} className="space-y-4 p-4 rounded-2xl border border-emerald-200 bg-emerald-50/20">
+              <form onSubmit={handleSaveFinancials} className="space-y-4 p-4 rounded-md border border-emerald-200 bg-emerald-50/20">
                 <div className="font-extrabold text-emerald-950 flex items-center gap-2 border-b border-emerald-200 pb-2">
                   <DollarSign className="w-4 h-4 text-emerald-600" />
                   <span>Overwrite All Financials — Customer Payments, Refunds &amp; Breeder / Seller Payouts</span>
                 </div>
 
                 {/* Customer Billing Section */}
-                <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                <div className="p-3 rounded-md bg-white border border-slate-200 space-y-2.5">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 block">
                     1. Customer Payment &amp; Billing Overwrite
                   </span>
@@ -1429,7 +1429,7 @@ export default function AdminOrderOverwriteModal({
                       <select
                         value={paymentStatus}
                         onChange={(e) => setPaymentStatus(e.target.value)}
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-bold bg-white"
                       >
                         <option value="PAID">PAID</option>
                         <option value="PENDING">PENDING</option>
@@ -1442,7 +1442,7 @@ export default function AdminOrderOverwriteModal({
                       <select
                         value={paymentMode}
                         onChange={(e) => setPaymentMode(e.target.value)}
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                       >
                         <option value="FULL_PREPAID">FULL_PREPAID</option>
                         <option value="ADVANCE_COD">ADVANCE_COD</option>
@@ -1458,7 +1458,7 @@ export default function AdminOrderOverwriteModal({
                         value={advancePaid}
                         onChange={(e) => setAdvancePaid(e.target.value)}
                         placeholder="e.g. 25000"
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono font-bold bg-white"
                       />
                     </div>
                   </div>
@@ -1474,7 +1474,7 @@ export default function AdminOrderOverwriteModal({
                 </div>
 
                 {/* Breeder Payout Section */}
-                <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                <div className="p-3 rounded-md bg-white border border-slate-200 space-y-2.5">
                   <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block">
                     2. Breeder / Seller Procurement Cost &amp; Settlement UTR Overwrite
                   </span>
@@ -1488,7 +1488,7 @@ export default function AdminOrderOverwriteModal({
                         value={procurementCost}
                         onChange={(e) => setProcurementCost(e.target.value)}
                         placeholder="e.g. 25000"
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono font-bold bg-white"
                       />
                     </div>
                     <div>
@@ -1496,7 +1496,7 @@ export default function AdminOrderOverwriteModal({
                       <select
                         value={vendorPayoutStatus}
                         onChange={(e) => setVendorPayoutStatus(e.target.value)}
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-bold bg-white"
                       >
                         <option value="UNASSIGNED">UNASSIGNED</option>
                         <option value="PENDING_PICKUP">PENDING_PICKUP</option>
@@ -1514,7 +1514,7 @@ export default function AdminOrderOverwriteModal({
                         value={vendorPayoutRef}
                         onChange={(e) => setVendorPayoutRef(e.target.value)}
                         placeholder="e.g. UTR2026..."
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
                       />
                     </div>
                     <div>
@@ -1523,7 +1523,7 @@ export default function AdminOrderOverwriteModal({
                         type="datetime-local"
                         value={vendorPayoutAt}
                         onChange={(e) => setVendorPayoutAt(e.target.value)}
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                       />
                     </div>
                   </div>
@@ -1534,7 +1534,7 @@ export default function AdminOrderOverwriteModal({
                       value={vendorPayoutNotes}
                       onChange={(e) => setVendorPayoutNotes(e.target.value)}
                       placeholder="Admin bank transfer memo..."
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                     />
                   </div>
                   <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
@@ -1549,7 +1549,7 @@ export default function AdminOrderOverwriteModal({
                 </div>
 
                 {/* Customer Refund Overwrite Section */}
-                <div className="p-3 rounded-xl bg-rose-50/40 border border-rose-200 space-y-2.5">
+                <div className="p-3 rounded-md bg-rose-50/40 border border-rose-200 space-y-2.5">
                   <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 block">
                     3. Customer Refund Details Overwrite (Optional)
                   </span>
@@ -1563,7 +1563,7 @@ export default function AdminOrderOverwriteModal({
                         value={refundAmount}
                         onChange={(e) => setRefundAmount(e.target.value)}
                         placeholder="0"
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono font-bold bg-white"
                       />
                     </div>
                     <div>
@@ -1573,7 +1573,7 @@ export default function AdminOrderOverwriteModal({
                         value={refundRef}
                         onChange={(e) => setRefundRef(e.target.value)}
                         placeholder="e.g. rfnd_..."
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
                       />
                     </div>
                     <div>
@@ -1583,7 +1583,7 @@ export default function AdminOrderOverwriteModal({
                         value={refundReason}
                         onChange={(e) => setRefundReason(e.target.value)}
                         placeholder="Reason if refunded..."
-                        className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                       />
                     </div>
                   </div>
@@ -1609,7 +1609,7 @@ export default function AdminOrderOverwriteModal({
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
                   >
                     {saving ? 'Updating All Financials...' : 'Overwrite Payment, Refund & Payout Records'}
                   </button>
@@ -1620,7 +1620,7 @@ export default function AdminOrderOverwriteModal({
             /* TAB 5: ALL ORDER DOCUMENTS MANAGER */
             <div className="space-y-4">
               {/* Add Document Form */}
-              <form onSubmit={handleAddDocument} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+              <form onSubmit={handleAddDocument} className="p-4 rounded-md border border-slate-200 bg-slate-50/60 space-y-3">
                 <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
                   <Plus className="w-4 h-4 text-slate-700" />
                   <span>Attach / Upload New Order Document</span>
@@ -1631,7 +1631,7 @@ export default function AdminOrderOverwriteModal({
                     <select
                       value={newDocType}
                       onChange={(e) => setNewDocType(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                     >
                       {DOC_TYPES.map((t) => (
                         <option key={t} value={t}>{t}</option>
@@ -1643,7 +1643,7 @@ export default function AdminOrderOverwriteModal({
                     <select
                       value={newDocVis}
                       onChange={(e) => setNewDocVis(e.target.value)}
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                     >
                       {VISIBILITY_OPTIONS.map((v) => (
                         <option key={v} value={v}>{v}</option>
@@ -1657,7 +1657,7 @@ export default function AdminOrderOverwriteModal({
                       value={newDocName}
                       onChange={(e) => setNewDocName(e.target.value)}
                       placeholder="Optional custom label"
-                      className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                     />
                   </div>
                 </div>
@@ -1676,7 +1676,7 @@ export default function AdminOrderOverwriteModal({
                   <button
                     type="submit"
                     disabled={saving || !newDocUrl}
-                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-40"
+                    className="px-4 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-40"
                   >
                     Attach Document to Order
                   </button>
@@ -1687,12 +1687,12 @@ export default function AdminOrderOverwriteModal({
               <div className="space-y-2">
                 <h4 className="font-extrabold text-slate-900">Existing Order Documents ({order.documents?.length || 0})</h4>
                 {(!order.documents || order.documents.length === 0) ? (
-                  <p className="text-slate-400 italic p-4 border border-dashed rounded-xl text-center">No documents attached yet.</p>
+                  <p className="text-slate-400 italic p-4 border border-dashed rounded-md text-center">No documents attached yet.</p>
                 ) : (
                   order.documents.map((doc: any) => {
                     const isEditing = editingDocId === doc.id;
                     return (
-                      <div key={doc.id} className="p-3 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                      <div key={doc.id} className="p-3 rounded-md border border-slate-200 bg-white space-y-2.5">
                         {isEditing ? (
                           <div className="space-y-2.5">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1700,12 +1700,12 @@ export default function AdminOrderOverwriteModal({
                                 type="text"
                                 value={editDocName}
                                 onChange={(e) => setEditDocName(e.target.value)}
-                                className="border border-slate-200 rounded-lg p-1.5 text-xs"
+                                className="border border-slate-200 rounded p-1.5 text-xs"
                               />
                               <select
                                 value={editDocType}
                                 onChange={(e) => setEditDocType(e.target.value)}
-                                className="border border-slate-200 rounded-lg p-1.5 text-xs"
+                                className="border border-slate-200 rounded p-1.5 text-xs"
                               >
                                 {DOC_TYPES.map((t) => (
                                   <option key={t} value={t}>{t}</option>
@@ -1714,7 +1714,7 @@ export default function AdminOrderOverwriteModal({
                               <select
                                 value={editDocVis}
                                 onChange={(e) => setEditDocVis(e.target.value)}
-                                className="border border-slate-200 rounded-lg p-1.5 text-xs"
+                                className="border border-slate-200 rounded p-1.5 text-xs"
                               >
                                 {VISIBILITY_OPTIONS.map((v) => (
                                   <option key={v} value={v}>{v}</option>
@@ -1735,7 +1735,7 @@ export default function AdminOrderOverwriteModal({
                               <button
                                 type="button"
                                 onClick={() => setEditingDocId(null)}
-                                className="px-3 py-1 rounded-lg border border-slate-200 text-slate-600 font-semibold"
+                                className="px-3 py-1 rounded border border-slate-200 text-slate-600 font-semibold"
                               >
                                 Cancel
                               </button>
@@ -1743,7 +1743,7 @@ export default function AdminOrderOverwriteModal({
                                 type="button"
                                 onClick={() => handleUpdateDocument(doc.id)}
                                 disabled={saving}
-                                className="px-3 py-1 rounded-lg bg-amber-600 text-white font-bold cursor-pointer"
+                                className="px-3 py-1 rounded bg-amber-600 text-white font-bold cursor-pointer"
                               >
                                 Save Overwrite
                               </button>
@@ -1762,7 +1762,7 @@ export default function AdminOrderOverwriteModal({
                                 href={doc.fileUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] inline-flex items-center gap-1"
+                                className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] inline-flex items-center gap-1"
                               >
                                 <ExternalLink className="w-3 h-3" /> View
                               </a>
@@ -1775,14 +1775,14 @@ export default function AdminOrderOverwriteModal({
                                   setEditDocVis(doc.visibility);
                                   setEditDocUrl(doc.fileUrl);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px] cursor-pointer"
+                                className="px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px] cursor-pointer"
                               >
                                 Replace / Edit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteDocument(doc.id)}
-                                className="p-1 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                                className="p-1 rounded text-rose-500 hover:bg-rose-50 cursor-pointer"
                                 title="Delete document"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1805,7 +1805,7 @@ export default function AdminOrderOverwriteModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+            className="px-4 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
           >
             Close Studio
           </button>

@@ -470,7 +470,7 @@ function SalesOrdersContent() {
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Toast Notification */}
       {bookingSuccessToast && (
-        <div className="fixed top-5 right-5 z-50 bg-emerald-900 text-white px-4 py-3 rounded-2xl flex items-center space-x-3 border border-emerald-700 animate-in fade-in slide-in-from-top-4">
+        <div className="fixed top-5 right-5 z-50 bg-emerald-900 text-white px-4 py-3 rounded-md flex items-center space-x-3 border border-emerald-700 animate-in fade-in slide-in-from-top-4">
           <CheckCircle2 className="w-5 h-5 text-emerald-400" />
           <span className="text-xs font-bold">{bookingSuccessToast}</span>
         </div>
@@ -493,7 +493,7 @@ function SalesOrdersContent() {
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => loadData(false)}
-            className="inline-flex items-center justify-center p-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center p-2.5 bg-white border border-slate-200 text-slate-700 rounded-md hover:bg-slate-50 transition text-xs font-semibold cursor-pointer"
             title="Refresh Orders"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -504,7 +504,7 @@ function SalesOrdersContent() {
               setIsCreateModalOpen(true);
               setCreateError('');
             }}
-            className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer gap-2"
+            className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition cursor-pointer gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>New Customer Booking</span>
@@ -517,8 +517,8 @@ function SalesOrdersContent() {
         <button
           type="button"
           onClick={() => setStatusFilter('ALL')}
-          className={`text-left card-clean p-3.5 rounded-2xl border bg-white transition cursor-pointer ${
-            statusFilter === 'ALL' ? 'border-slate-900 ring-1 ring-slate-900' : 'border-slate-100 hover:border-slate-300'
+          className={`text-left card-clean p-3.5 rounded-md border bg-white transition cursor-pointer ${
+            statusFilter === 'ALL' ? 'border-slate-900' : 'border-slate-100 hover:border-slate-300'
           }`}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
@@ -531,8 +531,8 @@ function SalesOrdersContent() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'IN_FULFILLMENT' ? 'ALL' : 'IN_FULFILLMENT')}
-          className={`text-left card-clean p-3.5 rounded-2xl border bg-white transition cursor-pointer ${
-            statusFilter === 'IN_FULFILLMENT' ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-100 hover:border-amber-300'
+          className={`text-left card-clean p-3.5 rounded-md border bg-white transition cursor-pointer ${
+            statusFilter === 'IN_FULFILLMENT' ? 'border-amber-500' : 'border-slate-100 hover:border-amber-300'
           }`}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
@@ -545,8 +545,8 @@ function SalesOrdersContent() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'DISPATCHED' ? 'ALL' : 'DISPATCHED')}
-          className={`text-left card-clean p-3.5 rounded-2xl border bg-white transition cursor-pointer ${
-            statusFilter === 'DISPATCHED' ? 'border-indigo-500 ring-1 ring-indigo-500' : 'border-slate-100 hover:border-indigo-300'
+          className={`text-left card-clean p-3.5 rounded-md border bg-white transition cursor-pointer ${
+            statusFilter === 'DISPATCHED' ? 'border-indigo-500' : 'border-slate-100 hover:border-indigo-300'
           }`}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
@@ -559,9 +559,9 @@ function SalesOrdersContent() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'ATTENTION_FAILED' ? 'ALL' : 'ATTENTION_FAILED')}
-          className={`text-left card-clean p-3.5 rounded-2xl border transition cursor-pointer ${
+          className={`text-left card-clean p-3.5 rounded-md border transition cursor-pointer ${
             statusFilter === 'ATTENTION_FAILED'
-              ? 'border-rose-600 bg-rose-50/40 ring-1 ring-rose-600'
+              ? 'border-rose-600 bg-rose-50/40 border-rose-600'
               : metrics.failedAttention > 0
               ? 'border-rose-200 bg-rose-50/30 hover:border-rose-400'
               : 'border-slate-100 bg-white'
@@ -577,8 +577,8 @@ function SalesOrdersContent() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'DELIVERED' ? 'ALL' : 'DELIVERED')}
-          className={`text-left card-clean p-3.5 rounded-2xl border bg-white transition cursor-pointer ${
-            statusFilter === 'DELIVERED' ? 'border-emerald-600 ring-1 ring-emerald-600' : 'border-slate-100 hover:border-emerald-300'
+          className={`text-left card-clean p-3.5 rounded-md border bg-white transition cursor-pointer ${
+            statusFilter === 'DELIVERED' ? 'border-emerald-600' : 'border-slate-100 hover:border-emerald-300'
           }`}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider block">
@@ -591,9 +591,9 @@ function SalesOrdersContent() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'REFUNDED' ? 'ALL' : 'REFUNDED')}
-          className={`text-left card-clean p-3.5 rounded-2xl border transition cursor-pointer ${
+          className={`text-left card-clean p-3.5 rounded-md border transition cursor-pointer ${
             statusFilter === 'REFUNDED'
-              ? 'border-violet-600 bg-violet-50/40 ring-1 ring-violet-600'
+              ? 'border-violet-600 bg-violet-50/40 border-violet-600'
               : 'border-slate-100 bg-white hover:border-violet-300'
           }`}
         >
@@ -606,7 +606,7 @@ function SalesOrdersContent() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="card-clean p-3.5 rounded-2xl border border-slate-100 bg-white flex flex-col sm:flex-row items-center gap-3">
+      <div className="card-clean p-3.5 rounded-md border border-slate-100 bg-white flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -614,7 +614,7 @@ function SalesOrdersContent() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search Order ID, Customer, Breeder, Delivery Agent, Pet ID, Breed..."
-            className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 transition"
+            className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-slate-900 transition"
           />
           {searchQuery && (
             <button
@@ -627,7 +627,7 @@ function SalesOrdersContent() {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold text-slate-600">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <span>Status:</span>
             <select
@@ -650,7 +650,7 @@ function SalesOrdersContent() {
 
           <Link
             href="/sales"
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold transition whitespace-nowrap"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>Sales Catalog</span>
@@ -660,12 +660,12 @@ function SalesOrdersContent() {
 
       {/* Orders List / Cards */}
       {loading ? (
-        <div className="card-clean p-12 text-center rounded-2xl bg-white border border-slate-100">
+        <div className="card-clean p-12 text-center rounded-md bg-white border border-slate-100">
           <div className="w-7 h-7 rounded-full border-2 border-slate-900 border-t-transparent animate-spin mx-auto mb-3"></div>
           <p className="text-xs font-bold text-slate-600">Loading Customer Orders &amp; Bookings...</p>
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="card-clean p-12 text-center rounded-2xl bg-white border border-slate-100 space-y-3">
+        <div className="card-clean p-12 text-center rounded-md bg-white border border-slate-100 space-y-3">
           <ClipboardList className="w-10 h-10 text-slate-300 mx-auto" />
           <h3 className="text-sm font-bold text-slate-800">No Orders Match Your Query</h3>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
@@ -678,7 +678,7 @@ function SalesOrdersContent() {
               setIsCreateModalOpen(true);
               setCreateError('');
             }}
-            className="inline-flex items-center px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+            className="inline-flex items-center px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 mr-1.5" /> Create First Booking
           </button>
@@ -700,7 +700,7 @@ function SalesOrdersContent() {
             return (
               <div
                 key={order.id}
-                className={`card-clean p-5 rounded-2xl bg-white border transition-all ${
+                className={`card-clean p-5 rounded-md bg-white border transition-all ${
                   isRefunded
                     ? 'border-violet-200'
                     : isFailed
@@ -711,7 +711,7 @@ function SalesOrdersContent() {
                 {/* Header */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-black text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">
+                    <span className="font-mono text-xs font-black text-slate-900 bg-slate-100 px-3 py-1 rounded">
                       {order.orderId}
                     </span>
                     <span className={`inline-flex items-center text-[11px] font-extrabold px-3 py-0.5 rounded-full border ${statusInfo.bg}`}>
@@ -740,7 +740,7 @@ function SalesOrdersContent() {
 
                 {/* Alert Banner on Medical / Pickup Failure */}
                 {isFailed && !isRefunded && (
-                  <div className="mt-3.5 p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="mt-3.5 p-3 rounded-md bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div className="space-y-0.5">
                       <div className="font-extrabold text-rose-900 flex items-center gap-1.5">
                         <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -757,21 +757,21 @@ function SalesOrdersContent() {
                       {order.vendor?.phone && (
                         <a
                           href={`tel:${order.vendor.phone}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-800 font-bold text-[11px] hover:bg-rose-100"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-rose-200 text-rose-800 font-bold text-[11px] hover:bg-rose-100"
                         >
                           <Phone className="w-3 h-3" /> Call Breeder
                         </a>
                       )}
                       <a
                         href={`tel:${order.customerContact}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-700 text-white font-bold text-[11px] hover:bg-rose-800"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-rose-700 text-white font-bold text-[11px] hover:bg-rose-800"
                       >
                         <Phone className="w-3 h-3" /> Call Customer
                       </a>
                       <button
                         type="button"
                         onClick={() => openInspectModal(order)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 cursor-pointer"
                       >
                         <MessageSquare className="w-3 h-3" /> Log Call Note
                       </button>
@@ -781,7 +781,7 @@ function SalesOrdersContent() {
 
                 {/* Refund Banner across Sales & Customer Views */}
                 {isRefunded && (
-                  <div className="mt-3.5 p-3 rounded-xl bg-violet-50 border border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="mt-3.5 p-3 rounded-md bg-violet-50 border border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="space-y-0.5">
                       <div className="font-extrabold text-violet-950 flex items-center gap-1.5">
                         <RotateCcw className="w-4 h-4 text-violet-700" />
@@ -800,7 +800,7 @@ function SalesOrdersContent() {
                         href={order.refundProofUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-violet-200 text-violet-800 font-bold text-[11px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-violet-200 text-violet-800 font-bold text-[11px]"
                       >
                         <FileText className="w-3 h-3" /> Refund Receipt <ExternalLink className="w-3 h-3" />
                       </a>
@@ -812,7 +812,7 @@ function SalesOrdersContent() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
                   {/* Col 1: Pet Details */}
                   <div className="flex items-start gap-3">
-                    <div className="w-14 h-14 rounded-xl bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200/80">
+                    <div className="w-14 h-14 rounded-md bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200/80">
                       {petImg ? (
                         <img src={petImg} alt={order.breed?.name || 'Pet'} className="w-full h-full object-cover" />
                       ) : (
@@ -954,7 +954,7 @@ function SalesOrdersContent() {
                       <button
                         type="button"
                         onClick={() => openInspectModal(order)}
-                        className="inline-flex items-center justify-center text-xs font-bold px-3 py-1.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition cursor-pointer gap-1"
+                        className="inline-flex items-center justify-center text-xs font-bold px-3 py-1.5 bg-slate-900 text-white rounded-md hover:bg-slate-800 transition cursor-pointer gap-1"
                       >
                         <History className="w-3.5 h-3.5" />
                         <span>Timeline &amp; Notes</span>
@@ -964,7 +964,7 @@ function SalesOrdersContent() {
                         <Link
                           href={`/pets/${order.pet.petId}${order.petQrToken ? `?t=${encodeURIComponent(order.petQrToken)}` : ''}`}
                           target="_blank"
-                          className="inline-flex items-center justify-center text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition"
+                          className="inline-flex items-center justify-center text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md hover:bg-slate-50 transition"
                         >
                           <QrCode className="w-3.5 h-3.5 mr-1 text-slate-500" /> Provenance
                         </Link>
@@ -1023,14 +1023,14 @@ function SalesOrdersContent() {
           onClick={() => setInspectingOrder(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-4xl w-full p-6 border border-slate-200 space-y-5 my-auto max-h-[92vh] overflow-y-auto"
+            className="bg-white rounded-md max-w-4xl w-full p-6 border border-slate-200 space-y-5 my-auto max-h-[92vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm font-extrabold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-lg">
+                  <span className="font-mono text-sm font-extrabold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded">
                     {inspectingOrder.orderId}
                   </span>
                   <span
@@ -1057,7 +1057,7 @@ function SalesOrdersContent() {
               {/* 3-Party Direct Call & Info Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* 1. Customer */}
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-1.5">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                     Customer Contact
                   </span>
@@ -1075,7 +1075,7 @@ function SalesOrdersContent() {
                 </div>
 
                 {/* 2. Assigned Breeder */}
-                <div className="p-3.5 rounded-2xl bg-amber-50/40 border border-amber-200/80 space-y-1.5">
+                <div className="p-3.5 rounded-md bg-amber-50/40 border border-amber-200/80 space-y-1.5">
                   <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">
                     Assigned Breeder (Admin Set)
                   </span>
@@ -1103,7 +1103,7 @@ function SalesOrdersContent() {
                 </div>
 
                 {/* 3. Assigned Delivery Agent & Clinic */}
-                <div className="p-3.5 rounded-2xl bg-indigo-50/40 border border-indigo-200/80 space-y-1.5">
+                <div className="p-3.5 rounded-md bg-indigo-50/40 border border-indigo-200/80 space-y-1.5">
                   <span className="text-[10px] font-bold text-indigo-800 uppercase tracking-wider block">
                     Delivery Agent &amp; Vet Clinic
                   </span>
@@ -1136,7 +1136,7 @@ function SalesOrdersContent() {
 
               {/* Refund Summary Card (Visible when Admin refunded) */}
               {(inspectingOrder.status === 'CANCELLED_REFUNDED' || inspectingOrder.paymentStatus === 'REFUNDED') && (
-                <div className="p-4 rounded-2xl bg-violet-50 border border-violet-200 space-y-1.5">
+                <div className="p-4 rounded-md bg-violet-50 border border-violet-200 space-y-1.5">
                   <div className="font-extrabold text-violet-950 flex items-center gap-1.5">
                     <RotateCcw className="w-4 h-4 text-violet-700" />
                     <span>Customer Refund Completed</span>
@@ -1153,7 +1153,7 @@ function SalesOrdersContent() {
               )}
 
               {/* Chronological Booking History Timeline */}
-              <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+              <div className="p-4 rounded-md bg-white border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
                     <History className="w-4 h-4 text-indigo-600" />
@@ -1203,7 +1203,7 @@ function SalesOrdersContent() {
               </div>
 
               {/* Sales Coordination Call Log & Note Composer */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="p-4 rounded-md bg-slate-50 border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
                     <MessageSquare className="w-4 h-4 text-emerald-600" />
@@ -1213,7 +1213,7 @@ function SalesOrdersContent() {
                 </div>
 
                 {inspectingOrder.internalNotes && (
-                  <div className="p-3 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-700 whitespace-pre-line font-medium max-h-36 overflow-y-auto">
+                  <div className="p-3 rounded-md bg-white border border-slate-200 text-[11px] text-slate-700 whitespace-pre-line font-medium max-h-36 overflow-y-auto">
                     {inspectingOrder.internalNotes}
                   </div>
                 )}
@@ -1234,7 +1234,7 @@ function SalesOrdersContent() {
                           setSalesNoteText(preset.text);
                           setSalesRefundRequested(Boolean(preset.refund));
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[10px] font-bold text-slate-700 cursor-pointer"
+                        className="px-2.5 py-1 rounded bg-white border border-slate-200 hover:border-indigo-300 text-[10px] font-bold text-slate-700 cursor-pointer"
                       >
                         + {preset.tag}
                       </button>
@@ -1246,7 +1246,7 @@ function SalesOrdersContent() {
                     value={salesNoteText}
                     onChange={(e) => setSalesNoteText(e.target.value)}
                     placeholder="Log customer enquiry, breeder call follow-up, ETA update, or medical replacement decision..."
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
                     required
                   />
 
@@ -1264,7 +1264,7 @@ function SalesOrdersContent() {
                     <button
                       type="submit"
                       disabled={savingNote || !salesNoteText.trim()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{savingNote ? 'Saving Note...' : 'Save Coordination Note'}</span>
@@ -1280,7 +1280,7 @@ function SalesOrdersContent() {
               </div>
 
               {/* Wholesale Security Notice */}
-              <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 flex items-center justify-between text-[11px] text-slate-600">
+              <div className="p-3 rounded-md bg-indigo-50/50 border border-indigo-100 flex items-center justify-between text-[11px] text-slate-600">
                 <span className="flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-indigo-500" />
                   Customer Advance: <strong>₹{inspectingOrder.advancePaid?.toLocaleString('en-IN') || '0'}</strong> ({inspectingOrder.paymentMode})
@@ -1305,7 +1305,7 @@ function SalesOrdersContent() {
               )}
               <button
                 onClick={() => setInspectingOrder(null)}
-                className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                className="px-5 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
               >
                 Close Timeline
               </button>
@@ -1317,7 +1317,7 @@ function SalesOrdersContent() {
       {/* New Customer Booking Modal */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 border border-slate-200 space-y-4 my-8">
+          <div className="bg-white rounded-md max-w-xl w-full p-6 border border-slate-200 space-y-4 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Create Customer Booking</h3>
@@ -1334,7 +1334,7 @@ function SalesOrdersContent() {
             </div>
 
             {createError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-md text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                 <span>{createError}</span>
               </div>
@@ -1342,7 +1342,7 @@ function SalesOrdersContent() {
 
             <form onSubmit={handleCreateBooking} className="space-y-3.5 text-xs">
               {(categories.length === 0 || activeBreeds.length === 0) && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+                <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs">
                   {categories.length === 0
                     ? 'No pet categories are configured yet. Ask Furora Admin to add categories and breeds under Catalog Categories before creating customer bookings.'
                     : 'No active breeds exist under this category yet. Select another category or ask Admin to add a breed.'}
@@ -1356,7 +1356,7 @@ function SalesOrdersContent() {
                   <select
                     value={createCatId}
                     onChange={(e) => handleCategoryChange(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                     required
                   >
                     {categories.map((c: any) => (
@@ -1377,7 +1377,7 @@ function SalesOrdersContent() {
                       setCreateBreedId(e.target.value);
                       setCreateSelectedPetId('');
                     }}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                     required
                   >
                     {activeBreeds.map((b: any) => (
@@ -1396,7 +1396,7 @@ function SalesOrdersContent() {
                 <select
                   value={createSelectedPetId}
                   onChange={(e) => setCreateSelectedPetId(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                 >
                   <option value="">-- Reserve Breed (Admin Assigns Breeder / Pet Later) --</option>
                   {petsForSelectedBreed.map((p: any) => (
@@ -1417,7 +1417,7 @@ function SalesOrdersContent() {
                     value={createCustomerName}
                     onChange={(e) => setCreateCustomerName(e.target.value)}
                     placeholder="e.g. Ramesh Kumar"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                     required
                   />
                 </div>
@@ -1431,7 +1431,7 @@ function SalesOrdersContent() {
                     value={createCustomerContact}
                     onChange={(e) => setCreateCustomerContact(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                     required
                   />
                 </div>
@@ -1445,7 +1445,7 @@ function SalesOrdersContent() {
                     value={createCustomerEmail}
                     onChange={(e) => setCreateCustomerEmail(e.target.value)}
                     placeholder="customer@gmail.com"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -1458,7 +1458,7 @@ function SalesOrdersContent() {
                   <select
                     value={createPreferredGender}
                     onChange={(e) => setCreatePreferredGender(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   >
                     <option value="Any">Any Gender</option>
                     <option value="Male">Male Only</option>
@@ -1475,7 +1475,7 @@ function SalesOrdersContent() {
                     value={createPreferredColour}
                     onChange={(e) => setCreatePreferredColour(e.target.value)}
                     placeholder="e.g. Golden, Cream, Black"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -1489,7 +1489,7 @@ function SalesOrdersContent() {
                   onChange={(e) => setCreateDeliveryAddress(e.target.value)}
                   placeholder="Street, Landmark, City, State, Pincode"
                   rows={2}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   required
                 />
               </div>
@@ -1503,7 +1503,7 @@ function SalesOrdersContent() {
                   onChange={(e) => setCreateInternalNotes(e.target.value)}
                   placeholder="e.g. Customer requested active pup, needed by weekend..."
                   rows={2}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1515,7 +1515,7 @@ function SalesOrdersContent() {
                   <select
                     value={createPaymentMode}
                     onChange={(e) => setCreatePaymentMode(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   >
                     <option value="ADVANCE_COD">Advance Token + Balance on Handover</option>
                     <option value="FULL_PREPAID">Full Prepaid Online</option>
@@ -1534,7 +1534,7 @@ function SalesOrdersContent() {
                     value={createAdvancePaid}
                     onChange={(e) => setCreateAdvancePaid(e.target.value)}
                     placeholder="15000"
-                    className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -1548,7 +1548,7 @@ function SalesOrdersContent() {
                   value={createPackage}
                   onChange={(e) => setCreatePackage(e.target.value)}
                   placeholder="e.g. Purebred Golden Retriever + Health Clearance Package"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1556,14 +1556,14 @@ function SalesOrdersContent() {
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-md text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                   <button
                   type="submit"
                   disabled={createSubmitting || categories.length === 0 || activeBreeds.length === 0}
-                  className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
                   {createSubmitting ? (
                     <>

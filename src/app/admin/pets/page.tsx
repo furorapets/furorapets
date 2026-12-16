@@ -374,7 +374,7 @@ function AdminPetsContent() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition space-x-1.5"
+            className="inline-flex items-center px-4 py-2 rounded-md text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition space-x-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Pet Profile</span>
@@ -392,7 +392,7 @@ function AdminPetsContent() {
               placeholder="Search by Pet ID, Breed, Colour, Sire, Dam..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium"
+              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 font-medium"
             />
           </div>
         </div>
@@ -401,7 +401,7 @@ function AdminPetsContent() {
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900"
+            className="px-3 py-1.5 text-xs rounded-md border border-slate-200 font-semibold text-slate-700 focus:outline-none focus:border-slate-900"
           >
             <option value="">All Categories</option>
             {categories.map((c) => (
@@ -414,7 +414,7 @@ function AdminPetsContent() {
           <select
             value={selectedOwner}
             onChange={(e) => setSelectedOwner(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900"
+            className="px-3 py-1.5 text-xs rounded-md border border-slate-200 font-semibold text-slate-700 focus:outline-none focus:border-slate-900"
           >
             <option value="">All Ownership</option>
             <option value="FURORA">Furora HQ</option>
@@ -537,7 +537,7 @@ function AdminPetsContent() {
                     <td className="px-2.5 py-2.5 text-center">
                       <button
                         onClick={() => openQrModal(pet)}
-                        className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition space-x-1"
+                        className="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition space-x-1"
                         title="View customer QR code"
                       >
                         <QrCode className="w-3.5 h-3.5 text-slate-800" />
@@ -551,14 +551,14 @@ function AdminPetsContent() {
                         <Link
                           href={`/pets/${pet.petId}`}
                           target="_blank"
-                          className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition"
+                          className="p-1.5 text-slate-400 hover:text-slate-900 rounded hover:bg-slate-100 transition"
                           title="View public customer page"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </Link>
                         <button
                           onClick={() => openEditModal(pet)}
-                          className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition"
+                          className="p-1.5 text-slate-400 hover:text-slate-900 rounded hover:bg-slate-100 transition"
                           title="Edit pet profile"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -570,7 +570,7 @@ function AdminPetsContent() {
                             setDeleteConfirmText('');
                             setDeleteError(null);
                           }}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"
                           title="Delete pet profile"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -588,7 +588,7 @@ function AdminPetsContent() {
       {/* MODAL: Add / Edit Pet Profile */}
       {(creatingPet || editingPet) && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 border border-slate-200 my-8 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-md max-w-2xl w-full p-6 border border-slate-200 my-8 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -635,7 +635,7 @@ function AdminPetsContent() {
                           breedId: firstBreed,
                         });
                       }}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs rounded-md border border-slate-200 font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
                     >
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -652,7 +652,7 @@ function AdminPetsContent() {
                     <select
                       value={formData.breedId}
                       onChange={(e) => setFormData({ ...formData, breedId: e.target.value })}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs rounded-md border border-slate-200 font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
                     >
                       {availableBreeds.length === 0 ? (
                         <option value="">No active breeds in category</option>
@@ -676,9 +676,9 @@ function AdminPetsContent() {
                         required
                         value={formData.dob}
                         onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
-                        className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                        className="flex-1 px-3.5 py-2 text-xs rounded-md border border-slate-200 font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
                       />
-                      <span className="text-[10px] font-bold px-2.5 py-2 rounded-xl bg-blue-50 text-blue-700 whitespace-nowrap">
+                      <span className="text-[10px] font-bold px-2.5 py-2 rounded-md bg-blue-50 text-blue-700 whitespace-nowrap">
                         {calculateAge(formData.dob).formatted}
                       </span>
                     </div>
@@ -691,7 +691,7 @@ function AdminPetsContent() {
                     <select
                       value={formData.sex}
                       onChange={(e) => setFormData({ ...formData, sex: e.target.value })}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs rounded-md border border-slate-200 font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
                     >
                       <option value="Male">Male</option>
                       <option value="Female">Female</option>
@@ -708,7 +708,7 @@ function AdminPetsContent() {
                       placeholder="e.g. Golden, Fawn, Black & White"
                       value={formData.colour}
                       onChange={(e) => setFormData({ ...formData, colour: e.target.value })}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs rounded-md border border-slate-200 font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
                     />
                   </div>
 
@@ -725,7 +725,7 @@ function AdminPetsContent() {
                           vendorId: e.target.value === 'VENDOR' ? formData.vendorId : '',
                         })
                       }
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs rounded-md border border-slate-200 font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
                     >
                       <option value="FURORA">Furora HQ</option>
                       <option value="VENDOR">Vendor Consignment</option>
@@ -740,7 +740,7 @@ function AdminPetsContent() {
                         required
                         value={formData.vendorId}
                         onChange={(e) => setFormData({ ...formData, vendorId: e.target.value })}
-                        className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                        className="w-full px-3.5 py-2 text-xs rounded-md border border-slate-200 font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
                       >
                         <option value="">Select Approved Breeder...</option>
                         {vendors.map((v: any) => (
@@ -766,7 +766,7 @@ function AdminPetsContent() {
                     placeholder="e.g. 953010002134567"
                     value={formData.microchipNumber}
                     onChange={(e) => setFormData({ ...formData, microchipNumber: e.target.value.toUpperCase() })}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-mono font-medium text-slate-800 placeholder:font-sans focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                    className="w-full px-3.5 py-2 text-xs rounded-md border border-slate-200 font-mono font-medium text-slate-800 placeholder:font-sans focus:border-slate-900 focus:outline-none"
                   />
                 </div>
 
@@ -779,7 +779,7 @@ function AdminPetsContent() {
                     placeholder="Distinguishing coat markings, eye colour variations, personality traits..."
                     value={formData.otherDetails}
                     onChange={(e) => setFormData({ ...formData, otherDetails: e.target.value })}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-medium text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                    className="w-full px-3.5 py-2 text-xs rounded-md border border-slate-200 font-medium text-slate-800 focus:border-slate-900 focus:outline-none"
                   />
                 </div>
               </div>
@@ -819,7 +819,7 @@ function AdminPetsContent() {
                     id="kciCheckbox"
                     checked={formData.kciRegistered}
                     onChange={(e) => setFormData({ ...formData, kciRegistered: e.target.checked })}
-                    className="w-4 h-4 rounded text-slate-900 focus:ring-slate-900 border-slate-300 cursor-pointer"
+                    className="w-4 h-4 rounded text-slate-900 focus:border-slate-900 border-slate-300 cursor-pointer"
                   />
                   <label htmlFor="kciCheckbox" className="text-xs font-bold text-slate-800 cursor-pointer">
                     Kennel Club of India (KCI) Registered
@@ -842,14 +842,14 @@ function AdminPetsContent() {
                     setCreatingPet(false);
                     setEditingPet(null);
                   }}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-md transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={formSubmitting || !formData.categoryId || !formData.breedId}
-                  className="px-5 py-2 text-xs font-bold bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold bg-slate-900 text-white rounded-md hover:bg-slate-800 transition disabled:opacity-50"
                 >
                   {formSubmitting
                     ? 'Saving...'
@@ -866,7 +866,7 @@ function AdminPetsContent() {
       {/* MODAL: Customer QR Code Viewer */}
       {viewingQrPet && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 border border-slate-200 text-center space-y-4">
+          <div className="bg-white rounded-md max-w-sm w-full p-6 border border-slate-200 text-center space-y-4">
             <div className="flex justify-between items-center border-b border-slate-100 pb-2">
               <span className="text-xs font-bold text-slate-900 font-mono">
                 {viewingQrPet.petId}
@@ -890,7 +890,7 @@ function AdminPetsContent() {
             </div>
 
             {/* QR Image */}
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 mx-auto inline-block">
+            <div className="p-4 bg-slate-50 rounded-md border border-slate-100 mx-auto inline-block">
               {qrCodeDataUrl ? (
                 <img
                   src={qrCodeDataUrl}
@@ -910,7 +910,7 @@ function AdminPetsContent() {
                 <button
                   type="button"
                   onClick={downloadQrCode}
-                  className="flex-1 py-2 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition flex items-center justify-center space-x-1.5"
+                  className="flex-1 py-2 px-3 text-xs font-bold rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition flex items-center justify-center space-x-1.5"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-500" />
                   <span>Download QR</span>
@@ -918,7 +918,7 @@ function AdminPetsContent() {
                 <button
                   type="button"
                   onClick={copyCustomerLink}
-                  className="flex-1 py-2 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition flex items-center justify-center space-x-1.5"
+                  className="flex-1 py-2 px-3 text-xs font-bold rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition flex items-center justify-center space-x-1.5"
                 >
                   {copiedLink ? (
                     <>
@@ -937,7 +937,7 @@ function AdminPetsContent() {
               <Link
                 href={qrVerificationUrl || `/pets/${viewingQrPet.petId}`}
                 target="_blank"
-                className="w-full py-2 px-3 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition flex items-center justify-center space-x-1.5 block"
+                className="w-full py-2 px-3 text-xs font-bold rounded-md bg-slate-900 text-white hover:bg-slate-800 transition flex items-center justify-center space-x-1.5 block"
               >
                 <span>Open Public Customer Page</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -950,9 +950,9 @@ function AdminPetsContent() {
       {/* 2-FACTOR DELETE CONFIRMATION MODAL */}
       {deletingPet && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 space-y-4">
+          <div className="bg-white rounded-md max-w-md w-full p-6 border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600">
+              <div className="w-10 h-10 rounded-md bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <button
@@ -979,7 +979,7 @@ function AdminPetsContent() {
               </p>
             </div>
 
-            <div className="bg-amber-50/70 border border-amber-200/60 rounded-xl p-3 text-[11px] text-amber-800 space-y-1">
+            <div className="bg-amber-50/70 border border-amber-200/60 rounded-md p-3 text-[11px] text-amber-800 space-y-1">
               <p className="font-bold">⚠️ Two-Factor Safety Verification</p>
               <p>
                 To avoid mistaken deletion, please type{' '}
@@ -1003,12 +1003,12 @@ function AdminPetsContent() {
                 }}
                 placeholder={`Type "${deletingPet.petId}" or "DELETE"`}
                 autoFocus
-                className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 font-semibold text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-rose-500 focus:outline-none font-mono"
+                className="w-full px-3.5 py-2.5 text-xs rounded-md border border-slate-300 font-semibold text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none font-mono"
               />
             </div>
 
             {deleteError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                 {deleteError}
               </div>
             )}
@@ -1021,7 +1021,7 @@ function AdminPetsContent() {
                   setDeleteConfirmText('');
                   setDeleteError(null);
                 }}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-md transition"
               >
                 Cancel
               </button>
@@ -1033,7 +1033,7 @@ function AdminPetsContent() {
                     deleteConfirmText.trim().toUpperCase() !== 'DELETE')
                 }
                 onClick={handleExecuteDelete}
-                className="px-4 py-2 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 disabled:opacity-35 disabled:cursor-not-allowed bg-rose-600 text-white hover:bg-rose-700"
+                className="px-4 py-2 text-xs font-bold rounded-md transition flex items-center space-x-1.5 disabled:opacity-35 disabled:cursor-not-allowed bg-rose-600 text-white hover:bg-rose-700"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{deleteSubmitting ? 'Deleting...' : 'Permanently Delete'}</span>

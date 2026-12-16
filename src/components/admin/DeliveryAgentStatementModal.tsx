@@ -83,13 +83,13 @@ export default function DeliveryAgentStatementModal({
       onClick={onClose}
     >
       <div
-        className="card-clean max-w-5xl w-full p-6 space-y-5 rounded-3xl bg-white max-h-[92vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
+        className="card-clean max-w-5xl w-full p-6 space-y-5 rounded-md bg-white max-h-[92vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm">
+            <div className="w-11 h-11 rounded-md bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm">
               <Truck className="w-5 h-5" />
             </div>
             <div>
@@ -130,7 +130,7 @@ export default function DeliveryAgentStatementModal({
         </div>
 
         {/* Month Calendar & Outcome Filter Toolbar */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-slate-700 inline-flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-slate-500" /> Month Filter:
@@ -139,12 +139,12 @@ export default function DeliveryAgentStatementModal({
               type="month"
               value={selectedMonth === 'ALL' ? '' : selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value || 'ALL')}
-              className="px-2.5 py-1 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800"
+              className="px-2.5 py-1 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-800"
             />
             <button
               type="button"
               onClick={() => setSelectedMonth('ALL')}
-              className={`px-3 py-1 rounded-xl font-bold transition ${
+              className={`px-3 py-1 rounded-md font-bold transition ${
                 selectedMonth === 'ALL'
                   ? 'bg-slate-900 text-white'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
@@ -166,7 +166,7 @@ export default function DeliveryAgentStatementModal({
                 key={f.id}
                 type="button"
                 onClick={() => setOutcomeFilter(f.id as any)}
-                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
                   outcomeFilter === f.id
                     ? 'bg-sky-700 text-white'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
@@ -183,22 +183,22 @@ export default function DeliveryAgentStatementModal({
             <RefreshCw className="w-4 h-4 animate-spin" /> Loading full delivery statement...
           </div>
         ) : error ? (
-          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          <div className="p-4 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
             {error}
           </div>
         ) : (
           <>
             {/* Lifetime Summary KPIs */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Trips</div>
                 <div className="text-xl font-black text-slate-900 mt-1">{summary.totalTrips ?? 0}</div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Delivered</div>
                 <div className="text-xl font-black text-emerald-900 mt-1">{summary.deliveredCount ?? 0}</div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+              <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-rose-700">Current Failed</div>
                 <div className="text-xl font-black text-rose-900 mt-1">
                   {(summary.pickupFailedCount || 0) + (summary.medicalFailedCount || 0)}
@@ -207,11 +207,11 @@ export default function DeliveryAgentStatementModal({
                   {summary.medicalFailedCount || 0} Medical • {summary.pickupFailedCount || 0} Pickup
                 </div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+              <div className="p-3.5 rounded-md bg-indigo-50 border border-indigo-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Failed &rarr; Re-delivered</div>
                 <div className="text-xl font-black text-indigo-900 mt-1">{summary.failedThenRedeliveredCount ?? 0}</div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+              <div className="p-3.5 rounded-md bg-amber-50 border border-amber-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Active / Transit</div>
                 <div className="text-xl font-black text-amber-900 mt-1">{summary.inProgressCount ?? 0}</div>
               </div>
@@ -223,7 +223,7 @@ export default function DeliveryAgentStatementModal({
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                   Month-Wise Delivery Breakdown (Click row to filter)
                 </h3>
-                <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                <div className="overflow-x-auto border border-slate-200 rounded-md">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-100 text-[10px] uppercase tracking-wider text-slate-400">
@@ -271,7 +271,7 @@ export default function DeliveryAgentStatementModal({
                 )}
               </div>
 
-              <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+              <div className="overflow-x-auto border border-slate-200 rounded-md">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-100 text-[10px] uppercase tracking-wider text-slate-400">
@@ -342,7 +342,7 @@ export default function DeliveryAgentStatementModal({
                             )}
 
                             {o.latestFailReason && (
-                              <div className="text-[10px] text-rose-700 bg-rose-50/80 border border-rose-200/70 rounded-lg px-2 py-1 max-w-[260px]">
+                              <div className="text-[10px] text-rose-700 bg-rose-50/80 border border-rose-200/70 rounded px-2 py-1 max-w-[260px]">
                                 <AlertTriangle className="w-3 h-3 inline mr-1" />
                                 Prior Fail Reason: {o.latestFailReason}
                               </div>
@@ -355,7 +355,7 @@ export default function DeliveryAgentStatementModal({
                                 href={o.deliveryRecord.signedDeliveryReport}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold"
                                 title="View signed handover document"
                               >
                                 <FileText className="w-3 h-3" /> Signed Doc
@@ -364,7 +364,7 @@ export default function DeliveryAgentStatementModal({
                             <Link
                               href={`/admin/orders?q=${encodeURIComponent(o.orderId)}`}
                               onClick={onClose}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold"
                             >
                               <span>Inspect</span>
                               <ExternalLink className="w-2.5 h-2.5" />

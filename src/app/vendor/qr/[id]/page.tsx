@@ -92,7 +92,7 @@ export default function BreederQrRecordPage() {
         <p className="text-xs text-slate-600">{errorMsg || 'Breeder QR record could not be located.'}</p>
         <Link
           href="/vendor"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 text-white text-xs font-bold"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Breeder Overview
         </Link>
@@ -111,7 +111,7 @@ export default function BreederQrRecordPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href="/vendor?tab=qr"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50 transition"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50 transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Breeder Dashboard</span>
@@ -119,7 +119,7 @@ export default function BreederQrRecordPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 text-white font-bold hover:bg-slate-800 transition cursor-pointer"
         >
           <Printer className="w-3.5 h-3.5" />
           <span>Print Breeder QR Sheet</span>
@@ -127,7 +127,7 @@ export default function BreederQrRecordPage() {
       </div>
 
       {/* Main Header + QR Card */}
-      <div className="card-clean p-6 bg-white border border-slate-200 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="card-clean p-6 bg-white border border-slate-200 rounded-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2.5 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-extrabold text-[10px]">
@@ -151,7 +151,7 @@ export default function BreederQrRecordPage() {
         </div>
 
         {record.qrCodeDataUrl && (
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center shrink-0">
+          <div className="p-3 rounded-md bg-slate-50 border border-slate-200 text-center shrink-0">
             <img src={record.qrCodeDataUrl} alt={`Breeder QR ${record.code}`} className="w-32 h-32 mx-auto object-contain" />
             <span className="text-[10px] font-mono font-bold text-slate-600 block mt-1">{record.code}</span>
           </div>
@@ -160,19 +160,19 @@ export default function BreederQrRecordPage() {
 
       {/* Per-Order Payment Card */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-2xl">
+        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Agreed Pet Amount</span>
           <strong className="text-lg font-black text-slate-900 mt-1 block">₹{Number(pay.discussedAmount || 0).toLocaleString('en-IN')}</strong>
           <span className="text-[10px] text-slate-500">Order Status: {record.order?.status?.replace(/_/g, ' ') || 'N/A'}</span>
         </div>
-        <div className="card-clean p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl">
+        <div className="card-clean p-4 bg-emerald-50/70 border border-emerald-200 rounded-md">
           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Payment Received</span>
           <strong className="text-lg font-black text-emerald-800 mt-1 block">₹{Number(pay.receivedAmount || 0).toLocaleString('en-IN')}</strong>
           <span className="text-[10px] text-emerald-700 font-semibold">
             {pay.ref ? `UTR: ${pay.ref}` : pay.status === 'SETTLED' ? 'Settled' : 'Not disbursed yet'}
           </span>
         </div>
-        <div className="card-clean p-4 bg-amber-50/70 border border-amber-200 rounded-2xl">
+        <div className="card-clean p-4 bg-amber-50/70 border border-amber-200 rounded-md">
           <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">Still Pending</span>
           <strong className="text-lg font-black text-amber-900 mt-1 block">₹{Number(pay.pendingAmount || 0).toLocaleString('en-IN')}</strong>
           <span className="text-[10px] text-amber-800 font-semibold">
@@ -180,7 +180,7 @@ export default function BreederQrRecordPage() {
           </span>
         </div>
         <div
-          className={`card-clean p-4 rounded-2xl border ${
+          className={`card-clean p-4 rounded-md border ${
             med.outcome === 'APPROVED'
               ? 'bg-emerald-50/60 border-emerald-200'
               : med.outcome === 'FAILED'
@@ -199,7 +199,7 @@ export default function BreederQrRecordPage() {
       {/* Failed Pet Return Alert Banner if Applicable */}
       {ret.isFailed && (
         <div
-          className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          className={`p-4 rounded-md border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             ret.physicallyReturnedToBreeder
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -227,7 +227,7 @@ export default function BreederQrRecordPage() {
               type="button"
               disabled={confirmingReturn}
               onClick={handleConfirmReturn}
-              className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs cursor-pointer shrink-0 disabled:opacity-50"
+              className="px-4 py-2 rounded-md bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs cursor-pointer shrink-0 disabled:opacity-50"
             >
               {confirmingReturn ? 'Confirming...' : 'Confirm Pet Returned to Breeder Area'}
             </button>
@@ -238,7 +238,7 @@ export default function BreederQrRecordPage() {
       {/* 3 Detail Cards: Pet, Pickup Inspection, Medical Clinic */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Pet Specs */}
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-2xl space-y-2">
+        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md space-y-2">
           <div className="font-bold text-slate-900 flex items-center gap-1.5 border-b border-slate-100 pb-2">
             <Layers className="w-4 h-4 text-indigo-600" />
             <span>Pet Profile &amp; Microchip</span>
@@ -258,7 +258,7 @@ export default function BreederQrRecordPage() {
         </div>
 
         {/* Pickup Inspection */}
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-2xl space-y-2">
+        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md space-y-2">
           <div className="font-bold text-slate-900 flex items-center gap-1.5 border-b border-slate-100 pb-2">
             <Camera className="w-4 h-4 text-amber-600" />
             <span>Kennel Pickup Inspection</span>
@@ -302,7 +302,7 @@ export default function BreederQrRecordPage() {
         </div>
 
         {/* Medical Clinic */}
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-2xl space-y-2">
+        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md space-y-2">
           <div className="font-bold text-slate-900 flex items-center gap-1.5 border-b border-slate-100 pb-2">
             <Stethoscope className="w-4 h-4 text-teal-600" />
             <span>Veterinary Medical Area</span>
@@ -333,7 +333,7 @@ export default function BreederQrRecordPage() {
                     href={url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10px]"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10px]"
                   >
                     <FileText className="w-3 h-3" /> Medical Proof {idx + 1}
                   </a>
@@ -346,7 +346,7 @@ export default function BreederQrRecordPage() {
 
       {/* Documents List (Non-Customer Only) */}
       {Array.isArray(record.documents) && record.documents.length > 0 && (
-        <div className="card-clean p-4 bg-white border border-slate-200 rounded-2xl space-y-2">
+        <div className="card-clean p-4 bg-white border border-slate-200 rounded-md space-y-2">
           <span className="font-bold text-slate-900 block">Kennel &amp; Medical Documents ({record.documents.length})</span>
           <div className="flex flex-wrap gap-2">
             {record.documents.map((doc: any) => (
@@ -355,7 +355,7 @@ export default function BreederQrRecordPage() {
                 href={doc.fileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-indigo-50 font-semibold text-slate-800"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-50 border border-slate-200 hover:bg-indigo-50 font-semibold text-slate-800"
               >
                 <FileText className="w-3.5 h-3.5 text-indigo-600" />
                 <span>{doc.fileName || doc.type}</span>

@@ -107,7 +107,7 @@ function ImageLightboxModal({
           onClick={onClose}
           type="button"
           aria-label="Close lightbox"
-          className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition border border-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 cursor-pointer"
+          className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition border border-white/20 focus:outline-none focus:ring-white/50 cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -123,13 +123,13 @@ function ImageLightboxModal({
             onClick={handlePrev}
             type="button"
             aria-label="Previous photo"
-            className="absolute left-2 sm:left-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
+            className="absolute left-2 sm:left-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm focus:outline-none group cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6 group-hover:-translate-x-0.5 transition-transform" />
           </button>
         )}
 
-        <div className="relative max-w-full max-h-[72vh] flex items-center justify-center overflow-hidden rounded-2xl">
+        <div className="relative max-w-full max-h-[72vh] flex items-center justify-center overflow-hidden rounded-md">
           <img
             src={currentPhoto}
             alt={`Image ${currentIndex + 1} of ${photos.length}`}
@@ -142,7 +142,7 @@ function ImageLightboxModal({
             onClick={handleNext}
             type="button"
             aria-label="Next photo"
-            className="absolute right-2 sm:right-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 group cursor-pointer"
+            className="absolute right-2 sm:right-4 z-20 p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition border border-white/20 backdrop-blur-sm focus:outline-none group cursor-pointer"
           >
             <ChevronRight className="w-6 h-6 group-hover:translate-x-0.5 transition-transform" />
           </button>
@@ -161,9 +161,9 @@ function ImageLightboxModal({
               onClick={() => setCurrentIndex(idx)}
               type="button"
               aria-label={`Go to slide ${idx + 1}`}
-              className={`relative flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border-2 transition-all duration-200 cursor-pointer ${
+              className={`relative flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-md overflow-hidden border-2 transition-all duration-200 cursor-pointer ${
                 idx === currentIndex
-                  ? 'border-emerald-400 ring-2 ring-emerald-400/50 scale-105 opacity-100'
+                  ? 'border-emerald-400 border-2 border-emerald-400 scale-105 opacity-100'
                   : 'border-white/20 opacity-50 hover:opacity-80'
               }`}
             >
@@ -290,8 +290,8 @@ export default function CustomerPetVerificationPage() {
   if (error || !pet) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl p-5 sm:p-6 max-w-md w-full border border-slate-200 text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <div className="bg-white rounded-md p-5 sm:p-6 max-w-md w-full border border-slate-200 text-center space-y-4">
+          <div className="w-12 h-12 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
             <Info className="w-6 h-6" />
           </div>
           <h1 className="text-lg font-bold text-slate-900">Pet Record Not Found</h1>
@@ -300,7 +300,7 @@ export default function CustomerPetVerificationPage() {
           </p>
           <Link
             href="/"
-            className="inline-block px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition"
+            className="inline-block px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-md hover:bg-slate-800 transition"
           >
             Go to Furora Homepage
           </Link>
@@ -330,7 +330,7 @@ export default function CustomerPetVerificationPage() {
           <div className="flex items-center space-x-2">
             <button
               onClick={handleShare}
-              className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition space-x-1.5"
+              className="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition space-x-1.5"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>{copied ? 'Link Copied!' : 'Share Record'}</span>
@@ -342,7 +342,7 @@ export default function CustomerPetVerificationPage() {
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 pt-6 space-y-6">
         {/* Verification Hero Banner */}
-        <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-6 relative overflow-hidden">
+        <div className="bg-slate-900 text-white rounded-md p-4 sm:p-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
@@ -388,7 +388,7 @@ export default function CustomerPetVerificationPage() {
 
             {/* QR Code thumbnail */}
             {pet.qrCodeUrl && (
-              <div className="bg-white p-3 rounded-2xl flex-shrink-0 self-center sm:self-auto text-center">
+              <div className="bg-white p-3 rounded-md flex-shrink-0 self-center sm:self-auto text-center">
                 <img
                   src={pet.qrCodeUrl}
                   alt={`QR Code for ${pet.petId}`}
@@ -405,7 +405,7 @@ export default function CustomerPetVerificationPage() {
         {/* Pet Details Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Card 1: Age & Vital Stats */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
+          <div className="bg-white rounded-md p-4 sm:p-5 border border-slate-200 space-y-4">
             <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
               <Calendar className="w-4 h-4 text-slate-500" />
               <span>Age & Vital Stats</span>
@@ -448,14 +448,14 @@ export default function CustomerPetVerificationPage() {
           </div>
 
           {/* Card 2: Parentage (Sire & Dam) */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
+          <div className="bg-white rounded-md p-4 sm:p-5 border border-slate-200 space-y-4">
             <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
               <Heart className="w-4 h-4 text-rose-500" />
               <span>Sire & Dam Lineage</span>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <div className="p-3 rounded-md bg-slate-50 border border-slate-100 space-y-1">
                 <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
                   Sire (Father)
                 </span>
@@ -474,7 +474,7 @@ export default function CustomerPetVerificationPage() {
                 )}
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <div className="p-3 rounded-md bg-slate-50 border border-slate-100 space-y-1">
                 <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
                   Dam (Mother)
                 </span>
@@ -499,7 +499,7 @@ export default function CustomerPetVerificationPage() {
           {(() => {
             const regInfo = getCategoryRegistrationInfo(pet.category?.name);
             return (
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
+              <div className="bg-white rounded-md p-4 sm:p-5 border border-slate-200 space-y-4">
                 <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
                   <Award className="w-4 h-4 text-amber-500 flex-shrink-0" />
                   <span className="truncate">{regInfo.cardHeader}</span>
@@ -507,7 +507,7 @@ export default function CustomerPetVerificationPage() {
 
                 <div className="space-y-3 text-xs">
                   <div
-                    className={`p-4 rounded-2xl border text-center space-y-1.5 ${
+                    className={`p-4 rounded-md border text-center space-y-1.5 ${
                       pet.kciRegistered
                         ? 'bg-amber-50/60 border-amber-200 text-amber-900'
                         : 'bg-slate-50 border-slate-200 text-slate-600'
@@ -543,7 +543,7 @@ export default function CustomerPetVerificationPage() {
                           href={doc}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center justify-between p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 transition text-xs font-semibold"
+                          className="flex items-center justify-between p-2 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-700 transition text-xs font-semibold"
                         >
                           <span className="flex items-center space-x-1.5 truncate">
                             <FileText className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
@@ -564,7 +564,7 @@ export default function CustomerPetVerificationPage() {
 
         {/* Media Gallery (Photos & Videos) */}
         {((pet.photos && pet.photos.length > 0) || (pet.videos && pet.videos.length > 0)) && (
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
+          <div className="bg-white rounded-md p-4 sm:p-5 border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">Photos & Videos</h2>
               {pet.photos && pet.photos.length > 0 && (
@@ -577,7 +577,7 @@ export default function CustomerPetVerificationPage() {
                   key={`photo-${idx}`}
                   type="button"
                   onClick={() => openLightbox(pet.photos, idx, `${pet.breed?.name || pet.petId} Gallery`)}
-                  className="group relative aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/60 block text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                  className="group relative aspect-square rounded-md overflow-hidden bg-slate-100 border border-slate-200/60 block text-left cursor-pointer focus:outline-none focus:border-slate-900"
                 >
                   <img
                     src={photo}
@@ -597,7 +597,7 @@ export default function CustomerPetVerificationPage() {
                   href={vid}
                   target="_blank"
                   rel="noreferrer"
-                  className="aspect-square rounded-2xl bg-slate-900 text-white flex flex-col items-center justify-center p-3 text-center space-y-1 hover:bg-slate-800 transition"
+                  className="aspect-square rounded-md bg-slate-900 text-white flex flex-col items-center justify-center p-3 text-center space-y-1 hover:bg-slate-800 transition"
                 >
                   <ExternalLink className="w-5 h-5 text-emerald-400" />
                   <span className="text-[11px] font-bold">Watch Video #{idx + 1}</span>
@@ -609,7 +609,7 @@ export default function CustomerPetVerificationPage() {
 
         {/* Other Details / Markings */}
         {pet.otherDetails && (
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-2">
+          <div className="bg-white rounded-md p-4 sm:p-5 border border-slate-200 space-y-2">
             <h2 className="text-sm font-bold text-slate-900">Identification & Personality Notes</h2>
             <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">
               {pet.otherDetails}

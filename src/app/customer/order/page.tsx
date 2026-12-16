@@ -216,7 +216,7 @@ function CustomerOrderContent() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center text-slate-600 bg-slate-50 px-2.5 py-1 rounded-xl text-xs font-medium border border-slate-200">
+          <span className="inline-flex items-center text-slate-600 bg-slate-50 px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200">
             Customer: <strong className="ml-1 text-slate-900">{currentUser?.name}</strong>
           </span>
         </div>
@@ -224,10 +224,10 @@ function CustomerOrderContent() {
 
       {/* Confirmation Banner for Placed Order */}
       {placedOrder && (
-        <div className="card-clean p-5 bg-emerald-50/70 border border-emerald-200 rounded-2xl animate-scaleUp">
+        <div className="card-clean p-5 bg-emerald-50/70 border border-emerald-200 rounded-md animate-scaleUp">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
                 <PackageCheck className="w-5 h-5" />
               </div>
               <div>
@@ -272,14 +272,14 @@ function CustomerOrderContent() {
       )}
 
       {/* Order Placement Form */}
-      <div className="card-clean p-6 rounded-2xl">
+      <div className="card-clean p-6 rounded-md">
         <h2 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center">
           <ShoppingBag className="w-4 h-4 text-slate-700 mr-2" /> Place New Customer Order
         </h2>
 
         <form onSubmit={handlePlaceOrder} className="space-y-5 text-xs">
           {(categories.length === 0 || breeds.length === 0) && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+            <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs">
               {categories.length === 0
                 ? 'No pet categories are available for ordering yet. Please check back once categories are published.'
                 : 'No active breeds exist under this category yet. Choose another category to continue.'}
@@ -293,7 +293,7 @@ function CustomerOrderContent() {
               <select
                 value={selectedCatId}
                 onChange={(e) => handleCatChange(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer"
+                className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -310,7 +310,7 @@ function CustomerOrderContent() {
               <select
                 value={selectedBreedId}
                 onChange={(e) => setSelectedBreedId(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer"
+                className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
               >
                 {breeds.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -328,7 +328,7 @@ function CustomerOrderContent() {
             <select
               value={productPackage}
               onChange={(e) => setProductPackage(e.target.value)}
-              className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer"
+              className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
             >
               <option value="Furora Premium Pet Care & Delivery Package">
                 Furora Premium Pet Care & Delivery Package (Includes Vet Inspection + Digital Certificate)
@@ -355,7 +355,7 @@ function CustomerOrderContent() {
                   type="text"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   required
                 />
               </div>
@@ -368,7 +368,7 @@ function CustomerOrderContent() {
                   type="tel"
                   value={customerContact}
                   onChange={(e) => setCustomerContact(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   required
                 />
               </div>
@@ -382,7 +382,7 @@ function CustomerOrderContent() {
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   placeholder="your.email@example.com (for tracking link & handover OTP)"
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -394,7 +394,7 @@ function CustomerOrderContent() {
                   rows={2}
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   required
                 />
               </div>
@@ -410,7 +410,7 @@ function CustomerOrderContent() {
             <button
               type="submit"
               disabled={submitting || categories.length === 0 || breeds.length === 0}
-              className="inline-flex items-center justify-center px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center px-5 py-2.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
             >
               {submitting ? 'Placing Order...' : 'Confirm Order & Pay'} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
             </button>
@@ -419,7 +419,7 @@ function CustomerOrderContent() {
       </div>
 
       {/* Customer's Order History & Permanent Link Tracker */}
-      <div className="card-clean overflow-hidden rounded-2xl">
+      <div className="card-clean overflow-hidden rounded-md">
         <div className="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">Your Active Orders & Permanent Pet Links</h2>
@@ -435,7 +435,7 @@ function CustomerOrderContent() {
               placeholder="Search by Order ID or breed..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-slate-200 bg-white focus:outline-none focus:border-slate-900"
             />
           </div>
         </div>
@@ -525,7 +525,7 @@ function CustomerOrderContent() {
                         <div className="inline-flex items-center gap-2">
                           <Link
                             href={`/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
-                            className="inline-flex items-center text-xs font-bold text-slate-800 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl border border-slate-200 transition"
+                            className="inline-flex items-center text-xs font-bold text-slate-800 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-200 transition"
                             title="View all complete documents, inspection & delivery proof on scannable QR record"
                           >
                             <QrCode className="w-3.5 h-3.5 mr-1 text-slate-600" /> View Record & QR
@@ -533,7 +533,7 @@ function CustomerOrderContent() {
                           <Link
                             href={`/certificate/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`}
                             target="_blank"
-                            className="inline-flex items-center text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl border border-indigo-200/80 transition"
+                            className="inline-flex items-center text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-md border border-indigo-200/80 transition"
                             title="Print official pet health certificate"
                           >
                             <FileCheck2 className="w-3.5 h-3.5 mr-1" /> Certificate

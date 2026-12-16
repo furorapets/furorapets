@@ -345,7 +345,7 @@ function UsersContent() {
         </div>
         <Link
           href="/login"
-          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition"
+          className="inline-flex items-center px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-md hover:bg-slate-800 transition"
         >
           Return to Dashboard
         </Link>
@@ -375,7 +375,7 @@ function UsersContent() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95"
           >
             <UserPlus className="w-3.5 h-3.5" /> Create Staff Account
           </button>
@@ -389,7 +389,7 @@ function UsersContent() {
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Staff</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.total}</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
             <Users className="w-4 h-4" />
           </div>
         </div>
@@ -399,7 +399,7 @@ function UsersContent() {
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sales Team</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.sales}</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
             <ShoppingBag className="w-4 h-4" />
           </div>
         </div>
@@ -409,7 +409,7 @@ function UsersContent() {
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Delivery Agents</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.agents}</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
             <Truck className="w-4 h-4" />
           </div>
         </div>
@@ -419,7 +419,7 @@ function UsersContent() {
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Admins</p>
             <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.admins}</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
             <Shield className="w-4 h-4" />
           </div>
         </div>
@@ -436,7 +436,7 @@ function UsersContent() {
               placeholder="Search by name, email, phone, or location..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
             />
             {searchQuery && (
               <button
@@ -459,7 +459,7 @@ function UsersContent() {
               <button
                 key={tab.id}
                 onClick={() => setRoleFilter(tab.id)}
-                className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                className={`px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition ${
                   roleFilter === tab.id
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
@@ -549,11 +549,11 @@ function UsersContent() {
                       {/* Encryption & 2FA Status */}
                       <td className="py-2.5 px-2.5 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
                             <Lock className="w-2.5 h-2.5" /> Scrypt
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border ${
                               u.twoFactorEnabled
                                 ? 'bg-blue-50 text-blue-700 border-blue-200'
                                 : 'bg-slate-50 text-slate-500 border-slate-200'
@@ -586,7 +586,7 @@ function UsersContent() {
                         <button
                           type="button"
                           onClick={() => setViewingStaffDocsUser(u)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold border transition cursor-pointer ${
                             docsList.length > 0
                               ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
                               : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
@@ -614,7 +614,7 @@ function UsersContent() {
                             <button
                               type="button"
                               onClick={() => setInspectingAgent(u)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold transition cursor-pointer"
                               title="View month-wise deliveries, failures & re-delivery history"
                             >
                               <Truck className="w-3 h-3" />
@@ -624,7 +624,7 @@ function UsersContent() {
                           <button
                             type="button"
                             onClick={() => handleOpenResetPassword(u)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer"
                             title="Admin Overwrite: Edit name, email, username, hub, role, or password"
                           >
                             <Edit2 className="w-3 h-3" />
@@ -632,7 +632,7 @@ function UsersContent() {
                           </button>
 
                           {currentUser?.id === u.id && (
-                            <span className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 select-none">
+                            <span className="px-2.5 py-1 text-[10px] font-bold rounded bg-emerald-50 text-emerald-700 border border-emerald-200 select-none">
                               Current User
                             </span>
                           )}
@@ -641,7 +641,7 @@ function UsersContent() {
                           {u.id !== 'usr_admin' && (
                             <button
                               onClick={() => setDeletingUser(u)}
-                              className="p-1 text-slate-400 hover:text-rose-600 transition rounded-lg hover:bg-rose-50"
+                              className="p-1 text-slate-400 hover:text-rose-600 transition rounded hover:bg-rose-50"
                               title="Remove account"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -674,7 +674,7 @@ function UsersContent() {
           onClick={() => setIsCreateModalOpen(false)}
         >
           <div
-            className={`card-clean ${formData.role === 'VENDOR' ? 'max-w-2xl' : 'max-w-xl'} max-h-[90vh] w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 overflow-y-auto my-auto`}
+            className={`card-clean ${formData.role === 'VENDOR' ? 'max-w-2xl' : 'max-w-xl'} max-h-[90vh] w-full p-6 space-y-4 rounded-md animate-in fade-in-50 zoom-in-95 overflow-y-auto my-auto`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -696,7 +696,7 @@ function UsersContent() {
             </div>
 
             {formError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
                 {formError}
               </div>
             )}
@@ -731,9 +731,9 @@ function UsersContent() {
                         type="button"
                         key={r.id}
                         onClick={() => setFormData({ ...formData, role: r.id })}
-                        className={`p-3 rounded-2xl border text-left transition flex flex-col justify-between ${
+                        className={`p-3 rounded-md border text-left transition flex flex-col justify-between ${
                           isSelected
-                            ? `${r.color} ring-2 ring-slate-900 font-bold`
+                            ? `${r.color} border-2 border-slate-900 font-bold`
                             : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                         }`}
                       >
@@ -746,11 +746,11 @@ function UsersContent() {
                     );
                   })}
                 </div>
-                <div className="mt-2 p-2.5 rounded-xl bg-slate-100 border border-slate-200 flex items-center gap-2 text-[11px] text-slate-700">
+                <div className="mt-2 p-2.5 rounded-md bg-slate-100 border border-slate-200 flex items-center gap-2 text-[11px] text-slate-700">
                   <Shield className="w-3.5 h-3.5 text-slate-600 flex-shrink-0" />
                   <span><strong>Single Root Admin Policy:</strong> Only 1 Administrator account exists system-wide.</span>
                 </div>
-                <div className="mt-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between text-[11px]">
+                <div className="mt-2 p-2.5 rounded-md bg-amber-50/70 border border-amber-200/80 flex items-center justify-between text-[11px]">
                   <div className="flex items-center gap-1.5 text-amber-900">
                     <Store className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
                     <span>To onboard a <strong>Breeder / Seller</strong> with compliance docs, use the <strong>Breeders &amp; Sellers Tab</strong>.</span>
@@ -776,12 +776,12 @@ function UsersContent() {
                   placeholder="e.g. Priya Sharma, Amit Patel"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
               {/* Login Email & Initial Password */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50/80 rounded-2xl border border-slate-200/80">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50/80 rounded-md border border-slate-200/80">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
                     Login Email Address *
@@ -794,7 +794,7 @@ function UsersContent() {
                       placeholder="e.g. priya.sales@furora.in"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-md text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                     />
                   </div>
                 </div>
@@ -822,12 +822,12 @@ function UsersContent() {
                     placeholder="e.g. Furora@2026"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono focus:outline-none focus:border-slate-900"
                   />
                 </div>
 
                 <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                  <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 bg-white px-3 py-2 rounded-md border border-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.twoFactorEnabled}
@@ -836,7 +836,7 @@ function UsersContent() {
                     />
                     <span>Enable 2FA (Email OTP on Login)</span>
                   </label>
-                  <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                  <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 bg-white px-3 py-2 rounded-md border border-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.sendCredentialsEmail}
@@ -864,7 +864,7 @@ function UsersContent() {
                     placeholder="+91 9876543210"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                   />
                 </div>
 
@@ -878,13 +878,13 @@ function UsersContent() {
                     placeholder="e.g. Mumbai Field Hub, Indiranagar Desk"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
 
               {/* Staff Onboarding & Compliance Documents (Admin Side) */}
-              <div className="p-3 bg-slate-50/70 rounded-2xl border border-slate-200">
+              <div className="p-3 bg-slate-50/70 rounded-md border border-slate-200">
                 <MultiDocumentUpload
                   label="Staff Compliance & Onboarding Documents (Optional)"
                   description="Upload ID proof, appointment letter, background verification, or driver license for Admin records."
@@ -906,14 +906,14 @@ function UsersContent() {
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
+                  className="px-5 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95 disabled:opacity-50"
                 >
                   {submitting ? 'Creating...' : formData.role === 'VENDOR' ? 'Verify & Onboard Breeder' : 'Create Account'}
                 </button>
@@ -930,12 +930,12 @@ function UsersContent() {
           onClick={() => setEditingStaff(null)}
         >
           <div
-            className="card-clean max-w-xl max-h-[90vh] overflow-y-auto w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95 my-auto modal-content-scroll"
+            className="card-clean max-w-xl max-h-[90vh] overflow-y-auto w-full p-6 space-y-4 rounded-md animate-in fade-in-50 zoom-in-95 my-auto modal-content-scroll"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center">
                   <Edit2 className="w-4 h-4" />
                 </div>
                 <div>
@@ -954,13 +954,13 @@ function UsersContent() {
             </div>
 
             {resetError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs font-semibold">
                 {resetError}
               </div>
             )}
 
             {resetSuccess && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-md text-xs font-semibold">
                 {resetSuccess}
               </div>
             )}
@@ -974,7 +974,7 @@ function UsersContent() {
                     required
                     value={editStaffName}
                     onChange={(e) => setEditStaffName(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-900"
                   />
                 </div>
                 <div>
@@ -983,7 +983,7 @@ function UsersContent() {
                     value={editStaffRole}
                     onChange={(e) => setEditStaffRole(e.target.value)}
                     disabled={editingStaff.role === 'ADMIN' || editingStaff.id === 'usr_admin'}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white font-semibold text-slate-900 disabled:opacity-60"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white font-semibold text-slate-900 disabled:opacity-60"
                   >
                     <option value="SALES">SALES</option>
                     <option value="DELIVERY_AGENT">DELIVERY_AGENT</option>
@@ -999,7 +999,7 @@ function UsersContent() {
                     required
                     value={editStaffEmail}
                     onChange={(e) => setEditStaffEmail(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white font-mono text-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white font-mono text-slate-900"
                   />
                 </div>
                 <div>
@@ -1008,7 +1008,7 @@ function UsersContent() {
                     type="text"
                     value={editStaffPhone}
                     onChange={(e) => setEditStaffPhone(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-900"
                   />
                 </div>
                 <div>
@@ -1017,12 +1017,12 @@ function UsersContent() {
                     type="text"
                     value={editStaffHub}
                     onChange={(e) => setEditStaffHub(e.target.value)}
-                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-900"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-900"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-md bg-slate-50 border border-slate-200 cursor-pointer">
                 <div>
                   <div className="font-bold text-slate-900">2-Factor Verification (Email OTP on Login)</div>
                   <div className="text-[10px] text-slate-500">Require a 6-digit OTP email verification when signing in</div>
@@ -1057,11 +1057,11 @@ function UsersContent() {
                   placeholder="Enter new password only if resetting (will encrypt & email user)..."
                   value={resetPasswordText}
                   onChange={(e) => setResetPasswordText(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-900 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-900 font-mono font-semibold focus:outline-none focus:border-slate-900"
                 />
               </div>
 
-              <div className="p-3 bg-slate-50/70 rounded-2xl border border-slate-200">
+              <div className="p-3 bg-slate-50/70 rounded-md border border-slate-200">
                 <MultiDocumentUpload
                   label="Staff Compliance & Onboarding Documents"
                   description="Attach or update Admin-managed HR / compliance files for this staff member."
@@ -1078,7 +1078,7 @@ function UsersContent() {
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-[11px] text-emerald-900 flex items-start gap-2">
+              <div className="p-3 rounded-md bg-emerald-50/80 border border-emerald-200/80 text-[11px] text-emerald-900 flex items-start gap-2">
                 <Lock className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
                 <p>
                   <strong>Encrypted &amp; Emailed:</strong> Resetting a password hashes it with salted scrypt and emails the new login credentials to <span className="font-mono">{editStaffEmail}</span>.
@@ -1089,14 +1089,14 @@ function UsersContent() {
                 <button
                   type="button"
                   onClick={() => setEditingStaff(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={resetSubmitting}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50"
+                  className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50"
                 >
                   {resetSubmitting ? 'Saving Overwrite...' : 'Save Staff Changes'}
                 </button>
@@ -1109,7 +1109,7 @@ function UsersContent() {
       {/* Delete Confirmation Modal */}
       {deletingUser && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-sm w-full p-6 space-y-4 rounded-3xl">
+          <div className="card-clean max-w-sm w-full p-6 space-y-4 rounded-md">
             <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
               <Trash2 className="w-5 h-5" />
             </div>
@@ -1121,7 +1121,7 @@ function UsersContent() {
             </div>
 
             {deleteError && (
-              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs">
+              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs">
                 {deleteError}
               </div>
             )}
@@ -1130,7 +1130,7 @@ function UsersContent() {
               <button
                 type="button"
                 onClick={() => setDeletingUser(null)}
-                className="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="flex-1 px-3 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -1138,7 +1138,7 @@ function UsersContent() {
                 type="button"
                 onClick={handleDeleteUser}
                 disabled={deleteSubmitting}
-                className="flex-1 px-3 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 transition"
+                className="flex-1 px-3 py-2 bg-rose-600 text-white rounded-md text-xs font-bold hover:bg-rose-700 transition"
               >
                 {deleteSubmitting ? 'Removing...' : 'Confirm Remove'}
               </button>
@@ -1150,7 +1150,7 @@ function UsersContent() {
       {/* Vendor Compliance Documents Inspector Modal */}
       {viewingVendorDocs && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-xl w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95">
+          <div className="card-clean max-w-xl w-full p-6 space-y-4 rounded-md animate-in fade-in-50 zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2">
@@ -1174,14 +1174,14 @@ function UsersContent() {
             </div>
 
             {/* Security Banner */}
-            <div className="flex items-center gap-2 p-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold">
+            <div className="flex items-center gap-2 p-2.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">
               <Lock className="w-4 h-4 text-slate-600 flex-shrink-0" />
               <span>Visibility Level: <strong className="text-slate-900">ADMIN_ONLY</strong> (Redacted from Sales Reps & Customers)</span>
             </div>
 
             {/* Document List */}
             <div className="space-y-2 text-xs">
-              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+              <div className="p-3 rounded-md border border-slate-200 bg-slate-50/60 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <FileCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <div>
@@ -1196,14 +1196,14 @@ function UsersContent() {
                     href={viewingVendorDocs.kennelRegDoc}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-100"
                   >
                     View <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
               </div>
 
-              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+              <div className="p-3 rounded-md border border-slate-200 bg-slate-50/60 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <FileCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <div>
@@ -1218,14 +1218,14 @@ function UsersContent() {
                     href={viewingVendorDocs.govIdDoc}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-100"
                   >
                     View <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
               </div>
 
-              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+              <div className="p-3 rounded-md border border-slate-200 bg-slate-50/60 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <FileCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <div>
@@ -1240,14 +1240,14 @@ function UsersContent() {
                     href={viewingVendorDocs.tradeLicenseDoc}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-100"
                   >
                     View <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
               </div>
 
-              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+              <div className="p-3 rounded-md border border-slate-200 bg-slate-50/60 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <FileCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <div>
@@ -1262,14 +1262,14 @@ function UsersContent() {
                     href={viewingVendorDocs.vetAffiliationDoc}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-100"
                   >
                     View <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
               </div>
 
-              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+              <div className="p-3 rounded-md border border-slate-200 bg-slate-50/60 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <FileCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <div>
@@ -1284,7 +1284,7 @@ function UsersContent() {
                     href={viewingVendorDocs.bankDetailsDoc}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-100"
                   >
                     View <ExternalLink className="w-3 h-3" />
                   </a>
@@ -1296,7 +1296,7 @@ function UsersContent() {
               <button
                 type="button"
                 onClick={() => setViewingVendorDocs(null)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition"
               >
                 Close Inspector
               </button>
@@ -1312,7 +1312,7 @@ function UsersContent() {
           onClick={() => setViewingStaffDocsUser(null)}
         >
           <div
-            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-3xl animate-in fade-in-50 zoom-in-95"
+            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-md animate-in fade-in-50 zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1335,7 +1335,7 @@ function UsersContent() {
                 {viewingStaffDocsUser.parsedStaffDocs.map((doc: any, idx: number) => (
                   <div
                     key={`${doc.url}-${idx}`}
-                    className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
+                    className="p-3 rounded-md border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900 truncate">{doc.name || `Document ${idx + 1}`}</p>
@@ -1345,7 +1345,7 @@ function UsersContent() {
                       href={doc.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-100 shrink-0"
                     >
                       View <ExternalLink className="w-3 h-3" />
                     </a>
@@ -1368,14 +1368,14 @@ function UsersContent() {
                   setViewingStaffDocsUser(null);
                   handleOpenResetPassword(u);
                 }}
-                className="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                className="px-3.5 py-2 border border-slate-200 rounded-md text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
               >
                 Upload / Manage Docs
               </button>
               <button
                 type="button"
                 onClick={() => setViewingStaffDocsUser(null)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition"
               >
                 Close
               </button>

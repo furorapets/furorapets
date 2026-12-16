@@ -95,7 +95,7 @@ export default function VendorPicker({
 
   if (loading) {
     return (
-      <div className="p-6 border border-slate-200 rounded-2xl bg-slate-50/50 text-center space-y-2">
+      <div className="p-6 border border-slate-200 rounded-md bg-slate-50/50 text-center space-y-2">
         <div className="w-5 h-5 rounded-full border-2 border-slate-900 border-t-transparent animate-spin mx-auto"></div>
         <p className="text-xs text-slate-500 font-medium">Loading certified breeders &amp; sellers...</p>
       </div>
@@ -113,7 +113,7 @@ export default function VendorPicker({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={`Search ${uniqueVendors.length} breeders / sellers by name, city, or reg #...`}
-            className="w-full pl-8 pr-8 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition"
+            className="w-full pl-8 pr-8 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:border-transparent transition"
           />
           {searchQuery && (
             <button
@@ -132,7 +132,7 @@ export default function VendorPicker({
             <button
               type="button"
               onClick={() => setSelectedCity('ALL')}
-              className={`px-2.5 py-1 rounded-lg font-semibold transition whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded font-semibold transition whitespace-nowrap ${
                 selectedCity === 'ALL'
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
@@ -145,7 +145,7 @@ export default function VendorPicker({
                 key={c.name}
                 type="button"
                 onClick={() => setSelectedCity(c.name)}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition whitespace-nowrap ${
+                className={`px-2.5 py-1 rounded font-semibold transition whitespace-nowrap ${
                   selectedCity === c.name
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
@@ -164,7 +164,7 @@ export default function VendorPicker({
         {allowNone && (
           <div
             onClick={() => onSelectVendor('')}
-            className={`p-2.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${
+            className={`p-2.5 rounded-md border cursor-pointer transition flex items-center justify-between ${
               !selectedVendorId
                 ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
@@ -181,7 +181,7 @@ export default function VendorPicker({
         )}
 
         {filteredVendors.length === 0 ? (
-          <div className="p-4 border border-dashed border-slate-200 rounded-xl text-center text-slate-400 text-xs">
+          <div className="p-4 border border-dashed border-slate-200 rounded-md text-center text-slate-400 text-xs">
             No breeders or sellers match &ldquo;{searchQuery}&rdquo;.
           </div>
         ) : (
@@ -205,7 +205,7 @@ export default function VendorPicker({
                     ? `Blocked: Breeder verification status is ${v.onboardingStatus} (must be APPROVED first)`
                     : undefined
                 }
-                className={`p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
+                className={`p-3 rounded-md border transition flex items-center justify-between gap-3 ${
                   isBlocked
                     ? 'bg-rose-50/70 border-rose-200 text-rose-900 opacity-75 cursor-not-allowed'
                     : isSelected
@@ -215,7 +215,7 @@ export default function VendorPicker({
               >
                 <div className="flex items-start gap-2.5 min-w-0 flex-1">
                   <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                    className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5 ${
                       isBlocked
                         ? 'bg-rose-100 text-rose-700'
                         : isSelected

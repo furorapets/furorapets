@@ -21,13 +21,30 @@ const config: Config = {
         },
       },
       boxShadow: {
+        none: "none",
+        DEFAULT: "none",
+        sm: "none",
+        md: "none",
+        lg: "none",
+        xl: "none",
+        "2xl": "none",
+        inner: "none",
         soft: "none",
         card: "none",
         floating: "none",
       },
+      dropShadow: {
+        none: "none",
+        DEFAULT: "none",
+        sm: "none",
+        md: "none",
+        lg: "none",
+        xl: "none",
+        "2xl": "none",
+      },
       borderRadius: {
-        "2.5xl": "1.25rem", // 20px
-        "3xl": "1.5rem",    // 24px
+        "2.5xl": "0.5rem",
+        "3xl": "0.5rem",
       },
     },
   },

@@ -134,7 +134,7 @@ export default function DashboardSidebar({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-semibold transition-all ${
                   isActive
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50/80'
@@ -172,7 +172,7 @@ export default function DashboardSidebar({
         {/* Dedicated Settings Tab at Bottom for Every Role (including Admin) */}
         <Link
           href="/settings"
-          className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+          className={`flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-semibold transition-all ${
             pathname === '/settings' || pathname.startsWith('/settings/')
               ? 'bg-slate-900 text-white font-bold'
               : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80'
@@ -202,7 +202,7 @@ export default function DashboardSidebar({
             </span>
           )}
         </Link>
-        <div className="w-full flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-200/60">
+        <div className="w-full flex items-center justify-between p-2.5 rounded-md bg-slate-50 border border-slate-200/60">
           <div className="flex items-center space-x-2.5 min-w-0 flex-1">
             <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase flex-shrink-0">
               {currentUser?.name?.[0] || 'U'}
@@ -234,7 +234,7 @@ export default function DashboardSidebar({
               window.location.href = '/login';
             }}
             title="Log Out of Furora"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer flex-shrink-0 ml-1"
+            className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer flex-shrink-0 ml-1"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -244,7 +244,7 @@ export default function DashboardSidebar({
         {onOpenChangePasswordModal && (
           <button
             onClick={onOpenChangePasswordModal}
-            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/70 rounded-xl transition cursor-pointer"
+            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/70 rounded-md transition cursor-pointer"
             title="Change Account Password with Email OTP Verification"
           >
             <Key className="w-3.5 h-3.5 text-amber-600 shrink-0" />
