@@ -301,8 +301,8 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      // Send Welcome Email asynchronously
-      sendVendorWelcomeEmail(newPartner.email, newPartner.name).catch((err) =>
+      // Send Welcome Email (await inside serverless handler so execution isn't cut short)
+      await sendVendorWelcomeEmail(newPartner.email, newPartner.name).catch((err) =>
         console.error('Failed to dispatch welcome email:', err.message)
       );
 
@@ -434,7 +434,7 @@ export async function POST(req: NextRequest) {
 
       const mandatoryDocsCount = [kennelRegDoc, govIdDoc, tradeLicenseDoc, bankDetailsDoc].filter(Boolean).length;
       const hasOptionalVetMou = Boolean(vetAffiliationDoc && vetAffiliationDoc.trim());
-      getActiveAdminEmails()
+      await getActiveAdminEmails()
         .then((adminEmails) =>
           sendAdminNewBreederSubmissionEmail({
             adminEmails,
@@ -525,13 +525,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    sendVendorWelcomeEmail(newPartner.email, newPartner.name).catch((err) =>
+    await sendVendorWelcomeEmail(newPartner.email, newPartner.name).catch((err) =>
       console.error('Failed to dispatch vendor welcome email:', err.message)
     );
 
     const mandatoryDocsCount = [kennelRegDoc, govIdDoc, tradeLicenseDoc, bankDetailsDoc].filter(Boolean).length;
     const hasOptionalVetMou = Boolean(vetAffiliationDoc && vetAffiliationDoc.trim());
-    getActiveAdminEmails()
+    await getActiveAdminEmails()
       .then((adminEmails) =>
         sendAdminNewBreederSubmissionEmail({
           adminEmails,

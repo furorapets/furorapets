@@ -79,9 +79,16 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         }
       } else if (targetQty < currentQty) {
         const diff = currentQty - targetQty;
-        // Safely remove only unassigned AVAILABLE pets
-        const availablePets = existingPets.filter((p) => p.status === 'AVAILABLE');
-        const toDelete = availablePets.slice(0, diff);
+        // Safely remove only unassigned AVAILABLE pets without historical inspection/medical/delivery rows
+        const existingWithHistory = await prisma.pet.findMany({
+          where: { breedId: id, status: 'AVAILABLE' },
+          include: { order: true, medicalRecords: true, inspections: true, deliveryRecord: true },
+          orderBy: { createdAt: 'desc' },
+        });
+        const cleanDeletable = existingWithHistory.filter(
+          (p) => !p.order && p.medicalRecords.length === 0 && p.inspections.length === 0 && !p.deliveryRecord
+        );
+        const toDelete = cleanDeletable.slice(0, diff);
         for (const p of toDelete) {
           await prisma.pet.delete({ where: { id: p.id } });
         }
@@ -109,16 +116,18 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
       );
     }
 
-    // Check if any pets of this breed have order or medical history
+    // Check if any pets of this breed have order, inspection, medical, or delivery history
     const pets = await prisma.pet.findMany({
       where: { breedId: id },
-      include: { order: true, medicalRecords: true },
+      include: { order: true, medicalRecords: true, inspections: true, deliveryRecord: true },
     });
 
-    const hasLinkedPetHistory = pets.some(p => !!p.order || p.medicalRecords.length > 0);
+    const hasLinkedPetHistory = pets.some(
+      (p) => !!p.order || p.medicalRecords.length > 0 || p.inspections.length > 0 || !!p.deliveryRecord
+    );
     if (hasLinkedPetHistory) {
       return NextResponse.json(
-        { error: 'Cannot delete breed because some pets have order or medical history. Please deactivate it instead.' },
+        { error: 'Cannot delete breed because some pets have order, inspection, or medical history. Please deactivate it instead.' },
         { status: 400 }
       );
     }

@@ -321,7 +321,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
 
     const existingPet = await prisma.pet.findFirst({
       where: { OR: [{ id }, { petId: id }] },
-      include: { order: true, medicalRecords: true },
+      include: { order: true, medicalRecords: true, inspections: true, deliveryRecord: true },
     });
 
     if (!existingPet) {
@@ -335,9 +335,13 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
       );
     }
 
-    if (existingPet.medicalRecords && existingPet.medicalRecords.length > 0) {
+    if (
+      (existingPet.medicalRecords && existingPet.medicalRecords.length > 0) ||
+      (existingPet.inspections && existingPet.inspections.length > 0) ||
+      existingPet.deliveryRecord
+    ) {
       return NextResponse.json(
-        { error: 'Cannot delete pet because it has medical records. Mark as UNAVAILABLE instead.' },
+        { error: 'Cannot delete pet because it has historical inspection, medical, or delivery records. Mark as UNAVAILABLE instead.' },
         { status: 400 }
       );
     }

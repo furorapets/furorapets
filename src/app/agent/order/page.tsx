@@ -1033,8 +1033,11 @@ function AgentOrderWorkflowContent() {
         });
       }
 
+      const isStage2Update = ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(
+        selectedOrder.status
+      );
       const res = await fetch('/api/inspection', {
-        method: 'POST',
+        method: isStage2Update ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: selectedOrder.id,
@@ -1085,8 +1088,9 @@ function AgentOrderWorkflowContent() {
       const failReason = customReason || medicalFailReason || 'Veterinary medical examination failed';
       const proofDocs = [medicalCertUrl, antigenPhotoUrl].filter(Boolean);
 
+      const isStage3Update = ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(selectedOrder.status);
       const res = await fetch('/api/medical', {
-        method: 'POST',
+        method: isStage3Update ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: selectedOrder.id,
@@ -1095,9 +1099,14 @@ function AgentOrderWorkflowContent() {
           result,
           reason: result === 'FAILED' ? failReason : null,
           notes: medicalNotes.trim() || undefined,
+          medicalNotes: medicalNotes.trim() || undefined,
+          parvoTestResult,
+          distemperTestResult,
+          coronaTestResult,
           proofDocs,
           vetClinicName,
           vetDoctorName,
+          medicalCertUrl: medicalCertUrl || undefined,
           documents: [
             ...(medicalCertUrl
               ? [
@@ -2219,11 +2228,11 @@ function AgentOrderWorkflowContent() {
                       </div>
                     </div>
 
-                    {(selectedOrder.clinicMapUrl || selectedOrder.clinic?.googleMapsUrl || selectedOrder.clinicAddress) && (
+                    {(selectedOrder.clinicMapUrl || selectedOrder.clinic?.mapUrl || selectedOrder.clinicAddress) && (
                       <a
                         href={
                           selectedOrder.clinicMapUrl ||
-                          selectedOrder.clinic?.googleMapsUrl ||
+                          selectedOrder.clinic?.mapUrl ||
                           `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                             selectedOrder.clinicAddress || selectedOrder.vetClinicName || ''
                           )}`

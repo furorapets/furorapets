@@ -333,8 +333,11 @@ function CustomersContent() {
     deliveryCustId: '',
     deliverySignedReport: '',
     deliveryAck: '',
+    deliveryOtp: '',
   });
   const [progressiveSubmitting, setProgressiveSubmitting] = useState(false);
+  const [progressiveOtpSending, setProgressiveOtpSending] = useState(false);
+  const [progressiveOtpMsg, setProgressiveOtpMsg] = useState('');
   const [progressiveSuccess, setProgressiveSuccess] = useState('');
 
   const loadCustomers = async () => {
@@ -552,6 +555,7 @@ function CustomersContent() {
   const openProgressiveModal = (order: any) => {
     setProgressiveOrderModal(order);
     setProgressiveSuccess('');
+    setProgressiveOtpMsg('');
 
     // Prepopulate existing order documents if present
     const medDoc = order.documents?.find((d: any) => d.type === 'MEDICAL_REPORT');
@@ -570,6 +574,7 @@ function CustomersContent() {
       deliveryCustId: order.deliveryRecord?.customerIdCaptured || 'GOV-ID-AADHAAR-88992211',
       deliverySignedReport: order.deliveryRecord?.signedDeliveryReport || '',
       deliveryAck: order.deliveryRecord?.customerAcknowledgement || 'Customer confirms handover receipt of companion animal in optimal condition.',
+      deliveryOtp: '',
     });
 
     // Auto-select stage based on current order status
@@ -586,7 +591,12 @@ function CustomersContent() {
     e.preventDefault();
     if (!progressiveOrderModal) return;
 
-    if (progressiveStage === 'MEDICAL') {
+    if (progressiveStage === 'INSPECTION') {
+      if (!progressiveForm.inspectionPhoto) {
+        alert('Please upload a Pet Pickup Proof Photo before recording inspection.');
+        return;
+      }
+    } else if (progressiveStage === 'MEDICAL') {
       if (!progressiveForm.medicalDocUrl) {
         alert('Please upload the certified Medical Report / Fitness Certificate.');
         return;
@@ -596,6 +606,10 @@ function CustomersContent() {
         return;
       }
     } else if (progressiveStage === 'DELIVERY') {
+      if (!progressiveForm.deliveryOtp || progressiveForm.deliveryOtp.trim().length !== 6) {
+        alert('Please send and enter the 6-digit Customer / Admin Delivery Verification OTP.');
+        return;
+      }
       if (!progressiveForm.deliveryPhoto) {
         alert('Please upload the Delivery Proof Photo.');
         return;
@@ -658,9 +672,11 @@ function CustomersContent() {
           body: JSON.stringify({
             orderId: progressiveOrderModal.id,
             photo: progressiveForm.deliveryPhoto,
+            photoWithCustomer: progressiveForm.deliveryPhoto,
             customerIdCaptured: progressiveForm.deliveryCustId,
             signedDeliveryReport: progressiveForm.deliverySignedReport,
             customerAcknowledgement: progressiveForm.deliveryAck,
+            deliveryOtp: progressiveForm.deliveryOtp.trim(),
           }),
         });
         const data = await res.json();
@@ -1150,23 +1166,25 @@ function CustomersContent() {
                             </button>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingCustomer(c);
-                              setEditCustomerForm({
-                                name: c.name || '',
-                                email: c.email || '',
-                                phone: c.phone || '',
-                                address: c.address || '',
-                              });
-                              setEditCustError('');
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer"
-                            title="Edit / Overwrite customer profile"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                          </button>
+                          {!c.isDerivedProfile && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCustomer(c);
+                                setEditCustomerForm({
+                                  name: c.name || '',
+                                  email: c.email || '',
+                                  phone: c.phone || '',
+                                  address: c.address || '',
+                                });
+                                setEditCustError('');
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer"
+                              title="Edit / Overwrite customer profile"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                            </button>
+                          )}
 
                           <button
                             onClick={() => openManualOrderModal(c)}
@@ -1731,6 +1749,8 @@ function CustomersContent() {
                     </label>
                     <input
                       type="number"
+                      min="0"
+                      step="any"
                       value={orderFormData.advancePaid || ''}
                       onChange={(e) => setOrderFormData({ ...orderFormData, advancePaid: Number(e.target.value) })}
                       placeholder="e.g. 15000"
@@ -2139,7 +2159,57 @@ function CustomersContent() {
               {progressiveStage === 'DELIVERY' && (
                 <div className="space-y-3">
                   <div className="p-2.5 bg-purple-50 rounded-xl border border-purple-200 text-purple-900 text-[11px]">
-                    <strong>Location 3: Customer Residence</strong> &bull; Record final proof of delivery (POD), customer ID verification, and signed report.
+                    <strong>Location 3: Customer Residence</strong> &bull; Verify 6-digit Delivery Email OTP, record POD photo, customer ID verification, and signed report.
+                  </div>
+
+                  <div className="p-3 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-indigo-950 text-[11px]">
+                        6-Digit Delivery Verification OTP (Customer + Admin Fallback) *
+                      </span>
+                      <button
+                        type="button"
+                        disabled={progressiveOtpSending}
+                        onClick={async () => {
+                          setProgressiveOtpSending(true);
+                          setProgressiveOtpMsg('');
+                          try {
+                            const r = await fetch('/api/delivery/send-otp', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ orderId: progressiveOrderModal.id }),
+                            });
+                            const d = await r.json();
+                            if (!r.ok || !d.success) throw new Error(d.error || 'Failed to send OTP');
+                            setProgressiveOtpMsg(d.message || '6-digit Delivery OTP sent to Customer & Admin emails.');
+                          } catch (err: any) {
+                            alert(err?.message || 'Could not dispatch Delivery OTP');
+                          } finally {
+                            setProgressiveOtpSending(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[10px] transition disabled:opacity-50 cursor-pointer"
+                      >
+                        {progressiveOtpSending ? 'Sending OTP...' : 'Send Delivery OTP'}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      required
+                      placeholder="Enter 6-digit OTP"
+                      value={progressiveForm.deliveryOtp}
+                      onChange={(e) =>
+                        setProgressiveForm({
+                          ...progressiveForm,
+                          deliveryOtp: e.target.value.replace(/[^0-9]/g, ''),
+                        })
+                      }
+                      className="w-full border border-indigo-200 rounded-xl px-3 py-2 text-xs bg-white text-slate-900 font-mono font-bold tracking-widest"
+                    />
+                    {progressiveOtpMsg && (
+                      <p className="text-[10px] font-semibold text-emerald-700">✓ {progressiveOtpMsg}</p>
+                    )}
                   </div>
 
                   <DeliveryPhotoUpload

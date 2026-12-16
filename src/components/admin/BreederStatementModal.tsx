@@ -582,8 +582,14 @@ export default function BreederStatementModal({
                                               headers: { 'Content-Type': 'application/json' },
                                               body: JSON.stringify({ notes: 'Admin confirmed failed pet physically returned to breeder area.' }),
                                             });
-                                            if (r.ok) await loadStatement();
-                                          } catch {}
+                                            const data = await r.json().catch(() => ({}));
+                                            if (!r.ok) {
+                                              throw new Error(data.error || 'Failed to confirm failed pet return.');
+                                            }
+                                            await loadStatement();
+                                          } catch (err: any) {
+                                            alert(err?.message || 'Error confirming failed pet return.');
+                                          }
                                         }}
                                         className="px-2 py-0.5 rounded bg-rose-700 hover:bg-rose-800 text-white text-[9px] font-bold cursor-pointer"
                                       >

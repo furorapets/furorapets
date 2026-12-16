@@ -129,6 +129,23 @@ export async function POST(req: NextRequest) {
     const dispatchResults = await Promise.all(dispatchPromises);
     const emailDelivered = dispatchResults.some((r) => r?.success);
 
+    if (
+      (dispatchPromises.length === 0 || !emailDelivered) &&
+      process.env.NODE_ENV !== 'test' &&
+      !process.env.VITEST
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            dispatchPromises.length === 0
+              ? 'No valid Customer or Admin email inbox is available to receive the Delivery OTP.'
+              : 'Failed to deliver Verification OTP email to Customer or HQ Admin. Verify SMTP connection and retry.',
+        },
+        { status: 502 }
+      );
+    }
+
     await logAudit({
       orderId: order.id,
       userId: actor.id,

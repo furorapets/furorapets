@@ -187,7 +187,15 @@ export async function GET(
       });
 
       const medDocs = (order.documents || []).filter((d) =>
-        ['MEDICAL_HEALTH_CERT', 'MEDICAL_VIRAL_TEST_REPORT', 'MEDICAL_FAILURE_PROOF', 'MEDICAL_REPORT', 'TEST_REPORT'].includes(d.type)
+        [
+          'MEDICAL_HEALTH_CERT',
+          'MEDICAL_VIRAL_TEST_REPORT',
+          'MEDICAL_FAILURE_PROOF',
+          'MEDICAL_REPORT',
+          'TEST_REPORT',
+          'VET_MEDICAL_CERTIFICATE',
+          'VET_VIRAL_TEST_REPORT',
+        ].includes(d.type)
       );
 
       const failureReasons: string[] = parsedMedRecords

@@ -204,7 +204,8 @@ export default function AdminOrderOverwriteModal({
       setCategoryId(o.categoryId || '');
       setBreedId(o.breedId || '');
       setProductOrPackage(o.productOrPackage || '');
-      setPreferredGender(o.preferredGender || '');
+      const rawGender = String(o.preferredGender || '').trim().toUpperCase();
+      setPreferredGender(rawGender === 'MALE' || rawGender === 'FEMALE' ? rawGender : '');
       setPreferredColour(o.preferredColour || '');
       setInternalNotes(o.internalNotes || '');
       setPaymentStatus(o.paymentStatus || 'PAID');
@@ -465,7 +466,7 @@ export default function AdminOrderOverwriteModal({
 
     try {
       // First update clinic location info cleanly if changed
-      await fetch(`/api/orders/${order.id}`, {
+      const clinicSyncRes = await fetch(`/api/orders/${order.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -476,6 +477,10 @@ export default function AdminOrderOverwriteModal({
           clinicMapUrl: clinicMapUrl.trim() || null,
         }),
       });
+      const clinicSyncData = await clinicSyncRes.json();
+      if (!clinicSyncRes.ok || !clinicSyncData.success) {
+        throw new Error(clinicSyncData.error || 'Failed to save assigned Veterinary Clinic details');
+      }
 
       const proofUrls = Array.from(
         new Set([medHealthCertUrl, ...medProofDocs.map((d) => d.url)].filter((u) => Boolean(u && u.trim())))

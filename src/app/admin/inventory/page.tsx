@@ -471,22 +471,20 @@ export default function AdminInventoryPage() {
 
     setEditSubmitting(true);
     try {
-      const photosArray = editForm.photoUrl
-        ? [
-            editForm.photoUrl,
-            ...(Array.isArray(editingPet?.photos)
-              ? editingPet.photos.filter((p: string) => p && p !== editForm.photoUrl && p !== editingPet.photos[0])
-              : []),
-          ]
+      const extraPhotos = Array.isArray(editingPet?.photos)
+        ? editingPet.photos.filter((p: string) => p && p !== editForm.photoUrl && p !== editingPet.photos[0])
         : [];
-      const kciDocsArray = editForm.kciDocUrl
-        ? [
-            editForm.kciDocUrl,
-            ...(Array.isArray(editingPet?.kciDocuments)
-              ? editingPet.kciDocuments.filter((d: string) => d && d !== editForm.kciDocUrl && d !== editingPet.kciDocuments[0])
-              : []),
-          ]
+      const photosArray = [
+        ...(editForm.photoUrl ? [editForm.photoUrl] : []),
+        ...extraPhotos,
+      ];
+      const extraKciDocs = Array.isArray(editingPet?.kciDocuments)
+        ? editingPet.kciDocuments.filter((d: string) => d && d !== editForm.kciDocUrl && d !== editingPet.kciDocuments[0])
         : [];
+      const kciDocsArray = [
+        ...(editForm.kciDocUrl ? [editForm.kciDocUrl] : []),
+        ...extraKciDocs,
+      ];
 
       const res = await fetch(`/api/pets/${editingPet.id}`, {
         method: 'PUT',
@@ -1064,8 +1062,12 @@ export default function AdminInventoryPage() {
                         {/* Transfer Ownership */}
                         <button
                           onClick={() => {
+                            const nextOwner = pet.inventoryOwner === 'FURORA' ? 'VENDOR' : 'FURORA';
                             setTransferringPet(pet);
-                            setTargetOwner(pet.inventoryOwner === 'FURORA' ? 'VENDOR' : 'FURORA');
+                            setTargetOwner(nextOwner);
+                            setTargetVendorId(
+                              nextOwner === 'VENDOR' ? pet.vendorId || vendors[0]?.id || '' : ''
+                            );
                           }}
                           className="p-1 text-slate-400 hover:text-purple-700 hover:bg-purple-50 rounded-lg transition"
                           title="Move Ownership"
@@ -1269,9 +1271,13 @@ export default function AdminInventoryPage() {
               <button
                 onClick={() => {
                   const pet = viewingPet;
+                  const nextOwner = pet.inventoryOwner === 'FURORA' ? 'VENDOR' : 'FURORA';
                   setViewingPet(null);
                   setTransferringPet(pet);
-                  setTargetOwner(pet.inventoryOwner === 'FURORA' ? 'VENDOR' : 'FURORA');
+                  setTargetOwner(nextOwner);
+                  setTargetVendorId(
+                    nextOwner === 'VENDOR' ? pet.vendorId || vendors[0]?.id || '' : ''
+                  );
                 }}
                 className="text-xs font-bold text-purple-700 hover:text-purple-800 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200"
               >

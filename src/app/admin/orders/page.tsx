@@ -710,7 +710,7 @@ function OrdersContent() {
           settledPayout += cost;
           settledCount += 1;
         } else if (
-          ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
+          ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
           o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
         ) {
           readyPayout += cost;
@@ -1333,14 +1333,27 @@ function OrdersContent() {
                           </button>
                         )}
 
-                        {/* 4. PET_ASSIGNED / VENDOR_ACCEPTED (Breeder accepted or in-stock Furora pet): Assign Delivery Agent & Clinic */}
-                        {((o.status === 'PET_ASSIGNED' || o.status === 'VENDOR_ACCEPTED') && !o.agentId) && (
+                        {/* 4. PET_ASSIGNED (Pet allocated + Breeder accepted): Assign Delivery Agent & Clinic */}
+                        {((o.status === 'PET_ASSIGNED' || (o.status === 'VENDOR_ACCEPTED' && Boolean(o.petId))) && !o.agentId) && (
                           <button
                             onClick={() => openAssignAgentModal(o)}
                             className="inline-flex items-center text-[11px] font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95 shadow-xs"
                           >
                             <Truck className="w-3 h-3 mr-1.5" /> Assign Agent &amp; Clinic
                           </button>
+                        )}
+                        {o.status === 'VENDOR_ACCEPTED' && !o.petId && !o.agentId && (
+                          <div className="inline-flex items-center gap-1.5">
+                            <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+                              Breeder Accepted • Needs Pet ID
+                            </span>
+                            <button
+                              onClick={() => openAllocateModal(o)}
+                              className="inline-flex items-center text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition"
+                            >
+                              Allocate Pet
+                            </button>
+                          </div>
                         )}
 
                         {/* 5. In-Transit Stages & Live Tracking Links */}
@@ -1777,6 +1790,7 @@ function OrdersContent() {
                 <input
                   type="number"
                   min="0"
+                  step="any"
                   value={createAdvancePaid}
                   onChange={(e) => setCreateAdvancePaid(e.target.value)}
                   placeholder="e.g. 15000 (amount received from customer)"

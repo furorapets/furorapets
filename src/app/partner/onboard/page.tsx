@@ -178,19 +178,23 @@ export default function PartnerOnboardPage() {
     if (e) e.preventDefault();
     setRegError('');
 
-    if (!regForm.kennelName.trim()) {
+    if (!resumeBanner && !regForm.kennelName.trim()) {
       setRegError('Please enter your Kennel / Facility name');
       return;
     }
-    if (!regForm.phone.trim() || regForm.phone.trim().length < 10) {
+    if (!resumeBanner && (!regForm.phone.trim() || regForm.phone.trim().length < 10)) {
       setRegError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    if (resumeBanner && regForm.phone.trim() && regForm.phone.trim().length < 10) {
+      setRegError('Mobile number must be at least 10 digits if entered');
       return;
     }
     if (!regForm.email.trim() || !regForm.email.includes('@')) {
       setRegError('Please enter a valid contact email address');
       return;
     }
-    if (!regForm.city.trim()) {
+    if (!resumeBanner && !regForm.city.trim()) {
       setRegError('Please enter your Kennel city/location');
       return;
     }
@@ -405,6 +409,7 @@ export default function PartnerOnboardPage() {
           tradeLicenseDoc: data.data.tradeLicenseDoc || '',
           vetAffiliationDoc: data.data.vetAffiliationDoc || '',
           otherDocs: Array.isArray(parsedOtherDocs) ? parsedOtherDocs : [],
+          bankDetailsDoc: data.data.bankDetailsDoc || '',
           bankAccountName: data.data.bankAccountName || data.data.name || '',
           bankName: data.data.bankName || '',
           accountNumber: data.data.bankAccountNumber || '',
@@ -412,6 +417,7 @@ export default function PartnerOnboardPage() {
           ethicalDeclaration: true,
           address: data.data.address || '',
           mapUrl: data.data.mapUrl || '',
+          hasSecondaryLocation: Boolean(data.data.secondaryAddress || data.data.secondaryMapUrl),
           secondaryAddress: data.data.secondaryAddress || '',
           secondaryMapUrl: data.data.secondaryMapUrl || '',
         }));
@@ -791,14 +797,14 @@ export default function PartnerOnboardPage() {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                Mobile Number <span className="text-rose-500">*</span>
+                                Mobile Number {!resumeBanner && <span className="text-rose-500">*</span>}
                               </label>
                               <div className="relative">
                                 <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                 <input
                                   type="tel"
-                                  required
-                                  placeholder="9876543210"
+                                  required={!resumeBanner}
+                                  placeholder={resumeBanner ? 'Optional (keep existing)' : '9876543210'}
                                   value={regForm.phone}
                                   onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
                                   className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
@@ -808,14 +814,14 @@ export default function PartnerOnboardPage() {
 
                             <div>
                               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                City / State <span className="text-rose-500">*</span>
+                                City / State {!resumeBanner && <span className="text-rose-500">*</span>}
                               </label>
                               <div className="relative">
                                 <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                 <input
                                   type="text"
-                                  required
-                                  placeholder="e.g. Pune, MH"
+                                  required={!resumeBanner}
+                                  placeholder={resumeBanner ? 'Optional (keep existing)' : 'e.g. Pune, MH'}
                                   value={regForm.city}
                                   onChange={(e) => setRegForm({ ...regForm, city: e.target.value })}
                                   className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-800 text-xs transition"
@@ -2263,31 +2269,41 @@ export default function PartnerOnboardPage() {
                   <div className="p-4 rounded-2xl bg-orange-50 border border-orange-300 text-xs text-orange-950 space-y-2">
                     <strong className="font-bold text-orange-900">Admin Document Feedback:</strong>
                     <p className="whitespace-pre-wrap">{trackResult.onboardingNotes}</p>
-                    <button
-                      onClick={() => {
-                        if (trackResult.phone && trackResult.email) {
-                          setRegisteredVendor(trackResult);
-                          setPageMode('WIZARD');
-                          setWizardStep(1);
-                        } else {
-                          if (trackEmail.includes('@')) {
-                            setRegForm((prev) => ({
-                              ...prev,
-                              email: trackEmail.trim(),
-                              kennelName: trackResult.name || prev.kennelName,
-                            }));
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        onClick={() => {
+                          if (trackResult.phone && trackResult.email) {
+                            setRegisteredVendor(trackResult);
+                            setPageMode('WIZARD');
+                            setWizardStep(1);
+                          } else {
+                            if (trackEmail.includes('@')) {
+                              setRegForm((prev) => ({
+                                ...prev,
+                                email: trackEmail.trim(),
+                                kennelName: trackResult.name || prev.kennelName,
+                              }));
+                            }
+                            setResumeBanner(
+                              `Verify your Email OTP below to securely unlock and update flagged compliance documents for ${trackResult.name || trackEmail}.`
+                            );
+                            setPageMode('LANDING');
                           }
-                          setResumeBanner(
-                            `Verify your Email OTP below to securely unlock and update flagged compliance documents for ${trackResult.name || trackEmail}.`
-                          );
-                          setPageMode('LANDING');
-                        }
-                      }}
-                      className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold transition flex items-center gap-1.5"
-                    >
-                      <span>{trackResult.phone ? 'Update Flagged Documents Now' : 'Verify Email & Resume Application'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                        }}
+                        className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold transition flex items-center gap-1.5"
+                      >
+                        <span>{trackResult.phone ? 'Update Flagged Documents Now' : 'Verify Email & Resume Application'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      {!trackResult.phone && (
+                        <Link
+                          href="/login"
+                          className="px-3.5 py-2 bg-white border border-orange-300 text-orange-900 hover:bg-orange-100 rounded-xl font-bold transition"
+                        >
+                          Already have a password? Sign in
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -2295,31 +2311,41 @@ export default function PartnerOnboardPage() {
                   <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
                     <p className="font-bold">Registration in Progress</p>
                     <p className="mt-0.5">Please upload your compliance documents to submit for approval.</p>
-                    <button
-                      onClick={() => {
-                        if (trackResult.phone && trackResult.email) {
-                          setRegisteredVendor(trackResult);
-                          setPageMode('WIZARD');
-                          setWizardStep(1);
-                        } else {
-                          if (trackEmail.includes('@')) {
-                            setRegForm((prev) => ({
-                              ...prev,
-                              email: trackEmail.trim(),
-                              kennelName: trackResult.name || prev.kennelName,
-                            }));
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => {
+                          if (trackResult.phone && trackResult.email) {
+                            setRegisteredVendor(trackResult);
+                            setPageMode('WIZARD');
+                            setWizardStep(1);
+                          } else {
+                            if (trackEmail.includes('@')) {
+                              setRegForm((prev) => ({
+                                ...prev,
+                                email: trackEmail.trim(),
+                                kennelName: trackResult.name || prev.kennelName,
+                              }));
+                            }
+                            setResumeBanner(
+                              `Complete quick registration & Email OTP verification below to unlock document upload for ${trackResult.name || trackEmail}.`
+                            );
+                            setPageMode('LANDING');
                           }
-                          setResumeBanner(
-                            `Complete quick registration & Email OTP verification below to unlock document upload for ${trackResult.name || trackEmail}.`
-                          );
-                          setPageMode('LANDING');
-                        }
-                      }}
-                      className="mt-3 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold transition flex items-center gap-1.5"
-                    >
-                      <span>{trackResult.phone ? 'Continue Filling Documents' : 'Verify Email & Continue'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                        }}
+                        className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold transition flex items-center gap-1.5"
+                      >
+                        <span>{trackResult.phone ? 'Continue Filling Documents' : 'Verify Email & Continue'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      {!trackResult.phone && (
+                        <Link
+                          href="/login"
+                          className="px-3.5 py-2 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 rounded-xl font-bold transition"
+                        >
+                          Already have a password? Sign in
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

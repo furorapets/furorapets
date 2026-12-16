@@ -203,7 +203,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       });
 
       if (refundRequested || tag) {
-        notifyAdminOrderOverwrite({
+        await notifyAdminOrderOverwrite({
           orderId: existingOrder.orderId,
           actorName: `${user.name || 'Sales Executive'} (${user.role})`,
           changesSummary: [
@@ -425,7 +425,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       });
 
       if (updated.vendorId) {
-        notifyAdminAndBreederStage({
+        await notifyAdminAndBreederStage({
           orderId: existingOrder.orderId,
           stageTitle: 'Delivery Agent Accepted & En Route to Breeder Kennel',
           stageBadge: 'AGENT EN ROUTE',
@@ -489,7 +489,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       });
 
       if (updated.vendorId) {
-        notifyAdminAndBreederStage({
+        await notifyAdminAndBreederStage({
           orderId: existingOrder.orderId,
           stageTitle: 'Operations Agent Arrived at Breeder Area for Pickup',
           stageBadge: 'ARRIVED AT BREEDER',
@@ -524,6 +524,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         );
       }
 
+      const clinicRecord = clinicId
+        ? await prisma.clinic.findUnique({ where: { id: String(clinicId) } })
+        : null;
+
       const updated = await prisma.$transaction(async (tx) => {
         if (existingOrder.petId) {
           await tx.pet.update({
@@ -536,8 +540,17 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
           data: {
             status: 'MEDICAL_CHECK',
             estimatedDeliveryTime: body.estimatedDeliveryTime || 'ARRIVED_AT_CLINIC',
+            ...(clinicRecord
+              ? {
+                  clinicId: clinicRecord.id,
+                  vetClinicName: clinicRecord.name,
+                  vetDoctorName: existingOrder.vetDoctorName || clinicRecord.doctorName || null,
+                  clinicAddress: clinicRecord.address,
+                  clinicMapUrl: clinicRecord.mapUrl || null,
+                }
+              : {}),
           },
-          include: { pet: true, vendor: true, agent: true, breed: true },
+          include: { pet: true, vendor: true, agent: true, breed: true, clinic: true },
         });
       });
 
@@ -547,11 +560,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         action: 'AGENT_ARRIVED_AT_CLINIC',
         fromState: existingOrder.status,
         toState: 'MEDICAL_CHECK',
-        metadata: { agentId: user.id, clinicName: updated.vetClinicName },
+        metadata: { agentId: user.id, clinicName: updated.vetClinicName, clinicId: updated.clinicId },
       });
 
       if (updated.vendorId) {
-        notifyAdminAndBreederStage({
+        await notifyAdminAndBreederStage({
           orderId: existingOrder.orderId,
           stageTitle: 'Pet Arrived & Checked In at Veterinary Clinic Area',
           stageBadge: 'AT MEDICAL CLINIC',
@@ -832,7 +845,15 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (body.paymentStatus !== undefined) updateData.paymentStatus = body.paymentStatus;
       if (body.paymentMode !== undefined) updateData.paymentMode = body.paymentMode;
       if (body.advancePaid !== undefined) {
-        updateData.advancePaid = body.advancePaid === '' || body.advancePaid === null ? null : Number(body.advancePaid);
+        if (body.advancePaid === '' || body.advancePaid === null) {
+          updateData.advancePaid = null;
+        } else {
+          const parsedAdvance = Number(body.advancePaid);
+          if (!Number.isFinite(parsedAdvance) || parsedAdvance < 0) {
+            return NextResponse.json({ error: 'Please enter a valid non-negative advance amount.' }, { status: 400 });
+          }
+          updateData.advancePaid = parsedAdvance;
+        }
       }
       if (body.orderSource !== undefined) updateData.orderSource = body.orderSource;
       if (body.adCampaign !== undefined) updateData.adCampaign = body.adCampaign ? String(body.adCampaign).trim() : null;
@@ -860,7 +881,15 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         updateData.refundedAt = null;
       } else {
         if (body.refundAmount !== undefined) {
-          updateData.refundAmount = body.refundAmount === '' || body.refundAmount === null ? null : Number(body.refundAmount);
+          if (body.refundAmount === '' || body.refundAmount === null) {
+            updateData.refundAmount = null;
+          } else {
+            const parsedRefund = Number(body.refundAmount);
+            if (!Number.isFinite(parsedRefund) || parsedRefund < 0) {
+              return NextResponse.json({ error: 'Please enter a valid non-negative refund amount.' }, { status: 400 });
+            }
+            updateData.refundAmount = parsedRefund;
+          }
         }
         if (body.refundRef !== undefined) updateData.refundRef = body.refundRef ? String(body.refundRef).trim() : null;
         if (body.refundReason !== undefined) updateData.refundReason = body.refundReason ? String(body.refundReason).trim() : null;
@@ -981,7 +1010,15 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (user.role !== 'ADMIN') {
         return NextResponse.json({ error: 'Only Admin can settle or overwrite vendor payouts' }, { status: 403 });
       }
-      const allowedPayoutStatuses = new Set(['UNASSIGNED', 'PENDING_PICKUP', 'ELIGIBLE_FOR_PAYOUT', 'SETTLED', 'REFUNDED']);
+      const allowedPayoutStatuses = new Set([
+        'UNASSIGNED',
+        'PENDING_PICKUP',
+        'HELD_IN_ESCROW',
+        'ELIGIBLE_FOR_PAYOUT',
+        'APPROVED_FOR_PAYOUT',
+        'SETTLED',
+        'REFUNDED',
+      ]);
       if (!allowedPayoutStatuses.has(body.vendorPayoutStatus)) {
         return NextResponse.json({ error: `Invalid vendorPayoutStatus '${body.vendorPayoutStatus}'` }, { status: 400 });
       }

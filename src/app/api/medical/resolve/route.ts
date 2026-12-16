@@ -28,6 +28,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'orderId and decision are required' }, { status: 400 });
     }
 
+    let parsedProcurementCost: number | undefined = undefined;
+    if (procurementCost !== undefined && procurementCost !== '' && procurementCost !== null) {
+      parsedProcurementCost = Number(procurementCost);
+      if (!Number.isFinite(parsedProcurementCost) || parsedProcurementCost < 0) {
+        return NextResponse.json({ error: 'Please enter a valid non-negative procurement amount.' }, { status: 400 });
+      }
+    }
+
+    let parsedRefundAmount: number | undefined = undefined;
+    if (refundAmount !== undefined && refundAmount !== '' && refundAmount !== null) {
+      parsedRefundAmount = Number(refundAmount);
+      if (!Number.isFinite(parsedRefundAmount) || parsedRefundAmount < 0) {
+        return NextResponse.json({ error: 'Please enter a valid non-negative refund amount.' }, { status: 400 });
+      }
+    }
+
     const updatedOrder = await resolveMedicalFailure({
       orderId,
       adminId: admin.id,
@@ -35,8 +51,8 @@ export async function POST(req: NextRequest) {
       newPetId,
       newVendorId,
       newAgentId,
-      procurementCost: procurementCost !== undefined && procurementCost !== '' ? Number(procurementCost) : undefined,
-      refundAmount: refundAmount !== undefined && refundAmount !== '' ? Number(refundAmount) : undefined,
+      procurementCost: parsedProcurementCost,
+      refundAmount: parsedRefundAmount,
       refundRef,
       refundProofUrl,
       notes,

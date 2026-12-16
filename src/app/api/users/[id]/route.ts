@@ -297,6 +297,12 @@ export async function DELETE(
           select: {
             agentOrders: true,
             vendorOrders: true,
+            customerOrders: true,
+            vendorPets: true,
+            petsCreated: true,
+            uploadedDocuments: true,
+            inspectionRecords: true,
+            deliveryRecords: true,
           },
         },
       },
@@ -309,11 +315,21 @@ export async function DELETE(
       );
     }
 
-    if (existing._count.agentOrders > 0 || existing._count.vendorOrders > 0) {
+    const totalLinked =
+      existing._count.agentOrders +
+      existing._count.vendorOrders +
+      existing._count.customerOrders +
+      existing._count.vendorPets +
+      existing._count.petsCreated +
+      existing._count.uploadedDocuments +
+      existing._count.inspectionRecords +
+      existing._count.deliveryRecords;
+
+    if (totalLinked > 0) {
       return NextResponse.json(
         {
           success: false,
-          error: `Cannot delete user with ${existing._count.agentOrders + existing._count.vendorOrders} linked operational orders. Reassign orders first or deactivate account.`,
+          error: `Cannot delete user with ${totalLinked} linked operational records (orders, pets, inspections, deliveries, or documents). Deactivate or reassign records first.`,
         },
         { status: 400 }
       );

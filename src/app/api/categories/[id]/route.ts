@@ -59,7 +59,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
         breeds: true,
         orders: true,
         pets: {
-          include: { order: true, medicalRecords: true },
+          include: { order: true, medicalRecords: true, inspections: true, deliveryRecord: true },
         },
       },
     });
@@ -76,8 +76,10 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
       );
     }
 
-    // Protect pets with customer history
-    const hasHistory = category.pets.some(p => !!p.order || p.medicalRecords.length > 0);
+    // Protect pets with customer/ops history
+    const hasHistory = category.pets.some(
+      (p) => !!p.order || p.medicalRecords.length > 0 || p.inspections.length > 0 || !!p.deliveryRecord
+    );
     if (hasHistory) {
       return NextResponse.json(
         { error: 'Cannot delete category because some pets have order or medical history. You can deactivate it instead.' },

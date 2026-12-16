@@ -75,6 +75,7 @@ export async function GET(req: NextRequest) {
           },
         },
         agent: { select: { id: true, name: true, email: true, phone: true, assignedHub: true } },
+        clinic: { select: { id: true, name: true, address: true, mapUrl: true, doctorName: true, phone: true } },
         documents: {
           select: {
             id: true,
@@ -260,6 +261,21 @@ export async function POST(req: NextRequest) {
     const resolvedCreatorName =
       user?.name || (orderSource === 'WOOCOMMERCE' ? 'WooCommerce Web Store' : 'Website / Direct Customer');
 
+    const parsedAdvancePaid =
+      advancePaid !== undefined && advancePaid !== '' && advancePaid !== null
+        ? Number(advancePaid)
+        : undefined;
+    if (parsedAdvancePaid !== undefined && (!Number.isFinite(parsedAdvancePaid) || parsedAdvancePaid < 0)) {
+      return NextResponse.json({ error: 'Please enter a valid non-negative advance payment amount.' }, { status: 400 });
+    }
+    const parsedProcCost =
+      body.procurementCost !== undefined && body.procurementCost !== '' && body.procurementCost !== null
+        ? Number(body.procurementCost)
+        : undefined;
+    if (parsedProcCost !== undefined && (!Number.isFinite(parsedProcCost) || parsedProcCost < 0)) {
+      return NextResponse.json({ error: 'Please enter a valid non-negative procurement amount.' }, { status: 400 });
+    }
+
     const order = await createOrder({
       customerId: resolvedCustomer.customerId,
       customerName,
@@ -271,7 +287,7 @@ export async function POST(req: NextRequest) {
       paymentStatus,
       orderSource,
       adCampaign,
-      advancePaid: advancePaid ? Number(advancePaid) : undefined,
+      advancePaid: parsedAdvancePaid,
       paymentMode,
       petId: body.petId,
       createdById: user?.id || null,
@@ -294,8 +310,8 @@ export async function POST(req: NextRequest) {
         updateData.status = 'VENDOR_ASSIGNED';
       }
     }
-    if (isAdmin && body.procurementCost) {
-      updateData.procurementCost = Number(body.procurementCost);
+    if (isAdmin && parsedProcCost !== undefined) {
+      updateData.procurementCost = parsedProcCost;
       updateData.vendorPayoutStatus = 'PENDING_PICKUP';
     }
     if (isAdmin && body.agentId) {

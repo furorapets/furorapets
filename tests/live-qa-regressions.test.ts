@@ -5,6 +5,11 @@ import { generateQrAccessToken } from '../src/lib/qr-auth';
 import { GET as getRecordHandler } from '../src/app/api/records/[orderId]/route';
 import { GET as getVendorQrHandler } from '../src/app/api/vendor/qr-record/[id]/route';
 import { POST as sendDeliveryOtpHandler } from '../src/app/api/delivery/send-otp/route';
+import { PUT as putInspectionHandler } from '../src/app/api/inspection/route';
+import { PUT as putMedicalHandler } from '../src/app/api/medical/route';
+import { PUT as putOrderHandler } from '../src/app/api/orders/[id]/route';
+import { DELETE as deletePetHandler } from '../src/app/api/pets/[id]/route';
+import { DELETE as deleteUserHandler } from '../src/app/api/users/[id]/route';
 import { checkRateLimit, resetRateLimit } from '../src/lib/rate-limiter';
 import { TestSuiteContext } from './helpers/test-fixtures';
 
@@ -138,5 +143,231 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
     expect(res.status).toBe(200);
 
     expect(checkRateLimit(`delivery_otp_verify:${testOrder.id}`, 5, 10 * 60 * 1000).allowed).toBe(true);
+  });
+
+  it('allows assigned agent Stage 2/3 PUT updates on active orders and blocks unassigned/completed orders', async () => {
+    const stagePet = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Female',
+      colour: 'Cream',
+    });
+
+    const stageOrder = await createOrder({
+      customerId: ctx.customer1.id,
+      customerName: 'QA Stage Put',
+      customerContact: '9876500002',
+      deliveryAddress: '10 Anna Nagar, Chennai',
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
+      productOrPackage: 'Companion Package',
+    });
+    ctx.trackOrder(stageOrder.id);
+
+    await prisma.order.update({
+      where: { id: stageOrder.id },
+      data: {
+        status: 'PICKUP_ACCEPTED',
+        vendorId: ctx.vendor1.id,
+        vendorAccepted: true,
+        agentId: ctx.agent1.id,
+        petId: stagePet.id,
+        clinicId,
+      },
+    });
+
+    await prisma.inspectionRecord.create({
+      data: {
+        orderId: stageOrder.id,
+        petId: stagePet.id,
+        agentId: ctx.agent1.id,
+        photos: JSON.stringify(['https://r2.example.com/pickup1.png']),
+        notes: 'Initial pickup',
+        physicalCondition: 'Healthy',
+        result: 'ACCEPT',
+      },
+    });
+
+    await prisma.medicalRecord.create({
+      data: {
+        orderId: stageOrder.id,
+        petId: stagePet.id,
+        result: 'APPROVED',
+        proofDocs: JSON.stringify(['https://r2.example.com/med-cert-stage.pdf']),
+      },
+    });
+
+    const inspOkReq = ctx.authRequest(
+      'http://localhost:3000/api/inspection',
+      'PUT',
+      {
+        orderId: stageOrder.id,
+        result: 'ACCEPT',
+        notes: 'Updated Stage 2 proof',
+        photos: ['https://r2.example.com/pickup2.png'],
+      },
+      ctx.agent1
+    );
+    const inspOkRes = await putInspectionHandler(inspOkReq);
+    expect(inspOkRes.status).toBe(200);
+
+    const inspOtherRes = await putInspectionHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/inspection',
+        'PUT',
+        { orderId: stageOrder.id, result: 'ACCEPT', notes: 'Hijack' },
+        ctx.agent2
+      )
+    );
+    expect(inspOtherRes.status).toBe(403);
+
+    const medOkRes = await putMedicalHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/medical',
+        'PUT',
+        {
+          orderId: stageOrder.id,
+          result: 'APPROVED',
+          clinicId,
+          vetDoctorName: 'Dr. Stage Updated',
+          parvoTestResult: 'NEGATIVE',
+          distemperTestResult: 'NEGATIVE',
+          coronaTestResult: 'NEGATIVE',
+          medicalNotes: 'All negative verified',
+          proofDocs: ['https://r2.example.com/med-cert-stage.pdf'],
+        },
+        ctx.agent1
+      )
+    );
+    expect(medOkRes.status).toBe(200);
+
+    const medOtherRes = await putMedicalHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/medical',
+        'PUT',
+        { orderId: stageOrder.id, result: 'APPROVED', vetDoctorName: 'Hijack' },
+        ctx.agent2
+      )
+    );
+    expect(medOtherRes.status).toBe(403);
+
+    await prisma.order.update({
+      where: { id: stageOrder.id },
+      data: { status: 'DELIVERY_COMPLETED' },
+    });
+
+    const inspLockedRes = await putInspectionHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/inspection',
+        'PUT',
+        { orderId: stageOrder.id, result: 'ACCEPT', notes: 'Late Stage 2 edit' },
+        ctx.agent1
+      )
+    );
+    expect(inspLockedRes.status).toBe(400);
+
+    const medLockedRes = await putMedicalHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/medical',
+        'PUT',
+        { orderId: stageOrder.id, result: 'APPROVED', vetDoctorName: 'Late Edit' },
+        ctx.agent1
+      )
+    );
+    expect(medLockedRes.status).toBe(400);
+  });
+
+  it('hydrates clinicId on AGENT_ARRIVE_CLINIC and accepts HELD_IN_ESCROW / APPROVED_FOR_PAYOUT via ADMIN_OVERWRITE', async () => {
+    const clinicPet = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Male',
+      colour: 'Fawn',
+    });
+
+    const clinicWithMap = await prisma.clinic.create({
+      data: {
+        name: 'Hydration Clinic',
+        address: '99 Vet Blvd, Chennai',
+        mapUrl: 'https://maps.google.com/?q=HydrationClinic',
+        doctorName: 'Dr. Clinic Hydrate',
+        active: true,
+      },
+    });
+
+    const clinicOrder = await createOrder({
+      customerId: ctx.customer1.id,
+      customerName: 'QA Clinic Hydrate',
+      customerContact: '9876500003',
+      deliveryAddress: '11 Besant Nagar, Chennai',
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
+      productOrPackage: 'Companion Package',
+    });
+    ctx.trackOrder(clinicOrder.id);
+
+    try {
+      await prisma.order.update({
+        where: { id: clinicOrder.id },
+        data: {
+          status: 'PICKUP_ACCEPTED',
+          vendorId: ctx.vendor1.id,
+          vendorAccepted: true,
+          agentId: ctx.agent1.id,
+          petId: clinicPet.id,
+        },
+      });
+
+      const arriveRes = await putOrderHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${clinicOrder.id}`,
+          'PUT',
+          {
+            action: 'AGENT_ARRIVE_CLINIC',
+            clinicId: clinicWithMap.id,
+          },
+          ctx.agent1
+        ),
+        { params: { id: clinicOrder.id } }
+      );
+      expect(arriveRes.status).toBe(200);
+      const arriveBody = await arriveRes.json();
+      expect(arriveBody.data.status).toBe('MEDICAL_CHECK');
+      expect(arriveBody.data.clinicId).toBe(clinicWithMap.id);
+      expect(arriveBody.data.vetClinicName).toBe('Hydration Clinic');
+      expect(arriveBody.data.clinicMapUrl).toBe('https://maps.google.com/?q=HydrationClinic');
+
+      for (const payoutStatus of ['HELD_IN_ESCROW', 'APPROVED_FOR_PAYOUT'] as const) {
+        const overwriteRes = await putOrderHandler(
+          ctx.authRequest(
+            `http://localhost:3000/api/orders/${clinicOrder.id}`,
+            'PUT',
+            { vendorPayoutStatus: payoutStatus },
+            ctx.admin
+          ),
+          { params: { id: clinicOrder.id } }
+        );
+        expect(overwriteRes.status).toBe(200);
+        const overwriteBody = await overwriteRes.json();
+        expect(overwriteBody.data.vendorPayoutStatus).toBe(payoutStatus);
+      }
+    } finally {
+      await prisma.order.update({ where: { id: clinicOrder.id }, data: { clinicId: null } }).catch(() => {});
+      await prisma.clinic.delete({ where: { id: clinicWithMap.id } }).catch(() => {});
+    }
+  });
+
+  it('returns 400 (not 500) on foreign-key DELETE conflicts for linked pets and active agents', async () => {
+    const petDelRes = await deletePetHandler(
+      ctx.authRequest(`http://localhost:3000/api/pets/${testPet.id}`, 'DELETE', undefined, ctx.admin),
+      { params: { id: testPet.id } }
+    );
+    expect(petDelRes.status).toBe(400);
+
+    const userDelRes = await deleteUserHandler(
+      ctx.authRequest(`http://localhost:3000/api/users/${ctx.agent1.id}`, 'DELETE', undefined, ctx.admin),
+      { params: Promise.resolve({ id: ctx.agent1.id }) }
+    );
+    expect(userDelRes.status).toBe(400);
   });
 });

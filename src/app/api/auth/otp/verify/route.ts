@@ -64,11 +64,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const kennelName = registrationData?.kennelName || registrationData?.name || 'Verified Kennel';
-    const contactName = registrationData?.contactName || '';
-    const fullName = contactName.trim()
-      ? `${kennelName.trim()} (${contactName.trim()})`
-      : kennelName.trim();
+    const rawKennelName = registrationData?.kennelName ? registrationData.kennelName.trim() : '';
+    const contactName = registrationData?.contactName ? registrationData.contactName.trim() : '';
+    const providedName = rawKennelName
+      ? (contactName ? `${rawKennelName} (${contactName})` : rawKennelName)
+      : (registrationData?.name ? registrationData.name.trim() : '');
+    const fullName = providedName || 'Verified Kennel';
     const phone = registrationData?.phone ? registrationData.phone.trim() : null;
     const city = registrationData?.city ? registrationData.city.trim() : '';
     const streetAddress = registrationData?.address ? registrationData.address.trim() : '';
@@ -126,8 +127,8 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      // Send welcome email asynchronously
-      sendVendorWelcomeEmail(partner.email, partner.name).catch((err) =>
+      // Await welcome email cleanly so serverless execution does not terminate before SMTP resolves
+      await sendVendorWelcomeEmail(partner.email, partner.name).catch((err) =>
         console.error('Failed to dispatch welcome email:', err.message)
       );
     } else {
@@ -135,7 +136,7 @@ export async function POST(req: NextRequest) {
       partner = await prisma.user.update({
         where: { id: partner.id },
         data: {
-          name: fullName || partner.name,
+          name: providedName || partner.name,
           phone: phone || partner.phone,
           address: formattedAddress || partner.address,
           ...(desiredUsername ? { username: desiredUsername } : {}),

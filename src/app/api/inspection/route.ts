@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
 import { assertRole, rbacErrorResponse } from '@/lib/rbac';
+import prisma from '@/lib/prisma';
 import { submitPickupInspection, overwritePickupInspection } from '@/lib/inspection-service';
 
 export const dynamic = 'force-dynamic';
@@ -67,10 +67,10 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// PUT /api/inspection - Admin Overwrite pickup inspection record, photos, microchip, and notes
+// PUT /api/inspection - Admin Overwrite OR assigned Delivery Agent update of pickup inspection docs/photos
 export async function PUT(req: NextRequest) {
   try {
-    const admin = await assertRole(req, ['ADMIN']);
+    const actor = await assertRole(req, ['ADMIN', 'DELIVERY_AGENT']);
     const body = await req.json();
 
     const {
@@ -94,10 +94,32 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    if (actor.role === 'DELIVERY_AGENT') {
+      const orderRecord = await prisma.order.findFirst({
+        where: { OR: [{ id: orderId }, { orderId }] },
+        select: { agentId: true, status: true },
+      });
+      if (!orderRecord) {
+        return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
+      }
+      if (orderRecord.agentId !== actor.id) {
+        return NextResponse.json(
+          { success: false, error: 'Unauthorized: Order is not assigned to your delivery account' },
+          { status: 403 }
+        );
+      }
+      if (['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(orderRecord.status)) {
+        return NextResponse.json(
+          { success: false, error: `Cannot update inspection documents once order is '${orderRecord.status}'.` },
+          { status: 400 }
+        );
+      }
+    }
+
     const inspection = await overwritePickupInspection({
       orderId,
       inspectionId,
-      actorId: admin.id,
+      actorId: actor.id,
       photos,
       video,
       notes,
@@ -106,13 +128,16 @@ export async function PUT(req: NextRequest) {
       failureReason,
       documents,
       microchipNumber,
-      targetOrderStatus,
+      targetOrderStatus: actor.role === 'ADMIN' ? targetOrderStatus : undefined,
     });
 
     return NextResponse.json({
       success: true,
       data: inspection,
-      message: 'Pickup inspection record overwritten by Admin',
+      message:
+        actor.role === 'ADMIN'
+          ? 'Pickup inspection record overwritten by Admin'
+          : 'Kennel pickup inspection and compliance documents updated cleanly.',
     });
   } catch (error: any) {
     if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {

@@ -212,7 +212,7 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
       (order.customerContact?.includes('@') ? order.customerContact : null) ||
       (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in') ? order.customer.email : null);
     if (customerEmail) {
-      sendCustomerPetReassignedEmail({
+      await sendCustomerPetReassignedEmail({
         customerEmail,
         customerName: order.customerName,
         orderId: order.orderId,
@@ -408,7 +408,7 @@ export async function overwritePickupInspection(input: OverwriteInspectionInput)
 
   await notifyAdminOrderOverwrite({
     orderId: order.orderId,
-    actorName: 'Admin HQ',
+    actorName: order.agentId === input.actorId ? 'Delivery Agent' : 'Admin HQ',
     changesSummary: [
       `Pickup inspection overwritten to ${input.result} (Order Status: ${inspection.resolvedStatus})`,
       input.failureReason ? `Reason: ${input.failureReason}` : 'Inspection evidence synchronized.',

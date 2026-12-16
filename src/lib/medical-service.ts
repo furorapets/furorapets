@@ -19,6 +19,7 @@ import {
 export interface SubmitMedicalInput {
   orderId: string;
   petId?: string;
+  clinicId?: string | null;
   actorId: string;
   result: 'APPROVED' | 'FAILED';
   reason?: string | null;
@@ -73,6 +74,10 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
     throw new Error('Cannot approve medical clearance when Parvo, Corona, or Distemper screen is POSITIVE.');
   }
 
+  const clinicPreset = input.clinicId
+    ? await prisma.clinic.findUnique({ where: { id: String(input.clinicId) } })
+    : null;
+
   const result = await prisma.$transaction(async (tx) => {
     // 1. Create Medical Record
     const medRecord = await tx.medicalRecord.create({
@@ -119,14 +124,16 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
         data: { status: 'MEDICAL_APPROVED' },
       });
 
-      const resolvedClinicName = input.vetClinicName?.trim() || order.vetClinicName || null;
-      const resolvedDoctorName = input.vetDoctorName?.trim() || order.vetDoctorName || null;
+      const resolvedClinicName = input.vetClinicName?.trim() || clinicPreset?.name || order.vetClinicName || null;
+      const resolvedDoctorName = input.vetDoctorName?.trim() || clinicPreset?.doctorName || order.vetDoctorName || null;
 
       const updatedOrder = await tx.order.update({
         where: { id: order.id },
         data: {
           status: 'MEDICAL_APPROVED',
           medicalCertUrl: input.proofDocs?.[0] || order.medicalCertUrl || null,
+          ...(input.clinicId ? { clinicId: input.clinicId } : {}),
+          ...(clinicPreset ? { clinicAddress: clinicPreset.address, clinicMapUrl: clinicPreset.mapUrl || null } : {}),
           ...(resolvedClinicName ? { vetClinicName: resolvedClinicName } : {}),
           ...(resolvedDoctorName ? { vetDoctorName: resolvedDoctorName } : {}),
           estimatedDeliveryTime: 'CLINICALLY_CLEARED',
@@ -158,14 +165,14 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
   });
 
   if (input.result === 'APPROVED') {
-    generatePetCertificate(order.id).catch(() => {});
+    await generatePetCertificate(order.id).catch(() => {});
   } else {
     const targetCustomerEmail =
       order.customerEmail ||
       (order.customerContact?.includes('@') ? order.customerContact : null) ||
       (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in') ? order.customer.email : null);
     if (targetCustomerEmail) {
-      sendCustomerPetReassignedEmail({
+      await sendCustomerPetReassignedEmail({
         customerEmail: targetCustomerEmail,
         customerName: order.customerName,
         orderId: order.orderId,
@@ -405,63 +412,61 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
         },
       });
 
-      if (order.vendorId && finalReassigned.vendorId && order.vendorId !== finalReassigned.vendorId) {
-        notifyOrderReverted({
+      await Promise.allSettled([
+        order.vendorId && finalReassigned.vendorId && order.vendorId !== finalReassigned.vendorId
+          ? notifyOrderReverted({
+              orderId: order.orderId,
+              breedName: order.breed?.name || 'Companion Animal',
+              revertTargetLabel: 'Reassigned Replacement Pet to Alternate Breeder',
+              previousVendorId: order.vendorId,
+              notifyVendor: true,
+              notifyAgent: false,
+            })
+          : Promise.resolve(),
+        finalReassigned.vendorId
+          ? notifyOrderAssignedDual({
+              vendorId: finalReassigned.vendorId,
+              orderId: order.orderId,
+              breedName: order.breed?.name || 'Companion Animal',
+              procurementCost: finalReassigned.procurementCost,
+              preferredGender: order.preferredGender,
+              preferredColour: order.preferredColour,
+            })
+          : Promise.resolve(),
+        input.newAgentId !== undefined && finalReassigned.agentId !== order.agentId
+          ? notifyAgentDispatchChange({
+              orderId: order.orderId,
+              breedName: order.breed?.name || 'Companion Animal',
+              petIdLabel: finalReassigned.pet?.petId || null,
+              newAgentId: finalReassigned.agentId,
+              previousAgentId: order.agentId,
+              vendorName: finalReassigned.vendor?.name || null,
+              vendorAddress: finalReassigned.vendor?.address || null,
+              vendorMapUrl: finalReassigned.vendor?.mapUrl || null,
+              clinicName: finalReassigned.vetClinicName || null,
+              clinicAddress: finalReassigned.clinicAddress || null,
+              clinicMapUrl: finalReassigned.clinicMapUrl || null,
+            })
+          : Promise.resolve(),
+        targetCustomerEmail
+          ? sendCustomerPetReassignedEmail({
+              customerEmail: targetCustomerEmail,
+              customerName: order.customerName,
+              orderId: order.orderId,
+              breedName: order.breed?.name || 'Companion Animal',
+              petIdLabel: finalReassigned.pet?.petId || null,
+            })
+          : Promise.resolve(),
+        notifyAdminOrderOverwrite({
           orderId: order.orderId,
-          breedName: order.breed?.name || 'Companion Animal',
-          revertTargetLabel: 'Reassigned Replacement Pet to Alternate Breeder',
-          previousVendorId: order.vendorId,
-          notifyVendor: true,
-          notifyAgent: false,
-        }).catch(() => {});
-      }
-
-      if (finalReassigned.vendorId) {
-        notifyOrderAssignedDual({
-          vendorId: finalReassigned.vendorId,
-          orderId: order.orderId,
-          breedName: order.breed?.name || 'Companion Animal',
-          procurementCost: finalReassigned.procurementCost,
-          preferredGender: order.preferredGender,
-          preferredColour: order.preferredColour,
-        }).catch(() => {});
-      }
-
-      if (input.newAgentId !== undefined && finalReassigned.agentId !== order.agentId) {
-        notifyAgentDispatchChange({
-          orderId: order.orderId,
-          breedName: order.breed?.name || 'Companion Animal',
-          petIdLabel: finalReassigned.pet?.petId || null,
-          newAgentId: finalReassigned.agentId,
-          previousAgentId: order.agentId,
-          vendorName: finalReassigned.vendor?.name || null,
-          vendorAddress: finalReassigned.vendor?.address || null,
-          vendorMapUrl: finalReassigned.vendor?.mapUrl || null,
-          clinicName: finalReassigned.vetClinicName || null,
-          clinicAddress: finalReassigned.clinicAddress || null,
-          clinicMapUrl: finalReassigned.clinicMapUrl || null,
-        }).catch(() => {});
-      }
-
-      if (targetCustomerEmail) {
-        sendCustomerPetReassignedEmail({
-          customerEmail: targetCustomerEmail,
-          customerName: order.customerName,
-          orderId: order.orderId,
-          breedName: order.breed?.name || 'Companion Animal',
-          petIdLabel: finalReassigned.pet?.petId || null,
-        }).catch(() => {});
-      }
-
-      notifyAdminOrderOverwrite({
-        orderId: order.orderId,
-        actorName: 'Admin HQ Recovery',
-        changesSummary: [
-          `Failed order resolved cleanly via replacement pet ${finalReassigned.pet?.petId || ''}`,
-          `Updated Order Status: ${order.status} -> ${finalReassigned.status}`,
-          input.notes ? `Resolution Note: ${input.notes}` : 'Previous failed pet returned to Breeder inventory (RETURNED).',
-        ],
-      }).catch(() => {});
+          actorName: 'Admin HQ Recovery',
+          changesSummary: [
+            `Failed order resolved cleanly via replacement pet ${finalReassigned.pet?.petId || ''}`,
+            `Updated Order Status: ${order.status} -> ${finalReassigned.status}`,
+            input.notes ? `Resolution Note: ${input.notes}` : 'Previous failed pet returned to Breeder inventory (RETURNED).',
+          ],
+        }),
+      ]);
 
       return finalReassigned;
     }
@@ -547,55 +552,53 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       },
     });
 
-    if (order.vendorId && order.vendorId !== updated.vendorId) {
-      notifyOrderReverted({
+    await Promise.allSettled([
+      order.vendorId && order.vendorId !== updated.vendorId
+        ? notifyOrderReverted({
+            orderId: order.orderId,
+            breedName: order.breed?.name || 'Companion Animal',
+            revertTargetLabel: 'Reassigned to Another Breeder After Failed Check',
+            previousVendorId: order.vendorId,
+            notifyVendor: true,
+            notifyAgent: false,
+          })
+        : Promise.resolve(),
+      order.agentId
+        ? notifyAgentDispatchChange({
+            orderId: order.orderId,
+            breedName: order.breed?.name || 'Companion Animal',
+            newAgentId: null,
+            previousAgentId: order.agentId,
+          })
+        : Promise.resolve(),
+      updated.vendorId
+        ? notifyOrderAssignedDual({
+            vendorId: updated.vendorId,
+            orderId: order.orderId,
+            breedName: order.breed?.name || 'Companion Animal',
+            procurementCost: updated.procurementCost,
+            preferredGender: order.preferredGender,
+            preferredColour: order.preferredColour,
+          })
+        : Promise.resolve(),
+      targetCustomerEmail
+        ? sendCustomerPetReassignedEmail({
+            customerEmail: targetCustomerEmail,
+            customerName: order.customerName,
+            orderId: order.orderId,
+            breedName: order.breed?.name || 'Companion Animal',
+          })
+        : Promise.resolve(),
+      notifyAdminOrderOverwrite({
         orderId: order.orderId,
-        breedName: order.breed?.name || 'Companion Animal',
-        revertTargetLabel: 'Reassigned to Another Breeder After Failed Check',
-        previousVendorId: order.vendorId,
-        notifyVendor: true,
-        notifyAgent: false,
-      }).catch(() => {});
-    }
-
-    if (order.agentId) {
-      notifyAgentDispatchChange({
-        orderId: order.orderId,
-        breedName: order.breed?.name || 'Companion Animal',
-        newAgentId: null,
-        previousAgentId: order.agentId,
-      }).catch(() => {});
-    }
-
-    if (updated.vendorId) {
-      notifyOrderAssignedDual({
-        vendorId: updated.vendorId,
-        orderId: order.orderId,
-        breedName: order.breed?.name || 'Companion Animal',
-        procurementCost: updated.procurementCost,
-        preferredGender: order.preferredGender,
-        preferredColour: order.preferredColour,
-      }).catch(() => {});
-    }
-
-    if (targetCustomerEmail) {
-      sendCustomerPetReassignedEmail({
-        customerEmail: targetCustomerEmail,
-        customerName: order.customerName,
-        orderId: order.orderId,
-        breedName: order.breed?.name || 'Companion Animal',
-      }).catch(() => {});
-    }
-
-    notifyAdminOrderOverwrite({
-      orderId: order.orderId,
-      actorName: 'Admin HQ Recovery',
-      changesSummary: [
-        `Failed order returned to Breeder (${updated.vendor?.name || input.newVendorId}) for replacement pet`,
-        'Delivery Agent recalled until Breeder accepts the replacement order',
-        input.notes ? `Resolution Note: ${input.notes}` : 'Replacement request queued across all portals.',
-      ],
-    }).catch(() => {});
+        actorName: 'Admin HQ Recovery',
+        changesSummary: [
+          `Failed order returned to Breeder (${updated.vendor?.name || input.newVendorId}) for replacement pet`,
+          'Delivery Agent recalled until Breeder accepts the replacement order',
+          input.notes ? `Resolution Note: ${input.notes}` : 'Replacement request queued across all portals.',
+        ],
+      }),
+    ]);
 
     return updated;
   }
@@ -666,34 +669,34 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
       });
     });
 
-    if (order.vendorId) {
-      notifyOrderReverted({
+    await Promise.allSettled([
+      order.vendorId
+        ? notifyOrderReverted({
+            orderId: order.orderId,
+            breedName: order.breed?.name || 'Companion Animal',
+            revertTargetLabel: 'Order Cancelled & Customer Refunded',
+            previousVendorId: order.vendorId,
+            notifyVendor: true,
+            notifyAgent: false,
+          })
+        : Promise.resolve(),
+      order.agentId
+        ? notifyAgentDispatchChange({
+            orderId: order.orderId,
+            breedName: order.breed?.name || 'Companion Animal',
+            newAgentId: null,
+            previousAgentId: order.agentId,
+          })
+        : Promise.resolve(),
+      notifyAdminOrderOverwrite({
         orderId: order.orderId,
-        breedName: order.breed?.name || 'Companion Animal',
-        revertTargetLabel: 'Order Cancelled & Customer Refunded',
-        previousVendorId: order.vendorId,
-        notifyVendor: true,
-        notifyAgent: false,
-      }).catch(() => {});
-    }
-
-    if (order.agentId) {
-      notifyAgentDispatchChange({
-        orderId: order.orderId,
-        breedName: order.breed?.name || 'Companion Animal',
-        newAgentId: null,
-        previousAgentId: order.agentId,
-      }).catch(() => {});
-    }
-
-    notifyAdminOrderOverwrite({
-      orderId: order.orderId,
-      actorName: 'Admin HQ Recovery',
-      changesSummary: [
-        `Order CANCELLED & REFUNDED cleanly (₹${resolvedRefundAmount.toLocaleString('en-IN')})`,
-        input.refundRef ? `Refund Ref: ${input.refundRef}` : 'Synced across Customer, Sales, Breeder & Agent portals',
-      ],
-    }).catch(() => {});
+        actorName: 'Admin HQ Recovery',
+        changesSummary: [
+          `Order CANCELLED & REFUNDED cleanly (₹${resolvedRefundAmount.toLocaleString('en-IN')})`,
+          input.refundRef ? `Refund Ref: ${input.refundRef}` : 'Synced across Customer, Sales, Breeder & Agent portals',
+        ],
+      }),
+    ]);
 
     await logAudit({
       orderId: order.id,
@@ -738,6 +741,10 @@ export interface OverwriteMedicalInput {
   clinicId?: string | null;
   medicalCertUrl?: string | null;
   targetOrderStatus?: string;
+  parvoTestResult?: string | null;
+  distemperTestResult?: string | null;
+  coronaTestResult?: string | null;
+  medicalNotes?: string | null;
   documents?: Array<{
     type: string;
     visibility: string;
@@ -747,8 +754,8 @@ export interface OverwriteMedicalInput {
 }
 
 /**
- * Admin Overwrite for Veterinary Medical Examination & Certificates
- * Allows modifying wrong results, failure reasons, proof documents, or clinic metadata and resubmitting.
+ * Admin Overwrite (or Assigned Agent Stage 3 Update) for Veterinary Medical Examination & Certificates
+ * Allows modifying results, failure reasons, proof documents, or clinic metadata cleanly.
  */
 export async function overwriteMedicalExamination(input: OverwriteMedicalInput) {
   const order = await prisma.order.findFirst({
@@ -766,12 +773,20 @@ export async function overwriteMedicalExamination(input: OverwriteMedicalInput) 
   if (input.result === 'FAILED' && !input.reason?.trim()) {
     throw new Error('Mandatory reason required when setting medical verdict to FAILED');
   }
+  if (
+    input.result === 'APPROVED' &&
+    [input.parvoTestResult, input.distemperTestResult, input.coronaTestResult].some(
+      (v) => String(v || '').toUpperCase() === 'POSITIVE'
+    )
+  ) {
+    throw new Error('Cannot approve medical clearance when Parvo, Corona, or Distemper screen is POSITIVE.');
+  }
 
   const targetOrderStatus =
     input.targetOrderStatus ||
     (input.result === 'APPROVED'
-      ? order.status === 'DELIVERY_COMPLETED'
-        ? 'DELIVERY_COMPLETED'
+      ? ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status)
+        ? order.status
         : 'READY_FOR_DELIVERY'
       : 'MEDICAL_FAILED');
 

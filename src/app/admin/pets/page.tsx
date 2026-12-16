@@ -82,9 +82,10 @@ function AdminPetsContent() {
 
   const loadData = async () => {
     try {
-      const [petsRes, catsRes] = await Promise.all([
+      const [petsRes, catsRes, vendorsRes] = await Promise.all([
         fetch('/api/pets'),
         fetch('/api/categories'),
+        fetch('/api/vendors?status=APPROVED'),
       ]);
 
       if (petsRes.ok) {
@@ -94,6 +95,10 @@ function AdminPetsContent() {
       if (catsRes.ok) {
         const catsData = await catsRes.json();
         setCategories(catsData.data || []);
+      }
+      if (vendorsRes.ok) {
+        const vendorsData = await vendorsRes.json();
+        setVendors(vendorsData.data || []);
       }
     } catch (err) {
       console.error('Failed to load pets data', err);
@@ -248,6 +253,10 @@ function AdminPetsContent() {
     e.preventDefault();
     if (!formData.categoryId || !formData.breedId || !formData.dob) {
       alert('Please fill in required fields: Category, Breed, and DOB.');
+      return;
+    }
+    if (formData.inventoryOwner === 'VENDOR' && !formData.vendorId) {
+      alert('Please select the Breeder / Seller for Vendor Consignment stock.');
       return;
     }
 
@@ -709,13 +718,39 @@ function AdminPetsContent() {
                     </label>
                     <select
                       value={formData.inventoryOwner}
-                      onChange={(e) => setFormData({ ...formData, inventoryOwner: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          inventoryOwner: e.target.value,
+                          vendorId: e.target.value === 'VENDOR' ? formData.vendorId : '',
+                        })
+                      }
                       className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
                     >
                       <option value="FURORA">Furora HQ</option>
                       <option value="VENDOR">Vendor Consignment</option>
                     </select>
                   </div>
+                  {formData.inventoryOwner === 'VENDOR' && (
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                        Assigned Breeder / Seller *
+                      </label>
+                      <select
+                        required
+                        value={formData.vendorId}
+                        onChange={(e) => setFormData({ ...formData, vendorId: e.target.value })}
+                        className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                      >
+                        <option value="">Select Approved Breeder...</option>
+                        {vendors.map((v: any) => (
+                          <option key={v.id} value={v.id}>
+                            {v.name} ({v.email})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div>

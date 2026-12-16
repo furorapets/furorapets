@@ -254,35 +254,33 @@ export async function POST(req: NextRequest) {
       const cleanPhone = (newVendor.phone || '').replace(/[^0-9]/g, '').slice(-10) || '1234567890';
       const pdfPassword = cleanPhone;
 
-      (async () => {
-        try {
-          const pdfBuffer = await generatePasswordProtectedVendorPdf({
-            vendorName: newVendor.name,
-            email: newVendor.email,
-            phone: newVendor.phone || cleanPhone,
-            kennelRegNumber: newVendor.kennelRegNumber,
-            address: newVendor.address,
-            username: newVendor.email,
-            tempPassword: vendorTempPassword,
-            loginUrl: 'https://breeder.furora.in/vendor',
-            pdfPassword,
-          });
+      try {
+        const pdfBuffer = await generatePasswordProtectedVendorPdf({
+          vendorName: newVendor.name,
+          email: newVendor.email,
+          phone: newVendor.phone || cleanPhone,
+          kennelRegNumber: newVendor.kennelRegNumber,
+          address: newVendor.address,
+          username: newVendor.email,
+          tempPassword: vendorTempPassword,
+          loginUrl: 'https://breeder.furora.in/vendor',
+          pdfPassword,
+        });
 
-          await sendVendorApprovalEmail({
-            vendorEmail: newVendor.email,
-            vendorName: newVendor.name,
-            phone: newVendor.phone,
-            username: newVendor.email,
-            tempPassword: vendorTempPassword,
-            loginUrl: 'https://breeder.furora.in/vendor',
-            attachmentBuffer: pdfBuffer,
-            pdfPassword,
-          });
-          console.log(`[ONBOARDING] Dispatched password-protected credentials PDF to ${newVendor.email}`);
-        } catch (err: any) {
-          console.error('Failed to dispatch vendor onboarding approval email with PDF:', err.message);
-        }
-      })();
+        await sendVendorApprovalEmail({
+          vendorEmail: newVendor.email,
+          vendorName: newVendor.name,
+          phone: newVendor.phone,
+          username: newVendor.email,
+          tempPassword: vendorTempPassword,
+          loginUrl: 'https://breeder.furora.in/vendor',
+          attachmentBuffer: pdfBuffer,
+          pdfPassword,
+        });
+        console.log(`[ONBOARDING] Dispatched password-protected credentials PDF to ${newVendor.email}`);
+      } catch (err: any) {
+        console.error('Failed to dispatch vendor onboarding approval email with PDF:', err.message);
+      }
     }
 
     const { password: _pw, tempPassword: _tpw, ...safeVendor } = newVendor as any;
