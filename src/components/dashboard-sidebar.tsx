@@ -6,9 +6,9 @@ import { usePathname } from 'next/navigation';
 import { SessionUser } from '@/types';
 import { clearCachedSession } from '@/context/session-context';
 import {
+  type LucideIcon,
   LayoutGrid,
   Layers,
-  QrCode,
   ClipboardList,
   ShoppingBag,
   Store,
@@ -17,28 +17,25 @@ import {
   ShieldCheck,
   Users,
   UserCheck,
-  Activity,
   LogOut,
-  Key,
   Stethoscope,
   Settings,
 } from 'lucide-react';
 
 interface DashboardSidebarProps {
   currentUser: SessionUser | null;
-  onOpenChangePasswordModal?: () => void;
+  onNavigate?: () => void;
 }
 
 interface NavItem {
   label: string;
   href: string;
-  icon: any;
-  badge?: string;
+  icon: LucideIcon;
 }
 
 export default function DashboardSidebar({
   currentUser,
-  onOpenChangePasswordModal,
+  onNavigate,
 }: DashboardSidebarProps) {
   const pathname = usePathname();
 
@@ -51,36 +48,36 @@ export default function DashboardSidebar({
   };
 
   const getNavItems = (): NavItem[] => {
-    // 1. Sales Portal Navigation - Catalog & Customer Orders
+    // 1. Sales Portal Navigation
     if (pathname.startsWith('/sales') || currentUser?.role === 'SALES') {
       return [
-        { label: 'Sales Catalog', href: '/sales', icon: ShoppingBag, badge: 'Stock' },
-        { label: 'Orders & Bookings', href: '/sales/orders', icon: ClipboardList, badge: 'Orders' },
+        { label: 'Sales Catalog', href: '/sales', icon: ShoppingBag },
+        { label: 'Orders & Bookings', href: '/sales/orders', icon: ClipboardList },
       ];
     }
 
-    // 2. Breeder / Seller Portal Navigation - Isolated to Breeder features
+    // 2. Breeder / Seller Portal Navigation
     if (pathname.startsWith('/vendor') || currentUser?.role === 'VENDOR') {
       return [
-        { label: 'Breeder Dashboard', href: '/vendor', icon: LayoutGrid, badge: 'Overview' },
-        { label: 'My Pets & Inventory', href: '/vendor/pets', icon: Layers, badge: 'Stock' },
-        { label: 'Dispatch Orders', href: '/vendor/orders', icon: Store, badge: 'Orders' },
+        { label: 'Breeder Dashboard', href: '/vendor', icon: LayoutGrid },
+        { label: 'My Pets & Inventory', href: '/vendor/pets', icon: Layers },
+        { label: 'Dispatch Orders', href: '/vendor/orders', icon: Store },
       ];
     }
 
-    // 3. Delivery Agent Portal Navigation - Isolated to logistics
+    // 3. Delivery Agent Portal Navigation
     if (pathname.startsWith('/agent') || currentUser?.role === 'DELIVERY_AGENT') {
       const items: NavItem[] = [
-        { label: 'Operations Dashboard', href: '/agent', icon: LayoutGrid, badge: 'Overview' },
-        { label: 'Delivery & Inspection', href: '/agent/order', icon: Truck, badge: 'Field' },
+        { label: 'Operations Dashboard', href: '/agent', icon: LayoutGrid },
+        { label: 'Delivery & Inspection', href: '/agent/order', icon: Truck },
       ];
       if (currentUser?.role === 'ADMIN') {
-        items.push({ label: 'Return to Admin HQ', href: '/admin', icon: LayoutGrid, badge: 'HQ' });
+        items.push({ label: 'Return to Admin HQ', href: '/admin', icon: LayoutGrid });
       }
       return items;
     }
 
-    // 4. Customer Portal Navigation (match path too during session hydration to avoid Admin nav flash)
+    // 4. Customer Portal Navigation
     if (pathname.startsWith('/customer') || currentUser?.role === 'CUSTOMER') {
       return [
         { label: 'My Orders & Tracking', href: '/customer/order', icon: HeartHandshake },
@@ -91,35 +88,41 @@ export default function DashboardSidebar({
       return [];
     }
 
-    // 5. Admin HQ Navigation - ONLY rendered on /admin routes or for verified ADMIN
+    // 5. Admin HQ Navigation
     return [
-      { label: 'Command Center', href: '/admin', icon: LayoutGrid, badge: 'HQ' },
+      { label: 'Command Center', href: '/admin', icon: LayoutGrid },
       { label: 'Category & Pet Inventory', href: '/admin/categories', icon: Layers },
       { label: 'Orders & Dispatch', href: '/admin/orders', icon: ClipboardList },
       { label: 'Customers', href: '/admin/customers', icon: UserCheck },
       { label: 'Breeders & Sellers', href: '/admin/vendors', icon: Store },
-      { label: 'Vet Clinics & Hubs', href: '/admin/clinics', icon: Stethoscope, badge: 'Vet' },
+      { label: 'Vet Clinics & Hubs', href: '/admin/clinics', icon: Stethoscope },
       { label: 'Staff & Accounts', href: '/admin/users', icon: Users },
     ];
   };
 
   const navItems = getNavItems();
   const brandHomeHref = getRoleHomeHref();
+  const isSettingsActive = pathname === '/settings' || pathname.startsWith('/settings/');
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-100 flex flex-col justify-between flex-shrink-0 min-h-screen p-5 select-none">
-      <div className="space-y-6">
-        {/* Brand Header */}
-        <Link href={brandHomeHref} className="flex items-center px-1.5 pt-1 group">
-          <img
-            src="/logo.png"
-            alt="Furora"
-            className="h-10 w-auto max-w-[180px] object-contain transition-transform group-hover:scale-105"
-          />
-        </Link>
+    <aside className="w-56 h-full bg-white border-r border-slate-200/80 flex flex-col justify-between flex-shrink-0 p-3 select-none">
+      {/* Top: Brand + Primary Navigation */}
+      <div className="space-y-3 min-h-0">
+        <div className="px-2 pb-2.5 pt-1 border-b border-slate-100">
+          <Link
+            href={brandHomeHref}
+            onClick={onNavigate}
+            className="inline-flex items-center"
+          >
+            <img
+              src="/logo.png"
+              alt="Furora"
+              className="h-8 w-auto max-w-[140px] object-contain"
+            />
+          </Link>
+        </div>
 
-        {/* Navigation Items */}
-        <nav className="space-y-1">
+        <nav className="space-y-0.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isRootRoute =
@@ -135,66 +138,52 @@ export default function DashboardSidebar({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-semibold transition-all ${
+                onClick={onNavigate}
+                className={`group flex items-center gap-2.5 h-9 px-2.5 rounded text-xs font-medium transition-colors whitespace-nowrap ${
                   isActive
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50/80'
+                    ? 'bg-slate-900 text-white font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                 }`}
               >
-                <div className="flex items-center space-x-3">
-                  <Icon
-                    className={`w-4 h-4 ${
-                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'
-                    }`}
-                    strokeWidth={isActive ? 2 : 1.75}
-                  />
-                  <span>{item.label}</span>
-                </div>
-
-                {item.badge && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                      isActive
-                        ? 'bg-slate-800 text-slate-200'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-700'
+                  }`}
+                  strokeWidth={isActive ? 2 : 1.75}
+                />
+                <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
         </nav>
       </div>
 
-      {/* Bottom Settings Tab & User Profile Card */}
-      <div className="pt-4 border-t border-slate-100 space-y-2.5">
-        {/* Dedicated Settings Tab at Bottom for Every Role (including Admin) */}
+      {/* Bottom: Settings + Compact User Bar */}
+      <div className="pt-2.5 border-t border-slate-100 space-y-1.5">
         <Link
           href="/settings"
-          className={`flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-semibold transition-all ${
-            pathname === '/settings' || pathname.startsWith('/settings/')
-              ? 'bg-slate-900 text-white font-bold'
-              : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80'
+          onClick={onNavigate}
+          className={`group flex items-center justify-between h-9 px-2.5 rounded text-xs font-medium transition-colors whitespace-nowrap ${
+            isSettingsActive
+              ? 'bg-slate-900 text-white font-semibold'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
           }`}
         >
-          <div className="flex items-center gap-2.5">
+          <span className="flex items-center gap-2.5 min-w-0">
             <Settings
-              className={`w-4 h-4 ${
-                pathname === '/settings' || pathname.startsWith('/settings/')
-                  ? 'text-amber-300'
-                  : 'text-slate-500'
+              className={`w-4 h-4 shrink-0 ${
+                isSettingsActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-700'
               }`}
+              strokeWidth={isSettingsActive ? 2 : 1.75}
             />
-            <span>Settings &amp; Security</span>
-          </div>
+            <span className="truncate">Settings</span>
+          </span>
           {currentUser?.twoFactorEnabled && (
             <span
-              className={`inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                pathname === '/settings' || pathname.startsWith('/settings/')
-                  ? 'bg-emerald-500/20 text-emerald-200'
-                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              className={`inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                isSettingsActive
+                  ? 'bg-white/15 text-emerald-200'
+                  : 'bg-emerald-50 text-emerald-700'
               }`}
               title="2-Factor Authentication Enabled"
             >
@@ -203,29 +192,24 @@ export default function DashboardSidebar({
             </span>
           )}
         </Link>
-        <div className="w-full flex items-center justify-between p-2.5 rounded-md bg-slate-50 border border-slate-200/60">
-          <div className="flex items-center space-x-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase flex-shrink-0">
+
+        <div className="flex items-center justify-between gap-2 px-2 py-2 rounded bg-slate-50/90 border border-slate-200/70">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
               {currentUser?.name?.[0] || 'U'}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-slate-800 truncate leading-tight">
+              <p className="text-xs font-semibold text-slate-800 truncate leading-tight">
                 {currentUser?.name || 'User'}
               </p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-700 tracking-wide">
-                  {currentUser?.role?.replace('_', ' ') || 'AUTHENTICATED'}
-                </span>
-                {currentUser?.assignedHub && (
-                  <span className="text-[9px] text-slate-400 truncate max-w-[80px]" title={currentUser.assignedHub}>
-                    {currentUser.assignedHub}
-                  </span>
-                )}
-              </div>
+              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide truncate leading-tight mt-0.5">
+                {currentUser?.role?.replace('_', ' ') || 'USER'}
+              </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={async () => {
               clearCachedSession();
               try {
@@ -236,23 +220,12 @@ export default function DashboardSidebar({
               window.location.href = '/login';
             }}
             title="Log Out of Furora"
-            className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer flex-shrink-0 ml-1"
+            aria-label="Log Out"
+            className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
           </button>
         </div>
-
-        {/* Change Password with Email OTP */}
-        {onOpenChangePasswordModal && (
-          <button
-            onClick={onOpenChangePasswordModal}
-            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/70 rounded-md transition cursor-pointer"
-            title="Change Account Password with Email OTP Verification"
-          >
-            <Key className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            <span>Change Password (Email OTP)</span>
-          </button>
-        )}
       </div>
     </aside>
   );

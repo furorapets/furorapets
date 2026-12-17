@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/context/session-context';
 import DashboardSidebar from './dashboard-sidebar';
-import ChangePasswordModal from './ChangePasswordModal';
 import BreederCertRenewalModal from './vendor/BreederCertRenewalModal';
 import { Menu, X } from 'lucide-react';
 
@@ -15,7 +14,6 @@ interface DashboardLayoutShellProps {
 export default function DashboardLayoutShell({ children }: DashboardLayoutShellProps) {
   const pathname = usePathname();
   const { currentUser } = useSession();
-  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Global automatic body and background scroll lock whenever any modal/popup is open
@@ -107,11 +105,8 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
       {/* Main Layout Container */}
       <div className="flex-1 flex w-full min-h-screen">
         {/* Left Sidebar (Desktop) */}
-        <div className="hidden lg:block sticky top-0 h-screen z-30">
-          <DashboardSidebar
-            currentUser={currentUser}
-            onOpenChangePasswordModal={() => setIsChangePasswordModalOpen(true)}
-          />
+        <div className="hidden lg:block sticky top-0 h-screen z-30 shrink-0">
+          <DashboardSidebar currentUser={currentUser} />
         </div>
 
         {/* Mobile Slide-over Sidebar */}
@@ -121,13 +116,10 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
               className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
               onClick={() => setIsMobileMenuOpen(false)}
             />
-            <div className="relative z-10 bg-white w-64 h-full border-r border-slate-200 flex flex-col">
+            <div className="relative z-10 bg-white w-56 h-full border-r border-slate-200 flex flex-col">
               <DashboardSidebar
                 currentUser={currentUser}
-                onOpenChangePasswordModal={() => {
-                  setIsMobileMenuOpen(false);
-                  setIsChangePasswordModalOpen(true);
-                }}
+                onNavigate={() => setIsMobileMenuOpen(false)}
               />
             </div>
           </div>
@@ -138,13 +130,6 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
           {children}
         </main>
       </div>
-
-      {/* Self-Service Change Password Modal with Email OTP */}
-      <ChangePasswordModal
-        isOpen={isChangePasswordModalOpen}
-        onClose={() => setIsChangePasswordModalOpen(false)}
-        currentUser={currentUser}
-      />
 
       {/* Automatic Blocking Certificate Renewal Popup for Expired Breeder / Seller Accounts */}
       {currentUser?.role === 'VENDOR' &&
