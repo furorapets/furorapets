@@ -174,37 +174,11 @@ export default function AdminInventoryPage() {
       if (categoryFilter) url += `categoryId=${encodeURIComponent(categoryFilter)}&`;
       if (breedFilter) url += `breedId=${encodeURIComponent(breedFilter)}&`;
 
-      const [petsRes, catRes, vendRes] = await Promise.all([
-        fetch(url),
-        fetch('/api/categories'),
-        fetch('/api/vendors'),
-      ]);
-
+      const petsRes = await fetch(url);
       const petsData = await petsRes.json();
-      const catData = await catRes.json();
-      const vendData = vendRes.ok ? await vendRes.json() : null;
 
       if (petsData.success) {
         setPets(petsData.data);
-      }
-      if (vendData?.success && Array.isArray(vendData.data)) {
-        setVendors(vendData.data);
-        if (vendData.data.length > 0) {
-          setNewVendorId((prev) => prev || vendData.data[0].id);
-          setTargetVendorId((prev) => prev || vendData.data[0].id);
-        }
-      }
-      if (catData.success) {
-        setCategories(catData.data);
-        if (catData.data.length > 0) {
-          if (!newCatId) {
-            setNewCatId(catData.data[0].id);
-            const firstBreeds = catData.data[0].breeds?.filter((b: any) => b.active) || [];
-            if (firstBreeds.length > 0) {
-              setNewBreedId(firstBreeds[0].id);
-            }
-          }
-        }
       }
     } catch (e) {
       console.error('Failed to load inventory data:', e);
@@ -215,7 +189,38 @@ export default function AdminInventoryPage() {
   };
 
   useEffect(() => {
+    Promise.all([
+      fetch('/api/categories?compact=true'),
+      fetch('/api/vendors?minimal=true'),
+    ])
+      .then(async ([catRes, vendRes]) => {
+        const catData = await catRes.json();
+        const vendData = vendRes.ok ? await vendRes.json() : null;
+        if (vendData?.success && Array.isArray(vendData.data)) {
+          setVendors(vendData.data);
+          if (vendData.data.length > 0) {
+            setNewVendorId((prev) => prev || vendData.data[0].id);
+            setTargetVendorId((prev) => prev || vendData.data[0].id);
+          }
+        }
+        if (catData.success) {
+          setCategories(catData.data);
+          if (catData.data.length > 0 && !newCatId) {
+            setNewCatId(catData.data[0].id);
+            const firstBreeds = catData.data[0].breeds?.filter((b: any) => b.active) || [];
+            if (firstBreeds.length > 0) {
+              setNewBreedId(firstBreeds[0].id);
+            }
+          }
+        }
+      })
+      .catch((e) => console.error('Failed to load catalog lookups:', e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, ownerFilter, categoryFilter, breedFilter]);
 
   // Derived available breeds for the active filter category

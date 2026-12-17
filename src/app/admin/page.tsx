@@ -68,104 +68,14 @@ export default function AdminDashboardPage() {
     else setRefreshing(true);
 
     try {
-      const [petsRes, ordersRes, vendorsRes, customersRes] = await Promise.allSettled([
-        fetch('/api/pets', { cache: 'no-store' }),
-        fetch('/api/orders', { cache: 'no-store' }),
-        fetch('/api/vendors', { cache: 'no-store' }),
-        fetch('/api/customers', { cache: 'no-store' }),
-      ]);
-
-      let petsCount = 0;
-      let availablePets = 0;
-      if (petsRes.status === 'fulfilled' && petsRes.value.ok) {
-        const d = await petsRes.value.json();
-        if (d.success && Array.isArray(d.data)) {
-          petsCount = d.data.length;
-          availablePets = d.data.filter((p: any) => p.status === 'AVAILABLE').length;
+      const res = await fetch('/api/admin/summary', { cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.success && d.data) {
+          setStats(d.data.stats);
+          setRecentOrders(d.data.recentOrders || []);
         }
       }
-
-      let ordersCount = 0;
-      let activeOrders = 0;
-      let completedOrders = 0;
-      let unassignedOrders = 0;
-      let readyForAgentDispatch = 0;
-      let failedOrders = 0;
-      let unsettledPayouts = 0;
-      let latestOrders: RecentOrderItem[] = [];
-
-      if (ordersRes.status === 'fulfilled' && ordersRes.value.ok) {
-        const d = await ordersRes.value.json();
-        if (d.success && Array.isArray(d.data)) {
-          const list = d.data as any[];
-          ordersCount = list.length;
-          activeOrders = list.filter(
-            (o) => !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(o.status)
-          ).length;
-          completedOrders = list.filter((o) => o.status === 'DELIVERY_COMPLETED').length;
-          unassignedOrders = list.filter((o) => o.status === 'ORDER_RECEIVED').length;
-          readyForAgentDispatch = list.filter(
-            (o) => ['PET_ASSIGNED', 'VENDOR_ACCEPTED'].includes(o.status) && !o.agentId
-          ).length;
-          failedOrders = list.filter((o) =>
-            ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(o.status)
-          ).length;
-          unsettledPayouts = list.filter(
-            (o) =>
-              o.status === 'DELIVERY_COMPLETED' &&
-              Number(o.procurementCost || 0) > 0 &&
-              o.vendorPayoutStatus !== 'SETTLED'
-          ).length;
-          latestOrders = list.slice(0, 6);
-        }
-      }
-
-      let vendorsCount = 0;
-      let approvedVendors = 0;
-      let pendingVendors = 0;
-      let certAlerts = 0;
-      if (vendorsRes.status === 'fulfilled' && vendorsRes.value.ok) {
-        const d = await vendorsRes.value.json();
-        if (d.success && Array.isArray(d.data)) {
-          const vendors = d.data as any[];
-          vendorsCount = vendors.length;
-          approvedVendors = vendors.filter((v) => v.onboardingStatus === 'APPROVED').length;
-          pendingVendors = vendors.filter((v) =>
-            ['PENDING', 'CHANGES_REQUESTED'].includes(v.onboardingStatus)
-          ).length;
-          certAlerts = vendors.filter(
-            (v) =>
-              v.onboardingStatus === 'APPROVED' &&
-              (v.compliance?.hasExpiredCert || v.compliance?.hasExpiringSoonCert)
-          ).length;
-        }
-      }
-
-      let customersCount = 0;
-      if (customersRes.status === 'fulfilled' && customersRes.value.ok) {
-        const d = await customersRes.value.json();
-        if (d.success && Array.isArray(d.data)) {
-          customersCount = d.data.length;
-        }
-      }
-
-      setRecentOrders(latestOrders);
-      setStats({
-        petsCount,
-        availablePets,
-        ordersCount,
-        activeOrders,
-        completedOrders,
-        vendorsCount,
-        approvedVendors,
-        pendingVendors,
-        customersCount,
-        unassignedOrders,
-        readyForAgentDispatch,
-        failedOrders,
-        certAlerts,
-        unsettledPayouts,
-      });
     } catch (err) {
       console.error('Error loading admin dashboard stats', err);
     } finally {

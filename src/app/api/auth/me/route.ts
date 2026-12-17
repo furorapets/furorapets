@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const currentUser = await getCurrentUser(req);
+    const currentUser = await getCurrentUser(req, { includeDocs: true });
     
     if (!currentUser) {
       return NextResponse.json({

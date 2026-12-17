@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SessionUser } from '@/types';
+import { clearCachedSession } from '@/context/session-context';
 import {
   LayoutGrid,
   Layers,
@@ -226,6 +227,7 @@ export default function DashboardSidebar({
 
           <button
             onClick={async () => {
+              clearCachedSession();
               try {
                 await fetch('/api/auth/logout', { method: 'POST' });
               } catch (e) {

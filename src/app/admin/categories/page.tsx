@@ -239,7 +239,7 @@ function CategoriesContent() {
         setLoading(true);
         const [res, vendRes] = await Promise.all([
           fetch('/api/categories?all=true'),
-          fetch('/api/vendors'),
+          fetch('/api/vendors?minimal=true'),
         ]);
         const data = await res.json();
         const vendData = vendRes.ok ? await vendRes.json() : null;

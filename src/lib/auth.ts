@@ -85,8 +85,12 @@ export function verifySessionToken(token: string | null | undefined): SessionTok
  * - Test header 'x-furora-user-id' is strictly gated to NODE_ENV === 'test' to prevent spoofing in production.
  * If unauthenticated or token is tampered with, returns null.
  */
-export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | null> {
+export async function getCurrentUser(
+  req?: NextRequest,
+  options?: { includeDocs?: boolean }
+): Promise<SessionUser | null> {
   let userId: string | null = null;
+  let tokenRole: string | null = null;
 
   // 1. In automated test environments only, allow x-furora-user-id header
   if (process.env.NODE_ENV === 'test' && req) {
@@ -115,6 +119,7 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
       const verified = verifySessionToken(sessionCookie);
       if (verified) {
         userId = verified.userId;
+        tokenRole = verified.role;
       }
     }
   }
@@ -123,6 +128,8 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
   if (!userId) {
     return null;
   }
+
+  const includeVendorCompliance = Boolean(options?.includeDocs || tokenRole === 'VENDOR' || !tokenRole);
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -140,15 +147,15 @@ export async function getCurrentUser(req?: NextRequest): Promise<SessionUser | n
       kennelRegExpiry: true,
       kciExpiryDate: true,
       tradeLicenseExpiry: true,
-      kennelRegDoc: true,
-      tradeLicenseDoc: true,
-      otherDocs: true,
+      kennelRegDoc: includeVendorCompliance,
+      tradeLicenseDoc: includeVendorCompliance,
+      otherDocs: includeVendorCompliance,
       assignedCategories: true,
       mapUrl: true,
       secondaryAddress: true,
       secondaryMapUrl: true,
       twoFactorEnabled: true,
-      staffDocs: true,
+      staffDocs: Boolean(options?.includeDocs),
     },
   });
 

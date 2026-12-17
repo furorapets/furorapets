@@ -62,7 +62,7 @@ function VendorDashboardContent() {
     try {
       const [stmtRes, catRes] = await Promise.allSettled([
         fetch(`/api/vendors/${encodeURIComponent(currentUser.id)}`),
-        fetch('/api/categories'),
+        fetch('/api/categories?compact=true'),
       ]);
 
       if (stmtRes.status === 'fulfilled' && stmtRes.value.ok) {

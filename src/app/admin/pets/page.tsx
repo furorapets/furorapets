@@ -85,8 +85,8 @@ function AdminPetsContent() {
     try {
       const [petsRes, catsRes, vendorsRes] = await Promise.all([
         fetch('/api/pets'),
-        fetch('/api/categories'),
-        fetch('/api/vendors?status=APPROVED'),
+        fetch('/api/categories?compact=true'),
+        fetch('/api/vendors?status=APPROVED&minimal=true'),
       ]);
 
       if (petsRes.ok) {

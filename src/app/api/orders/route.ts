@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
 
     const url = new URL(req.url);
     const status = url.searchParams.get('status');
+    const summaryOnly = url.searchParams.get('summaryOnly') === 'true';
 
     const where: any = {};
 
@@ -36,6 +37,27 @@ export async function GET(req: NextRequest) {
       // Sales team can view customer orders to manage bookings and customer fulfillment
       if (status) where.status = status;
     }
+
+    if (summaryOnly) {
+      const summaryRows = await prisma.order.findMany({
+        where,
+        select: { status: true, paymentStatus: true },
+      });
+      return NextResponse.json({
+        success: true,
+        summary: {
+          total: summaryRows.length,
+          failed: summaryRows.filter((o) =>
+            ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(o.status)
+          ).length,
+          refunded: summaryRows.filter(
+            (o) => o.status === 'CANCELLED_REFUNDED' || o.paymentStatus === 'REFUNDED'
+          ).length,
+        },
+      });
+    }
+
+    const canSeeVendorFinancials = user.role === 'ADMIN' || user.role === 'VENDOR';
 
     const orders = await prisma.order.findMany({
       where,
@@ -67,11 +89,15 @@ export async function GET(req: NextRequest) {
             secondaryAddress: true,
             secondaryMapUrl: true,
             kennelRegNumber: true,
-            bankAccountName: true,
-            bankAccountNumber: true,
-            bankIfsc: true,
-            bankName: true,
-            bankDetailsDoc: true,
+            ...(canSeeVendorFinancials
+              ? {
+                  bankAccountName: true,
+                  bankAccountNumber: true,
+                  bankIfsc: true,
+                  bankName: true,
+                  bankDetailsDoc: true,
+                }
+              : {}),
           },
         },
         agent: { select: { id: true, name: true, email: true, phone: true, assignedHub: true } },
@@ -129,6 +155,7 @@ export async function GET(req: NextRequest) {
         },
         auditLogs: {
           orderBy: { timestamp: 'asc' },
+          take: 50,
           select: {
             id: true,
             action: true,

@@ -89,7 +89,7 @@ export default function VendorPetsPage() {
     try {
       const [petsRes, catRes] = await Promise.all([
         fetch('/api/pets'),
-        fetch('/api/categories'),
+        fetch('/api/categories?compact=true'),
       ]);
 
       const petsData = await petsRes.json();

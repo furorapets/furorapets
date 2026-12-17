@@ -84,7 +84,7 @@ function SalesOrdersContent() {
     try {
       const [ordersRes, catsRes, petsRes] = await Promise.all([
         fetch('/api/orders'),
-        fetch('/api/categories'),
+        fetch('/api/categories?compact=true'),
         fetch('/api/pets?status=AVAILABLE'),
       ]);
 
@@ -130,7 +130,7 @@ function SalesOrdersContent() {
       window.removeEventListener('focus', onFocus);
       clearInterval(interval);
     };
-  }, [currentUser]);
+  }, [currentUser?.id]);
 
   const handleCategoryChange = (catId: string) => {
     setCreateCatId(catId);

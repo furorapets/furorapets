@@ -58,7 +58,7 @@ function CustomerOrderContent() {
     if (!silent) setLoading(true);
     try {
       const [catRes, ordersRes] = await Promise.all([
-        fetch('/api/categories'),
+        fetch('/api/categories?compact=true'),
         fetch('/api/orders'),
       ]);
 

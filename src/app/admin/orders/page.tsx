@@ -183,60 +183,72 @@ function OrdersContent() {
       setIsRefreshing(true);
     }
     try {
-      const [ordersRes, catRes, agentsRes, vendorsRes, clinicsRes] = await Promise.all([
-        fetch('/api/orders'),
-        fetch('/api/categories'),
-        fetch('/api/users?role=DELIVERY_AGENT'),
-        fetch('/api/vendors'),
-        fetch('/api/clinics'),
-      ]);
-
-      const ordersData = await ordersRes.json();
-      const catData = await catRes.json();
-      const agentsData = await agentsRes.json();
-      const vendorsData = await vendorsRes.json();
-      const clinicsData = await clinicsRes.json();
-
-      if (ordersData.success) {
-        setOrders(ordersData.data);
-      }
-
-      if (clinicsData.success && clinicsData.data) {
-        setAvailableClinics(clinicsData.data);
-      }
-
-      if (agentsData.success && agentsData.data) {
-        setAvailableAgents(agentsData.data);
-        if (agentsData.data.length > 0) {
-          setSelectedAgentId(agentsData.data[0].id);
-        }
-      }
-
-      if (vendorsData.success && vendorsData.data) {
-        setAvailableVendors(vendorsData.data);
-        const firstAssignable = vendorsData.data.find(
-          (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
-        );
-        if (firstAssignable) {
-          setSelectedVendorId(firstAssignable.id);
-        } else {
-          setSelectedVendorId('');
-        }
-      }
-
-      if (catData.success && catData.data) {
-        setCategories(catData.data);
-        if (catData.data.length > 0 && !createCatId) {
-          const firstCat = catData.data[0];
-          setCreateCatId(firstCat.id);
-          const activeB = firstCat.breeds?.filter((b: any) => b.active) || [];
-          setAvailableBreeds(activeB);
-          if (activeB.length > 0) {
-            setCreateBreedId(activeB[0].id);
-            fetchAvailablePetsForCreate(activeB[0].id);
+      const ordersPromise = fetch('/api/orders')
+        .then((res) => res.json())
+        .then((ordersData) => {
+          if (ordersData.success) {
+            setOrders(ordersData.data);
           }
-        }
-      }
+        })
+        .catch((e) => console.error(e))
+        .finally(() => {
+          if (isInitial) setLoading(false);
+        });
+
+      const metaPromise = Promise.all([
+        fetch('/api/categories?compact=true'),
+        fetch('/api/users?role=DELIVERY_AGENT&minimal=true'),
+        fetch('/api/vendors?minimal=true'),
+        fetch('/api/clinics?minimal=true'),
+      ])
+        .then(async ([catRes, agentsRes, vendorsRes, clinicsRes]) => {
+          const [catData, agentsData, vendorsData, clinicsData] = await Promise.all([
+            catRes.json(),
+            agentsRes.json(),
+            vendorsRes.json(),
+            clinicsRes.json(),
+          ]);
+
+          if (clinicsData.success && clinicsData.data) {
+            setAvailableClinics(clinicsData.data);
+          }
+
+          if (agentsData.success && agentsData.data) {
+            setAvailableAgents(agentsData.data);
+            if (agentsData.data.length > 0) {
+              setSelectedAgentId(agentsData.data[0].id);
+            }
+          }
+
+          if (vendorsData.success && vendorsData.data) {
+            setAvailableVendors(vendorsData.data);
+            const firstAssignable = vendorsData.data.find(
+              (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
+            );
+            if (firstAssignable) {
+              setSelectedVendorId(firstAssignable.id);
+            } else {
+              setSelectedVendorId('');
+            }
+          }
+
+          if (catData.success && catData.data) {
+            setCategories(catData.data);
+            if (catData.data.length > 0 && !createCatId) {
+              const firstCat = catData.data[0];
+              setCreateCatId(firstCat.id);
+              const activeB = firstCat.breeds?.filter((b: any) => b.active) || [];
+              setAvailableBreeds(activeB);
+              if (activeB.length > 0) {
+                setCreateBreedId(activeB[0].id);
+                fetchAvailablePetsForCreate(activeB[0].id);
+              }
+            }
+          }
+        })
+        .catch((e) => console.error(e));
+
+      await Promise.all([ordersPromise, metaPromise]);
     } catch (e) {
       console.error(e);
     } finally {

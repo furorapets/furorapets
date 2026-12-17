@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const vendorId = searchParams.get('vendorId');
     const all = searchParams.get('all') === 'true';
+    const compact = searchParams.get('compact') === 'true';
 
     // Non-admins only see active categories unless all=true
     let categories = await prisma.category.findMany({
@@ -21,14 +22,16 @@ export async function GET(req: NextRequest) {
       include: {
         breeds: {
           where: isAdmin && all ? undefined : { active: true },
-          select: {
-            id: true,
-            name: true,
-            active: true,
-            _count: {
-              select: { pets: true },
-            },
-          },
+          select: compact
+            ? { id: true, name: true, active: true }
+            : {
+                id: true,
+                name: true,
+                active: true,
+                _count: {
+                  select: { pets: true },
+                },
+              },
         },
       },
       orderBy: { name: 'asc' },

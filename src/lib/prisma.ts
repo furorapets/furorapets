@@ -74,98 +74,10 @@ function createPrismaClient(): PrismaClient {
         authToken: tursoAuthToken,
       });
 
-      // Self-healing migration: ensure assignedCategories column exists on User table
-      libsql
-        .execute(`ALTER TABLE "User" ADD COLUMN "assignedCategories" TEXT DEFAULT '[]'`)
-        .catch(() => {}); // safely ignore if already exists or during table creation
-
-      // Self-healing migration: ensure microchipNumber and failed-return columns exist on Pet table
-      libsql
-        .execute(`ALTER TABLE "Pet" ADD COLUMN "microchipNumber" TEXT`)
-        .catch(() => {});
-      libsql
-        .execute(`ALTER TABLE "Pet" ADD COLUMN "returnConfirmedAt" DATETIME`)
-        .catch(() => {});
-      libsql
-        .execute(`ALTER TABLE "Pet" ADD COLUMN "returnConfirmedBy" TEXT`)
-        .catch(() => {});
-      libsql
-        .execute(`ALTER TABLE "Pet" ADD COLUMN "returnNotes" TEXT`)
-        .catch(() => {});
-
-      // Self-healing migrations: ensure location & maps columns exist on User table
-      libsql
-        .execute(`ALTER TABLE "User" ADD COLUMN "mapUrl" TEXT`)
-        .catch(() => {});
-      libsql
-        .execute(`ALTER TABLE "User" ADD COLUMN "secondaryAddress" TEXT`)
-        .catch(() => {});
-      libsql
-        .execute(`ALTER TABLE "User" ADD COLUMN "secondaryMapUrl" TEXT`)
-        .catch(() => {});
-
-      // Phase 2 Workflow Migrations
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "kennelRegExpiry" DATETIME`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "kciExpiryDate" DATETIME`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "tradeLicenseExpiry" DATETIME`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "otherDocs" TEXT DEFAULT '[]'`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "certAlertLog" TEXT DEFAULT '{}'`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "twoFactorEnabled" BOOLEAN DEFAULT 0`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "staffDocs" TEXT DEFAULT '[]'`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "bankAccountName" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "bankAccountNumber" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "bankIfsc" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "User" ADD COLUMN "bankName" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "vendorPayoutAt" DATETIME`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "vendorPayoutNotes" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "createdById" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "createdByName" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "createdByRole" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "customerEmail" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "refundAmount" REAL`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "refundRef" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "refundReason" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "refundProofUrl" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "refundedAt" DATETIME`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpHash" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpExpiresAt" DATETIME`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "deliveryOtpVerifiedAt" DATETIME`).catch(() => {});
-
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "preferredGender" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "preferredColour" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "internalNotes" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "vendorAccepted" BOOLEAN DEFAULT 0`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "vendorDeclineReason" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "clinicId" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "clinicAddress" TEXT`).catch(() => {});
-      libsql.execute(`ALTER TABLE "Order" ADD COLUMN "clinicMapUrl" TEXT`).catch(() => {});
-
-      // Ensure Clinic table and extra columns exist without re-seeding sample clinics on empty DB
-      libsql
-        .execute(`CREATE TABLE IF NOT EXISTS "Clinic" (
-          "id" TEXT NOT NULL PRIMARY KEY,
-          "name" TEXT NOT NULL,
-          "address" TEXT NOT NULL,
-          "mapUrl" TEXT,
-          "licenseNumber" TEXT,
-          "doctorName" TEXT,
-          "phone" TEXT,
-          "documents" TEXT DEFAULT '[]',
-          "notes" TEXT,
-          "active" BOOLEAN NOT NULL DEFAULT 1,
-          "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )`)
-        .then(() => {
-          libsql.execute(`ALTER TABLE "Clinic" ADD COLUMN "documents" TEXT DEFAULT '[]'`).catch(() => {});
-          libsql.execute(`ALTER TABLE "Clinic" ADD COLUMN "notes" TEXT`).catch(() => {});
-        })
-        .catch(() => {});
-
       const adapter = new PrismaLibSQL(libsql);
       return new PrismaClient({
         adapter: adapter as any,
-        log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+        log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
         transactionOptions: { maxWait: 15000, timeout: 25000 },
       });
     } catch (err: any) {
@@ -214,6 +126,6 @@ export function getPrismaDiagnostics(): PrismaDiagnostics {
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+globalForPrisma.prisma = prisma;
 
 export default prisma;

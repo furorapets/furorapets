@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
     const search = searchParams.get('q');
+    const minimal = searchParams.get('minimal') === 'true';
 
     const where: any = {
       role: 'VENDOR',
@@ -46,6 +47,39 @@ export async function GET(req: NextRequest) {
         { address: { contains: q } },
         { kennelRegNumber: { contains: q } },
       ];
+    }
+
+    if (minimal) {
+      const vendors = await prisma.user.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          onboardingStatus: true,
+          assignedCategories: true,
+          kennelRegExpiry: true,
+          kciExpiryDate: true,
+          tradeLicenseExpiry: true,
+          kennelRegDoc: true,
+          tradeLicenseDoc: true,
+          otherDocs: true,
+        },
+      });
+      return NextResponse.json({
+        success: true,
+        data: vendors.map((v: any) => ({
+          id: v.id,
+          name: v.name,
+          email: v.email,
+          phone: v.phone,
+          onboardingStatus: v.onboardingStatus,
+          assignedCategories: v.assignedCategories,
+          compliance: evaluateBreederCompliance(v),
+        })),
+      });
     }
 
     const vendors = await prisma.user.findMany({

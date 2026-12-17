@@ -57,6 +57,7 @@ export async function GET(req: NextRequest) {
     const role = searchParams.get('role');
     const type = searchParams.get('type');
     const excludeRole = searchParams.get('excludeRole');
+    const minimal = searchParams.get('minimal') === 'true';
 
     const where: any = {};
     if (type === 'staff') {
@@ -65,6 +66,23 @@ export async function GET(req: NextRequest) {
       where.role = role;
     } else if (excludeRole) {
       where.role = { not: excludeRole };
+    }
+
+    if (minimal) {
+      const compactUsers = await prisma.user.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          assignedHub: true,
+          onboardingStatus: true,
+        },
+      });
+      return NextResponse.json({ success: true, data: compactUsers });
     }
 
     const users = await prisma.user.findMany({

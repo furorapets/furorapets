@@ -74,7 +74,7 @@ export default function AgentDashboardPage() {
       window.removeEventListener('focus', onFocus);
       clearInterval(interval);
     };
-  }, [currentUser, selectedMonth]);
+  }, [currentUser?.id, currentUser?.role, selectedMonth]);
 
   // Derived metrics
   const activeOrders = orders.filter(

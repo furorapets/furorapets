@@ -372,7 +372,7 @@ function VendorOrdersContent() {
       window.removeEventListener('focus', onFocus);
       clearInterval(interval);
     };
-  }, [currentUser]);
+  }, [currentUser?.id]);
 
   // Handle URL query changes
   useEffect(() => {

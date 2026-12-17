@@ -650,7 +650,7 @@ function AgentOrderWorkflowContent() {
   // Load agent orders (auto-clears stale selectedOrder when reverted/reassigned by Admin)
   const loadClinics = async () => {
     try {
-      const res = await fetch('/api/clinics?activeOnly=true');
+      const res = await fetch('/api/clinics?activeOnly=true&minimal=true');
       const data = await res.json();
       if (data.success && Array.isArray(data.data)) {
         setAvailableClinics(data.data);
@@ -877,7 +877,7 @@ function AgentOrderWorkflowContent() {
       window.removeEventListener('focus', onFocus);
       clearInterval(interval);
     };
-  }, [currentUser]);
+  }, [currentUser?.id]);
 
   // Checklist Helpers
   const handleCheckAllPoints = () => {

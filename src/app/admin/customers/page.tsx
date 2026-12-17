@@ -399,9 +399,9 @@ function CustomersContent() {
     // Load categories, vendors, agents
     try {
       const [catsRes, vendorsRes, agentsRes] = await Promise.all([
-        fetch('/api/categories'),
-        fetch('/api/vendors'),
-        fetch('/api/users?role=DELIVERY_AGENT'),
+        fetch('/api/categories?compact=true'),
+        fetch('/api/vendors?minimal=true'),
+        fetch('/api/users?role=DELIVERY_AGENT&minimal=true'),
       ]);
 
       const [catsData, vendorsData, agentsData] = await Promise.all([

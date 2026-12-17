@@ -32,10 +32,22 @@ export async function GET(req: NextRequest) {
     }
     const { searchParams } = new URL(req.url);
     const activeOnly = searchParams.get('activeOnly') === 'true';
+    const minimal = searchParams.get('minimal') === 'true';
 
     const where: any = {};
     if (activeOnly || user.role !== 'ADMIN') {
       where.active = true;
+    }
+
+    if (minimal) {
+      const clinics = await prisma.clinic.findMany({
+        where,
+        orderBy: { name: 'asc' },
+      });
+      return NextResponse.json({
+        success: true,
+        data: clinics.map((c) => formatClinic(c)),
+      });
     }
 
     const [clinics, orders] = await Promise.all([
@@ -43,7 +55,7 @@ export async function GET(req: NextRequest) {
         where,
         orderBy: { name: 'asc' },
       }),
-      user.role === 'ADMIN'
+      user.role === 'ADMIN' && !activeOnly
         ? prisma.order.findMany({
             where: {
               OR: [{ clinicId: { not: null } }, { vetClinicName: { not: null } }],

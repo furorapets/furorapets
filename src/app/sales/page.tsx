@@ -166,12 +166,9 @@ function SalesCatalogContent() {
   const loadData = async () => {
     setLoading(true);
     try {
-      // Sales view only queries AVAILABLE pets; staff also see live booking & refund summary counters
-      const isStaff = currentUser?.role === 'SALES' || currentUser?.role === 'ADMIN';
-      const [petsRes, catRes, ordRes] = await Promise.all([
+      const [petsRes, catRes] = await Promise.all([
         fetch('/api/pets?status=AVAILABLE'),
-        fetch('/api/categories'),
-        isStaff ? fetch('/api/orders') : Promise.resolve(null),
+        fetch('/api/categories?compact=true'),
       ]);
 
       const petsData = await petsRes.json();
@@ -179,15 +176,6 @@ function SalesCatalogContent() {
 
       if (petsData.success) setPets(petsData.data);
       if (catData.success) setCategories(catData.data);
-      if (ordRes && ordRes.ok) {
-        const ordData = await ordRes.json();
-        const list = ordData?.data || [];
-        setOrderSummary({
-          total: list.length,
-          failed: list.filter((o: any) => ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(o.status)).length,
-          refunded: list.filter((o: any) => o.status === 'CANCELLED_REFUNDED' || o.paymentStatus === 'REFUNDED').length,
-        });
-      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -197,7 +185,20 @@ function SalesCatalogContent() {
 
   useEffect(() => {
     loadData();
-  }, [currentUser]);
+  }, []);
+
+  const isStaff = currentUser?.role === 'SALES' || currentUser?.role === 'ADMIN';
+  useEffect(() => {
+    if (!isStaff) return;
+    fetch('/api/orders?summaryOnly=true')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((ordData) => {
+        if (ordData?.success && ordData?.summary) {
+          setOrderSummary(ordData.summary);
+        }
+      })
+      .catch(() => {});
+  }, [isStaff]);
 
   useEffect(() => {
     if (initialQuery) {

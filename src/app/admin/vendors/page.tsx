@@ -193,7 +193,7 @@ function VendorsContent() {
     try {
       const [vRes, cRes] = await Promise.all([
         fetch('/api/vendors'),
-        fetch('/api/categories?all=true'),
+        fetch('/api/categories?all=true&compact=true'),
       ]);
       const vData = await vRes.json();
       const cData = await cRes.json();
