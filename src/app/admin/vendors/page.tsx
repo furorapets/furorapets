@@ -1116,8 +1116,8 @@ function VendorsContent() {
                   <h3 className="font-extrabold text-sm text-slate-900">
                     Breeder / Seller Compliance Verification
                   </h3>
-                  <p className="text-[11px] text-slate-400 font-mono">
-                    {reviewingVendor.name} ({reviewingVendor.id})
+                  <p className="text-[11px] text-slate-500">
+                    {reviewingVendor.name} ({reviewingVendor.email || reviewingVendor.id})
                   </p>
                 </div>
               </div>
@@ -1488,57 +1488,68 @@ function VendorsContent() {
                       <Calendar className="w-3.5 h-3.5 text-amber-600" />
                       <span>Certificate Validity &amp; Expiries</span>
                     </div>
-                    <div className="flex justify-between gap-2 text-slate-600">
-                      <span>AWBI / Reg Expiry:</span>
-                      <strong className={`text-right ${reviewingVendor.kennelRegExpiry && new Date(reviewingVendor.kennelRegExpiry) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
-                        {reviewingVendor.kennelRegExpiry ? (
-                          <>
-                            {new Date(reviewingVendor.kennelRegExpiry).toLocaleDateString('en-IN')}
-                            {new Date(reviewingVendor.kennelRegExpiry) <= new Date() && (
-                              <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
-                                EXPIRED
-                              </span>
+                    {reviewingVendor.onboardingStatus === 'DRAFT' &&
+                    !reviewingVendor.kennelRegExpiry &&
+                    !reviewingVendor.kciExpiryDate &&
+                    !reviewingVendor.tradeLicenseExpiry ? (
+                      <p className="text-[11px] text-slate-500 italic">
+                        Pending Step 1 onboarding upload — breeder has not submitted certificate expiry dates yet.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="flex justify-between gap-2 text-slate-600">
+                          <span>AWBI / Reg Expiry:</span>
+                          <strong className={`text-right ${reviewingVendor.kennelRegExpiry && new Date(reviewingVendor.kennelRegExpiry) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
+                            {reviewingVendor.kennelRegExpiry ? (
+                              <>
+                                {new Date(reviewingVendor.kennelRegExpiry).toLocaleDateString('en-IN')}
+                                {new Date(reviewingVendor.kennelRegExpiry) <= new Date() && (
+                                  <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
+                                    EXPIRED
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              'Not set'
                             )}
-                          </>
-                        ) : (
-                          'Not set'
-                        )}
-                      </strong>
-                    </div>
-                    <div className="flex justify-between gap-2 text-slate-600">
-                      <span>KCI Cert Expiry:</span>
-                      <strong className={`text-right ${reviewingVendor.kciExpiryDate && new Date(reviewingVendor.kciExpiryDate) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
-                        {reviewingVendor.kciExpiryDate ? (
-                          <>
-                            {new Date(reviewingVendor.kciExpiryDate).toLocaleDateString('en-IN')}
-                            {new Date(reviewingVendor.kciExpiryDate) <= new Date() && (
-                              <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
-                                EXPIRED
-                              </span>
+                          </strong>
+                        </div>
+                        <div className="flex justify-between gap-2 text-slate-600">
+                          <span>KCI Cert Expiry:</span>
+                          <strong className={`text-right ${reviewingVendor.kciExpiryDate && new Date(reviewingVendor.kciExpiryDate) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
+                            {reviewingVendor.kciExpiryDate ? (
+                              <>
+                                {new Date(reviewingVendor.kciExpiryDate).toLocaleDateString('en-IN')}
+                                {new Date(reviewingVendor.kciExpiryDate) <= new Date() && (
+                                  <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
+                                    EXPIRED
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              'Same / Not set'
                             )}
-                          </>
-                        ) : (
-                          'Same / Not set'
-                        )}
-                      </strong>
-                    </div>
-                    <div className="flex justify-between gap-2 text-slate-600">
-                      <span>Trade License Expiry:</span>
-                      <strong className={`text-right ${reviewingVendor.tradeLicenseExpiry && new Date(reviewingVendor.tradeLicenseExpiry) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
-                        {reviewingVendor.tradeLicenseExpiry ? (
-                          <>
-                            {new Date(reviewingVendor.tradeLicenseExpiry).toLocaleDateString('en-IN')}
-                            {new Date(reviewingVendor.tradeLicenseExpiry) <= new Date() && (
-                              <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
-                                EXPIRED
-                              </span>
+                          </strong>
+                        </div>
+                        <div className="flex justify-between gap-2 text-slate-600">
+                          <span>Trade License Expiry:</span>
+                          <strong className={`text-right ${reviewingVendor.tradeLicenseExpiry && new Date(reviewingVendor.tradeLicenseExpiry) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
+                            {reviewingVendor.tradeLicenseExpiry ? (
+                              <>
+                                {new Date(reviewingVendor.tradeLicenseExpiry).toLocaleDateString('en-IN')}
+                                {new Date(reviewingVendor.tradeLicenseExpiry) <= new Date() && (
+                                  <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
+                                    EXPIRED
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              'Not set'
                             )}
-                          </>
-                        ) : (
-                          'Not set'
-                        )}
-                      </strong>
-                    </div>
+                          </strong>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {/* Bank Settlement Account */}
@@ -1547,22 +1558,34 @@ function VendorsContent() {
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Bank Settlement Account</span>
                     </div>
-                    <div className="flex justify-between gap-2 text-slate-600">
-                      <span>Beneficiary:</span>
-                      <strong className="text-slate-900 truncate">{reviewingVendor.bankAccountName || 'Not provided'}</strong>
-                    </div>
-                    <div className="flex justify-between gap-2 text-slate-600">
-                      <span>Bank:</span>
-                      <strong className="text-slate-900 truncate">{reviewingVendor.bankName || 'Not provided'}</strong>
-                    </div>
-                    <div className="flex justify-between gap-2 text-slate-600">
-                      <span>Account / IFSC:</span>
-                      <strong className="text-slate-900 font-mono text-right">
-                        {reviewingVendor.bankAccountNumber || reviewingVendor.bankIfsc
-                          ? `${reviewingVendor.bankAccountNumber || 'Via cheque'}${reviewingVendor.bankIfsc ? ` · ${reviewingVendor.bankIfsc}` : ''}`
-                          : 'Via cheque'}
-                      </strong>
-                    </div>
+                    {reviewingVendor.onboardingStatus === 'DRAFT' &&
+                    !reviewingVendor.bankAccountName &&
+                    !reviewingVendor.bankName &&
+                    !reviewingVendor.bankAccountNumber &&
+                    !reviewingVendor.bankIfsc ? (
+                      <p className="text-[11px] text-slate-500 italic">
+                        Pending Step 2 onboarding upload — breeder has not submitted bank settlement details yet.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="flex justify-between gap-2 text-slate-600">
+                          <span>Beneficiary:</span>
+                          <strong className="text-slate-900 truncate">{reviewingVendor.bankAccountName || 'Not provided'}</strong>
+                        </div>
+                        <div className="flex justify-between gap-2 text-slate-600">
+                          <span>Bank:</span>
+                          <strong className="text-slate-900 truncate">{reviewingVendor.bankName || 'Not provided'}</strong>
+                        </div>
+                        <div className="flex justify-between gap-2 text-slate-600">
+                          <span>Account / IFSC:</span>
+                          <strong className="text-slate-900 font-mono text-right">
+                            {reviewingVendor.bankAccountNumber || reviewingVendor.bankIfsc
+                              ? `${reviewingVendor.bankAccountNumber || 'Via cheque'}${reviewingVendor.bankIfsc ? ` · ${reviewingVendor.bankIfsc}` : ''}`
+                              : 'Via cheque'}
+                          </strong>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
