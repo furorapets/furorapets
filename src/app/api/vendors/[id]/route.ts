@@ -881,3 +881,113 @@ export async function PUT(
     );
   }
 }
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const currentUser = await getCurrentUser(req);
+    if (!currentUser || currentUser.role !== 'ADMIN') {
+      return NextResponse.json(
+        { success: false, error: 'Only Furora Admins can delete breeder / seller accounts' },
+        { status: 403 }
+      );
+    }
+
+    const { id } = await params;
+
+    const existing = await prisma.user.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: {
+            vendorOrders: true,
+            vendorPets: true,
+            petsCreated: true,
+            agentOrders: true,
+            customerOrders: true,
+            inspectionRecords: true,
+            deliveryRecords: true,
+          },
+        },
+      },
+    });
+
+    if (!existing || existing.role !== 'VENDOR') {
+      return NextResponse.json(
+        { success: false, error: 'Breeder / Seller not found' },
+        { status: 404 }
+      );
+    }
+
+    const linkedOperationalDocs = await prisma.document.count({
+      where: {
+        uploadedById: id,
+        OR: [{ orderId: { not: null } }, { petId: { not: null } }],
+      },
+    });
+
+    const blockers: string[] = [];
+    if (existing._count.vendorOrders > 0) blockers.push(`${existing._count.vendorOrders} order(s)`);
+    if (existing._count.vendorPets > 0) blockers.push(`${existing._count.vendorPets} kennel pet(s)`);
+    if (existing._count.petsCreated > 0) blockers.push(`${existing._count.petsCreated} created pet record(s)`);
+    if (existing._count.agentOrders > 0) blockers.push(`${existing._count.agentOrders} assigned agent order(s)`);
+    if (existing._count.customerOrders > 0) blockers.push(`${existing._count.customerOrders} customer order(s)`);
+    if (existing._count.inspectionRecords > 0) blockers.push(`${existing._count.inspectionRecords} inspection record(s)`);
+    if (existing._count.deliveryRecords > 0) blockers.push(`${existing._count.deliveryRecords} delivery record(s)`);
+    if (linkedOperationalDocs > 0) blockers.push(`${linkedOperationalDocs} linked order/pet document(s)`);
+
+    if (blockers.length > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Cannot delete ${existing.name} because it is linked to ${blockers.join(', ')}. Reassign or remove linked records first, or mark the breeder as Rejected.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // Remove standalone onboarding documents (not attached to any order or pet)
+      await tx.document.deleteMany({
+        where: {
+          uploadedById: id,
+          orderId: null,
+          petId: null,
+        },
+      });
+
+      // Preserve historical audit entries while clearing FK link to the deleted user
+      await tx.auditLog.updateMany({
+        where: { userId: id },
+        data: { userId: null },
+      });
+
+      await tx.user.delete({ where: { id } });
+
+      await tx.auditLog.create({
+        data: {
+          action: 'VENDOR_DELETED',
+          userId: currentUser.id,
+          metadata: JSON.stringify({
+            deletedVendorId: id,
+            deletedVendorName: existing.name,
+            deletedVendorEmail: existing.email,
+            previousStatus: existing.onboardingStatus,
+          }),
+        },
+      });
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Breeder / Seller "${existing.name}" deleted permanently.`,
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to delete breeder / seller' },
+      { status: 500 }
+    );
+  }
+}

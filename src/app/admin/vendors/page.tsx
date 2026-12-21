@@ -37,6 +37,7 @@ import {
   Edit2,
   Award,
   Bell,
+  Trash2,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import FileUploadField from '@/components/FileUploadField';
@@ -67,6 +68,12 @@ function VendorsContent() {
   // Modal states
   const [isOnboardModalOpen, setIsOnboardModalOpen] = useState(false);
   const [reviewingVendor, setReviewingVendor] = useState<any | null>(null);
+  const [deletingVendor, setDeletingVendor] = useState<any | null>(null);
+  const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteNotice, setDeleteNotice] = useState('');
 
   // Compliance Documents Inspection Modal & In-App Document Viewer states
   const [inspectingVendorDocs, setInspectingVendorDocs] = useState<any | null>(null);
@@ -99,12 +106,14 @@ function VendorsContent() {
           setViewingDocument(null);
         } else if (inspectingVendorDocs) {
           setInspectingVendorDocs(null);
+        } else if (deletingVendor && !deleteSubmitting) {
+          setDeletingVendor(null);
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [viewingDocument, inspectingVendorDocs]);
+  }, [viewingDocument, inspectingVendorDocs, deletingVendor, deleteSubmitting]);
 
   const isPdfDocument = (url?: string) => {
     if (!url) return false;
@@ -393,6 +402,40 @@ function VendorsContent() {
       setReviewError(err.message);
     } finally {
       setReviewSubmitting(false);
+    }
+  };
+
+  const openDeleteVendorModal = (vendor: any) => {
+    setDeletingVendor(vendor);
+    setDeleteStep(1);
+    setDeleteConfirmText('');
+    setDeleteError('');
+  };
+
+  const handleConfirmDeleteVendor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deletingVendor || deleteConfirmText.trim() !== 'DELETE') return;
+    setDeleteSubmitting(true);
+    setDeleteError('');
+    try {
+      const res = await fetch(`/api/vendors/${encodeURIComponent(deletingVendor.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to delete breeder / seller');
+      }
+      const deletedName = deletingVendor.name;
+      setVendors((prev) => prev.filter((item) => item.id !== deletingVendor.id));
+      setDeletingVendor(null);
+      setDeleteConfirmText('');
+      setDeleteNotice(data.message || `Deleted "${deletedName}" permanently.`);
+      setTimeout(() => setDeleteNotice(''), 5000);
+      await loadVendors(true);
+    } catch (err: any) {
+      setDeleteError(err?.message || 'Failed to delete breeder / seller');
+    } finally {
+      setDeleteSubmitting(false);
     }
   };
 
@@ -1088,6 +1131,12 @@ function VendorsContent() {
                                 icon: <Edit2 className="w-3.5 h-3.5 text-amber-600" />,
                                 tone: 'amber',
                                 onClick: () => openOverwriteModal(v),
+                              },
+                              {
+                                label: 'Delete Breeder / Seller',
+                                icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
+                                tone: 'danger',
+                                onClick: () => openDeleteVendorModal(v),
                               },
                             ]}
                           />
@@ -2987,6 +3036,175 @@ function VendorsContent() {
           onClose={() => setOverwritingVendor(null)}
           onSuccess={loadVendors}
         />
+      )}
+
+      {/* 2-STEP DELETE BREEDER / SELLER CONFIRMATION MODAL */}
+      {deletingVendor && (() => {
+        const linkedOrders = deletingVendor._count?.vendorOrders ?? 0;
+        const linkedPets = deletingVendor._count?.vendorPets ?? 0;
+        const hasOperationalRecords = linkedOrders > 0 || linkedPets > 0;
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60"
+            onClick={() => {
+              if (!deleteSubmitting) setDeletingVendor(null);
+            }}
+          >
+            <div
+              className="bg-white rounded-md border border-slate-200 max-w-md w-full overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-rose-100 bg-rose-50/70">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Delete Breeder / Seller</h3>
+                    <p className="text-[11px] text-rose-700 font-semibold">
+                      Step {deleteStep} of 2 &middot; {deleteStep === 1 ? 'Review Impact' : 'Final Confirmation'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={deleteSubmitting}
+                  onClick={() => setDeletingVendor(null)}
+                  className="w-7 h-7 rounded text-slate-400 hover:text-slate-700 hover:bg-rose-100/60 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {deleteStep === 1 ? (
+                <div className="p-4 space-y-3 text-xs">
+                  <div className="p-3 rounded border border-slate-200 bg-slate-50 space-y-1">
+                    <p className="font-bold text-slate-900">{deletingVendor.name}</p>
+                    <p className="text-slate-600">{deletingVendor.email || deletingVendor.id}</p>
+                    <p className="text-[11px] text-slate-500">
+                      Status: <strong className="text-slate-800">{deletingVendor.onboardingStatus}</strong> &middot;{' '}
+                      {linkedPets} Pets &middot; {linkedOrders} Orders
+                    </p>
+                  </div>
+
+                  {hasOperationalRecords ? (
+                    <div className="p-3 rounded border border-rose-200 bg-rose-50 text-rose-800 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <span>
+                        This breeder has <strong>{linkedOrders} order(s)</strong> and <strong>{linkedPets} pet(s)</strong>. Reassign or remove linked records first, or mark the breeder as <strong>Rejected</strong>.
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        This permanently deletes the breeder account and any standalone onboarding documents. This action cannot be undone.
+                      </span>
+                    </div>
+                  )}
+
+                  {deleteError && (
+                    <div className="p-2.5 rounded border border-rose-200 bg-rose-50 text-rose-700 font-semibold">
+                      {deleteError}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setDeletingVendor(null)}
+                      className="px-3.5 py-2 rounded border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={hasOperationalRecords}
+                      onClick={() => {
+                        setDeleteError('');
+                        setDeleteConfirmText('');
+                        setDeleteStep(2);
+                      }}
+                      className="px-3.5 py-2 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Continue to Step 2 &rarr;
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleConfirmDeleteVendor} className="p-4 space-y-3 text-xs">
+                  <p className="text-slate-700 leading-relaxed">
+                    To permanently remove <strong className="text-slate-900">{deletingVendor.name}</strong> ({deletingVendor.email || deletingVendor.id}), type{' '}
+                    <code className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 font-mono font-bold">
+                      DELETE
+                    </code>{' '}
+                    below.
+                  </p>
+
+                  <input
+                    type="text"
+                    autoFocus
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="Type DELETE to confirm"
+                    className="w-full px-3 py-2 rounded border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-rose-600"
+                  />
+
+                  {deleteError && (
+                    <div className="p-2.5 rounded border border-rose-200 bg-rose-50 text-rose-700 font-semibold">
+                      {deleteError}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      disabled={deleteSubmitting}
+                      onClick={() => {
+                        setDeleteError('');
+                        setDeleteStep(1);
+                      }}
+                      className="px-3 py-2 rounded border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                    >
+                      &larr; Back
+                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={deleteSubmitting}
+                        onClick={() => setDeletingVendor(null)}
+                        className="px-3.5 py-2 rounded border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={deleteSubmitting || deleteConfirmText.trim() !== 'DELETE'}
+                        className="px-3.5 py-2 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {deleteSubmitting ? 'Deleting...' : 'Permanently Delete'}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {deleteNotice && (
+        <div className="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{deleteNotice}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteNotice('')}
+            className="text-emerald-700 hover:text-emerald-950 ml-1 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
     </div>
   );

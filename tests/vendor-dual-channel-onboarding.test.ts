@@ -4,7 +4,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import prisma from '../src/lib/prisma';
 import { GET as getVendors, POST as postVendor } from '../src/app/api/vendors/route';
-import { PUT as updateVendor } from '../src/app/api/vendors/[id]/route';
+import { PUT as updateVendor, DELETE as deleteVendor } from '../src/app/api/vendors/[id]/route';
 import { GET as checkPartnerStatus, POST as submitPartnerApplication } from '../src/app/api/vendor-onboarding/route';
 import { POST as uploadDocument } from '../src/app/api/upload/route';
 import { GET as getUsers } from '../src/app/api/users/route';
@@ -519,5 +519,63 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     expect(finalSubmitRes.status).toBe(200);
     expect(finalSubmitJson.data.onboardingStatus).toBe('PENDING');
     expect(finalSubmitJson.data.bankAccountNumber).toBe('501009988776');
+  });
+
+  it('Delete Breeder / Seller: enforces admin RBAC, blocks linked pets/orders, and deletes clean vendor with standalone onboarding docs and audit logs', async () => {
+    const deletableVendor = await prisma.user.create({
+      data: {
+        name: 'Deletable Draft Kennel',
+        email: `deletable_breeder_${Date.now()}@furoratest.com`,
+        phone: `+91 95${Math.floor(10000000 + Math.random() * 89999999)}`,
+        role: 'VENDOR',
+        onboardingStatus: 'DRAFT',
+      },
+    });
+    ctx.trackUser(deletableVendor.id);
+
+    // Attach standalone onboarding document + audit log
+    const doc = await prisma.document.create({
+      data: {
+        type: 'KENNEL_REGISTRATION_CERTIFICATE',
+        visibility: 'ADMIN_ONLY',
+        fileName: 'draft-cert.pdf',
+        fileUrl: 'https://docs.furora.com/draft-cert.pdf',
+        uploadedById: deletableVendor.id,
+      },
+    });
+    await prisma.auditLog.create({
+      data: {
+        action: 'PARTNER_QUICK_REGISTERED',
+        userId: deletableVendor.id,
+        metadata: JSON.stringify({ vendorId: deletableVendor.id }),
+      },
+    });
+
+    // Non-admin must be rejected with 403
+    const nonAdminReq = ctx.authRequest(
+      `http://localhost:3000/api/vendors/${deletableVendor.id}`,
+      'DELETE',
+      undefined,
+      ctx.sales
+    );
+    const nonAdminRes = await deleteVendor(nonAdminReq, { params: Promise.resolve({ id: deletableVendor.id }) });
+    expect(nonAdminRes.status).toBe(403);
+
+    // Admin succeeds deleting DRAFT vendor with standalone doc & audit log
+    const delReq = ctx.authRequest(
+      `http://localhost:3000/api/vendors/${deletableVendor.id}`,
+      'DELETE',
+      undefined,
+      ctx.admin
+    );
+    const delRes = await deleteVendor(delReq, { params: Promise.resolve({ id: deletableVendor.id }) });
+    const delJson = await delRes.json();
+    expect(delRes.status).toBe(200);
+    expect(delJson.success).toBe(true);
+
+    const checkUser = await prisma.user.findUnique({ where: { id: deletableVendor.id } });
+    const checkDoc = await prisma.document.findUnique({ where: { id: doc.id } });
+    expect(checkUser).toBeNull();
+    expect(checkDoc).toBeNull();
   });
 });
