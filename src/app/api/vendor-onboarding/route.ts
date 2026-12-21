@@ -5,6 +5,11 @@ import { sendVendorWelcomeEmail, sendAdminNewBreederSubmissionEmail } from '@/li
 import { hashPassword } from '@/lib/password';
 import { checkPublicSubmissionRateLimit, checkRateLimit } from '@/lib/rate-limiter';
 import { getActiveAdminEmails } from '@/lib/breeder-compliance';
+import {
+  normalizeAccountNumber,
+  normalizeIfsc,
+  validateBankAccountFields,
+} from '@/lib/bank-validation';
 
 function stripVendorSecrets(partner: any) {
   if (!partner) return partner;
@@ -95,6 +100,8 @@ export async function GET(req: NextRequest) {
         bankAccountNumber: true,
         bankIfsc: true,
         bankName: true,
+        bankVerified: true,
+        bankVerifiedAt: true,
         onboardingStatus: true,
         onboardingNotes: true,
         createdAt: true,
@@ -178,6 +185,7 @@ export async function POST(req: NextRequest) {
       bankDetailsDoc,
       bankAccountName,
       bankAccountNumber,
+      confirmAccountNumber,
       bankIfsc,
       bankName,
     } = body;
@@ -463,6 +471,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Strict bank format validation whenever account number or IFSC is supplied on final submission
+    const hasSubmittedBankAccount = Boolean(
+      (bankAccountNumber && String(bankAccountNumber).trim()) ||
+      (bankIfsc && String(bankIfsc).trim())
+    );
+    if (hasSubmittedBankAccount) {
+      const bankCheck = validateBankAccountFields({
+        bankAccountNumber: bankAccountNumber ? String(bankAccountNumber) : '',
+        confirmAccountNumber: confirmAccountNumber !== undefined ? String(confirmAccountNumber) : undefined,
+        bankIfsc: bankIfsc ? String(bankIfsc) : '',
+        requireConfirm: confirmAccountNumber !== undefined,
+      });
+      if (!bankCheck.valid) {
+        return NextResponse.json(
+          { success: false, error: bankCheck.error || 'Invalid bank account or IFSC details.' },
+          { status: 400 }
+        );
+      }
+    }
+    const cleanSubmittedAcc = bankAccountNumber ? normalizeAccountNumber(String(bankAccountNumber)) : null;
+    const cleanSubmittedIfsc = bankIfsc ? normalizeIfsc(String(bankIfsc)) : null;
+
     const parsedExpiry = kennelRegExpiry ? new Date(kennelRegExpiry) : null;
     const parsedKciExpiry = kciExpiryDate ? new Date(kciExpiryDate) : null;
     const parsedTradeLicenseExpiry = tradeLicenseExpiry ? new Date(tradeLicenseExpiry) : null;
@@ -497,6 +527,14 @@ export async function POST(req: NextRequest) {
       const allowCaseBPasswordWrite =
         !existing.password || (currentUser && (currentUser.role === 'ADMIN' || currentUser.id === existing.id));
 
+      const nextAcc = cleanSubmittedAcc || existing.bankAccountNumber || null;
+      const nextIfsc = cleanSubmittedIfsc || existing.bankIfsc || null;
+      const bankDetailsChanged =
+        (cleanSubmittedAcc && cleanSubmittedAcc !== existing.bankAccountNumber) ||
+        (cleanSubmittedIfsc && cleanSubmittedIfsc !== existing.bankIfsc) ||
+        (bankAccountName && bankAccountName.trim() !== existing.bankAccountName) ||
+        (bankDetailsDoc.trim() !== existing.bankDetailsDoc);
+
       // Update existing record
       const updated = await prisma.user.update({
         where: { id: existing.id },
@@ -521,9 +559,10 @@ export async function POST(req: NextRequest) {
           otherDocs: stringifiedOtherDocs || existing.otherDocs || '[]',
           bankDetailsDoc: bankDetailsDoc.trim(),
           bankAccountName: bankAccountName ? bankAccountName.trim() : (existing.bankAccountName || name.trim()),
-          bankAccountNumber: bankAccountNumber ? bankAccountNumber.trim() : (existing.bankAccountNumber || null),
-          bankIfsc: bankIfsc ? bankIfsc.trim().toUpperCase() : (existing.bankIfsc || null),
+          bankAccountNumber: nextAcc,
+          bankIfsc: nextIfsc,
           bankName: bankName ? bankName.trim() : (existing.bankName || null),
+          ...(bankDetailsChanged ? { bankVerified: false, bankVerifiedAt: null, bankVerifiedBy: null } : {}),
           onboardingStatus: 'PENDING', // Ready for admin review
           onboardingNotes: existing.onboardingNotes
             ? `[Re-submitted on ${new Date().toLocaleDateString()}] Previous notes: ${existing.onboardingNotes}`
@@ -617,9 +656,10 @@ export async function POST(req: NextRequest) {
         otherDocs: stringifiedOtherDocs || '[]',
         bankDetailsDoc: bankDetailsDoc.trim(),
         bankAccountName: bankAccountName ? bankAccountName.trim() : name.trim(),
-        bankAccountNumber: bankAccountNumber ? bankAccountNumber.trim() : null,
-        bankIfsc: bankIfsc ? bankIfsc.trim().toUpperCase() : null,
+        bankAccountNumber: cleanSubmittedAcc,
+        bankIfsc: cleanSubmittedIfsc,
         bankName: bankName ? bankName.trim() : null,
+        bankVerified: false,
         onboardingStatus: 'PENDING',
         onboardingNotes: null,
       },

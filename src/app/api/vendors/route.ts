@@ -5,6 +5,11 @@ import { hashPassword } from '@/lib/password';
 import { sendVendorApprovalEmail } from '@/lib/email';
 import { generatePasswordProtectedVendorPdf } from '@/lib/vendor-credential-pdf';
 import { evaluateBreederCompliance, checkAndSendBreederExpiryAlerts } from '@/lib/breeder-compliance';
+import {
+  normalizeAccountNumber,
+  normalizeIfsc,
+  validateBankAccountFields,
+} from '@/lib/bank-validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -184,6 +189,7 @@ export async function POST(req: NextRequest) {
       bankName,
       bankAccountNumber,
       bankIfsc,
+      bankVerifiedConfirmed,
       onboardingStatus = 'APPROVED',
       onboardingNotes,
       assignedCategories = [],
@@ -204,6 +210,28 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const hasBankNumberOrIfsc = Boolean(
+      (bankAccountNumber && String(bankAccountNumber).trim()) ||
+        (bankIfsc && String(bankIfsc).trim())
+    );
+    if (hasBankNumberOrIfsc) {
+      const bankCheck = validateBankAccountFields({
+        bankAccountNumber,
+        bankIfsc,
+        requireConfirm: false,
+      });
+      if (!bankCheck.valid) {
+        return NextResponse.json(
+          { success: false, error: bankCheck.error || 'Invalid bank account details' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const cleanBankAccountNumber = bankAccountNumber ? normalizeAccountNumber(bankAccountNumber) : null;
+    const cleanBankIfsc = bankIfsc ? normalizeIfsc(bankIfsc) : null;
+    const markBankVerified = Boolean(bankVerifiedConfirmed === true);
 
     const existing = await prisma.user.findUnique({
       where: { email: email.trim().toLowerCase() },
@@ -253,8 +281,11 @@ export async function POST(req: NextRequest) {
         bankDetailsDoc: bankDetailsDoc.trim(),
         bankAccountName: bankAccountName ? bankAccountName.trim() : name.trim(),
         bankName: bankName ? bankName.trim() : null,
-        bankAccountNumber: bankAccountNumber ? bankAccountNumber.trim() : null,
-        bankIfsc: bankIfsc ? bankIfsc.trim().toUpperCase() : null,
+        bankAccountNumber: cleanBankAccountNumber,
+        bankIfsc: cleanBankIfsc,
+        bankVerified: markBankVerified,
+        bankVerifiedAt: markBankVerified ? new Date() : null,
+        bankVerifiedBy: markBankVerified ? currentUser.id : null,
         onboardingStatus,
         onboardingNotes: onboardingNotes || null,
         assignedCategories: Array.isArray(assignedCategories) ? JSON.stringify(assignedCategories) : String(assignedCategories || '[]'),

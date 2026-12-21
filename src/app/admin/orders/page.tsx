@@ -53,6 +53,7 @@ import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
 import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStatementModal';
 import TwoStepDeleteModal from '@/components/admin/TwoStepDeleteModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
+import { isValidAccountNumber, isValidIfsc, normalizeIfsc } from '@/lib/bank-validation';
 
 function OrdersContent() {
   const searchParams = useSearchParams();
@@ -121,6 +122,7 @@ function OrdersContent() {
   const [payoutMode, setPayoutMode] = useState<'RECORD_UTR' | 'RAZORPAY_CHECKOUT'>('RECORD_UTR');
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [payoutError, setPayoutError] = useState('');
+  const [payoutBankConfirmed, setPayoutBankConfirmed] = useState(false);
   const [copiedBankField, setCopiedBankField] = useState<string | null>(null);
 
   const handleCopyBankDetail = (text: string, fieldKey: string) => {
@@ -605,6 +607,7 @@ function OrdersContent() {
       setSettlingPayoutOrder(null);
       setPayoutRefInput('');
       setPayoutNotesInput('');
+      setPayoutBankConfirmed(false);
       await loadData();
     } catch (err: any) {
       setPayoutError(err.message);
@@ -1145,6 +1148,7 @@ function OrdersContent() {
                             setPayoutRefInput('');
                             setPayoutNotesInput('');
                             setPayoutError('');
+                            setPayoutBankConfirmed(false);
                           }}
                           className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer"
                         >
@@ -1314,6 +1318,7 @@ function OrdersContent() {
                                         setPayoutRefInput('');
                                         setPayoutNotesInput('');
                                         setPayoutError('');
+                                        setPayoutBankConfirmed(false);
                                       },
                                     },
                                   ]
@@ -2735,6 +2740,7 @@ function OrdersContent() {
                           setPayoutRefInput('');
                           setPayoutNotesInput('');
                           setPayoutError('');
+                          setPayoutBankConfirmed(false);
                         }}
                         className="px-3.5 py-1.5 rounded-md bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                       >
@@ -2811,7 +2817,14 @@ function OrdersContent() {
       {/* ========================================================
           VENDOR PAYOUT SETTLEMENT MODAL (NON-AUTOMATIC RAZORPAY / UTR)
       ======================================================== */}
-      {settlingPayoutOrder && (
+      {settlingPayoutOrder && (() => {
+        const payoutVendor = settlingPayoutOrder.vendor;
+        const payoutIfscInvalid = Boolean(payoutVendor?.bankIfsc && !isValidIfsc(payoutVendor.bankIfsc));
+        const payoutAccInvalid = Boolean(payoutVendor?.bankAccountNumber && !isValidAccountNumber(payoutVendor.bankAccountNumber));
+        const payoutBankVerified = Boolean(payoutVendor?.bankVerified) && !payoutIfscInvalid && !payoutAccInvalid;
+        const payoutRequiresConfirm = !payoutBankVerified;
+
+        return (
         <div
           className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto overscroll-contain modal-backdrop animate-fadeIn"
           onClick={() => setSettlingPayoutOrder(null)}
@@ -2848,17 +2861,56 @@ function OrdersContent() {
             )}
 
             {/* Vendor Beneficiary Bank Details Card with One-Click Copy */}
-            <div className="p-4 rounded-md bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/60 border border-indigo-200/80 space-y-3 text-xs">
-              <div className="flex items-center justify-between font-bold text-slate-900 border-b border-indigo-100 pb-2.5">
-                <span className="flex items-center gap-1.5 text-indigo-950">
+            <div className="p-4 rounded-md bg-slate-50 border border-slate-200 space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2 flex-wrap font-bold text-slate-900 border-b border-slate-200 pb-2.5">
+                <span className="flex items-center gap-1.5 text-slate-900">
                   <Building2 className="w-4 h-4 text-indigo-600" />
                   <span className="font-extrabold">Breeder / Seller Beneficiary Bank Account</span>
                 </span>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                  Onboarding Verified
-                </span>
+                {payoutBankVerified ? (
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                    Bank Verified
+                  </span>
+                ) : payoutIfscInvalid || payoutAccInvalid ? (
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 text-rose-600" />
+                    Invalid Format
+                  </span>
+                ) : (
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 text-amber-600" />
+                    Unverified Bank
+                  </span>
+                )}
               </div>
+
+              {payoutRequiresConfirm && (
+                <div className={`p-2.5 rounded-md border text-[11px] flex items-start gap-2 ${
+                  payoutIfscInvalid || payoutAccInvalid
+                    ? 'bg-rose-50 border-rose-200 text-rose-800'
+                    : 'bg-amber-50 border-amber-200 text-amber-900'
+                }`}>
+                  <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${payoutIfscInvalid || payoutAccInvalid ? 'text-rose-600' : 'text-amber-600'}`} />
+                  <div className="space-y-0.5">
+                    {payoutIfscInvalid && (
+                      <p className="font-bold">
+                        Invalid IFSC: &ldquo;{payoutVendor.bankIfsc}&rdquo; ({normalizeIfsc(payoutVendor.bankIfsc).length} chars — must be 11 characters).
+                      </p>
+                    )}
+                    {payoutAccInvalid && (
+                      <p className="font-bold">
+                        Invalid Account Number: must be 9–18 numeric digits.
+                      </p>
+                    )}
+                    {!payoutVendor?.bankVerified && (
+                      <p>
+                        This breeder&apos;s bank details have not yet been verified against their cancelled cheque / passbook.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Grid of Bank Details with One-Click Copy Buttons */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -3013,6 +3065,20 @@ function OrdersContent() {
                 />
               </div>
 
+              {payoutRequiresConfirm && (
+                <label className="flex items-start gap-2 p-2.5 rounded-md bg-amber-50 border border-amber-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={payoutBankConfirmed}
+                    onChange={(e) => setPayoutBankConfirmed(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 text-emerald-600 cursor-pointer"
+                  />
+                  <span className="text-[11px] font-semibold text-amber-950">
+                    I confirmed this bank account &amp; IFSC before transferring.
+                  </span>
+                </label>
+              )}
+
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -3023,7 +3089,7 @@ function OrdersContent() {
                 </button>
                 <button
                   type="submit"
-                  disabled={payoutSubmitting}
+                  disabled={payoutSubmitting || (payoutRequiresConfirm && !payoutBankConfirmed)}
                   className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {payoutSubmitting ? (
@@ -3042,7 +3108,8 @@ function OrdersContent() {
             </form>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ========================================================
           ADMIN UNIVERSAL OVERWRITE STUDIO MODAL

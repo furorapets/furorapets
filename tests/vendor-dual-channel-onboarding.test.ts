@@ -6,6 +6,8 @@ import prisma from '../src/lib/prisma';
 import { GET as getVendors, POST as postVendor } from '../src/app/api/vendors/route';
 import { PUT as updateVendor, DELETE as deleteVendor } from '../src/app/api/vendors/[id]/route';
 import { GET as checkPartnerStatus, POST as submitPartnerApplication } from '../src/app/api/vendor-onboarding/route';
+import { GET as verifyIfscRoute } from '../src/app/api/bank/verify-ifsc/route';
+import { validateBankAccountFields, getIfscValidationError } from '../src/lib/bank-validation';
 import { POST as uploadDocument } from '../src/app/api/upload/route';
 import { GET as getUsers } from '../src/app/api/users/route';
 import { POST as sendPartnerOtp } from '../src/app/api/auth/otp/send/route';
@@ -583,5 +585,131 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     const checkDoc = await prisma.document.findUnique({ where: { id: doc.id } });
     expect(checkUser).toBeNull();
     expect(checkDoc).toBeNull();
+  });
+
+  it('Bank Verification Layers 1 & 2: validates account #/IFSC format, blocks invalid IFSC & mismatch, tracks bankVerified and resets on edit', async () => {
+    // 1. Direct helper checks (12-char IDFC00025654 caught immediately)
+    expect(getIfscValidationError('IDFC00025654')).toContain('11 characters');
+    expect(getIfscValidationError('HDFC0001234')).toBeNull();
+    expect(
+      validateBankAccountFields({
+        bankAccountNumber: '72103100426',
+        confirmAccountNumber: '72103100427',
+        bankIfsc: 'IDFC0002565',
+        requireConfirm: true,
+      }).valid
+    ).toBe(false);
+    expect(
+      validateBankAccountFields({
+        bankAccountNumber: '7210310042A',
+        bankIfsc: 'HDFC0001234',
+        requireConfirm: false,
+      }).valid
+    ).toBe(false);
+    expect(
+      validateBankAccountFields({
+        bankAccountNumber: '72103100426',
+        confirmAccountNumber: '72103100426',
+        bankIfsc: 'hdfc0001234',
+        requireConfirm: true,
+      })
+    ).toMatchObject({ valid: true, accountNumber: '72103100426', ifsc: 'HDFC0001234' });
+
+    // 2. GET /api/bank/verify-ifsc rejects 12-char IFSC with 400 INVALID_FORMAT
+    const badIfscRes = await verifyIfscRoute(
+      new NextRequest('http://localhost:3000/api/bank/verify-ifsc?ifsc=IDFC00025654')
+    );
+    const badIfscJson = await badIfscRes.json();
+    expect(badIfscRes.status).toBe(400);
+    expect(badIfscJson.code).toBe('INVALID_FORMAT');
+
+    // 3. SUBMIT_APPLICATION rejects invalid 12-char IFSC & mismatched confirmAccountNumber
+    const testEmail = `bank_verify_${Date.now()}@furoratest.com`;
+    const baseSubmit = {
+      action: 'SUBMIT_APPLICATION',
+      name: 'Bank Verify Kennel',
+      email: testEmail,
+      phone: `9123${Math.floor(100000 + Math.random() * 899999)}`,
+      address: 'Chennai',
+      kennelRegNumber: 'AWBI-BV-2026',
+      kennelRegDoc: 'https://docs.furora.com/awbi-bv.pdf',
+      govIdDoc: 'https://docs.furora.com/gov-bv.pdf',
+      tradeLicenseDoc: 'https://docs.furora.com/tl-bv.pdf',
+      bankDetailsDoc: 'https://docs.furora.com/cheque-bv.pdf',
+      bankAccountName: 'Bank Verify Owner',
+      bankName: 'IDFC FIRST Bank',
+    };
+
+    const invalidIfscRes = await submitPartnerApplication(
+      ctx.authRequest('http://localhost:3000/api/vendor-onboarding', 'POST', {
+        ...baseSubmit,
+        bankAccountNumber: '72103100426',
+        confirmAccountNumber: '72103100426',
+        bankIfsc: 'IDFC00025654',
+      })
+    );
+    expect(invalidIfscRes.status).toBe(400);
+
+    const mismatchRes = await submitPartnerApplication(
+      ctx.authRequest('http://localhost:3000/api/vendor-onboarding', 'POST', {
+        ...baseSubmit,
+        bankAccountNumber: '72103100426',
+        confirmAccountNumber: '72103100429',
+        bankIfsc: 'HDFC0001234',
+      })
+    );
+    expect(mismatchRes.status).toBe(400);
+
+    // 4. Valid submission succeeds with bankVerified = false
+    const validRes = await submitPartnerApplication(
+      ctx.authRequest('http://localhost:3000/api/vendor-onboarding', 'POST', {
+        ...baseSubmit,
+        bankAccountNumber: '72103100426',
+        confirmAccountNumber: '72103100426',
+        bankIfsc: 'HDFC0001234',
+      })
+    );
+    const validJson = await validRes.json();
+    expect(validRes.status).toBe(201);
+    const bvId = validJson.data.id;
+    ctx.trackUser(bvId);
+    expect(validJson.data.bankVerified).toBe(false);
+
+    // 5. Admin confirms cheque verification -> bankVerified becomes true
+    const approveRes = await updateVendor(
+      ctx.authRequest(
+        `http://localhost:3000/api/vendors/${bvId}`,
+        'PUT',
+        { action: 'APPROVE', bankVerifiedConfirmed: true },
+        ctx.admin
+      ),
+      { params: Promise.resolve({ id: bvId }) }
+    );
+    const approveJson = await approveRes.json();
+    expect(approveRes.status).toBe(200);
+    expect(approveJson.data.bankVerified).toBe(true);
+    expect(approveJson.data.bankVerifiedAt).toBeTruthy();
+
+    // 6. Admin edits bankAccountNumber without re-confirming -> resets bankVerified to false and logs audit event
+    const editRes = await updateVendor(
+      ctx.authRequest(
+        `http://localhost:3000/api/vendors/${bvId}`,
+        'PUT',
+        { bankAccountNumber: '72103100499' },
+        ctx.admin
+      ),
+      { params: Promise.resolve({ id: bvId }) }
+    );
+    const editJson = await editRes.json();
+    expect(editRes.status).toBe(200);
+    expect(editJson.data.bankVerified).toBe(false);
+    expect(editJson.data.bankVerifiedAt).toBeNull();
+
+    const logs = await prisma.auditLog.findMany({
+      where: { action: 'VENDOR_BANK_DETAILS_CHANGED' },
+      orderBy: { timestamp: 'desc' },
+      take: 10,
+    });
+    expect(logs.some((l) => (l.metadata || '').includes(bvId))).toBe(true);
   });
 });

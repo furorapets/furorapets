@@ -1,9 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, RefreshCw, AlertCircle, CheckCircle2, Store } from 'lucide-react';
+import { X, RefreshCw, AlertCircle, CheckCircle2, Store, ShieldCheck, AlertTriangle } from 'lucide-react';
 import FileUploadField from '@/components/FileUploadField';
 import MultiDocumentUpload, { UploadedDocItem } from '@/components/MultiDocumentUpload';
+import {
+  sanitizeAccountNumberInput,
+  normalizeIfsc,
+  isValidAccountNumber,
+  isValidIfsc,
+  getAccountNumberValidationError,
+  getIfscValidationError,
+} from '@/lib/bank-validation';
 
 interface AdminVendorOverwriteModalProps {
   vendor: any;
@@ -78,17 +86,90 @@ export default function AdminVendorOverwriteModal({
   const [bankName, setBankName] = useState(vendor.bankName || '');
   const [bankAccountNumber, setBankAccountNumber] = useState(vendor.bankAccountNumber || '');
   const [bankIfsc, setBankIfsc] = useState(vendor.bankIfsc || '');
+  const [bankVerifiedConfirmed, setBankVerifiedConfirmed] = useState<boolean>(Boolean(vendor.bankVerified));
+  const [ifscLookupState, setIfscLookupState] = useState<'IDLE' | 'LOADING' | 'VERIFIED' | 'NOT_FOUND' | 'UNAVAILABLE'>('IDLE');
+  const [ifscBranchInfo, setIfscBranchInfo] = useState<{ bank: string; branch: string; city: string; state: string } | null>(null);
+  const [ifscLookupError, setIfscLookupError] = useState('');
   const [assignedCategories, setAssignedCategories] = useState<string[]>(safeParseCategories());
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  const bankDetailsChanged =
+    (bankAccountName || '').trim() !== (vendor.bankAccountName || '').trim() ||
+    sanitizeAccountNumberInput(bankAccountNumber) !== sanitizeAccountNumberInput(vendor.bankAccountNumber || '') ||
+    normalizeIfsc(bankIfsc) !== normalizeIfsc(vendor.bankIfsc || '') ||
+    (bankDetailsDoc || '').trim() !== (vendor.bankDetailsDoc || '').trim();
+
+  const handleLookupIfsc = async (codeOverride?: string) => {
+    const clean = normalizeIfsc(codeOverride ?? bankIfsc);
+    const fmtErr = getIfscValidationError(clean);
+    if (fmtErr) {
+      setIfscLookupState('IDLE');
+      setIfscBranchInfo(null);
+      setIfscLookupError(fmtErr);
+      return;
+    }
+    setIfscLookupState('LOADING');
+    setIfscBranchInfo(null);
+    setIfscLookupError('');
+    try {
+      const res = await fetch(`/api/bank/verify-ifsc?ifsc=${encodeURIComponent(clean)}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && data.success && data.data) {
+        setIfscLookupState('VERIFIED');
+        setIfscBranchInfo({
+          bank: data.data.bank,
+          branch: data.data.branch,
+          city: data.data.city,
+          state: data.data.state,
+        });
+        if (!bankName.trim()) {
+          setBankName(data.data.bank);
+        }
+      } else if (res.status === 404) {
+        setIfscLookupState('NOT_FOUND');
+        setIfscLookupError(data.error || 'IFSC code not found in banking directory.');
+      } else {
+        setIfscLookupState('UNAVAILABLE');
+        setIfscLookupError(data.error || 'Live IFSC lookup temporarily unavailable.');
+      }
+    } catch {
+      setIfscLookupState('UNAVAILABLE');
+      setIfscLookupError('Could not reach live IFSC lookup service.');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setErrorMsg('');
     setSuccessMsg('');
+
+    const cleanAcc = sanitizeAccountNumberInput(bankAccountNumber);
+    const cleanIfsc = normalizeIfsc(bankIfsc);
+    if (bankAccountNumber.trim()) {
+      const accErr = getAccountNumberValidationError(cleanAcc);
+      if (accErr) {
+        setErrorMsg(accErr);
+        setSubmitting(false);
+        return;
+      }
+    }
+    if (bankIfsc.trim()) {
+      const ifscErr = getIfscValidationError(cleanIfsc);
+      if (ifscErr) {
+        setErrorMsg(ifscErr);
+        setSubmitting(false);
+        return;
+      }
+      if (ifscLookupState === 'NOT_FOUND') {
+        setErrorMsg(ifscLookupError || 'IFSC code was not found in the banking directory.');
+        setSubmitting(false);
+        return;
+      }
+    }
 
     try {
       const res = await fetch(`/api/vendors/${vendor.id}`, {
@@ -117,8 +198,9 @@ export default function AdminVendorOverwriteModal({
           bankDetailsDoc,
           bankAccountName,
           bankName,
-          bankAccountNumber,
-          bankIfsc,
+          bankAccountNumber: cleanAcc,
+          bankIfsc: cleanIfsc,
+          bankVerifiedConfirmed,
           otherDocs: otherDocs.map((d) => ({
             id: d.id,
             name: d.name,
@@ -331,43 +413,147 @@ export default function AdminVendorOverwriteModal({
           </div>
 
           {/* Bank Details */}
-          <div className="p-3.5 rounded-md bg-indigo-50/40 border border-indigo-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Beneficiary Name</label>
-              <input
-                type="text"
-                value={bankAccountName}
-                onChange={(e) => setBankAccountName(e.target.value)}
-                className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
-              />
+          <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[11px] font-bold text-slate-900 flex items-center gap-1.5">
+                <ShieldCheck className={`w-3.5 h-3.5 ${vendor.bankVerified && !bankDetailsChanged ? 'text-emerald-600' : 'text-amber-600'}`} />
+                Bank Settlement Account
+              </span>
+              {vendor.bankVerified && !bankDetailsChanged ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Bank Verified
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                  Unverified
+                </span>
+              )}
             </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bank Name</label>
-              <input
-                type="text"
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
-              />
+
+            {bankDetailsChanged && (
+              <div className="p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                <span>Changing bank details resets <strong>Bank Verified</strong> status until you re-confirm against the uploaded cheque / passbook below.</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Beneficiary Name</label>
+                <input
+                  type="text"
+                  value={bankAccountName}
+                  onChange={(e) => {
+                    setBankAccountName(e.target.value);
+                    setBankVerifiedConfirmed(false);
+                  }}
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bank Name</label>
+                <input
+                  type="text"
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-slate-500">Account Number</label>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    {bankAccountNumber.replace(/\D/g, '').length}/9–18 digits
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={18}
+                  value={bankAccountNumber}
+                  onChange={(e) => {
+                    setBankAccountNumber(sanitizeAccountNumberInput(e.target.value));
+                    setBankVerifiedConfirmed(false);
+                  }}
+                  className={`w-full border rounded-md p-2 text-xs font-mono bg-white ${
+                    bankAccountNumber && !isValidAccountNumber(bankAccountNumber)
+                      ? 'border-rose-400 focus:border-rose-600'
+                      : 'border-slate-200'
+                  }`}
+                />
+                {bankAccountNumber && !isValidAccountNumber(bankAccountNumber) && (
+                  <p className="text-[10px] text-rose-600 font-semibold mt-1">
+                    {getAccountNumberValidationError(bankAccountNumber)}
+                  </p>
+                )}
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-slate-500">IFSC Code</label>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[10px] font-mono ${bankIfsc && !isValidIfsc(bankIfsc) ? 'text-rose-600 font-bold' : 'text-slate-400'}`}>
+                      {normalizeIfsc(bankIfsc).length}/11
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleLookupIfsc()}
+                      className="text-[10px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                    >
+                      Verify IFSC
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  maxLength={11}
+                  value={bankIfsc}
+                  onChange={(e) => {
+                    const next = normalizeIfsc(e.target.value);
+                    setBankIfsc(next);
+                    setBankVerifiedConfirmed(false);
+                    setIfscLookupState('IDLE');
+                    setIfscBranchInfo(null);
+                    setIfscLookupError('');
+                  }}
+                  className={`w-full border rounded-md p-2 text-xs font-mono uppercase bg-white ${
+                    bankIfsc && !isValidIfsc(bankIfsc)
+                      ? 'border-rose-400 focus:border-rose-600'
+                      : 'border-slate-200'
+                  }`}
+                />
+                {bankIfsc && !isValidIfsc(bankIfsc) && (
+                  <p className="text-[10px] text-rose-600 font-semibold mt-1">
+                    {getIfscValidationError(bankIfsc)}
+                  </p>
+                )}
+                {ifscLookupState === 'LOADING' && (
+                  <p className="text-[10px] text-slate-500 mt-1">Checking IFSC directory...</p>
+                )}
+                {ifscLookupState === 'VERIFIED' && ifscBranchInfo && (
+                  <p className="text-[10px] text-emerald-700 font-semibold mt-1">
+                    Verified: {ifscBranchInfo.bank} — {ifscBranchInfo.branch}, {ifscBranchInfo.city}, {ifscBranchInfo.state}
+                  </p>
+                )}
+                {(ifscLookupState === 'NOT_FOUND' || (ifscLookupState === 'IDLE' && ifscLookupError && isValidIfsc(bankIfsc))) && (
+                  <p className="text-[10px] text-rose-600 font-semibold mt-1">{ifscLookupError}</p>
+                )}
+                {ifscLookupState === 'UNAVAILABLE' && (
+                  <p className="text-[10px] text-amber-700 font-semibold mt-1">{ifscLookupError}</p>
+                )}
+              </div>
             </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Account Number</label>
+
+            <label className="flex items-start gap-2 pt-2 border-t border-slate-200 cursor-pointer select-none">
               <input
-                type="text"
-                value={bankAccountNumber}
-                onChange={(e) => setBankAccountNumber(e.target.value)}
-                className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
+                type="checkbox"
+                checked={bankVerifiedConfirmed}
+                onChange={(e) => setBankVerifiedConfirmed(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300 text-emerald-600 cursor-pointer"
               />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">IFSC Code</label>
-              <input
-                type="text"
-                value={bankIfsc}
-                onChange={(e) => setBankIfsc(e.target.value)}
-                className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono uppercase bg-white"
-              />
-            </div>
+              <span className="text-[11px] text-slate-700">
+                Confirm bank details (Account #, IFSC, and Beneficiary Name) match the uploaded Cancelled Cheque / Passbook.
+              </span>
+            </label>
           </div>
 
           {/* Overwrite / Replace Compliance Documents */}
@@ -399,7 +585,10 @@ export default function AdminVendorOverwriteModal({
                 label="4. Bank Proof / Canceled Cheque"
                 required={false}
                 value={bankDetailsDoc}
-                onChange={(u) => setBankDetailsDoc(u)}
+                onChange={(u) => {
+                  setBankDetailsDoc(u);
+                  setBankVerifiedConfirmed(false);
+                }}
                 folder="compliance/bank"
               />
               <div className="sm:col-span-2">

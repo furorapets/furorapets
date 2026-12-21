@@ -96,6 +96,8 @@ export async function GET(req: NextRequest) {
                   bankIfsc: true,
                   bankName: true,
                   bankDetailsDoc: true,
+                  bankVerified: true,
+                  bankVerifiedAt: true,
                 }
               : {}),
           },

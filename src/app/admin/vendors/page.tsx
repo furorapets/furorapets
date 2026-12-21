@@ -46,6 +46,14 @@ import AdminVendorOverwriteModal from '@/components/admin/AdminVendorOverwriteMo
 import BreederStatementModal from '@/components/admin/BreederStatementModal';
 import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
+import {
+  isValidAccountNumber,
+  isValidIfsc,
+  getAccountNumberValidationError,
+  getIfscValidationError,
+  sanitizeAccountNumberInput,
+  normalizeIfsc,
+} from '@/lib/bank-validation';
 
 function VendorsContent() {
   const searchParams = useSearchParams();
@@ -162,6 +170,8 @@ function VendorsContent() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState('');
   const [reviewSuccess, setReviewSuccess] = useState('');
+  const [bankCheckConfirmed, setBankCheckConfirmed] = useState(false);
+  const [directIfscInfo, setDirectIfscInfo] = useState<{ state: 'IDLE' | 'LOADING' | 'VERIFIED' | 'NOT_FOUND' | 'UNAVAILABLE'; text: string }>({ state: 'IDLE', text: '' });
 
   // Direct Onboarding & Complete Statement / Cert Renewal States
   const [overwritingVendor, setOverwritingVendor] = useState<any | null>(null);
@@ -192,6 +202,7 @@ function VendorsContent() {
     bankName: '',
     bankAccountNumber: '',
     bankIfsc: '',
+    bankVerifiedConfirmed: false,
     onboardingStatus: 'APPROVED',
     assignedCategories: [] as string[],
   });
@@ -350,6 +361,7 @@ function VendorsContent() {
         bankName: '',
         bankAccountNumber: '',
         bankIfsc: '',
+        bankVerifiedConfirmed: false,
         onboardingStatus: 'APPROVED',
         assignedCategories: [],
       });
@@ -387,6 +399,7 @@ function VendorsContent() {
           action: feedbackAction,
           onboardingNotes: feedbackNotes,
           assignedCategories: reviewAssignedCategories,
+          ...(feedbackAction === 'APPROVE' ? { bankVerifiedConfirmed: bankCheckConfirmed } : {}),
         }),
       });
 
@@ -567,6 +580,7 @@ function VendorsContent() {
     applyVendorToReviewModal(vendor);
     setDocFlags({});
     setActiveFlaggingDoc(null);
+    setBankCheckConfirmed(Boolean(vendor.bankVerified));
     setReviewError('');
     setReviewSuccess('');
     fetchFreshVendor(vendor.id).then((fresh) => {
@@ -1607,10 +1621,24 @@ function VendorsContent() {
                   </div>
 
                   {/* Bank Settlement Account */}
-                  <div className="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-1.5 text-[11px]">
-                    <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Bank Settlement Account</span>
+                  <div className="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                        <ShieldCheck className={`w-3.5 h-3.5 ${reviewingVendor.bankVerified ? 'text-emerald-600' : 'text-amber-600'}`} />
+                        <span>Bank Settlement Account</span>
+                      </div>
+                      {reviewingVendor.bankVerified ? (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
+                          Bank Verified
+                          {reviewingVendor.bankVerifiedAt
+                            ? ` · ${new Date(reviewingVendor.bankVerifiedAt).toLocaleDateString('en-IN')}`
+                            : ''}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-bold">
+                          Unverified
+                        </span>
+                      )}
                     </div>
                     {reviewingVendor.onboardingStatus === 'DRAFT' &&
                     !reviewingVendor.bankAccountName &&
@@ -1632,12 +1660,43 @@ function VendorsContent() {
                         </div>
                         <div className="flex justify-between gap-2 text-slate-600">
                           <span>Account / IFSC:</span>
-                          <strong className="text-slate-900 font-mono text-right">
+                          <strong className="text-slate-900 font-mono text-right break-all">
                             {reviewingVendor.bankAccountNumber || reviewingVendor.bankIfsc
                               ? `${reviewingVendor.bankAccountNumber || 'Via cheque'}${reviewingVendor.bankIfsc ? ` · ${reviewingVendor.bankIfsc}` : ''}`
                               : 'Via cheque'}
                           </strong>
                         </div>
+                        {reviewingVendor.bankAccountNumber && !isValidAccountNumber(reviewingVendor.bankAccountNumber) && (
+                          <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold flex items-center gap-1.5">
+                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                            <span>INVALID ACCOUNT # — {getAccountNumberValidationError(reviewingVendor.bankAccountNumber)}</span>
+                          </div>
+                        )}
+                        {reviewingVendor.bankIfsc && !isValidIfsc(reviewingVendor.bankIfsc) && (
+                          <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold flex items-center gap-1.5">
+                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                            <span>
+                              INVALID IFSC ({normalizeIfsc(reviewingVendor.bankIfsc).length} chars) — Must be 11 characters (e.g. IDFC0025654).
+                            </span>
+                          </div>
+                        )}
+                        {reviewingVendor.bankDetailsDoc && (
+                          <div className="pt-1.5 border-t border-slate-200/70">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setViewingDocument({
+                                  title: 'Bank Account Proof / Canceled Cheque',
+                                  url: reviewingVendor.bankDetailsDoc,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[10px] font-bold transition cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3 text-slate-600" />
+                              <span>View Cheque / Passbook Proof</span>
+                            </button>
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -1768,6 +1827,36 @@ function VendorsContent() {
                   )}
                 </div>
 
+                {/* Mandatory Bank Proof Verification Checkbox on Approve */}
+                {feedbackAction === 'APPROVE' && (
+                  <div className={`p-3 rounded-md border text-[11px] space-y-2 ${
+                    (reviewingVendor.bankIfsc && !isValidIfsc(reviewingVendor.bankIfsc)) ||
+                    (reviewingVendor.bankAccountNumber && !isValidAccountNumber(reviewingVendor.bankAccountNumber))
+                      ? 'bg-rose-50 border-rose-200 text-rose-900'
+                      : 'bg-amber-50/70 border-amber-200 text-amber-950'
+                  }`}>
+                    {reviewingVendor.bankIfsc && !isValidIfsc(reviewingVendor.bankIfsc) && (
+                      <p className="font-bold text-rose-700 flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Warning: IFSC &ldquo;{reviewingVendor.bankIfsc}&rdquo; is {normalizeIfsc(reviewingVendor.bankIfsc).length} characters (must be 11). Consider using <strong>Request Changes</strong> or <strong>Edit / Overwrite</strong> before approving.
+                        </span>
+                      </p>
+                    )}
+                    <label className="flex items-start gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={bankCheckConfirmed}
+                        onChange={(e) => setBankCheckConfirmed(e.target.checked)}
+                        className="mt-0.5 rounded border-slate-300 text-emerald-600 cursor-pointer"
+                      />
+                      <span className="font-semibold">
+                        I verified Account #, IFSC &amp; Beneficiary Name match the uploaded Cancelled Cheque / Passbook.
+                      </span>
+                    </label>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
                     type="button"
@@ -1778,8 +1867,8 @@ function VendorsContent() {
                   </button>
                   <button
                     type="submit"
-                    disabled={reviewSubmitting || (feedbackAction === 'APPROVE' && !reviewingCanApprove)}
-                    className={`px-4 py-1.5 rounded-md text-xs font-bold text-white transition flex items-center gap-1.5 active:scale-95 ${
+                    disabled={reviewSubmitting || (feedbackAction === 'APPROVE' && (!reviewingCanApprove || !bankCheckConfirmed))}
+                    className={`px-4 py-1.5 rounded-md text-xs font-bold text-white transition flex items-center gap-1.5 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
                       feedbackAction === 'APPROVE'
                         ? 'bg-emerald-600 hover:bg-emerald-700'
                         : feedbackAction === 'REQUEST_CHANGES'
@@ -2219,25 +2308,107 @@ function VendorsContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Account Number</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-bold text-slate-700">Account Number</label>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {formData.bankAccountNumber.replace(/\D/g, '').length}/9–18
+                      </span>
+                    </div>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      maxLength={18}
                       placeholder="e.g. 50200088991122"
                       value={formData.bankAccountNumber}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, bankAccountNumber: e.target.value }))}
-                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono focus:outline-none focus:border-slate-900"
+                      onChange={(e) =>
+                        setFormData((prev) => ({ ...prev, bankAccountNumber: sanitizeAccountNumberInput(e.target.value) }))
+                      }
+                      className={`w-full border rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono focus:outline-none ${
+                        formData.bankAccountNumber && !isValidAccountNumber(formData.bankAccountNumber)
+                          ? 'border-rose-400 focus:border-rose-600'
+                          : 'border-slate-200 focus:border-slate-900'
+                      }`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">IFSC Code</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-bold text-slate-700">IFSC Code</label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {normalizeIfsc(formData.bankIfsc).length}/11
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const clean = normalizeIfsc(formData.bankIfsc);
+                            const err = getIfscValidationError(clean);
+                            if (err) {
+                              setDirectIfscInfo({ state: 'NOT_FOUND', text: err });
+                              return;
+                            }
+                            setDirectIfscInfo({ state: 'LOADING', text: 'Checking IFSC...' });
+                            try {
+                              const r = await fetch(`/api/bank/verify-ifsc?ifsc=${encodeURIComponent(clean)}`, { cache: 'no-store' });
+                              const j = await r.json();
+                              if (r.ok && j.success && j.data) {
+                                setDirectIfscInfo({
+                                  state: 'VERIFIED',
+                                  text: `${j.data.bank} — ${j.data.branch}, ${j.data.city}`,
+                                });
+                                if (!formData.bankName.trim()) {
+                                  setFormData((prev) => ({ ...prev, bankName: j.data.bank }));
+                                }
+                              } else {
+                                setDirectIfscInfo({ state: r.status === 404 ? 'NOT_FOUND' : 'UNAVAILABLE', text: j.error || 'IFSC lookup failed' });
+                              }
+                            } catch {
+                              setDirectIfscInfo({ state: 'UNAVAILABLE', text: 'Lookup temporarily unavailable.' });
+                            }
+                          }}
+                          className="text-[10px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                        >
+                          Verify
+                        </button>
+                      </div>
+                    </div>
                     <input
                       type="text"
+                      maxLength={11}
                       placeholder="e.g. HDFC0001234"
                       value={formData.bankIfsc}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, bankIfsc: e.target.value.toUpperCase() }))}
-                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono uppercase focus:outline-none focus:border-slate-900"
+                      onChange={(e) => {
+                        setDirectIfscInfo({ state: 'IDLE', text: '' });
+                        setFormData((prev) => ({ ...prev, bankIfsc: normalizeIfsc(e.target.value).slice(0, 11) }));
+                      }}
+                      className={`w-full border rounded-md px-3 py-2 text-xs bg-white text-slate-800 font-mono uppercase focus:outline-none ${
+                        formData.bankIfsc && !isValidIfsc(formData.bankIfsc)
+                          ? 'border-rose-400 focus:border-rose-600'
+                          : 'border-slate-200 focus:border-slate-900'
+                      }`}
                     />
+                    {directIfscInfo.state !== 'IDLE' && (
+                      <p className={`text-[10px] mt-1 font-semibold ${
+                        directIfscInfo.state === 'VERIFIED'
+                          ? 'text-emerald-700'
+                          : directIfscInfo.state === 'NOT_FOUND'
+                          ? 'text-rose-600'
+                          : 'text-slate-500'
+                      }`}>
+                        {directIfscInfo.text}
+                      </p>
+                    )}
                   </div>
+                  <label className="sm:col-span-2 flex items-start gap-2 pt-1 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={formData.bankVerifiedConfirmed}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, bankVerifiedConfirmed: e.target.checked }))}
+                      className="mt-0.5 rounded border-slate-300 text-emerald-600 cursor-pointer"
+                    />
+                    <span className="text-[11px] text-slate-700">
+                      Confirm bank details verified against the uploaded Cancelled Cheque / Passbook.
+                    </span>
+                  </label>
                 </div>
 
                 <MultiDocumentUpload

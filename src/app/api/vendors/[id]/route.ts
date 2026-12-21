@@ -14,6 +14,12 @@ import {
   getActiveAdminEmails,
 } from '@/lib/breeder-compliance';
 import { VENDOR_ALLOWED_AUDIT_ACTIONS } from '@/lib/state-machine';
+import {
+  normalizeAccountNumber,
+  normalizeIfsc,
+  getAccountNumberValidationError,
+  getIfscValidationError,
+} from '@/lib/bank-validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -573,6 +579,7 @@ export async function PUT(
       bankAccountNumber,
       bankIfsc,
       bankName,
+      bankVerifiedConfirmed,
       otherDocs,
       assignedCategories,
     } = body;
@@ -716,6 +723,42 @@ export async function PUT(
       tradeLicenseDoc !== undefined ||
       stringifiedOtherDocs !== undefined;
 
+    // Validate updated bank format whenever Admin explicitly submits account # or IFSC
+    const normalizedNewAcc = bankAccountNumber !== undefined
+      ? (bankAccountNumber ? normalizeAccountNumber(bankAccountNumber) : null)
+      : undefined;
+    const normalizedNewIfsc = bankIfsc !== undefined
+      ? (bankIfsc ? normalizeIfsc(bankIfsc) : null)
+      : undefined;
+
+    if (normalizedNewAcc) {
+      const accErr = getAccountNumberValidationError(normalizedNewAcc);
+      if (accErr) {
+        return NextResponse.json({ success: false, error: accErr }, { status: 400 });
+      }
+    }
+    if (normalizedNewIfsc) {
+      const ifscErr = getIfscValidationError(normalizedNewIfsc);
+      if (ifscErr) {
+        return NextResponse.json({ success: false, error: ifscErr }, { status: 400 });
+      }
+    }
+
+    const bankDetailsChanged =
+      (normalizedNewAcc !== undefined && normalizedNewAcc !== (vendor.bankAccountNumber || null)) ||
+      (normalizedNewIfsc !== undefined && normalizedNewIfsc !== (vendor.bankIfsc || null)) ||
+      (bankAccountName !== undefined && (bankAccountName ? bankAccountName.trim() : null) !== (vendor.bankAccountName || null)) ||
+      (bankDetailsDoc !== undefined && (bankDetailsDoc ? bankDetailsDoc.trim() : null) !== (vendor.bankDetailsDoc || null));
+
+    const bankVerificationUpdate =
+      bankVerifiedConfirmed === true
+        ? { bankVerified: true, bankVerifiedAt: new Date(), bankVerifiedBy: currentUser.id }
+        : bankDetailsChanged
+        ? { bankVerified: false, bankVerifiedAt: null, bankVerifiedBy: null }
+        : bankVerifiedConfirmed === false
+        ? { bankVerified: false, bankVerifiedAt: null, bankVerifiedBy: null }
+        : {};
+
     const updated = await prisma.user.update({
       where: { id },
       data: {
@@ -754,9 +797,10 @@ export async function PUT(
         ...(vetAffiliationDoc !== undefined ? { vetAffiliationDoc: vetAffiliationDoc ? vetAffiliationDoc.trim() : null } : {}),
         ...(bankDetailsDoc !== undefined ? { bankDetailsDoc: bankDetailsDoc ? bankDetailsDoc.trim() : null } : {}),
         ...(bankAccountName !== undefined ? { bankAccountName: bankAccountName ? bankAccountName.trim() : null } : {}),
-        ...(bankAccountNumber !== undefined ? { bankAccountNumber: bankAccountNumber ? bankAccountNumber.trim() : null } : {}),
-        ...(bankIfsc !== undefined ? { bankIfsc: bankIfsc ? bankIfsc.trim().toUpperCase() : null } : {}),
+        ...(normalizedNewAcc !== undefined ? { bankAccountNumber: normalizedNewAcc } : {}),
+        ...(normalizedNewIfsc !== undefined ? { bankIfsc: normalizedNewIfsc } : {}),
         ...(bankName !== undefined ? { bankName: bankName ? bankName.trim() : null } : {}),
+        ...bankVerificationUpdate,
         ...(stringifiedOtherDocs !== undefined ? { otherDocs: stringifiedOtherDocs } : {}),
         ...(certFieldsChanged ? { certAlertLog: '{}' } : {}),
         ...(assignedCategoriesData !== undefined ? { assignedCategories: assignedCategoriesData } : {}),
@@ -765,13 +809,15 @@ export async function PUT(
 
     await prisma.auditLog.create({
       data: {
-        action: `VENDOR_${action || 'UPDATED'}`,
+        action: bankDetailsChanged ? 'VENDOR_BANK_DETAILS_CHANGED' : `VENDOR_${action || 'UPDATED'}`,
         userId: currentUser.id,
         metadata: JSON.stringify({
           vendorId: vendor.id,
           vendorName: vendor.name,
           previousStatus: vendor.onboardingStatus,
           newStatus: updated.onboardingStatus,
+          bankVerified: updated.bankVerified,
+          bankDetailsChanged,
           notes: updatedNotes,
         }),
       },

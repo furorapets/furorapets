@@ -41,6 +41,14 @@ import {
   Plus,
 } from 'lucide-react';
 import FileUploadField from '@/components/FileUploadField';
+import {
+  sanitizeAccountNumberInput,
+  normalizeIfsc,
+  getAccountNumberValidationError,
+  getIfscValidationError,
+  isValidAccountNumber,
+  isValidIfsc,
+} from '@/lib/bank-validation';
 
 export default function PartnerOnboardPage() {
   // Page Mode: 'LANDING' (default) or 'WIZARD' (filling onboarding details) or 'TRACK'
@@ -100,6 +108,7 @@ export default function PartnerOnboardPage() {
     bankAccountName: '',
     bankName: '',
     accountNumber: '',
+    confirmAccountNumber: '',
     ifscCode: '',
     ethicalDeclaration: false,
     address: '',
@@ -118,10 +127,73 @@ export default function PartnerOnboardPage() {
   const [draftSaveState, setDraftSaveState] = useState<'IDLE' | 'SAVING' | 'SAVED' | 'ERROR'>('IDLE');
   const [draftSavedAt, setDraftSavedAt] = useState<string>('');
   const [draftSaveError, setDraftSaveError] = useState<string>('');
+  const [ifscLookupState, setIfscLookupState] = useState<'IDLE' | 'LOADING' | 'VERIFIED' | 'NOT_FOUND' | 'UNAVAILABLE'>('IDLE');
+  const [ifscBranchInfo, setIfscBranchInfo] = useState<{ bank: string; branch: string; city: string; state: string } | null>(null);
+  const [ifscLookupError, setIfscLookupError] = useState<string>('');
+  const hydratedIfscRef = useRef<string>('');
 
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
   const lastSavedPayloadRef = useRef<string>('');
+
+  // Live IFSC directory lookup when a valid 11-character IFSC code is entered
+  useEffect(() => {
+    const cleanIfsc = normalizeIfsc(formData.ifscCode);
+    if (!isValidIfsc(cleanIfsc)) {
+      setIfscLookupState('IDLE');
+      setIfscBranchInfo(null);
+      setIfscLookupError('');
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIfscLookupState('LOADING');
+      setIfscLookupError('');
+      try {
+        const res = await fetch(`/api/bank/verify-ifsc?ifsc=${encodeURIComponent(cleanIfsc)}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        if (res.ok && data.success && data.data) {
+          setIfscLookupState('VERIFIED');
+          setIfscBranchInfo({
+            bank: data.data.bank,
+            branch: data.data.branch,
+            city: data.data.city,
+            state: data.data.state,
+          });
+          // Auto-fill official bank name when blank or when user entered a new IFSC
+          if (!formDataRef.current.bankName.trim() || hydratedIfscRef.current !== cleanIfsc) {
+            hydratedIfscRef.current = cleanIfsc;
+            const next = { ...formDataRef.current, bankName: data.data.bank };
+            formDataRef.current = next;
+            setFormData(next);
+          }
+        } else if (res.status === 404) {
+          setIfscLookupState('NOT_FOUND');
+          setIfscBranchInfo(null);
+          setIfscLookupError(data.error || 'IFSC code was not found in the banking directory.');
+        } else {
+          setIfscLookupState('UNAVAILABLE');
+          setIfscBranchInfo(null);
+          setIfscLookupError(data.error || 'Live IFSC lookup temporarily unavailable.');
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || controller.signal.aborted) return;
+        setIfscLookupState('UNAVAILABLE');
+        setIfscBranchInfo(null);
+        setIfscLookupError('Could not reach IFSC directory check. Format is valid — please double-check against your cheque.');
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [formData.ifscCode]);
 
   // Status Lookup State (Track tab / modal)
   const [trackEmail, setTrackEmail] = useState('');
@@ -369,13 +441,15 @@ export default function PartnerOnboardPage() {
           bankAccountName: data.data.bankAccountName || formDataRef.current.bankAccountName || '',
           bankName: data.data.bankName || formDataRef.current.bankName || '',
           accountNumber: data.data.bankAccountNumber || formDataRef.current.accountNumber || '',
-          ifscCode: data.data.bankIfsc || formDataRef.current.ifscCode || '',
+          confirmAccountNumber: data.data.bankAccountNumber || formDataRef.current.confirmAccountNumber || '',
+          ifscCode: normalizeIfsc(data.data.bankIfsc || formDataRef.current.ifscCode || ''),
           address: data.data.address || formDataRef.current.address || '',
           mapUrl: data.data.mapUrl || formDataRef.current.mapUrl || '',
           hasSecondaryLocation: Boolean(data.data.secondaryAddress || data.data.secondaryMapUrl),
           secondaryAddress: data.data.secondaryAddress || '',
           secondaryMapUrl: data.data.secondaryMapUrl || '',
         };
+        hydratedIfscRef.current = hydratedForm.ifscCode;
         formDataRef.current = hydratedForm;
         setFormData(hydratedForm);
       }
@@ -440,7 +514,8 @@ export default function PartnerOnboardPage() {
           bankAccountName: data.data.bankAccountName || data.data.name || '',
           bankName: data.data.bankName || '',
           accountNumber: data.data.bankAccountNumber || '',
-          ifscCode: data.data.bankIfsc || '',
+          confirmAccountNumber: data.data.bankAccountNumber || '',
+          ifscCode: normalizeIfsc(data.data.bankIfsc || ''),
           ethicalDeclaration: true,
           address: data.data.address || '',
           mapUrl: data.data.mapUrl || '',
@@ -448,6 +523,7 @@ export default function PartnerOnboardPage() {
           secondaryAddress: data.data.secondaryAddress || '',
           secondaryMapUrl: data.data.secondaryMapUrl || '',
         };
+        hydratedIfscRef.current = hydratedForm.ifscCode;
         formDataRef.current = hydratedForm;
         setFormData(hydratedForm);
         setRegForm((prev) => ({
@@ -525,12 +601,35 @@ export default function PartnerOnboardPage() {
 
   const validateStep2 = () => {
     const isResumingWithSavedProof = Boolean(registeredVendor?.bankDetailsDoc && formData.bankDetailsDoc === registeredVendor.bankDetailsDoc);
+    const hasAccount = Boolean(formData.accountNumber.trim());
+    const hasIfsc = Boolean(formData.ifscCode.trim());
+
     if (!isResumingWithSavedProof) {
       if (!formData.bankAccountName.trim()) return 'Please enter the Account Holder / Beneficiary Name';
       if (!formData.bankName.trim()) return 'Please enter the Bank Name';
-      if (!formData.accountNumber.trim()) return 'Please enter your Bank Account Number';
-      if (!formData.ifscCode.trim()) return 'Please enter your Bank IFSC Code';
+      if (!hasAccount) return 'Please enter your Bank Account Number';
+      if (!hasIfsc) return 'Please enter your Bank IFSC Code';
     }
+
+    if (hasAccount || !isResumingWithSavedProof) {
+      const accErr = getAccountNumberValidationError(formData.accountNumber);
+      if (accErr) return accErr;
+      const cleanAcc = sanitizeAccountNumberInput(formData.accountNumber);
+      const cleanConfirm = sanitizeAccountNumberInput(formData.confirmAccountNumber);
+      if (!cleanConfirm) return 'Please re-enter your Bank Account Number to confirm.';
+      if (cleanAcc !== cleanConfirm) {
+        return 'Bank Account Numbers do not match. Please double-check every digit.';
+      }
+    }
+
+    if (hasIfsc || !isResumingWithSavedProof) {
+      const ifscErr = getIfscValidationError(formData.ifscCode);
+      if (ifscErr) return ifscErr;
+      if (ifscLookupState === 'NOT_FOUND') {
+        return ifscLookupError || 'IFSC code was not found in the banking directory. Please verify against your cheque or passbook.';
+      }
+    }
+
     if (!formData.bankDetailsDoc) return 'Please upload Bank Account Proof (Canceled Cheque / Passbook)';
     return null;
   };
@@ -693,7 +792,8 @@ export default function PartnerOnboardPage() {
           bankDetailsDoc: formData.bankDetailsDoc,
           bankAccountName: formData.bankAccountName || registeredVendor?.name || regForm.kennelName,
           bankAccountNumber: formData.accountNumber,
-          bankIfsc: formData.ifscCode,
+          confirmAccountNumber: formData.confirmAccountNumber,
+          bankIfsc: normalizeIfsc(formData.ifscCode),
           bankName: formData.bankName,
         }),
       });
@@ -1991,32 +2091,150 @@ export default function PartnerOnboardPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Bank Account Number *
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-slate-800">
+                        Bank Account Number *
+                      </label>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {formData.accountNumber.replace(/\D/g, '').length}/9–18 digits
+                      </span>
+                    </div>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      maxLength={18}
+                      autoComplete="off"
                       placeholder="e.g. 50200088991122"
                       value={formData.accountNumber}
-                      onChange={(e) => updateFormFields({ accountNumber: e.target.value })}
+                      onChange={(e) => updateFormFields({ accountNumber: sanitizeAccountNumberInput(e.target.value) })}
                       onBlur={() => void saveDraftToServer(formDataRef.current)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition font-mono"
+                      className={`w-full px-3.5 py-2.5 rounded-md border text-xs text-slate-800 transition font-mono focus:outline-none ${
+                        formData.accountNumber && !isValidAccountNumber(formData.accountNumber)
+                          ? 'border-rose-400 focus:border-rose-600'
+                          : 'border-slate-200 focus:border-slate-900'
+                      }`}
                     />
+                    {formData.accountNumber && !isValidAccountNumber(formData.accountNumber) && (
+                      <p className="text-[10px] text-rose-600 font-semibold mt-1">
+                        {getAccountNumberValidationError(formData.accountNumber)}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      IFSC Code *
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-slate-800">
+                        Confirm Bank Account Number *
+                      </label>
+                      {formData.confirmAccountNumber && (
+                        <span
+                          className={`text-[10px] font-bold ${
+                            formData.confirmAccountNumber === formData.accountNumber
+                              ? 'text-emerald-700'
+                              : 'text-rose-600'
+                          }`}
+                        >
+                          {formData.confirmAccountNumber === formData.accountNumber ? 'Matched' : 'Mismatch'}
+                        </span>
+                      )}
+                    </div>
                     <input
                       type="text"
-                      placeholder="e.g. HDFC0001234"
-                      value={formData.ifscCode}
-                      onChange={(e) => updateFormFields({ ifscCode: e.target.value.toUpperCase() })}
-                      onBlur={() => void saveDraftToServer(formDataRef.current)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 uppercase transition font-mono"
+                      inputMode="numeric"
+                      maxLength={18}
+                      autoComplete="off"
+                      onPaste={(e) => e.preventDefault()}
+                      onDrop={(e) => e.preventDefault()}
+                      placeholder="Re-type account number"
+                      value={formData.confirmAccountNumber}
+                      onChange={(e) => updateFormFields({ confirmAccountNumber: sanitizeAccountNumberInput(e.target.value) })}
+                      className={`w-full px-3.5 py-2.5 rounded-md border text-xs text-slate-800 transition font-mono focus:outline-none ${
+                        formData.confirmAccountNumber && formData.confirmAccountNumber !== formData.accountNumber
+                          ? 'border-rose-400 focus:border-rose-600'
+                          : formData.confirmAccountNumber && formData.confirmAccountNumber === formData.accountNumber
+                          ? 'border-emerald-400 focus:border-emerald-600'
+                          : 'border-slate-200 focus:border-slate-900'
+                      }`}
                     />
+                    <p className="text-[10px] text-slate-400 mt-1">
+                      Paste is disabled — re-type every digit to prevent payout errors.
+                    </p>
                   </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-slate-800">
+                      IFSC Code *
+                    </label>
+                    <span
+                      className={`text-[10px] font-mono font-semibold ${
+                        formData.ifscCode && !isValidIfsc(formData.ifscCode)
+                          ? 'text-rose-600'
+                          : ifscLookupState === 'VERIFIED'
+                          ? 'text-emerald-700'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {normalizeIfsc(formData.ifscCode).length}/11 chars
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={11}
+                    placeholder="e.g. HDFC0001234"
+                    value={formData.ifscCode}
+                    onChange={(e) => {
+                      const nextIfsc = normalizeIfsc(e.target.value).slice(0, 11);
+                      hydratedIfscRef.current = '';
+                      setIfscLookupError('');
+                      updateFormFields({ ifscCode: nextIfsc });
+                    }}
+                    onBlur={() => void saveDraftToServer(formDataRef.current)}
+                    className={`w-full px-3.5 py-2.5 rounded-md border text-xs text-slate-800 uppercase transition font-mono focus:outline-none ${
+                      (formData.ifscCode && !isValidIfsc(formData.ifscCode)) || ifscLookupState === 'NOT_FOUND'
+                        ? 'border-rose-400 focus:border-rose-600'
+                        : ifscLookupState === 'VERIFIED'
+                        ? 'border-emerald-400 focus:border-emerald-600'
+                        : 'border-slate-200 focus:border-slate-900'
+                    }`}
+                  />
+                  {formData.ifscCode && !isValidIfsc(formData.ifscCode) && (
+                    <p className="text-[10px] text-rose-600 font-semibold mt-1">
+                      {getIfscValidationError(formData.ifscCode)}
+                    </p>
+                  )}
+                  {ifscLookupState === 'LOADING' && (
+                    <div className="mt-2 p-2.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center gap-2">
+                      <div className="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-700 rounded-full animate-spin shrink-0" />
+                      <span>Verifying IFSC code &amp; fetching bank branch...</span>
+                    </div>
+                  )}
+                  {ifscLookupState === 'VERIFIED' && ifscBranchInfo && (
+                    <div className="mt-2 p-2.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-bold">{ifscBranchInfo.bank}</p>
+                        <p className="text-emerald-800">
+                          Branch: {ifscBranchInfo.branch}
+                          {ifscBranchInfo.city ? `, ${ifscBranchInfo.city}` : ''}
+                          {ifscBranchInfo.state ? `, ${ifscBranchInfo.state}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {ifscLookupState === 'NOT_FOUND' && (
+                    <div className="mt-2 p-2.5 rounded-md bg-rose-50 border border-rose-200 text-[11px] text-rose-800 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <span>{ifscLookupError}</span>
+                    </div>
+                  )}
+                  {ifscLookupState === 'UNAVAILABLE' && (
+                    <div className="mt-2 p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+                      <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>{ifscLookupError}</span>
+                    </div>
+                  )}
                 </div>
 
                 <FileUploadField
@@ -2246,6 +2464,12 @@ export default function PartnerOnboardPage() {
                     <div>
                       <span className="text-slate-400 block">IFSC Code:</span>
                       <strong className="text-slate-800 font-mono uppercase">{formData.ifscCode || 'Attached via Cheque'}</strong>
+                      {ifscBranchInfo?.branch && (
+                        <span className="block text-[10px] text-emerald-700 font-semibold mt-0.5">
+                          {ifscBranchInfo.branch}
+                          {ifscBranchInfo.city ? `, ${ifscBranchInfo.city}` : ''}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
