@@ -726,6 +726,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             vendorPayoutRef: null,
             vendorPayoutAt: null,
             vendorPayoutNotes: null,
+            vendorPayoutProofUrl: null,
             status: 'ORDER_RECEIVED',
           });
         } else if (revertTarget === 'VENDOR_ASSIGNED') {
@@ -741,6 +742,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             vendorPayoutStatus: existingOrder.vendorId ? 'PENDING_PICKUP' : 'UNASSIGNED',
             vendorPayoutRef: null,
             vendorPayoutAt: null,
+            vendorPayoutProofUrl: null,
             status: 'VENDOR_ASSIGNED',
           });
         } else {
@@ -755,6 +757,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             vendorPayoutStatus: existingOrder.vendorId ? 'PENDING_PICKUP' : 'UNASSIGNED',
             vendorPayoutRef: null,
             vendorPayoutAt: null,
+            vendorPayoutProofUrl: null,
             status: 'PET_ASSIGNED',
           });
         }
@@ -1034,12 +1037,18 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (body.vendorPayoutNotes !== undefined) {
         updateData.vendorPayoutNotes = body.vendorPayoutNotes ? String(body.vendorPayoutNotes).trim() : null;
       }
+      if (body.vendorPayoutProofUrl !== undefined) {
+        updateData.vendorPayoutProofUrl = body.vendorPayoutProofUrl ? String(body.vendorPayoutProofUrl).trim() : null;
+      }
     } else if (user.role === 'ADMIN') {
       if (body.vendorPayoutRef !== undefined) {
         updateData.vendorPayoutRef = body.vendorPayoutRef ? String(body.vendorPayoutRef).trim() : null;
       }
       if (body.vendorPayoutNotes !== undefined) {
         updateData.vendorPayoutNotes = body.vendorPayoutNotes ? String(body.vendorPayoutNotes).trim() : null;
+      }
+      if (body.vendorPayoutProofUrl !== undefined) {
+        updateData.vendorPayoutProofUrl = body.vendorPayoutProofUrl ? String(body.vendorPayoutProofUrl).trim() : null;
       }
     }
 
@@ -1333,6 +1342,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
             settledAt: updateData.vendorPayoutAt || new Date(),
             bankAccountMasked: maskedAccount,
             bankName: vendorUser.bankName,
+            payoutProofUrl: updateData.vendorPayoutProofUrl ?? existingOrder.vendorPayoutProofUrl ?? null,
           });
         } catch (mailErr) {
           console.warn('Vendor payout settlement email notification failed:', mailErr);
@@ -1349,6 +1359,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
           amount: updateData.procurementCost ?? existingOrder.procurementCost,
           ref: updateData.vendorPayoutRef,
           notes: updateData.vendorPayoutNotes,
+          proofUrl: updateData.vendorPayoutProofUrl ?? existingOrder.vendorPayoutProofUrl ?? null,
           vendorId: existingOrder.vendorId,
         },
       });

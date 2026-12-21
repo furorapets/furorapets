@@ -68,6 +68,7 @@ export async function GET(req: NextRequest) {
         vendorPayoutRef: _vpr,
         vendorPayoutAt: _vpa,
         vendorPayoutNotes: _vpn,
+        vendorPayoutProofUrl: _vppu,
         refundAmount: _ra,
         refundRef: _rr,
         refundReason: _rs,

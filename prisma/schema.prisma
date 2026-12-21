@@ -187,6 +187,7 @@ model Order {
   vendorPayoutRef         String?   // Bank Transfer UTR / Transaction ID
   vendorPayoutAt          DateTime? // Exact timestamp when admin disbursed the payout
   vendorPayoutNotes       String?   // Optional admin settlement notes / bank memo
+  vendorPayoutProofUrl    String?   // Optional uploaded bank transfer receipt screenshot / PDF
 
   // Customer Preferences & Staff Internal Notes
   preferredGender         String?   // MALE, FEMALE, ANY

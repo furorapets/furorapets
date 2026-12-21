@@ -53,6 +53,7 @@ import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
 import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStatementModal';
 import TwoStepDeleteModal from '@/components/admin/TwoStepDeleteModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
+import FileUploadField from '@/components/FileUploadField';
 import { isValidAccountNumber, isValidIfsc, normalizeIfsc } from '@/lib/bank-validation';
 
 function OrdersContent() {
@@ -119,6 +120,7 @@ function OrdersContent() {
   const [payoutAmountInput, setPayoutAmountInput] = useState<string>('');
   const [payoutRefInput, setPayoutRefInput] = useState<string>('');
   const [payoutNotesInput, setPayoutNotesInput] = useState<string>('');
+  const [payoutProofUrlInput, setPayoutProofUrlInput] = useState<string>('');
   const [payoutMode, setPayoutMode] = useState<'RECORD_UTR' | 'RAZORPAY_CHECKOUT'>('RECORD_UTR');
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [payoutError, setPayoutError] = useState('');
@@ -598,6 +600,7 @@ function OrdersContent() {
           vendorPayoutStatus: 'SETTLED',
           vendorPayoutRef: finalRef,
           vendorPayoutNotes: payoutNotesInput.trim() || undefined,
+          vendorPayoutProofUrl: payoutProofUrlInput.trim() || undefined,
         }),
       });
 
@@ -607,6 +610,7 @@ function OrdersContent() {
       setSettlingPayoutOrder(null);
       setPayoutRefInput('');
       setPayoutNotesInput('');
+      setPayoutProofUrlInput('');
       setPayoutBankConfirmed(false);
       await loadData();
     } catch (err: any) {
@@ -1147,6 +1151,7 @@ function OrdersContent() {
                             setPayoutAmountInput(o.procurementCost ? String(o.procurementCost) : '');
                             setPayoutRefInput('');
                             setPayoutNotesInput('');
+                            setPayoutProofUrlInput(o.vendorPayoutProofUrl || '');
                             setPayoutError('');
                             setPayoutBankConfirmed(false);
                           }}
@@ -1317,6 +1322,7 @@ function OrdersContent() {
                                         setPayoutAmountInput(o.procurementCost ? String(o.procurementCost) : '');
                                         setPayoutRefInput('');
                                         setPayoutNotesInput('');
+                                        setPayoutProofUrlInput(o.vendorPayoutProofUrl || '');
                                         setPayoutError('');
                                         setPayoutBankConfirmed(false);
                                       },
@@ -2687,6 +2693,22 @@ function OrdersContent() {
                         </div>
                       )}
 
+                      {inspectingOrderDossier.vendorPayoutProofUrl && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500 font-semibold">Payment Receipt / Proof:</span>
+                          <a
+                            href={inspectingOrderDossier.vendorPayoutProofUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-[11px] hover:bg-emerald-100"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>View Receipt</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        </div>
+                      )}
+
                       {inspectingOrderDossier.vendorPayoutNotes && (
                         <div className="flex justify-between items-start gap-2">
                           <span className="text-slate-500 font-semibold">Settlement Notes:</span>
@@ -2739,6 +2761,7 @@ function OrdersContent() {
                           setPayoutAmountInput(inspectingOrderDossier.procurementCost ? String(inspectingOrderDossier.procurementCost) : '');
                           setPayoutRefInput('');
                           setPayoutNotesInput('');
+                          setPayoutProofUrlInput(inspectingOrderDossier.vendorPayoutProofUrl || '');
                           setPayoutError('');
                           setPayoutBankConfirmed(false);
                         }}
@@ -3064,6 +3087,17 @@ function OrdersContent() {
                   className="w-full px-3 py-2 border border-slate-200 rounded-md text-xs text-slate-800 focus:outline-none focus:border-slate-900 bg-white"
                 />
               </div>
+
+              <FileUploadField
+                label="Payment Receipt / Transfer Proof (Optional)"
+                badge="Visible to Breeder"
+                badgeColor="bg-emerald-50 text-emerald-700 border border-emerald-200"
+                description="Upload the bank transfer screenshot or PDF receipt. It will be shown in the breeder's Settlement Voucher and linked in their payout email."
+                value={payoutProofUrlInput}
+                onChange={(url) => setPayoutProofUrlInput(url)}
+                folder="orders/payouts"
+                required={false}
+              />
 
               {payoutRequiresConfirm && (
                 <label className="flex items-start gap-2 p-2.5 rounded-md bg-amber-50 border border-amber-200 cursor-pointer select-none">

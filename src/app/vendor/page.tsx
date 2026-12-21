@@ -646,9 +646,23 @@ function VendorDashboardContent() {
                         </td>
                         <td className="py-2.5 px-3 text-[11px]">
                           {o.vendorPayoutStatus === 'SETTLED' ? (
-                            <span className="font-mono text-[10px] text-emerald-800 font-semibold">
-                              UTR: {o.vendorPayoutRef || 'Settled'}
-                            </span>
+                            <div className="flex flex-col gap-0.5">
+                              <span className="font-mono text-[10px] text-emerald-800 font-semibold">
+                                UTR: {o.vendorPayoutRef || 'Settled'}
+                              </span>
+                              {o.vendorPayoutProofUrl && (
+                                <a
+                                  href={o.vendorPayoutProofUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 hover:underline w-fit"
+                                >
+                                  <FileText className="w-2.5 h-2.5" />
+                                  <span>Receipt</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                            </div>
                           ) : o.isVoided ? (
                             <span className="text-rose-700 font-semibold">Voided</span>
                           ) : (

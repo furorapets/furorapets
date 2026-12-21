@@ -230,13 +230,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         vendorPayoutRef,
         vendorPayoutAt,
         vendorPayoutNotes,
+        vendorPayoutProofUrl,
         deliveryOtpHash: _otpHash,
         ...safeRest
       } = o;
 
       return {
         ...(actor.role === 'ADMIN'
-          ? { ...safeRest, procurementCost, vendorPayoutStatus, vendorPayoutRef, vendorPayoutAt }
+          ? { ...safeRest, procurementCost, vendorPayoutStatus, vendorPayoutRef, vendorPayoutAt, vendorPayoutProofUrl }
           : safeRest),
         monthKey,
         hasMedicalFailure,

@@ -89,6 +89,7 @@ export function sanitizeOrderForRole(
       vendorPayoutStatus: _vps,
       vendorPayoutAt: _vpa,
       vendorPayoutNotes: _vpn,
+      vendorPayoutProofUrl: _vppu,
       vendor: _v,
       auditLogs: _aud,
       ...safeOrder
@@ -124,6 +125,7 @@ export function sanitizeOrderForRole(
       vendorPayoutRef: _vpr,
       vendorPayoutAt: _vpa,
       vendorPayoutNotes: _vpn,
+      vendorPayoutProofUrl: _vppu,
       refundAmount: _ra,
       refundRef: _rr,
       refundReason: _rs,
@@ -236,6 +238,7 @@ export function sanitizeOrderForRole(
       vendorPayoutRef: _vpr,
       vendorPayoutAt: _vpa,
       vendorPayoutNotes: _vpn,
+      vendorPayoutProofUrl: _vppu,
       internalNotes: _in,
       auditLogs: _aud,
       ...rest

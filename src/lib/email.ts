@@ -661,6 +661,7 @@ export interface VendorPayoutSettledEmailOptions {
   settledAt?: Date | string;
   bankAccountMasked?: string | null;
   bankName?: string | null;
+  payoutProofUrl?: string | null;
 }
 
 export async function sendVendorPayoutSettledEmail(options: VendorPayoutSettledEmailOptions) {
@@ -675,6 +676,7 @@ export async function sendVendorPayoutSettledEmail(options: VendorPayoutSettledE
     settledAt = new Date(),
     bankAccountMasked,
     bankName,
+    payoutProofUrl,
   } = options;
 
   const subject = `Payment Settled: ₹${payoutAmount.toLocaleString('en-IN')} Disbursed for Order ${orderId} [Ref: ${paymentRef}]`;
@@ -747,9 +749,14 @@ export async function sendVendorPayoutSettledEmail(options: VendorPayoutSettledE
         </div>
 
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${portalUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 13px 28px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block;">
+          <a href="${portalUrl}" style="background: #0f172a; color: #ffffff; text-decoration: none; padding: 13px 28px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block; margin: 4px;">
             View Settlement Voucher in Vendor Portal &rarr;
           </a>
+          ${payoutProofUrl ? `
+          <a href="${payoutProofUrl}" style="background: #047857; color: #ffffff; text-decoration: none; padding: 13px 24px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block; margin: 4px;">
+            View Payment Receipt &rarr;
+          </a>
+          ` : ''}
         </div>
       </div>
 

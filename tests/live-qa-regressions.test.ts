@@ -351,6 +351,45 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
         const overwriteBody = await overwriteRes.json();
         expect(overwriteBody.data.vendorPayoutStatus).toBe(payoutStatus);
       }
+
+      // Verify vendorPayoutProofUrl persists on SETTLED, is visible to Admin/Vendor, stripped from Sales/Agent/Customer, and cleared on revert
+      const settledProofUrl = 'https://docs.furora.in/payouts/qa-utr-receipt.pdf';
+      const settleRes = await putOrderHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${clinicOrder.id}`,
+          'PUT',
+          {
+            vendorPayoutStatus: 'SETTLED',
+            vendorPayoutRef: 'UTR-QA-PROOF-123',
+            vendorPayoutProofUrl: settledProofUrl,
+          },
+          ctx.admin
+        ),
+        { params: { id: clinicOrder.id } }
+      );
+      expect(settleRes.status).toBe(200);
+      const settleBody = await settleRes.json();
+      expect(settleBody.data.vendorPayoutProofUrl).toBe(settledProofUrl);
+
+      const { sanitizeOrderForRole } = await import('../src/lib/order-sanitizer');
+      expect(sanitizeOrderForRole(settleBody.data, 'ADMIN').vendorPayoutProofUrl).toBe(settledProofUrl);
+      expect(sanitizeOrderForRole(settleBody.data, 'VENDOR').vendorPayoutProofUrl).toBe(settledProofUrl);
+      expect(sanitizeOrderForRole(settleBody.data, 'SALES').vendorPayoutProofUrl).toBeUndefined();
+      expect(sanitizeOrderForRole(settleBody.data, 'DELIVERY_AGENT').vendorPayoutProofUrl).toBeUndefined();
+      expect(sanitizeOrderForRole(settleBody.data, 'CUSTOMER').vendorPayoutProofUrl).toBeUndefined();
+
+      const revertRes = await putOrderHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${clinicOrder.id}`,
+          'PUT',
+          { action: 'REVERT_ASSIGNMENT', revertTarget: 'ORDER_RECEIVED' },
+          ctx.admin
+        ),
+        { params: { id: clinicOrder.id } }
+      );
+      expect(revertRes.status).toBe(200);
+      const revertBody = await revertRes.json();
+      expect(revertBody.data.vendorPayoutProofUrl).toBeNull();
     } finally {
       await prisma.order.update({ where: { id: clinicOrder.id }, data: { clinicId: null } }).catch(() => {});
       await prisma.clinic.delete({ where: { id: clinicWithMap.id } }).catch(() => {});

@@ -282,6 +282,7 @@ export async function GET(req: NextRequest) {
           vendorPayoutRef: _vpr,
           vendorPayoutAt: _vpa,
           vendorPayoutNotes: _vpn,
+          vendorPayoutProofUrl: _vppu,
           allDocuments: _allDocs,
           ...salesSafe
         } = baseOrder;

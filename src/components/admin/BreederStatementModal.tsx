@@ -634,6 +634,18 @@ export default function BreederStatementModal({
                                     Settled: {new Date(o.vendorPayoutAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
                                   </p>
                                 )}
+                                {o.vendorPayoutProofUrl && (
+                                  <a
+                                    href={o.vendorPayoutProofUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700 hover:underline"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                    <span>View Payment Receipt</span>
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
                               </div>
                             </div>
 
@@ -771,6 +783,18 @@ export default function BreederStatementModal({
                                   {p.status}
                                 </span>
                                 {p.ref && <span className="font-mono text-[10px] text-slate-500 block mt-0.5">UTR: {p.ref}</span>}
+                                {p.proofUrl && (
+                                  <a
+                                    href={p.proofUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 hover:underline mt-0.5"
+                                  >
+                                    <FileText className="w-2.5 h-2.5" />
+                                    <span>View Receipt</span>
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
                                 {p.notes && <span className="text-[10px] text-slate-400 italic block">{p.notes}</span>}
                               </td>
                               <td className="py-3 px-4 font-mono text-[11px] text-slate-500">

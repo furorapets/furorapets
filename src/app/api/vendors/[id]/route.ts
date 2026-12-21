@@ -374,6 +374,7 @@ export async function GET(
         vendorPayoutRef: o.vendorPayoutRef,
         vendorPayoutAt: o.vendorPayoutAt,
         vendorPayoutNotes: o.vendorPayoutNotes,
+        vendorPayoutProofUrl: o.vendorPayoutProofUrl,
         vendorDeclineReason: o.vendorDeclineReason,
         documents: filteredDocs,
         milestones: (o.auditLogs || [])
@@ -427,6 +428,7 @@ export async function GET(
         vendorPayoutRef: o.vendorPayoutRef,
         vendorPayoutAt: o.vendorPayoutAt,
         vendorPayoutNotes: o.vendorPayoutNotes,
+        vendorPayoutProofUrl: o.vendorPayoutProofUrl,
         vendorDeclineReason: o.vendorDeclineReason,
         category: o.category,
         breed: o.breed,
@@ -442,6 +444,7 @@ export async function GET(
         ref: o.vendorPayoutRef,
         settledAt: o.vendorPayoutAt,
         notes: o.vendorPayoutNotes,
+        proofUrl: o.vendorPayoutProofUrl,
       }));
 
     // Include select return fields on vendorPets & compute failed return records (even for pets unlinked after medical reassign)

@@ -155,6 +155,7 @@ export default function AdminOrderOverwriteModal({
   const [vendorPayoutRef, setVendorPayoutRef] = useState('');
   const [vendorPayoutAt, setVendorPayoutAt] = useState('');
   const [vendorPayoutNotes, setVendorPayoutNotes] = useState('');
+  const [vendorPayoutProofUrl, setVendorPayoutProofUrl] = useState('');
   const [resendPayoutEmail, setResendPayoutEmail] = useState(false);
 
   // Customer Refund Overwrite State
@@ -299,6 +300,7 @@ export default function AdminOrderOverwriteModal({
       setVendorPayoutRef(o.vendorPayoutRef || '');
       setVendorPayoutAt(o.vendorPayoutAt ? new Date(o.vendorPayoutAt).toISOString().slice(0, 16) : '');
       setVendorPayoutNotes(o.vendorPayoutNotes || '');
+      setVendorPayoutProofUrl(o.vendorPayoutProofUrl || '');
       setRefundAmount(o.refundAmount !== null && o.refundAmount !== undefined ? String(o.refundAmount) : '');
       setRefundRef(o.refundRef || '');
       setRefundReason(o.refundReason || '');
@@ -570,6 +572,7 @@ export default function AdminOrderOverwriteModal({
           vendorPayoutRef: vendorPayoutRef.trim() || null,
           vendorPayoutAt: vendorPayoutStatus === 'SETTLED' && vendorPayoutAt ? new Date(vendorPayoutAt).toISOString() : undefined,
           vendorPayoutNotes: vendorPayoutNotes.trim() || null,
+          vendorPayoutProofUrl: vendorPayoutProofUrl.trim() || null,
           clearPayoutTimestamp: vendorPayoutStatus !== 'SETTLED',
           resendPayoutEmail,
           refundAmount: refundAmount === '' ? null : Number(refundAmount),
@@ -1537,6 +1540,15 @@ export default function AdminOrderOverwriteModal({
                       className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
                     />
                   </div>
+                  <FileUploadField
+                    label="Breeder Payment Receipt / Proof (Optional)"
+                    badge="Visible to Breeder"
+                    badgeColor="bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    value={vendorPayoutProofUrl}
+                    onChange={(url) => setVendorPayoutProofUrl(url)}
+                    folder="orders/payouts"
+                    required={false}
+                  />
                   <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
