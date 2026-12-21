@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser, getOnboardingVendorId } from '@/lib/auth';
 import { sendVendorWelcomeEmail, sendAdminNewBreederSubmissionEmail } from '@/lib/email';
 import { hashPassword } from '@/lib/password';
-import { checkPublicSubmissionRateLimit } from '@/lib/rate-limiter';
+import { checkPublicSubmissionRateLimit, checkRateLimit } from '@/lib/rate-limiter';
 import { getActiveAdminEmails } from '@/lib/breeder-compliance';
 
 function stripVendorSecrets(partner: any) {
@@ -149,13 +149,6 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    const rate = checkPublicSubmissionRateLimit(`vendor_onboard:${ip}`);
-    if (!rate.allowed) {
-      return NextResponse.json(
-        { success: false, error: `Too many onboarding submissions. Retry in ${rate.retryAfterSeconds}s.` },
-        { status: 429 }
-      );
-    }
     const currentUser = await getCurrentUser(req);
     const onboardingVendorId = getOnboardingVendorId(req);
     const body = await req.json();
@@ -186,6 +179,32 @@ export async function POST(req: NextRequest) {
       bankIfsc,
       bankName,
     } = body;
+
+    if (action === 'SAVE_DRAFT') {
+      const draftRate = checkRateLimit(`vendor_draft:${onboardingVendorId || currentUser?.id || ip}`, 180, 15 * 60 * 1000);
+      if (!draftRate.allowed) {
+        return NextResponse.json(
+          { success: false, error: `Too many draft saves. Retry in ${draftRate.retryAfterSeconds}s.` },
+          { status: 429 }
+        );
+      }
+    } else if (onboardingVendorId || currentUser) {
+      const verifiedRate = checkRateLimit(`vendor_submit:${onboardingVendorId || currentUser?.id || ip}`, 30, 60 * 60 * 1000);
+      if (!verifiedRate.allowed) {
+        return NextResponse.json(
+          { success: false, error: `Too many onboarding submissions. Retry in ${verifiedRate.retryAfterSeconds}s.` },
+          { status: 429 }
+        );
+      }
+    } else {
+      const rate = checkPublicSubmissionRateLimit(`vendor_onboard:${ip}`);
+      if (!rate.allowed) {
+        return NextResponse.json(
+          { success: false, error: `Too many onboarding submissions. Retry in ${rate.retryAfterSeconds}s.` },
+          { status: 429 }
+        );
+      }
+    }
 
     if (!email || !email.trim()) {
       return NextResponse.json({ success: false, error: 'Contact email address is required' }, { status: 400 });

@@ -121,6 +121,7 @@ export default function PartnerOnboardPage() {
 
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
+  const lastSavedPayloadRef = useRef<string>('');
 
   // Status Lookup State (Track tab / modal)
   const [trackEmail, setTrackEmail] = useState('');
@@ -543,10 +544,44 @@ export default function PartnerOnboardPage() {
       mapUrl?: string;
       secondaryAddress?: string;
       secondaryMapUrl?: string;
-    }
+    },
+    force = false
   ): Promise<boolean> => {
     const targetEmail = (registeredVendor?.email || regForm.email || '').trim();
     if (!targetEmail) return false;
+
+    const payloadObj = {
+      action: 'SAVE_DRAFT',
+      email: targetEmail,
+      name: basicOverrides?.name || registeredVendor?.name || regForm.kennelName,
+      phone: basicOverrides?.phone || registeredVendor?.phone || regForm.phone,
+      address: basicOverrides?.address ?? snapshot.address ?? registeredVendor?.address ?? regForm.city,
+      mapUrl: basicOverrides?.mapUrl ?? snapshot.mapUrl ?? registeredVendor?.mapUrl ?? '',
+      secondaryAddress:
+        basicOverrides?.secondaryAddress ??
+        (snapshot.hasSecondaryLocation ? snapshot.secondaryAddress : ''),
+      secondaryMapUrl:
+        basicOverrides?.secondaryMapUrl ??
+        (snapshot.hasSecondaryLocation ? snapshot.secondaryMapUrl : ''),
+      kennelRegNumber: snapshot.kennelRegNumber,
+      kennelRegExpiry: snapshot.kennelRegExpiry || null,
+      kciExpiryDate: snapshot.kciExpiryDate || null,
+      tradeLicenseExpiry: snapshot.tradeLicenseExpiry || null,
+      kennelRegDoc: snapshot.kennelRegDoc,
+      govIdDoc: snapshot.govIdDoc,
+      tradeLicenseDoc: snapshot.tradeLicenseDoc,
+      vetAffiliationDoc: snapshot.vetAffiliationDoc || null,
+      otherDocs: snapshot.otherDocs,
+      bankDetailsDoc: snapshot.bankDetailsDoc,
+      bankAccountName: snapshot.bankAccountName,
+      bankAccountNumber: snapshot.accountNumber,
+      bankIfsc: snapshot.ifscCode,
+      bankName: snapshot.bankName,
+    };
+    const serialized = JSON.stringify(payloadObj);
+    if (!force && !basicOverrides && serialized === lastSavedPayloadRef.current) {
+      return true;
+    }
 
     setDraftSaveState('SAVING');
     setDraftSaveError('');
@@ -554,39 +589,13 @@ export default function PartnerOnboardPage() {
       const res = await fetch('/api/vendor-onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'SAVE_DRAFT',
-          email: targetEmail,
-          name: basicOverrides?.name || registeredVendor?.name || regForm.kennelName,
-          phone: basicOverrides?.phone || registeredVendor?.phone || regForm.phone,
-          address: basicOverrides?.address ?? snapshot.address ?? registeredVendor?.address ?? regForm.city,
-          mapUrl: basicOverrides?.mapUrl ?? snapshot.mapUrl ?? registeredVendor?.mapUrl ?? '',
-          secondaryAddress:
-            basicOverrides?.secondaryAddress ??
-            (snapshot.hasSecondaryLocation ? snapshot.secondaryAddress : ''),
-          secondaryMapUrl:
-            basicOverrides?.secondaryMapUrl ??
-            (snapshot.hasSecondaryLocation ? snapshot.secondaryMapUrl : ''),
-          kennelRegNumber: snapshot.kennelRegNumber,
-          kennelRegExpiry: snapshot.kennelRegExpiry || null,
-          kciExpiryDate: snapshot.kciExpiryDate || null,
-          tradeLicenseExpiry: snapshot.tradeLicenseExpiry || null,
-          kennelRegDoc: snapshot.kennelRegDoc,
-          govIdDoc: snapshot.govIdDoc,
-          tradeLicenseDoc: snapshot.tradeLicenseDoc,
-          vetAffiliationDoc: snapshot.vetAffiliationDoc || null,
-          otherDocs: snapshot.otherDocs,
-          bankDetailsDoc: snapshot.bankDetailsDoc,
-          bankAccountName: snapshot.bankAccountName,
-          bankAccountNumber: snapshot.accountNumber,
-          bankIfsc: snapshot.ifscCode,
-          bankName: snapshot.bankName,
-        }),
+        body: serialized,
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Could not auto-save onboarding draft.');
       }
+      lastSavedPayloadRef.current = serialized;
       if (data.data) {
         setRegisteredVendor(data.data);
         setTrackResult(data.data);
@@ -1442,7 +1451,7 @@ export default function PartnerOnboardPage() {
               </button>
               <button
                 type="button"
-                onClick={() => void saveDraftToServer(formDataRef.current)}
+                onClick={() => void saveDraftToServer(formDataRef.current, undefined, true)}
                 disabled={draftSaveState === 'SAVING'}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-[11px] font-semibold cursor-pointer transition ${
                   draftSaveState === 'ERROR'

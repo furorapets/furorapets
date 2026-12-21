@@ -445,31 +445,32 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     const unauthDraftRes = await submitPartnerApplication(unauthDraftReq);
     expect(unauthDraftRes.status).toBe(401);
 
-    // 5. SAVE_DRAFT with scoped furora_onboarding cookie saves partial Step 1 & Step 2 progress while remaining DRAFT
-    const draftSaveReq = new NextRequest('http://localhost:3000/api/vendor-onboarding', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        cookie: `${ONBOARDING_COOKIE_NAME}=${loginOnboardCookie}`,
-      },
-      body: JSON.stringify({
-        action: 'SAVE_DRAFT',
-        email: draftEmail,
-        address: 'Anna Nagar, Chennai',
-        kennelRegNumber: 'AWBI-TN-DRAFT-2026',
-        kennelRegExpiry: '2027-09-30',
-        kennelRegDoc: 'https://docs.furora.com/draft-reg.pdf',
-        bankName: 'HDFC Bank',
-        bankAccountName: 'Owner',
-      }),
-    });
-    const draftSaveRes = await submitPartnerApplication(draftSaveReq);
-    const draftSaveJson = await draftSaveRes.json();
-    expect(draftSaveRes.status).toBe(200);
-    expect(draftSaveJson.success).toBe(true);
-    expect(draftSaveJson.data.onboardingStatus).toBe('DRAFT');
-    expect(draftSaveJson.data.kennelRegNumber).toBe('AWBI-TN-DRAFT-2026');
-    expect(draftSaveJson.data.kennelRegDoc).toBe('https://docs.furora.com/draft-reg.pdf');
+    // 5. Multiple repeated SAVE_DRAFT calls (more than public submission cap of 10) must NEVER exhaust final SUBMIT_APPLICATION rate limit
+    for (let i = 0; i < 12; i++) {
+      const autoReq = new NextRequest('http://localhost:3000/api/vendor-onboarding', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-forwarded-for': '203.0.113.88',
+          cookie: `${ONBOARDING_COOKIE_NAME}=${loginOnboardCookie}`,
+        },
+        body: JSON.stringify({
+          action: 'SAVE_DRAFT',
+          email: draftEmail,
+          address: 'Anna Nagar, Chennai',
+          kennelRegNumber: 'AWBI-TN-DRAFT-2026',
+          kennelRegExpiry: '2027-09-30',
+          kennelRegDoc: 'https://docs.furora.com/draft-reg.pdf',
+          bankName: 'HDFC Bank',
+          bankAccountName: 'Owner',
+        }),
+      });
+      const autoRes = await submitPartnerApplication(autoReq);
+      expect(autoRes.status).toBe(200);
+      const autoJson = await autoRes.json();
+      expect(autoJson.data.onboardingStatus).toBe('DRAFT');
+      expect(autoJson.data.kennelRegNumber).toBe('AWBI-TN-DRAFT-2026');
+    }
 
     // 6. GET with furora_onboarding cookie returns full draft details cleanly
     const resumeGetReq = new NextRequest(
@@ -487,11 +488,12 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     expect(resumeGetJson.data.bankName).toBe('HDFC Bank');
     expect(resumeGetJson.data.kennelRegExpiry).toBeTruthy();
 
-    // 7. Full Step 3 SUBMIT_APPLICATION with shared customer phone succeeds cleanly
+    // 7. Full Step 3 SUBMIT_APPLICATION with shared customer phone succeeds cleanly (not blocked by 429)
     const finalSubmitReq = new NextRequest('http://localhost:3000/api/vendor-onboarding', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-forwarded-for': '203.0.113.88',
         cookie: `${ONBOARDING_COOKIE_NAME}=${loginOnboardCookie}`,
       },
       body: JSON.stringify({
