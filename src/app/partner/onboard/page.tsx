@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   Store,
@@ -115,6 +115,12 @@ export default function PartnerOnboardPage() {
 
   const [wizardSubmitting, setWizardSubmitting] = useState(false);
   const [wizardError, setWizardError] = useState('');
+  const [draftSaveState, setDraftSaveState] = useState<'IDLE' | 'SAVING' | 'SAVED' | 'ERROR'>('IDLE');
+  const [draftSavedAt, setDraftSavedAt] = useState<string>('');
+  const [draftSaveError, setDraftSaveError] = useState<string>('');
+
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
 
   // Status Lookup State (Track tab / modal)
   const [trackEmail, setTrackEmail] = useState('');
@@ -248,25 +254,39 @@ export default function PartnerOnboardPage() {
   // 1.5 Quick Update Basic Details if returning from Wizard
   const handleUpdateBasicDetails = (e: React.FormEvent) => {
     e.preventDefault();
-    const fullName = regForm.contactName.trim()
-      ? `${regForm.kennelName.trim()} (${regForm.contactName.trim()})`
-      : regForm.kennelName.trim();
+    const rawKennel = regForm.kennelName.trim();
+    const contact = regForm.contactName.trim();
+    const fullName = contact && !rawKennel.includes(`(${contact})`)
+      ? `${rawKennel} (${contact})`
+      : rawKennel;
     const formattedAddress = regForm.address.trim()
       ? (regForm.city.trim() && !regForm.address.includes(regForm.city.trim())
           ? `${regForm.address.trim()}, ${regForm.city.trim()}`
           : regForm.address.trim())
       : regForm.city.trim();
 
-    setRegisteredVendor((prev: any) => ({
-      ...prev,
+    const updatedBasic = {
       name: fullName,
-      contactPerson: regForm.contactName.trim(),
+      contactPerson: contact,
       phone: regForm.phone.trim(),
       address: formattedAddress,
       mapUrl: regForm.mapUrl.trim(),
       secondaryAddress: regForm.hasSecondaryLocation ? regForm.secondaryAddress.trim() : '',
       secondaryMapUrl: regForm.hasSecondaryLocation ? regForm.secondaryMapUrl.trim() : '',
+    };
+
+    setRegisteredVendor((prev: any) => ({
+      ...prev,
+      ...updatedBasic,
     }));
+    const mergedForm = {
+      ...formDataRef.current,
+      address: formattedAddress || formDataRef.current.address,
+      mapUrl: regForm.mapUrl.trim() || formDataRef.current.mapUrl,
+    };
+    formDataRef.current = mergedForm;
+    setFormData(mergedForm);
+    void saveDraftToServer(mergedForm, updatedBasic);
     setPageMode('WIZARD');
   };
 
@@ -282,9 +302,11 @@ export default function PartnerOnboardPage() {
 
     setOtpLoading(true);
     try {
-      const fullName = regForm.contactName.trim()
-        ? `${regForm.kennelName.trim()} (${regForm.contactName.trim()})`
-        : regForm.kennelName.trim();
+      const rawKennel = regForm.kennelName.trim();
+      const contact = regForm.contactName.trim();
+      const fullName = contact && !rawKennel.includes(`(${contact})`)
+        ? `${rawKennel} (${contact})`
+        : rawKennel;
       const formattedAddress = regForm.address.trim()
         ? (regForm.city.trim() && !regForm.address.includes(regForm.city.trim())
             ? `${regForm.address.trim()}, ${regForm.city.trim()}`
@@ -331,8 +353,8 @@ export default function PartnerOnboardPage() {
           parsedOtherDocs = [];
         }
 
-        setFormData((prev) => ({
-          ...prev,
+        const hydratedForm = {
+          ...formDataRef.current,
           kennelRegNumber: data.data.kennelRegNumber || '',
           kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
           kciExpiryDate: data.data.kciExpiryDate ? new Date(data.data.kciExpiryDate).toISOString().split('T')[0] : '',
@@ -343,16 +365,18 @@ export default function PartnerOnboardPage() {
           vetAffiliationDoc: data.data.vetAffiliationDoc || '',
           otherDocs: Array.isArray(parsedOtherDocs) ? parsedOtherDocs : [],
           bankDetailsDoc: data.data.bankDetailsDoc || '',
-          bankAccountName: data.data.bankAccountName || prev.bankAccountName || '',
-          bankName: data.data.bankName || prev.bankName || '',
-          accountNumber: data.data.bankAccountNumber || prev.accountNumber || '',
-          ifscCode: data.data.bankIfsc || prev.ifscCode || '',
-          address: data.data.address || prev.address || '',
-          mapUrl: data.data.mapUrl || prev.mapUrl || '',
+          bankAccountName: data.data.bankAccountName || formDataRef.current.bankAccountName || '',
+          bankName: data.data.bankName || formDataRef.current.bankName || '',
+          accountNumber: data.data.bankAccountNumber || formDataRef.current.accountNumber || '',
+          ifscCode: data.data.bankIfsc || formDataRef.current.ifscCode || '',
+          address: data.data.address || formDataRef.current.address || '',
+          mapUrl: data.data.mapUrl || formDataRef.current.mapUrl || '',
           hasSecondaryLocation: Boolean(data.data.secondaryAddress || data.data.secondaryMapUrl),
           secondaryAddress: data.data.secondaryAddress || '',
           secondaryMapUrl: data.data.secondaryMapUrl || '',
-        }));
+        };
+        formDataRef.current = hydratedForm;
+        setFormData(hydratedForm);
       }
 
       // Transition smoothly from landing page into the details wizard!
@@ -377,7 +401,9 @@ export default function PartnerOnboardPage() {
     setTrackingLoading(true);
     setTrackError('');
     try {
-      const res = await fetch(`/api/vendor-onboarding?email=${encodeURIComponent(email.trim())}`);
+      const res = await fetch(`/api/vendor-onboarding?email=${encodeURIComponent(email.trim())}`, {
+        cache: 'no-store',
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'No partner application found for this email');
 
@@ -398,8 +424,8 @@ export default function PartnerOnboardPage() {
         }
 
         // Pre-fill form state
-        setFormData((prev) => ({
-          ...prev,
+        const hydratedForm = {
+          ...formDataRef.current,
           kennelRegNumber: data.data.kennelRegNumber || '',
           kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
           kciExpiryDate: data.data.kciExpiryDate ? new Date(data.data.kciExpiryDate).toISOString().split('T')[0] : '',
@@ -420,6 +446,19 @@ export default function PartnerOnboardPage() {
           hasSecondaryLocation: Boolean(data.data.secondaryAddress || data.data.secondaryMapUrl),
           secondaryAddress: data.data.secondaryAddress || '',
           secondaryMapUrl: data.data.secondaryMapUrl || '',
+        };
+        formDataRef.current = hydratedForm;
+        setFormData(hydratedForm);
+        setRegForm((prev) => ({
+          ...prev,
+          kennelName: data.data.name || prev.kennelName,
+          email: data.data.email || prev.email,
+          phone: data.data.phone || prev.phone,
+          address: data.data.address || prev.address,
+          mapUrl: data.data.mapUrl || prev.mapUrl,
+          hasSecondaryLocation: Boolean(data.data.secondaryAddress || data.data.secondaryMapUrl),
+          secondaryAddress: data.data.secondaryAddress || prev.secondaryAddress,
+          secondaryMapUrl: data.data.secondaryMapUrl || prev.secondaryMapUrl,
         }));
       } else {
         setRegisteredVendor(null);
@@ -495,6 +534,88 @@ export default function PartnerOnboardPage() {
     return null;
   };
 
+  const saveDraftToServer = async (
+    snapshot = formDataRef.current,
+    basicOverrides?: {
+      name?: string;
+      phone?: string;
+      address?: string;
+      mapUrl?: string;
+      secondaryAddress?: string;
+      secondaryMapUrl?: string;
+    }
+  ): Promise<boolean> => {
+    const targetEmail = (registeredVendor?.email || regForm.email || '').trim();
+    if (!targetEmail) return false;
+
+    setDraftSaveState('SAVING');
+    setDraftSaveError('');
+    try {
+      const res = await fetch('/api/vendor-onboarding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'SAVE_DRAFT',
+          email: targetEmail,
+          name: basicOverrides?.name || registeredVendor?.name || regForm.kennelName,
+          phone: basicOverrides?.phone || registeredVendor?.phone || regForm.phone,
+          address: basicOverrides?.address ?? snapshot.address ?? registeredVendor?.address ?? regForm.city,
+          mapUrl: basicOverrides?.mapUrl ?? snapshot.mapUrl ?? registeredVendor?.mapUrl ?? '',
+          secondaryAddress:
+            basicOverrides?.secondaryAddress ??
+            (snapshot.hasSecondaryLocation ? snapshot.secondaryAddress : ''),
+          secondaryMapUrl:
+            basicOverrides?.secondaryMapUrl ??
+            (snapshot.hasSecondaryLocation ? snapshot.secondaryMapUrl : ''),
+          kennelRegNumber: snapshot.kennelRegNumber,
+          kennelRegExpiry: snapshot.kennelRegExpiry || null,
+          kciExpiryDate: snapshot.kciExpiryDate || null,
+          tradeLicenseExpiry: snapshot.tradeLicenseExpiry || null,
+          kennelRegDoc: snapshot.kennelRegDoc,
+          govIdDoc: snapshot.govIdDoc,
+          tradeLicenseDoc: snapshot.tradeLicenseDoc,
+          vetAffiliationDoc: snapshot.vetAffiliationDoc || null,
+          otherDocs: snapshot.otherDocs,
+          bankDetailsDoc: snapshot.bankDetailsDoc,
+          bankAccountName: snapshot.bankAccountName,
+          bankAccountNumber: snapshot.accountNumber,
+          bankIfsc: snapshot.ifscCode,
+          bankName: snapshot.bankName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Could not auto-save onboarding draft.');
+      }
+      if (data.data) {
+        setRegisteredVendor(data.data);
+        setTrackResult(data.data);
+      }
+      setDraftSaveState('SAVED');
+      setDraftSavedAt(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
+      return true;
+    } catch (err: any) {
+      setDraftSaveState('ERROR');
+      setDraftSaveError(err?.message || 'Could not save draft progress.');
+      return false;
+    }
+  };
+
+  const updateFormFields = (
+    patchOrUpdater: Partial<typeof formData> | ((prev: typeof formData) => typeof formData),
+    options?: { save?: boolean }
+  ) => {
+    const next =
+      typeof patchOrUpdater === 'function'
+        ? patchOrUpdater(formDataRef.current)
+        : { ...formDataRef.current, ...patchOrUpdater };
+    formDataRef.current = next;
+    setFormData(next);
+    if (options?.save) {
+      void saveDraftToServer(next);
+    }
+  };
+
   const nextWizardStep = () => {
     setWizardError('');
     if (wizardStep === 1) {
@@ -503,6 +624,7 @@ export default function PartnerOnboardPage() {
         setWizardError(err);
         return;
       }
+      void saveDraftToServer(formDataRef.current);
       setWizardStep(2);
     } else if (wizardStep === 2) {
       const err = validateStep2();
@@ -510,6 +632,7 @@ export default function PartnerOnboardPage() {
         setWizardError(err);
         return;
       }
+      void saveDraftToServer(formDataRef.current);
       setWizardStep(3);
     }
   };
@@ -517,6 +640,7 @@ export default function PartnerOnboardPage() {
   const prevWizardStep = () => {
     setWizardError('');
     if (wizardStep > 1) {
+      void saveDraftToServer(formDataRef.current);
       setWizardStep(wizardStep - 1);
     }
   };
@@ -568,7 +692,9 @@ export default function PartnerOnboardPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to submit application');
 
+      setRegisteredVendor(data.data);
       setTrackResult(data.data);
+      setDraftSaveState('SAVED');
       setWizardStep(4); // Success screen
     } catch (err: any) {
       setWizardError(err.message);
@@ -859,15 +985,16 @@ export default function PartnerOnboardPage() {
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                    Create Password <span className="text-rose-500">*</span>
+                                    {resumeBanner ? 'New Password (Optional)' : 'Create Password'}{' '}
+                                    {!resumeBanner && <span className="text-rose-500">*</span>}
                                   </label>
                                   <div className="relative">
                                     <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                     <input
                                       type={showPassword ? 'text' : 'password'}
-                                      required
+                                      required={!registeredVendor && !resumeBanner}
                                       minLength={6}
-                                      placeholder="Min. 6 chars"
+                                      placeholder={resumeBanner ? 'Keep existing password' : 'Min. 6 chars'}
                                       value={regForm.password}
                                       onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
                                       className="w-full pl-9 pr-8 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
@@ -884,15 +1011,15 @@ export default function PartnerOnboardPage() {
 
                                 <div>
                                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                    Confirm Password <span className="text-rose-500">*</span>
+                                    Confirm Password {!resumeBanner && <span className="text-rose-500">*</span>}
                                   </label>
                                   <div className="relative">
                                     <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                     <input
                                       type={showPassword ? 'text' : 'password'}
-                                      required
+                                      required={!registeredVendor && !resumeBanner}
                                       minLength={6}
-                                      placeholder="Repeat password"
+                                      placeholder={resumeBanner ? 'Optional on resume' : 'Repeat password'}
                                       value={regForm.confirmPassword}
                                       onChange={(e) => setRegForm({ ...regForm, confirmPassword: e.target.value })}
                                       className="w-full pl-9 pr-3 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-slate-800 text-xs transition"
@@ -1313,12 +1440,56 @@ export default function PartnerOnboardPage() {
                 <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
                 <span>Edit Basic Details</span>
               </button>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-600 font-semibold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Draft Auto-Saved</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => void saveDraftToServer(formDataRef.current)}
+                disabled={draftSaveState === 'SAVING'}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-[11px] font-semibold cursor-pointer transition ${
+                  draftSaveState === 'ERROR'
+                    ? 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100'
+                    : draftSaveState === 'SAVED'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+                title="Save your uploaded files, expiry dates, and bank details to cloud draft"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    draftSaveState === 'SAVING'
+                      ? 'bg-amber-500 animate-spin'
+                      : draftSaveState === 'ERROR'
+                      ? 'bg-rose-500'
+                      : 'bg-emerald-500'
+                  }`}
+                />
+                <span>
+                  {draftSaveState === 'SAVING'
+                    ? 'Saving Draft...'
+                    : draftSaveState === 'SAVED'
+                    ? `Draft Saved${draftSavedAt ? ` · ${draftSavedAt}` : ''}`
+                    : draftSaveState === 'ERROR'
+                    ? 'Save Failed — Retry'
+                    : 'Save Draft'}
+                </span>
+              </button>
             </div>
           </div>
+
+          {draftSaveState === 'ERROR' && draftSaveError && (
+            <div className="mb-4 p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{draftSaveError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void saveDraftToServer(formDataRef.current)}
+                className="px-2.5 py-1 bg-rose-700 text-white rounded text-[11px] font-bold hover:bg-rose-800 cursor-pointer shrink-0"
+              >
+                Retry Save
+              </button>
+            </div>
+          )}
 
           {/* Admin Changes Requested Alert Banner */}
           {registeredVendor?.onboardingStatus === 'CHANGES_REQUESTED' && registeredVendor?.onboardingNotes && (
@@ -1372,6 +1543,7 @@ export default function PartnerOnboardPage() {
                 onClick={() => {
                   const err = validateStep1();
                   if (!err || wizardStep > 2) {
+                    void saveDraftToServer(formDataRef.current);
                     setWizardStep(2);
                   } else {
                     nextWizardStep();
@@ -1403,6 +1575,7 @@ export default function PartnerOnboardPage() {
                     setWizardError(err2);
                     return;
                   }
+                  void saveDraftToServer(formDataRef.current);
                   setWizardStep(3);
                 }}
                 className={`py-2 px-2.5 rounded-md border font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -1456,7 +1629,8 @@ export default function PartnerOnboardPage() {
                       required
                       placeholder="e.g. KCI-KEN-2024-8841"
                       value={formData.kennelRegNumber}
-                      onChange={(e) => setFormData({ ...formData, kennelRegNumber: e.target.value })}
+                      onChange={(e) => updateFormFields({ kennelRegNumber: e.target.value })}
+                      onBlur={() => void saveDraftToServer(formDataRef.current)}
                       className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                     />
                   </div>
@@ -1471,7 +1645,8 @@ export default function PartnerOnboardPage() {
                         type="date"
                         required
                         value={formData.kennelRegExpiry}
-                        onChange={(e) => setFormData({ ...formData, kennelRegExpiry: e.target.value })}
+                        onChange={(e) => updateFormFields({ kennelRegExpiry: e.target.value })}
+                        onBlur={() => void saveDraftToServer(formDataRef.current)}
                         className="w-full pl-9 pr-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
@@ -1490,7 +1665,8 @@ export default function PartnerOnboardPage() {
                       <input
                         type="date"
                         value={formData.kciExpiryDate}
-                        onChange={(e) => setFormData({ ...formData, kciExpiryDate: e.target.value })}
+                        onChange={(e) => updateFormFields({ kciExpiryDate: e.target.value })}
+                        onBlur={() => void saveDraftToServer(formDataRef.current)}
                         className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
@@ -1501,7 +1677,8 @@ export default function PartnerOnboardPage() {
                       <input
                         type="date"
                         value={formData.tradeLicenseExpiry}
-                        onChange={(e) => setFormData({ ...formData, tradeLicenseExpiry: e.target.value })}
+                        onChange={(e) => updateFormFields({ tradeLicenseExpiry: e.target.value })}
+                        onBlur={() => void saveDraftToServer(formDataRef.current)}
                         className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
@@ -1529,7 +1706,8 @@ export default function PartnerOnboardPage() {
                         type="text"
                         placeholder="e.g. Survey No. 42, Baner Road, Baner"
                         value={formData.address}
-                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                        onChange={(e) => updateFormFields({ address: e.target.value })}
+                        onBlur={() => void saveDraftToServer(formDataRef.current)}
                         className="w-full pl-9 pr-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
                     </div>
@@ -1548,7 +1726,8 @@ export default function PartnerOnboardPage() {
                         type="url"
                         placeholder="https://maps.app.goo.gl/... or https://maps.google.com/?q=..."
                         value={formData.mapUrl}
-                        onChange={(e) => setFormData({ ...formData, mapUrl: e.target.value })}
+                        onChange={(e) => updateFormFields({ mapUrl: e.target.value })}
+                        onBlur={() => void saveDraftToServer(formDataRef.current)}
                         className="w-full pl-9 pr-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-emerald-500 text-slate-800 text-xs transition font-mono"
                       />
                     </div>
@@ -1610,7 +1789,7 @@ export default function PartnerOnboardPage() {
                   description="Registration certificate issued by Kennel Club of India (KCI) or Animal Welfare Board of India."
                   value={formData.kennelRegDoc}
                   folder="kennel-certs"
-                  onChange={(url) => setFormData({ ...formData, kennelRegDoc: url })}
+                  onChange={(url) => updateFormFields({ kennelRegDoc: url }, { save: true })}
                   complianceStatus={getDocCompliance('kennelRegDoc').status}
                   complianceFeedback={getDocCompliance('kennelRegDoc').feedback}
                 />
@@ -1622,7 +1801,7 @@ export default function PartnerOnboardPage() {
                   description="Government photo ID proof of the primary breeder / kennel proprietor."
                   value={formData.govIdDoc}
                   folder="breeder-kyc"
-                  onChange={(url) => setFormData({ ...formData, govIdDoc: url })}
+                  onChange={(url) => updateFormFields({ govIdDoc: url }, { save: true })}
                   complianceStatus={getDocCompliance('govIdDoc').status}
                   complianceFeedback={getDocCompliance('govIdDoc').feedback}
                 />
@@ -1634,7 +1813,7 @@ export default function PartnerOnboardPage() {
                   description="Current municipal pet shop/breeding establishment operating trade license."
                   value={formData.tradeLicenseDoc}
                   folder="trade-licenses"
-                  onChange={(url) => setFormData({ ...formData, tradeLicenseDoc: url })}
+                  onChange={(url) => updateFormFields({ tradeLicenseDoc: url }, { save: true })}
                   complianceStatus={getDocCompliance('tradeLicenseDoc').status}
                   complianceFeedback={getDocCompliance('tradeLicenseDoc').feedback}
                 />
@@ -1674,10 +1853,13 @@ export default function PartnerOnboardPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              setFormData({
-                                ...formData,
-                                otherDocs: formData.otherDocs.filter((_, i) => i !== idx),
-                              });
+                              updateFormFields(
+                                (prev) => ({
+                                  ...prev,
+                                  otherDocs: prev.otherDocs.filter((_, i) => i !== idx),
+                                }),
+                                { save: true }
+                              );
                             }}
                             className="text-slate-400 hover:text-rose-600 p-1 rounded transition cursor-pointer"
                             title="Remove Document"
@@ -1713,13 +1895,16 @@ export default function PartnerOnboardPage() {
                         setNewDocUrl(url);
                         if (url) {
                           const docTitle = newDocName.trim() || 'Supporting Document';
-                          setFormData((prev: any) => ({
-                            ...prev,
-                            otherDocs: [
-                              ...(prev.otherDocs || []),
-                              { name: docTitle, url, uploadedAt: new Date().toISOString() },
-                            ],
-                          }));
+                          updateFormFields(
+                            (prev) => ({
+                              ...prev,
+                              otherDocs: [
+                                ...(prev.otherDocs || []),
+                                { name: docTitle, url, uploadedAt: new Date().toISOString() },
+                              ],
+                            }),
+                            { save: true }
+                          );
                           setNewDocName('');
                           setNewDocUrl('');
                         }
@@ -1773,7 +1958,8 @@ export default function PartnerOnboardPage() {
                       type="text"
                       placeholder="e.g. Royal Paws Kennel / Ganesan"
                       value={formData.bankAccountName}
-                      onChange={(e) => setFormData({ ...formData, bankAccountName: e.target.value })}
+                      onChange={(e) => updateFormFields({ bankAccountName: e.target.value })}
+                      onBlur={() => void saveDraftToServer(formDataRef.current)}
                       className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                     />
                   </div>
@@ -1786,7 +1972,8 @@ export default function PartnerOnboardPage() {
                       type="text"
                       placeholder="e.g. HDFC Bank, ICICI Bank, SBI"
                       value={formData.bankName}
-                      onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
+                      onChange={(e) => updateFormFields({ bankName: e.target.value })}
+                      onBlur={() => void saveDraftToServer(formDataRef.current)}
                       className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                     />
                   </div>
@@ -1801,7 +1988,8 @@ export default function PartnerOnboardPage() {
                       type="text"
                       placeholder="e.g. 50200088991122"
                       value={formData.accountNumber}
-                      onChange={(e) => setFormData({ ...formData, accountNumber: e.target.value })}
+                      onChange={(e) => updateFormFields({ accountNumber: e.target.value })}
+                      onBlur={() => void saveDraftToServer(formDataRef.current)}
                       className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition font-mono"
                     />
                   </div>
@@ -1814,7 +2002,8 @@ export default function PartnerOnboardPage() {
                       type="text"
                       placeholder="e.g. HDFC0001234"
                       value={formData.ifscCode}
-                      onChange={(e) => setFormData({ ...formData, ifscCode: e.target.value.toUpperCase() })}
+                      onChange={(e) => updateFormFields({ ifscCode: e.target.value.toUpperCase() })}
+                      onBlur={() => void saveDraftToServer(formDataRef.current)}
                       className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 uppercase transition font-mono"
                     />
                   </div>
@@ -1827,7 +2016,7 @@ export default function PartnerOnboardPage() {
                   description="Upload a photo or PDF of a canceled cheque or recent bank passbook page confirming your IFSC and Account Number."
                   value={formData.bankDetailsDoc}
                   folder="bank-proofs"
-                  onChange={(url) => setFormData({ ...formData, bankDetailsDoc: url })}
+                  onChange={(url) => updateFormFields({ bankDetailsDoc: url }, { save: true })}
                   complianceStatus={getDocCompliance('bankDetailsDoc').status}
                   complianceFeedback={getDocCompliance('bankDetailsDoc').feedback}
                 />

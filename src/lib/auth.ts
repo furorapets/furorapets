@@ -7,6 +7,8 @@ import { evaluateBreederCompliance } from './breeder-compliance';
 
 const SESSION_SECRET = process.env.SESSION_SECRET || 'furora_enterprise_saas_session_secret_2026';
 
+export const ONBOARDING_COOKIE_NAME = 'furora_onboarding';
+
 export interface SessionTokenPayload {
   userId: string;
   role: string;
@@ -14,18 +16,14 @@ export interface SessionTokenPayload {
   iat: number;
 }
 
-/**
- * Creates a cryptographically signed HMAC SHA-256 session token.
- * Output format: <base64url_payload>.<base64url_hmac_signature>
- */
-export function createSessionToken(user: { id: string; role: string }): string {
-  const payload: SessionTokenPayload = {
-    userId: user.id,
-    role: user.role,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
-    iat: Date.now(),
-  };
+export interface OnboardingTokenPayload {
+  userId: string;
+  scope: 'VENDOR_ONBOARDING';
+  exp: number;
+  iat: number;
+}
 
+function signPayload(payload: object): string {
   const payloadStr = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const signature = crypto
     .createHmac('sha256', SESSION_SECRET)
@@ -35,10 +33,7 @@ export function createSessionToken(user: { id: string; role: string }): string {
   return `${payloadStr}.${signature}`;
 }
 
-/**
- * Verifies a cryptographic session token and returns the payload if valid and unexpired.
- */
-export function verifySessionToken(token: string | null | undefined): SessionTokenPayload | null {
+function verifySignedPayload<T extends { exp: number }>(token: string | null | undefined): T | null {
   if (!token || typeof token !== 'string' || !token.includes('.')) {
     return null;
   }
@@ -60,22 +55,73 @@ export function verifySessionToken(token: string | null | undefined): SessionTok
     sigBuffer.length !== expectedBuffer.length ||
     !crypto.timingSafeEqual(sigBuffer, expectedBuffer)
   ) {
-    return null; // Tampered or invalid signature
+    return null;
   }
 
   try {
-    const payload: SessionTokenPayload = JSON.parse(
-      Buffer.from(payloadStr, 'base64url').toString('utf8')
-    );
-
-    if (Date.now() > payload.exp) {
-      return null; // Expired session
+    const payload = JSON.parse(Buffer.from(payloadStr, 'base64url').toString('utf8')) as T;
+    if (!payload || typeof payload.exp !== 'number' || Date.now() > payload.exp) {
+      return null;
     }
-
     return payload;
   } catch {
     return null;
   }
+}
+
+/**
+ * Creates a cryptographically signed HMAC SHA-256 session token.
+ * Output format: <base64url_payload>.<base64url_hmac_signature>
+ */
+export function createSessionToken(user: { id: string; role: string }): string {
+  return signPayload({
+    userId: user.id,
+    role: user.role,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+    iat: Date.now(),
+  } satisfies SessionTokenPayload);
+}
+
+/**
+ * Verifies a cryptographic session token and returns the payload if valid and unexpired.
+ */
+export function verifySessionToken(token: string | null | undefined): SessionTokenPayload | null {
+  return verifySignedPayload<SessionTokenPayload>(token);
+}
+
+/**
+ * Creates a scoped HMAC token allowing a verified applicant to resume and auto-save
+ * their onboarding wizard without granting dashboard access until approved.
+ */
+export function createOnboardingToken(userId: string): string {
+  return signPayload({
+    userId,
+    scope: 'VENDOR_ONBOARDING',
+    exp: Date.now() + 24 * 60 * 60 * 1000, // 24 hours
+    iat: Date.now(),
+  } satisfies OnboardingTokenPayload);
+}
+
+export function verifyOnboardingToken(token: string | null | undefined): string | null {
+  const payload = verifySignedPayload<OnboardingTokenPayload>(token);
+  if (!payload || payload.scope !== 'VENDOR_ONBOARDING' || !payload.userId) {
+    return null;
+  }
+  return payload.userId;
+}
+
+export function getOnboardingVendorId(req?: NextRequest): string | null {
+  let token: string | undefined;
+  if (req) {
+    token = req.cookies.get(ONBOARDING_COOKIE_NAME)?.value;
+  } else {
+    try {
+      token = cookies().get(ONBOARDING_COOKIE_NAME)?.value;
+    } catch {
+      // Outside of request scope
+    }
+  }
+  return verifyOnboardingToken(token);
 }
 
 /**

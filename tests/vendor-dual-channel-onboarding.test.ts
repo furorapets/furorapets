@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import fs from 'fs/promises';
 import path from 'path';
@@ -8,6 +8,13 @@ import { PUT as updateVendor } from '../src/app/api/vendors/[id]/route';
 import { GET as checkPartnerStatus, POST as submitPartnerApplication } from '../src/app/api/vendor-onboarding/route';
 import { POST as uploadDocument } from '../src/app/api/upload/route';
 import { GET as getUsers } from '../src/app/api/users/route';
+import { POST as sendPartnerOtp } from '../src/app/api/auth/otp/send/route';
+import { POST as verifyPartnerOtp } from '../src/app/api/auth/otp/verify/route';
+import { POST as loginUser } from '../src/app/api/auth/login/route';
+import * as captchaLib from '../src/lib/captcha';
+import * as otpLib from '../src/lib/otp';
+import { hashPassword } from '../src/lib/password';
+import { ONBOARDING_COOKIE_NAME } from '../src/lib/auth';
 import { deleteFromR2 } from '../src/lib/r2';
 import { TestSuiteContext } from './helpers/test-fixtures';
 
@@ -338,5 +345,177 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     expect(matched).toBeDefined();
     expect(matched.compliance).toBeDefined();
     expect(matched.compliance.hasExpiredCert).toBe(true);
+  });
+
+  it('Draft Auto-Save, Cross-Role Phone Tolerance & Password Resume Cookie: customer sharing phone never blocks breeder OTP/draft/submit', async () => {
+    const sharedPhone = `9080${Math.floor(100000 + Math.random() * 899999)}`;
+    const draftEmail = `shared_phone_breeder_${Date.now()}@furoratest.com`;
+    const customerEmail = `shared_phone_cust_${Date.now()}@customer.furora.in`;
+    const draftPassword = 'DraftPass@2026';
+
+    const customerUser = await prisma.user.create({
+      data: {
+        name: 'Shared Phone Customer',
+        email: customerEmail,
+        phone: sharedPhone,
+        role: 'CUSTOMER',
+        onboardingStatus: 'APPROVED',
+      },
+    });
+    ctx.trackUser(customerUser.id);
+
+    const draftVendor = await prisma.user.create({
+      data: {
+        name: 'Shared Phone Kennel (Owner)',
+        email: draftEmail,
+        phone: sharedPhone,
+        password: await hashPassword(draftPassword),
+        role: 'VENDOR',
+        onboardingStatus: 'DRAFT',
+      },
+    });
+    ctx.trackUser(draftVendor.id);
+
+    // 1. OTP send with the breeder's own phone (also present on a CUSTOMER row) must succeed (not 400 phone collision)
+    const capSpy = vi.spyOn(captchaLib, 'verifyCaptcha').mockReturnValueOnce({ valid: true });
+    const mailSpy = vi.spyOn(otpLib, 'sendOtpEmail').mockResolvedValueOnce({ success: true } as any);
+    let otpRes: Response;
+    try {
+      const otpReq = new NextRequest('http://localhost:3000/api/auth/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: draftEmail,
+          phone: sharedPhone,
+          kennelName: 'Shared Phone Kennel',
+          captchaToken: 'mock_token',
+          captchaInput: 'MOCK1',
+        }),
+      });
+      otpRes = await sendPartnerOtp(otpReq);
+    } finally {
+      capSpy.mockRestore();
+      mailSpy.mockRestore();
+    }
+    expect(otpRes.status).toBe(200);
+
+    // 2. OTP verify issues scoped furora_onboarding cookie
+    const { otp, token: otpToken } = otpLib.generateOtp(draftEmail, 'PARTNER_ONBOARD');
+    const verifyReq = new NextRequest('http://localhost:3000/api/auth/otp/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: draftEmail,
+        otp,
+        otpToken,
+        registrationData: { kennelName: 'Shared Phone Kennel', contactName: 'Owner' },
+      }),
+    });
+    const verifyRes = await verifyPartnerOtp(verifyReq);
+    expect(verifyRes.status).toBe(200);
+    const otpCookie = verifyRes.cookies.get(ONBOARDING_COOKIE_NAME)?.value;
+    expect(otpCookie).toBeTruthy();
+
+    // 3. Password login for DRAFT vendor issues scoped furora_onboarding cookie (not furora_session) and redirects to resume wizard
+    const loginReq = new NextRequest('http://localhost:3000/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.88' },
+      body: JSON.stringify({ email: draftEmail, password: draftPassword }),
+    });
+    const loginRes = await loginUser(loginReq);
+    const loginJson = await loginRes.json();
+    expect(loginRes.status).toBe(200);
+    expect(loginJson.success).toBe(true);
+    expect(loginJson.onboardingRedirect).toBe(true);
+    expect(loginJson.redirectTo).toContain('/partner/onboard');
+    expect(loginRes.cookies.get('furora_session')).toBeUndefined();
+    const loginOnboardCookie = loginRes.cookies.get(ONBOARDING_COOKIE_NAME)?.value;
+    expect(loginOnboardCookie).toBeTruthy();
+
+    // 4. Unauthenticated SAVE_DRAFT must fail closed with 401
+    const unauthDraftReq = new NextRequest('http://localhost:3000/api/vendor-onboarding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'SAVE_DRAFT',
+        email: draftEmail,
+        kennelRegNumber: 'SHOULD_FAIL',
+      }),
+    });
+    const unauthDraftRes = await submitPartnerApplication(unauthDraftReq);
+    expect(unauthDraftRes.status).toBe(401);
+
+    // 5. SAVE_DRAFT with scoped furora_onboarding cookie saves partial Step 1 & Step 2 progress while remaining DRAFT
+    const draftSaveReq = new NextRequest('http://localhost:3000/api/vendor-onboarding', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `${ONBOARDING_COOKIE_NAME}=${loginOnboardCookie}`,
+      },
+      body: JSON.stringify({
+        action: 'SAVE_DRAFT',
+        email: draftEmail,
+        address: 'Anna Nagar, Chennai',
+        kennelRegNumber: 'AWBI-TN-DRAFT-2026',
+        kennelRegExpiry: '2027-09-30',
+        kennelRegDoc: 'https://docs.furora.com/draft-reg.pdf',
+        bankName: 'HDFC Bank',
+        bankAccountName: 'Owner',
+      }),
+    });
+    const draftSaveRes = await submitPartnerApplication(draftSaveReq);
+    const draftSaveJson = await draftSaveRes.json();
+    expect(draftSaveRes.status).toBe(200);
+    expect(draftSaveJson.success).toBe(true);
+    expect(draftSaveJson.data.onboardingStatus).toBe('DRAFT');
+    expect(draftSaveJson.data.kennelRegNumber).toBe('AWBI-TN-DRAFT-2026');
+    expect(draftSaveJson.data.kennelRegDoc).toBe('https://docs.furora.com/draft-reg.pdf');
+
+    // 6. GET with furora_onboarding cookie returns full draft details cleanly
+    const resumeGetReq = new NextRequest(
+      `http://localhost:3000/api/vendor-onboarding?email=${encodeURIComponent(draftEmail)}`,
+      {
+        method: 'GET',
+        headers: { cookie: `${ONBOARDING_COOKIE_NAME}=${loginOnboardCookie}` },
+      }
+    );
+    const resumeGetRes = await checkPartnerStatus(resumeGetReq);
+    const resumeGetJson = await resumeGetRes.json();
+    expect(resumeGetRes.status).toBe(200);
+    expect(resumeGetRes.headers.get('cache-control')).toBe('no-store');
+    expect(resumeGetJson.data.phone).toBe(sharedPhone);
+    expect(resumeGetJson.data.bankName).toBe('HDFC Bank');
+    expect(resumeGetJson.data.kennelRegExpiry).toBeTruthy();
+
+    // 7. Full Step 3 SUBMIT_APPLICATION with shared customer phone succeeds cleanly
+    const finalSubmitReq = new NextRequest('http://localhost:3000/api/vendor-onboarding', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `${ONBOARDING_COOKIE_NAME}=${loginOnboardCookie}`,
+      },
+      body: JSON.stringify({
+        action: 'SUBMIT_APPLICATION',
+        name: 'Shared Phone Kennel (Owner)',
+        email: draftEmail,
+        phone: sharedPhone,
+        address: 'Anna Nagar, Chennai',
+        kennelRegNumber: 'AWBI-TN-DRAFT-2026',
+        kennelRegExpiry: '2027-09-30',
+        kennelRegDoc: 'https://docs.furora.com/draft-reg.pdf',
+        govIdDoc: 'https://docs.furora.com/draft-govid.pdf',
+        tradeLicenseDoc: 'https://docs.furora.com/draft-trade.pdf',
+        bankDetailsDoc: 'https://docs.furora.com/draft-bank.pdf',
+        bankAccountName: 'Owner',
+        bankName: 'HDFC Bank',
+        bankAccountNumber: '501009988776',
+        bankIfsc: 'HDFC0001234',
+      }),
+    });
+    const finalSubmitRes = await submitPartnerApplication(finalSubmitReq);
+    const finalSubmitJson = await finalSubmitRes.json();
+    expect(finalSubmitRes.status).toBe(200);
+    expect(finalSubmitJson.data.onboardingStatus).toBe('PENDING');
+    expect(finalSubmitJson.data.bankAccountNumber).toBe('501009988776');
   });
 });

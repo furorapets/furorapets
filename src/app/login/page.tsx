@@ -28,6 +28,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [pendingTrackUrl, setPendingTrackUrl] = useState('');
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
 
   // 2-Factor Verification Challenge State
@@ -55,6 +56,7 @@ export default function LoginPage() {
 
     setIsLoading(true);
     setErrorMessage('');
+    setPendingTrackUrl('');
 
     try {
       const res = await fetch('/api/auth/login', {
@@ -84,6 +86,12 @@ export default function LoginPage() {
         window.location.href = data.redirectTo || '/admin';
       } else {
         setErrorMessage(data.error || 'Invalid email or password. Please try again.');
+        if (data.onboardingStatus === 'PENDING' || data.onboardingStatus === 'REJECTED') {
+          const targetEmail = data.email || emailInput.trim();
+          setPendingTrackUrl(
+            `/partner/onboard?email=${encodeURIComponent(targetEmail)}&tab=track`
+          );
+        }
       }
     } catch (err: any) {
       setErrorMessage('Failed to connect to authentication server. Please try again.');
@@ -102,6 +110,7 @@ export default function LoginPage() {
 
     setIsLoading(true);
     setErrorMessage('');
+    setPendingTrackUrl('');
     try {
       const res = await fetch('/api/auth/login/verify-2fa', {
         method: 'POST',
@@ -269,8 +278,17 @@ export default function LoginPage() {
 
             {/* Error Message */}
             {errorMessage && (
-              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold leading-relaxed">
-                {errorMessage}
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold leading-relaxed space-y-2">
+                <p>{errorMessage}</p>
+                {pendingTrackUrl && (
+                  <Link
+                    href={pendingTrackUrl}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 hover:text-amber-800 underline"
+                  >
+                    <span>Check Application Status</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                )}
               </div>
             )}
 

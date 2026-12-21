@@ -60,11 +60,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3.5 Check phone uniqueness (1 account per mobile number)
+    // 3.5 Check phone uniqueness across partner (VENDOR) accounts so customer records don't block breeder onboarding
     if (cleanPhone) {
       const existingPhone = await prisma.user.findFirst({
         where: {
           phone: cleanPhone,
+          role: 'VENDOR',
           ...(existingUser ? { NOT: { id: existingUser.id } } : {}),
         },
       });

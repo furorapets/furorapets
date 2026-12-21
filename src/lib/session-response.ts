@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSessionToken } from '@/lib/auth';
+import {
+  createSessionToken,
+  createOnboardingToken,
+  ONBOARDING_COOKIE_NAME,
+} from '@/lib/auth';
 
 export interface LoginSessionUserPayload {
   id: string;
@@ -9,6 +13,36 @@ export interface LoginSessionUserPayload {
   role: string;
   assignedHub?: string | null;
   twoFactorEnabled?: boolean;
+}
+
+export function resolveCookieSecure(req: NextRequest): boolean {
+  const host = req.headers.get('host') || '';
+  const isHttps =
+    req.headers.get('x-forwarded-proto') === 'https' ||
+    host.includes('breeder.furora.in') ||
+    host.includes('furora.in');
+  const isLocal = host.includes('localhost') || host.includes('127.0.0.1');
+  return isHttps && !isLocal;
+}
+
+/**
+ * Attaches an HTTP-only scoped onboarding cookie so verified draft/changes-requested
+ * applicants can refresh, auto-save drafts, and submit without re-verifying OTP.
+ */
+export function attachOnboardingCookie(
+  res: NextResponse,
+  req: NextRequest,
+  vendorId: string
+): NextResponse {
+  const onboardingToken = createOnboardingToken(vendorId);
+  res.cookies.set(ONBOARDING_COOKIE_NAME, onboardingToken, {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: resolveCookieSecure(req),
+    maxAge: 24 * 60 * 60,
+  });
+  return res;
 }
 
 /**
@@ -48,13 +82,7 @@ export function buildAuthenticatedLoginResponse(
     redirectTo,
   });
 
-  const host = req.headers.get('host') || '';
-  const isHttps =
-    req.headers.get('x-forwarded-proto') === 'https' ||
-    host.includes('breeder.furora.in') ||
-    host.includes('furora.in');
-  const isLocal = host.includes('localhost') || host.includes('127.0.0.1');
-  const cookieSecure = isHttps && !isLocal;
+  const cookieSecure = resolveCookieSecure(req);
 
   res.cookies.set('furora_session', sessionToken, {
     path: '/',

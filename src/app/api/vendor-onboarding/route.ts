@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, getOnboardingVendorId } from '@/lib/auth';
 import { sendVendorWelcomeEmail, sendAdminNewBreederSubmissionEmail } from '@/lib/email';
 import { hashPassword } from '@/lib/password';
 import { checkPublicSubmissionRateLimit } from '@/lib/rate-limiter';
@@ -16,9 +16,29 @@ function stripVendorSecrets(partner: any) {
     bankDetailsDoc: _bdd,
     govIdDoc: _gid,
     staffDocs: _sd,
+    certAlertLog: _cal,
     ...safe
   } = partner;
   return safe;
+}
+
+function stripSensitiveAuthFields(partner: any) {
+  if (!partner) return partner;
+  const {
+    password: _pw,
+    tempPassword: _tpw,
+    staffDocs: _sd,
+    certAlertLog: _cal,
+    ...safe
+  } = partner;
+  return safe;
+}
+
+function parseOptionalDate(input: unknown): Date | null | undefined {
+  if (input === undefined) return undefined;
+  if (input === null || input === '') return null;
+  const parsed = new Date(String(input));
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +56,7 @@ export async function GET(req: NextRequest) {
     }
 
     const currentUser = await getCurrentUser(req);
+    const onboardingVendorId = getOnboardingVendorId(req);
     const whereClause: any = {};
     if (email && email.trim()) {
       whereClause.email = email.trim().toLowerCase();
@@ -81,29 +102,39 @@ export async function GET(req: NextRequest) {
     });
 
     if (!partner) {
-      return NextResponse.json({ success: false, error: 'No partner account found for these details' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, error: 'No partner account found for these details' },
+        { status: 404, headers: { 'Cache-Control': 'no-store' } }
+      );
     }
 
     const canViewFullProfile = Boolean(
-      currentUser && (currentUser.role === 'ADMIN' || currentUser.id === partner.id)
+      (currentUser && (currentUser.role === 'ADMIN' || currentUser.id === partner.id)) ||
+        (onboardingVendorId && onboardingVendorId === partner.id)
     );
 
     if (!canViewFullProfile) {
-      return NextResponse.json({
-        success: true,
-        data: {
-          id: partner.id,
-          name: partner.name,
-          onboardingStatus: partner.onboardingStatus,
-          onboardingNotes: partner.onboardingNotes,
-          kennelRegNumber: partner.kennelRegNumber,
-          createdAt: partner.createdAt,
-          updatedAt: partner.updatedAt,
+      return NextResponse.json(
+        {
+          success: true,
+          data: {
+            id: partner.id,
+            name: partner.name,
+            onboardingStatus: partner.onboardingStatus,
+            onboardingNotes: partner.onboardingNotes,
+            kennelRegNumber: partner.kennelRegNumber,
+            createdAt: partner.createdAt,
+            updatedAt: partner.updatedAt,
+          },
         },
-      });
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
     }
 
-    return NextResponse.json({ success: true, data: partner });
+    return NextResponse.json(
+      { success: true, data: partner },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to check status' },
@@ -126,6 +157,7 @@ export async function POST(req: NextRequest) {
       );
     }
     const currentUser = await getCurrentUser(req);
+    const onboardingVendorId = getOnboardingVendorId(req);
     const body = await req.json();
     const {
       action = 'SUBMIT_APPLICATION',
@@ -158,43 +190,42 @@ export async function POST(req: NextRequest) {
     if (!email || !email.trim()) {
       return NextResponse.json({ success: false, error: 'Contact email address is required' }, { status: 400 });
     }
-    if (!phone || !phone.trim()) {
-      return NextResponse.json({ success: false, error: 'Contact phone number is required' }, { status: 400 });
-    }
 
     const cleanEmail = email.trim().toLowerCase();
-    const cleanPhone = phone.trim();
-    const cleanUsername = username ? username.trim().toLowerCase() : null;
-    const formattedAddress = city ? `${address || ''}, ${city}`.replace(/^,\s*/, '') : (address || '').trim();
 
     // Check unique email
     const existingEmailUser = await prisma.user.findFirst({
       where: { email: cleanEmail },
     });
 
-    // Check unique phone (1 account per mobile number)
-    const existingPhoneUser = await prisma.user.findFirst({
-      where: { phone: cleanPhone },
-    });
-
-    if (existingPhoneUser && existingEmailUser && existingPhoneUser.id !== existingEmailUser.id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'An account with this phone number already exists under a different email. Each partner account must have a unique phone and email.',
-        },
-        { status: 400 }
-      );
+    const cleanPhone = (phone ? String(phone).trim() : '') || (action === 'SAVE_DRAFT' ? (existingEmailUser?.phone || '') : '');
+    if (!cleanPhone && action !== 'SAVE_DRAFT') {
+      return NextResponse.json({ success: false, error: 'Contact phone number is required' }, { status: 400 });
     }
 
-    if (existingPhoneUser && !existingEmailUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'An account with this phone number already exists. Each partner must register with a unique mobile number.',
+    const cleanUsername = username ? username.trim().toLowerCase() : null;
+    const formattedAddress = city ? `${address || ''}, ${city}`.replace(/^,\s*/, '') : (address || '').trim();
+
+    // Check phone uniqueness strictly among VENDOR partner accounts (excluding this same email account)
+    // so customer accounts sharing the same phone number never block breeder onboarding.
+    if (cleanPhone) {
+      const existingPhoneUser = await prisma.user.findFirst({
+        where: {
+          phone: cleanPhone,
+          role: 'VENDOR',
+          ...(existingEmailUser ? { NOT: { id: existingEmailUser.id } } : {}),
         },
-        { status: 400 }
-      );
+      });
+
+      if (existingPhoneUser) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'An account with this phone number already exists under a different email. Each partner account must have a unique phone and email.',
+          },
+          { status: 400 }
+        );
+      }
     }
 
     // Check unique username if provided
@@ -214,6 +245,76 @@ export async function POST(req: NextRequest) {
     }
 
     const existing = existingEmailUser;
+    const isVerifiedOwnerOrAdmin = Boolean(
+      existing &&
+        ((currentUser && (currentUser.role === 'ADMIN' || currentUser.id === existing.id)) ||
+          (onboardingVendorId && onboardingVendorId === existing.id))
+    );
+
+    // --- CASE 0: SAVE DRAFT PROGRESS (Auto-save in Wizard Steps 1 & 2) ---
+    if (action === 'SAVE_DRAFT') {
+      if (!existing || !isVerifiedOwnerOrAdmin) {
+        return NextResponse.json(
+          { success: false, error: 'Please verify your Email OTP or sign in before saving draft changes.' },
+          { status: 401 }
+        );
+      }
+      if (existing.role !== 'VENDOR') {
+        return NextResponse.json(
+          { success: false, error: 'An account with this email already exists under another role.' },
+          { status: 400 }
+        );
+      }
+      if (existing.onboardingStatus === 'APPROVED') {
+        return NextResponse.json(
+          { success: false, error: 'Approved partner accounts cannot be modified via onboarding draft save.', isApproved: true },
+          { status: 400 }
+        );
+      }
+
+      const draftExpiry = parseOptionalDate(kennelRegExpiry);
+      const draftKciExpiry = parseOptionalDate(kciExpiryDate);
+      const draftTradeExpiry = parseOptionalDate(tradeLicenseExpiry);
+      const draftOtherDocs =
+        otherDocs !== undefined
+          ? typeof otherDocs === 'string'
+            ? otherDocs
+            : JSON.stringify(otherDocs)
+          : undefined;
+
+      const savedDraft = await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          ...(name && name.trim() ? { name: name.trim() } : {}),
+          ...(cleanPhone ? { phone: cleanPhone } : {}),
+          ...(address !== undefined || city !== undefined ? { address: formattedAddress || existing.address } : {}),
+          ...(mapUrl !== undefined ? { mapUrl: mapUrl ? String(mapUrl).trim() : null } : {}),
+          ...(secondaryAddress !== undefined ? { secondaryAddress: secondaryAddress ? String(secondaryAddress).trim() : null } : {}),
+          ...(secondaryMapUrl !== undefined ? { secondaryMapUrl: secondaryMapUrl ? String(secondaryMapUrl).trim() : null } : {}),
+          ...(kennelRegNumber !== undefined ? { kennelRegNumber: kennelRegNumber ? String(kennelRegNumber).trim() : null } : {}),
+          ...(draftExpiry !== undefined ? { kennelRegExpiry: draftExpiry } : {}),
+          ...(draftKciExpiry !== undefined ? { kciExpiryDate: draftKciExpiry } : {}),
+          ...(draftTradeExpiry !== undefined ? { tradeLicenseExpiry: draftTradeExpiry } : {}),
+          ...(kennelRegDoc !== undefined ? { kennelRegDoc: kennelRegDoc ? String(kennelRegDoc).trim() : null } : {}),
+          ...(govIdDoc !== undefined ? { govIdDoc: govIdDoc ? String(govIdDoc).trim() : null } : {}),
+          ...(tradeLicenseDoc !== undefined ? { tradeLicenseDoc: tradeLicenseDoc ? String(tradeLicenseDoc).trim() : null } : {}),
+          ...(vetAffiliationDoc !== undefined ? { vetAffiliationDoc: vetAffiliationDoc ? String(vetAffiliationDoc).trim() : null } : {}),
+          ...(draftOtherDocs !== undefined ? { otherDocs: draftOtherDocs } : {}),
+          ...(bankDetailsDoc !== undefined ? { bankDetailsDoc: bankDetailsDoc ? String(bankDetailsDoc).trim() : null } : {}),
+          ...(bankAccountName !== undefined ? { bankAccountName: bankAccountName ? String(bankAccountName).trim() : null } : {}),
+          ...(bankAccountNumber !== undefined ? { bankAccountNumber: bankAccountNumber ? String(bankAccountNumber).trim() : null } : {}),
+          ...(bankIfsc !== undefined ? { bankIfsc: bankIfsc ? String(bankIfsc).trim().toUpperCase() : null } : {}),
+          ...(bankName !== undefined ? { bankName: bankName ? String(bankName).trim() : null } : {}),
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        isDraftSave: true,
+        data: stripSensitiveAuthFields(savedDraft),
+        message: 'Onboarding draft saved.',
+      });
+    }
 
     // --- CASE A: QUICK REGISTRATION (Step 1 on Landing Page) ---
     if (action === 'QUICK_REGISTER') {
@@ -454,7 +555,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         isResubmission: true,
-        data: stripVendorSecrets(updated),
+        data: isVerifiedOwnerOrAdmin ? stripSensitiveAuthFields(updated) : stripVendorSecrets(updated),
         message: 'Your compliance documents have been submitted successfully. Furora Admins will verify your application within 24–48 hours.',
       });
     }

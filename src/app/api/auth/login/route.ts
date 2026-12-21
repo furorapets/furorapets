@@ -5,7 +5,7 @@ import { verifyPassword, hashPassword } from '@/lib/password';
 import { generateOtp } from '@/lib/otp';
 import { sendLoginTwoFactorOtpEmail } from '@/lib/email';
 import { encryptVaultValue, maskEmailAddress } from '@/lib/crypto-vault';
-import { buildAuthenticatedLoginResponse } from '@/lib/session-response';
+import { attachOnboardingCookie, buildAuthenticatedLoginResponse } from '@/lib/session-response';
 
 export const dynamic = 'force-dynamic';
 
@@ -127,13 +127,45 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Vendor approval gate: Vendors can only login after Admin approval
+    // Vendor approval gate: Allow DRAFT / CHANGES_REQUESTED breeders with valid password
+    // to resume document upload directly (scoped onboarding cookie only, never full session).
     if (user.role === 'VENDOR' && user.onboardingStatus !== 'APPROVED') {
+      if (user.onboardingStatus === 'DRAFT' || user.onboardingStatus === 'CHANGES_REQUESTED') {
+        if (needsUpgrade) {
+          try {
+            const newHash = await hashPassword(cleanPassword);
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { password: newHash, tempPassword: null },
+            });
+          } catch (upgradeErr) {
+            console.error('[Login] Failed to upgrade vendor password hash:', upgradeErr);
+          }
+        }
+        resetRateLimit(rateLimitKey);
+        const redirectTo = `/partner/onboard?email=${encodeURIComponent(user.email)}&resume=true`;
+        const res = NextResponse.json({
+          success: true,
+          onboardingRedirect: true,
+          onboardingStatus: user.onboardingStatus,
+          redirectTo,
+          message:
+            user.onboardingStatus === 'CHANGES_REQUESTED'
+              ? 'Signed in! Opening your onboarding wizard to update flagged documents.'
+              : 'Signed in! Opening your onboarding wizard to complete document uploads.',
+        });
+        return attachOnboardingCookie(res, req, user.id);
+      }
+
       return NextResponse.json(
         {
           success: false,
-          error: 'Your vendor account is pending review by Furora Admin HQ. You will receive an approval email once your account is activated.',
+          error:
+            user.onboardingStatus === 'REJECTED'
+              ? 'Your breeder application was declined. Check Track Application for details.'
+              : 'Your vendor account is pending review by Furora Admin HQ. You will receive an approval email once your account is activated.',
           onboardingStatus: user.onboardingStatus,
+          email: user.email,
         },
         { status: 403 }
       );

@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { sendVendorWelcomeEmail } from '@/lib/email';
 import { hashPassword } from '@/lib/password';
 import { checkRateLimit, resetRateLimit } from '@/lib/rate-limiter';
+import { attachOnboardingCookie } from '@/lib/session-response';
 
 export const dynamic = 'force-dynamic';
 
@@ -169,11 +170,12 @@ export async function POST(req: NextRequest) {
       ...safePartner
     } = partner as any;
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       data: safePartner,
       message: 'Email verified successfully! Welcome to Furora onboarding.',
     });
+    return attachOnboardingCookie(res, req, partner.id);
   } catch (error: any) {
     console.error('[OTP Verify Error]:', error);
     return NextResponse.json(
