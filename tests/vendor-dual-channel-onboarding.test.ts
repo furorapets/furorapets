@@ -460,6 +460,7 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
           address: 'Anna Nagar, Chennai',
           kennelRegNumber: 'AWBI-TN-DRAFT-2026',
           kennelRegExpiry: '2027-09-30',
+          tradeLicenseNumber: 'MUN-TL-2026-4455',
           kennelRegDoc: 'https://docs.furora.com/draft-reg.pdf',
           bankName: 'HDFC Bank',
           bankAccountName: 'Owner',
@@ -486,6 +487,7 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     expect(resumeGetRes.headers.get('cache-control')).toBe('no-store');
     expect(resumeGetJson.data.phone).toBe(sharedPhone);
     expect(resumeGetJson.data.bankName).toBe('HDFC Bank');
+    expect(resumeGetJson.data.tradeLicenseNumber).toBe('MUN-TL-2026-4455');
     expect(resumeGetJson.data.kennelRegExpiry).toBeTruthy();
 
     // 7. Full Step 3 SUBMIT_APPLICATION with shared customer phone succeeds cleanly (not blocked by 429)
@@ -502,8 +504,10 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
         email: draftEmail,
         phone: sharedPhone,
         address: 'Anna Nagar, Chennai',
+        city: 'Chennai ',
         kennelRegNumber: 'AWBI-TN-DRAFT-2026',
         kennelRegExpiry: '2027-09-30',
+        tradeLicenseNumber: 'MUN-TL-2026-4455',
         kennelRegDoc: 'https://docs.furora.com/draft-reg.pdf',
         govIdDoc: 'https://docs.furora.com/draft-govid.pdf',
         tradeLicenseDoc: 'https://docs.furora.com/draft-trade.pdf',
@@ -518,6 +522,8 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     const finalSubmitJson = await finalSubmitRes.json();
     expect(finalSubmitRes.status).toBe(200);
     expect(finalSubmitJson.data.onboardingStatus).toBe('PENDING');
+    expect(finalSubmitJson.data.address).toBe('Anna Nagar, Chennai');
+    expect(finalSubmitJson.data.tradeLicenseNumber).toBe('MUN-TL-2026-4455');
     expect(finalSubmitJson.data.bankAccountNumber).toBe('501009988776');
   });
 

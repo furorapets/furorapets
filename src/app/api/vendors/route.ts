@@ -51,6 +51,7 @@ export async function GET(req: NextRequest) {
         { phone: { contains: q } },
         { address: { contains: q } },
         { kennelRegNumber: { contains: q } },
+        { tradeLicenseNumber: { contains: q } },
       ];
     }
 
@@ -171,6 +172,7 @@ export async function POST(req: NextRequest) {
       kennelRegNumber,
       kennelRegExpiry,
       kciExpiryDate,
+      tradeLicenseNumber,
       tradeLicenseExpiry,
       kennelRegDoc,
       govIdDoc,
@@ -194,7 +196,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Email address is required' }, { status: 400 });
     }
     if (!kennelRegNumber || !kennelRegNumber.trim()) {
-      return NextResponse.json({ success: false, error: 'Kennel Club / AWBI registration number is required' }, { status: 400 });
+      return NextResponse.json({ success: false, error: 'AWBI registration number is required' }, { status: 400 });
     }
     if (!kennelRegDoc || !govIdDoc || !tradeLicenseDoc || !bankDetailsDoc) {
       return NextResponse.json(
@@ -241,6 +243,7 @@ export async function POST(req: NextRequest) {
         kennelRegNumber: kennelRegNumber.trim(),
         kennelRegExpiry: kennelRegExpiry ? new Date(kennelRegExpiry) : null,
         kciExpiryDate: kciExpiryDate ? new Date(kciExpiryDate) : null,
+        tradeLicenseNumber: tradeLicenseNumber ? String(tradeLicenseNumber).trim() : null,
         tradeLicenseExpiry: tradeLicenseExpiry ? new Date(tradeLicenseExpiry) : null,
         kennelRegDoc: kennelRegDoc.trim(),
         govIdDoc: govIdDoc.trim(),

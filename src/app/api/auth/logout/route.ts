@@ -32,5 +32,13 @@ export async function POST(req: NextRequest) {
     sameSite: 'lax',
   });
 
+  res.cookies.set('furora_onboarding', '', {
+    path: '/',
+    expires: new Date(0),
+    maxAge: 0,
+    httpOnly: true,
+    sameSite: 'lax',
+  });
+
   return res;
 }

@@ -25,10 +25,11 @@ model User {
   updatedAt    DateTime  @updatedAt
 
   // Vendor Onboarding Compliance Fields
-  kennelRegNumber    String?   // e.g. KCI-KEN-2024-8891
-  kennelRegDoc       String?   // URL to Kennel Club / AWBI registration
-  kennelRegExpiry    DateTime? // AWBI / Kennel Registration Expiration Date
-  kciExpiryDate      DateTime? // Optional separate KCI Certificate Expiration Date
+  kennelRegNumber    String?   // e.g. AWBI-TN-2026-8891
+  kennelRegDoc       String?   // URL to AWBI registration certificate
+  kennelRegExpiry    DateTime? // AWBI Registration Expiration Date
+  kciExpiryDate      DateTime? // Legacy optional certificate expiration date
+  tradeLicenseNumber String?   // Optional Municipal / Trade License Number
   tradeLicenseExpiry DateTime? // Optional Municipal / Trade License Expiration Date
   govIdDoc           String?   // URL to Breeder Government ID (Aadhaar / PAN)
   tradeLicenseDoc    String?   // URL to Municipal / AWBI Breeder License

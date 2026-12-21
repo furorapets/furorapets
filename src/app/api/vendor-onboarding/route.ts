@@ -83,6 +83,7 @@ export async function GET(req: NextRequest) {
         kennelRegNumber: true,
         kennelRegExpiry: true,
         kciExpiryDate: true,
+        tradeLicenseNumber: true,
         tradeLicenseExpiry: true,
         kennelRegDoc: true,
         govIdDoc: true,
@@ -167,6 +168,7 @@ export async function POST(req: NextRequest) {
       kennelRegNumber,
       kennelRegExpiry,
       kciExpiryDate,
+      tradeLicenseNumber,
       tradeLicenseExpiry,
       kennelRegDoc,
       govIdDoc,
@@ -223,7 +225,13 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanUsername = username ? username.trim().toLowerCase() : null;
-    const formattedAddress = city ? `${address || ''}, ${city}`.replace(/^,\s*/, '') : (address || '').trim();
+    const cleanAddr = typeof address === 'string' ? address.trim() : '';
+    const cleanCity = typeof city === 'string' ? city.trim() : '';
+    const formattedAddress = cleanCity
+      ? cleanAddr && !cleanAddr.toLowerCase().includes(cleanCity.toLowerCase())
+        ? `${cleanAddr}, ${cleanCity}`
+        : cleanAddr || cleanCity
+      : cleanAddr;
 
     // Check phone uniqueness strictly among VENDOR partner accounts (excluding this same email account)
     // so customer accounts sharing the same phone number never block breeder onboarding.
@@ -313,6 +321,7 @@ export async function POST(req: NextRequest) {
           ...(kennelRegNumber !== undefined ? { kennelRegNumber: kennelRegNumber ? String(kennelRegNumber).trim() : null } : {}),
           ...(draftExpiry !== undefined ? { kennelRegExpiry: draftExpiry } : {}),
           ...(draftKciExpiry !== undefined ? { kciExpiryDate: draftKciExpiry } : {}),
+          ...(tradeLicenseNumber !== undefined ? { tradeLicenseNumber: tradeLicenseNumber ? String(tradeLicenseNumber).trim() : null } : {}),
           ...(draftTradeExpiry !== undefined ? { tradeLicenseExpiry: draftTradeExpiry } : {}),
           ...(kennelRegDoc !== undefined ? { kennelRegDoc: kennelRegDoc ? String(kennelRegDoc).trim() : null } : {}),
           ...(govIdDoc !== undefined ? { govIdDoc: govIdDoc ? String(govIdDoc).trim() : null } : {}),
@@ -444,7 +453,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Facility location address is required' }, { status: 400 });
     }
     if (!kennelRegNumber || !kennelRegNumber.trim()) {
-      return NextResponse.json({ success: false, error: 'Kennel Club / AWBI registration number is required' }, { status: 400 });
+      return NextResponse.json({ success: false, error: 'AWBI registration number is required' }, { status: 400 });
     }
     // Mandatory documents check: vetAffiliationDoc is now optional!
     if (!kennelRegDoc || !govIdDoc || !tradeLicenseDoc || !bankDetailsDoc) {
@@ -503,6 +512,7 @@ export async function POST(req: NextRequest) {
           kennelRegNumber: kennelRegNumber.trim(),
           kennelRegExpiry: kennelRegExpiry !== undefined ? parsedExpiry : existing.kennelRegExpiry,
           kciExpiryDate: kciExpiryDate !== undefined ? parsedKciExpiry : existing.kciExpiryDate,
+          tradeLicenseNumber: tradeLicenseNumber !== undefined ? (tradeLicenseNumber ? String(tradeLicenseNumber).trim() : null) : existing.tradeLicenseNumber,
           tradeLicenseExpiry: tradeLicenseExpiry !== undefined ? parsedTradeLicenseExpiry : existing.tradeLicenseExpiry,
           kennelRegDoc: kennelRegDoc.trim(),
           govIdDoc: govIdDoc.trim(),
@@ -598,6 +608,7 @@ export async function POST(req: NextRequest) {
         kennelRegNumber: kennelRegNumber.trim(),
         kennelRegExpiry: parsedExpiry,
         kciExpiryDate: parsedKciExpiry,
+        tradeLicenseNumber: tradeLicenseNumber ? String(tradeLicenseNumber).trim() : null,
         tradeLicenseExpiry: parsedTradeLicenseExpiry,
         kennelRegDoc: kennelRegDoc.trim(),
         govIdDoc: govIdDoc.trim(),

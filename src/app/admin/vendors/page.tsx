@@ -180,6 +180,7 @@ function VendorsContent() {
     kennelRegNumber: '',
     kennelRegExpiry: '',
     kciExpiryDate: '',
+    tradeLicenseNumber: '',
     tradeLicenseExpiry: '',
     kennelRegDoc: '',
     govIdDoc: '',
@@ -337,6 +338,7 @@ function VendorsContent() {
         kennelRegNumber: '',
         kennelRegExpiry: '',
         kciExpiryDate: '',
+        tradeLicenseNumber: '',
         tradeLicenseExpiry: '',
         kennelRegDoc: '',
         govIdDoc: '',
@@ -1539,6 +1541,7 @@ function VendorsContent() {
                     </div>
                     {reviewingVendor.onboardingStatus === 'DRAFT' &&
                     !reviewingVendor.kennelRegExpiry &&
+                    !reviewingVendor.tradeLicenseNumber &&
                     !reviewingVendor.kciExpiryDate &&
                     !reviewingVendor.tradeLicenseExpiry ? (
                       <p className="text-[11px] text-slate-500 italic">
@@ -1547,7 +1550,7 @@ function VendorsContent() {
                     ) : (
                       <>
                         <div className="flex justify-between gap-2 text-slate-600">
-                          <span>AWBI / Reg Expiry:</span>
+                          <span>AWBI Reg Expiry:</span>
                           <strong className={`text-right ${reviewingVendor.kennelRegExpiry && new Date(reviewingVendor.kennelRegExpiry) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
                             {reviewingVendor.kennelRegExpiry ? (
                               <>
@@ -1564,22 +1567,24 @@ function VendorsContent() {
                           </strong>
                         </div>
                         <div className="flex justify-between gap-2 text-slate-600">
-                          <span>KCI Cert Expiry:</span>
-                          <strong className={`text-right ${reviewingVendor.kciExpiryDate && new Date(reviewingVendor.kciExpiryDate) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
-                            {reviewingVendor.kciExpiryDate ? (
-                              <>
-                                {new Date(reviewingVendor.kciExpiryDate).toLocaleDateString('en-IN')}
-                                {new Date(reviewingVendor.kciExpiryDate) <= new Date() && (
-                                  <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
-                                    EXPIRED
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              'Same / Not set'
-                            )}
+                          <span>Municipal License #:</span>
+                          <strong className="text-right text-slate-900 font-mono">
+                            {reviewingVendor.tradeLicenseNumber || 'Not provided'}
                           </strong>
                         </div>
+                        {reviewingVendor.kciExpiryDate && (
+                          <div className="flex justify-between gap-2 text-slate-600">
+                            <span>Legacy Cert Expiry:</span>
+                            <strong className={`text-right ${new Date(reviewingVendor.kciExpiryDate) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
+                              {new Date(reviewingVendor.kciExpiryDate).toLocaleDateString('en-IN')}
+                              {new Date(reviewingVendor.kciExpiryDate) <= new Date() && (
+                                <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
+                                  EXPIRED
+                                </span>
+                              )}
+                            </strong>
+                          </div>
+                        )}
                         <div className="flex justify-between gap-2 text-slate-600">
                           <span>Trade License Expiry:</span>
                           <strong className={`text-right ${reviewingVendor.tradeLicenseExpiry && new Date(reviewingVendor.tradeLicenseExpiry) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
@@ -2086,12 +2091,12 @@ function VendorsContent() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Kennel Club / AWBI Registration Number *
+                    AWBI Registration Number *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. KCI-KEN-2024-9982"
+                    placeholder="e.g. AWBI-TN-2026-9982"
                     value={formData.kennelRegNumber}
                     onChange={(e) => setFormData({ ...formData, kennelRegNumber: e.target.value })}
                     className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900 font-mono"
@@ -2099,7 +2104,7 @@ function VendorsContent() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    AWBI / Kennel Expiry Date
+                    AWBI Registration Expiry Date
                   </label>
                   <input
                     type="date"
@@ -2110,18 +2115,19 @@ function VendorsContent() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    KCI Certificate Expiry Date
+                    Municipal / Trade License Number (Optional)
                   </label>
                   <input
-                    type="date"
-                    value={formData.kciExpiryDate}
-                    onChange={(e) => setFormData({ ...formData, kciExpiryDate: e.target.value })}
-                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
+                    type="text"
+                    placeholder="e.g. MUN-TL-2026-1234"
+                    value={formData.tradeLicenseNumber}
+                    onChange={(e) => setFormData({ ...formData, tradeLicenseNumber: e.target.value })}
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900 font-mono"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Trade License Expiry Date
+                    Trade License Expiry Date (Optional)
                   </label>
                   <input
                     type="date"

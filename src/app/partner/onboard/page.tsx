@@ -89,7 +89,7 @@ export default function PartnerOnboardPage() {
   const [formData, setFormData] = useState({
     kennelRegNumber: '',
     kennelRegExpiry: '',
-    kciExpiryDate: '',
+    tradeLicenseNumber: '',
     tradeLicenseExpiry: '',
     kennelRegDoc: '',
     govIdDoc: '',
@@ -261,7 +261,7 @@ export default function PartnerOnboardPage() {
       ? `${rawKennel} (${contact})`
       : rawKennel;
     const formattedAddress = regForm.address.trim()
-      ? (regForm.city.trim() && !regForm.address.includes(regForm.city.trim())
+      ? (regForm.city.trim() && !regForm.address.trim().toLowerCase().includes(regForm.city.trim().toLowerCase())
           ? `${regForm.address.trim()}, ${regForm.city.trim()}`
           : regForm.address.trim())
       : regForm.city.trim();
@@ -309,7 +309,7 @@ export default function PartnerOnboardPage() {
         ? `${rawKennel} (${contact})`
         : rawKennel;
       const formattedAddress = regForm.address.trim()
-        ? (regForm.city.trim() && !regForm.address.includes(regForm.city.trim())
+        ? (regForm.city.trim() && !regForm.address.trim().toLowerCase().includes(regForm.city.trim().toLowerCase())
             ? `${regForm.address.trim()}, ${regForm.city.trim()}`
             : regForm.address.trim())
         : regForm.city.trim();
@@ -358,7 +358,7 @@ export default function PartnerOnboardPage() {
           ...formDataRef.current,
           kennelRegNumber: data.data.kennelRegNumber || '',
           kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
-          kciExpiryDate: data.data.kciExpiryDate ? new Date(data.data.kciExpiryDate).toISOString().split('T')[0] : '',
+          tradeLicenseNumber: data.data.tradeLicenseNumber || '',
           tradeLicenseExpiry: data.data.tradeLicenseExpiry ? new Date(data.data.tradeLicenseExpiry).toISOString().split('T')[0] : '',
           kennelRegDoc: data.data.kennelRegDoc || '',
           govIdDoc: data.data.govIdDoc || '',
@@ -429,7 +429,7 @@ export default function PartnerOnboardPage() {
           ...formDataRef.current,
           kennelRegNumber: data.data.kennelRegNumber || '',
           kennelRegExpiry: data.data.kennelRegExpiry ? new Date(data.data.kennelRegExpiry).toISOString().split('T')[0] : '',
-          kciExpiryDate: data.data.kciExpiryDate ? new Date(data.data.kciExpiryDate).toISOString().split('T')[0] : '',
+          tradeLicenseNumber: data.data.tradeLicenseNumber || '',
           tradeLicenseExpiry: data.data.tradeLicenseExpiry ? new Date(data.data.tradeLicenseExpiry).toISOString().split('T')[0] : '',
           kennelRegDoc: data.data.kennelRegDoc || '',
           govIdDoc: data.data.govIdDoc || '',
@@ -490,7 +490,7 @@ export default function PartnerOnboardPage() {
     if (!notes) return { status: 'NONE' as const, feedback: '' };
 
     const keywords: { [k: string]: string[] } = {
-      kennelRegDoc: ['kennel club', 'registration certificate', 'kci', 'kennelregdoc'],
+      kennelRegDoc: ['awbi', 'registration certificate', 'kennelregdoc'],
       govIdDoc: ['govt id', 'aadhaar', 'pan', 'identity proof', 'goviddoc'],
       tradeLicenseDoc: ['trade license', 'municipal', 'pet shop', 'tradelicensedoc'],
       vetAffiliationDoc: ['vet', 'veterinary', 'healthcare mou', 'clinic', 'vetaffiliationdoc'],
@@ -515,9 +515,9 @@ export default function PartnerOnboardPage() {
 
   // Wizard Step Validations
   const validateStep1 = () => {
-    if (!formData.kennelRegNumber.trim()) return 'Kennel Club / AWBI registration number is required';
-    if (!formData.kennelRegExpiry) return 'AWBI / Kennel registration expiry date is required';
-    if (!formData.kennelRegDoc) return 'Please upload your Kennel Registration Certificate';
+    if (!formData.kennelRegNumber.trim()) return 'AWBI registration number is required';
+    if (!formData.kennelRegExpiry) return 'AWBI registration expiry date is required';
+    if (!formData.kennelRegDoc) return 'Please upload your AWBI Registration Certificate';
     if (!formData.govIdDoc) return 'Please upload your Breeder Government Photo ID';
     if (!formData.tradeLicenseDoc) return 'Please upload your Municipal / AWBI Pet Shop Trade License';
     return null;
@@ -565,7 +565,7 @@ export default function PartnerOnboardPage() {
         (snapshot.hasSecondaryLocation ? snapshot.secondaryMapUrl : ''),
       kennelRegNumber: snapshot.kennelRegNumber,
       kennelRegExpiry: snapshot.kennelRegExpiry || null,
-      kciExpiryDate: snapshot.kciExpiryDate || null,
+      tradeLicenseNumber: snapshot.tradeLicenseNumber || null,
       tradeLicenseExpiry: snapshot.tradeLicenseExpiry || null,
       kennelRegDoc: snapshot.kennelRegDoc,
       govIdDoc: snapshot.govIdDoc,
@@ -683,7 +683,7 @@ export default function PartnerOnboardPage() {
           secondaryMapUrl: formData.hasSecondaryLocation ? (formData.secondaryMapUrl || registeredVendor?.secondaryMapUrl || '') : '',
           kennelRegNumber: formData.kennelRegNumber,
           kennelRegExpiry: formData.kennelRegExpiry,
-          kciExpiryDate: formData.kciExpiryDate || null,
+          tradeLicenseNumber: formData.tradeLicenseNumber || null,
           tradeLicenseExpiry: formData.tradeLicenseExpiry || null,
           kennelRegDoc: formData.kennelRegDoc,
           govIdDoc: formData.govIdDoc,
@@ -716,7 +716,7 @@ export default function PartnerOnboardPage() {
   const faqs = [
     {
       q: 'Who is eligible to register as a breeder on Furora?',
-      a: 'Any ethical breeder or kennel operating in India with a valid Kennel Club of India (KCI) or Animal Welfare Board of India (AWBI) registration, local municipal trade license, and a registered veterinary clinic affiliation can partner with Furora.',
+      a: 'Any ethical breeder or kennel operating in India with a valid Animal Welfare Board of India (AWBI) registration, local municipal trade license, and a registered veterinary clinic affiliation can partner with Furora.',
     },
     {
       q: 'How does the onboarding and approval process work?',
@@ -1248,7 +1248,7 @@ export default function PartnerOnboardPage() {
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Upload Documents</h3>
                   <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                    Submit your KCI/AWBI registration, government ID, trade license, vet clinic MoU, and bank cheque.
+                    Submit your AWBI registration, government ID, trade license, vet clinic MoU, and bank cheque.
                   </p>
                 </div>
 
@@ -1296,8 +1296,8 @@ export default function PartnerOnboardPage() {
                     1
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900">Kennel Club / AWBI Certificate</h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Proof of kennel registration with KCI or Animal Welfare Board of India.</p>
+                    <h4 className="text-xs font-bold text-slate-900">AWBI Registration Certificate</h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Proof of breeder / kennel registration with the Animal Welfare Board of India (AWBI).</p>
                   </div>
                 </div>
 
@@ -1631,12 +1631,12 @@ export default function PartnerOnboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Kennel Club / AWBI Registration Number <span className="text-rose-500">*</span>
+                      AWBI Registration Number <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. KCI-KEN-2024-8841"
+                      placeholder="e.g. AWBI-TN-2026-8841"
                       value={formData.kennelRegNumber}
                       onChange={(e) => updateFormFields({ kennelRegNumber: e.target.value })}
                       onBlur={() => void saveDraftToServer(formDataRef.current)}
@@ -1646,7 +1646,7 @@ export default function PartnerOnboardPage() {
 
                   <div>
                     <label className="block text-xs font-bold text-slate-800 mb-1">
-                      AWBI / Kennel Registration Expiry Date <span className="text-rose-500">*</span>
+                      AWBI Registration Expiry Date <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                       <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1665,16 +1665,17 @@ export default function PartnerOnboardPage() {
                     </div>
                   </div>
 
-                  {/* Optional Secondary Document Expiry Dates */}
+                  {/* Optional Municipal / Trade License Details */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-slate-800 mb-1">
-                        KCI / Kennel Cert Expiry Date <span className="text-[10px] font-medium text-slate-400">(If separate)</span>
+                        Municipal / Trade License Number <span className="text-[10px] font-medium text-slate-400">(Optional)</span>
                       </label>
                       <input
-                        type="date"
-                        value={formData.kciExpiryDate}
-                        onChange={(e) => updateFormFields({ kciExpiryDate: e.target.value })}
+                        type="text"
+                        placeholder="e.g. MUN-TL-2026-1234"
+                        value={formData.tradeLicenseNumber}
+                        onChange={(e) => updateFormFields({ tradeLicenseNumber: e.target.value })}
                         onBlur={() => void saveDraftToServer(formDataRef.current)}
                         className="w-full px-3.5 py-2.5 rounded-md border border-slate-200 focus:outline-none focus:border-slate-900 focus:border-amber-500 text-xs text-slate-800 transition"
                       />
@@ -1792,10 +1793,10 @@ export default function PartnerOnboardPage() {
                 </div>
 
                 <FileUploadField
-                  label="1. Kennel Club / AWBI Registration Certificate (PDF/Image URL)"
+                  label="1. AWBI Registration Certificate (PDF/Image)"
                   badge="Accreditation Proof"
                   badgeColor="bg-amber-50 text-amber-700 border border-amber-200"
-                  description="Registration certificate issued by Kennel Club of India (KCI) or Animal Welfare Board of India."
+                  description="Registration certificate issued by the Animal Welfare Board of India (AWBI)."
                   value={formData.kennelRegDoc}
                   folder="kennel-certs"
                   onChange={(url) => updateFormFields({ kennelRegDoc: url }, { save: true })}
@@ -2087,18 +2088,20 @@ export default function PartnerOnboardPage() {
                       <strong className="text-slate-800">{registeredVendor?.name || regForm.kennelName}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">Registration Number:</span>
+                      <span className="text-slate-400 block">AWBI Reg Number:</span>
                       <strong className="text-slate-800">{formData.kennelRegNumber}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">AWBI / Reg Expiry:</span>
+                      <span className="text-slate-400 block">AWBI Reg Expiry:</span>
                       <strong className="text-slate-800">{formData.kennelRegExpiry || 'Not set'}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">KCI / Trade Expiry:</span>
-                      <strong className="text-slate-800">
-                        {[formData.kciExpiryDate, formData.tradeLicenseExpiry].filter(Boolean).join(' · ') || 'Same as primary'}
-                      </strong>
+                      <span className="text-slate-400 block">Municipal License #:</span>
+                      <strong className="text-slate-800">{formData.tradeLicenseNumber || 'Not provided'}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">Trade License Expiry:</span>
+                      <strong className="text-slate-800">{formData.tradeLicenseExpiry || 'Not set'}</strong>
                     </div>
                     <div>
                       <span className="text-slate-400 block">Email Address:</span>
@@ -2169,7 +2172,7 @@ export default function PartnerOnboardPage() {
                   </div>
                   <div className="space-y-1.5 text-[11px] pt-1">
                     <div className="flex items-center justify-between text-slate-700">
-                      <span>1. KCI / AWBI Certificate (Mandatory):</span>
+                      <span>1. AWBI Registration Certificate (Mandatory):</span>
                       <span className="text-emerald-700 font-bold flex items-center gap-1">
                         <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
                       </span>

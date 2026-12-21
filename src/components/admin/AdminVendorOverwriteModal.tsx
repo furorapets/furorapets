@@ -62,6 +62,7 @@ export default function AdminVendorOverwriteModal({
   const [kciExpiryDate, setKciExpiryDate] = useState(
     vendor.kciExpiryDate ? new Date(vendor.kciExpiryDate).toISOString().split('T')[0] : ''
   );
+  const [tradeLicenseNumber, setTradeLicenseNumber] = useState(vendor.tradeLicenseNumber || '');
   const [tradeLicenseExpiry, setTradeLicenseExpiry] = useState(
     vendor.tradeLicenseExpiry ? new Date(vendor.tradeLicenseExpiry).toISOString().split('T')[0] : ''
   );
@@ -107,6 +108,7 @@ export default function AdminVendorOverwriteModal({
           kennelRegNumber,
           kennelRegExpiry: kennelRegExpiry || null,
           kciExpiryDate: kciExpiryDate || null,
+          tradeLicenseNumber: tradeLicenseNumber.trim() || null,
           tradeLicenseExpiry: tradeLicenseExpiry || null,
           kennelRegDoc,
           govIdDoc,
@@ -253,7 +255,7 @@ export default function AdminVendorOverwriteModal({
           <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">AWBI / Kennel Reg #</label>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">AWBI Registration #</label>
                 <input
                   type="text"
                   value={kennelRegNumber}
@@ -262,7 +264,7 @@ export default function AdminVendorOverwriteModal({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">AWBI / Kennel Expiry Date</label>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">AWBI Expiry Date</label>
                 <input
                   type="date"
                   value={kennelRegExpiry}
@@ -271,16 +273,17 @@ export default function AdminVendorOverwriteModal({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">KCI Certificate Expiry Date</label>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Municipal / Trade License # (Optional)</label>
                 <input
-                  type="date"
-                  value={kciExpiryDate}
-                  onChange={(e) => setKciExpiryDate(e.target.value)}
-                  className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                  type="text"
+                  placeholder="e.g. MUN-TL-2026-1234"
+                  value={tradeLicenseNumber}
+                  onChange={(e) => setTradeLicenseNumber(e.target.value)}
+                  className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Trade License Expiry Date</label>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Trade License Expiry Date (Optional)</label>
                 <input
                   type="date"
                   value={tradeLicenseExpiry}
