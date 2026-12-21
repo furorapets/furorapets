@@ -7,7 +7,7 @@ import { GET as getVendorQrHandler } from '../src/app/api/vendor/qr-record/[id]/
 import { POST as sendDeliveryOtpHandler } from '../src/app/api/delivery/send-otp/route';
 import { PUT as putInspectionHandler } from '../src/app/api/inspection/route';
 import { PUT as putMedicalHandler } from '../src/app/api/medical/route';
-import { PUT as putOrderHandler } from '../src/app/api/orders/[id]/route';
+import { PUT as putOrderHandler, DELETE as deleteOrderHandler } from '../src/app/api/orders/[id]/route';
 import { DELETE as deletePetHandler } from '../src/app/api/pets/[id]/route';
 import { DELETE as deleteUserHandler } from '../src/app/api/users/[id]/route';
 import { checkRateLimit, resetRateLimit } from '../src/lib/rate-limiter';
@@ -369,5 +369,109 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       { params: Promise.resolve({ id: ctx.agent1.id }) }
     );
     expect(userDelRes.status).toBe(400);
+  });
+
+  it('supports Admin 2-step deletion for clean customers/staff (cleaning standalone docs & preserving audit logs) and orders (releasing linked pets)', async () => {
+    // 1. Admin cannot delete own signed-in account
+    const selfDelRes = await deleteUserHandler(
+      ctx.authRequest(`http://localhost:3000/api/users/${ctx.admin.id}`, 'DELETE', undefined, ctx.admin),
+      { params: Promise.resolve({ id: ctx.admin.id }) }
+    );
+    expect(selfDelRes.status).toBe(400);
+
+    // 2. Clean Customer with standalone doc + audit log deletes cleanly
+    const cleanCust = await prisma.user.create({
+      data: {
+        name: 'Disposable QA Customer',
+        email: `disp_cust_${Date.now()}@furoratest.com`,
+        role: 'CUSTOMER',
+        onboardingStatus: 'APPROVED',
+      },
+    });
+    ctx.trackUser(cleanCust.id);
+    const custDoc = await prisma.document.create({
+      data: {
+        type: 'KYC_NOTE',
+        visibility: 'ADMIN_ONLY',
+        fileName: 'cust-note.pdf',
+        fileUrl: 'https://docs.furora.com/cust-note.pdf',
+        uploadedById: cleanCust.id,
+      },
+    });
+    const custAudit = await prisma.auditLog.create({
+      data: {
+        action: 'TEST_CUSTOMER_EVENT',
+        userId: cleanCust.id,
+        metadata: '{}',
+      },
+    });
+    const custDelRes = await deleteUserHandler(
+      ctx.authRequest(`http://localhost:3000/api/users/${cleanCust.id}`, 'DELETE', undefined, ctx.admin),
+      { params: Promise.resolve({ id: cleanCust.id }) }
+    );
+    expect(custDelRes.status).toBe(200);
+    expect(await prisma.user.findUnique({ where: { id: cleanCust.id } })).toBeNull();
+    expect(await prisma.document.findUnique({ where: { id: custDoc.id } })).toBeNull();
+    const preservedAudit = await prisma.auditLog.findUnique({ where: { id: custAudit.id } });
+    expect(preservedAudit?.userId).toBeNull();
+    await prisma.auditLog.delete({ where: { id: custAudit.id } }).catch(() => {});
+
+    // 3. Clean Sales user deletes cleanly (403 for non-admin, 200 for admin)
+    const cleanSales = await prisma.user.create({
+      data: {
+        name: 'Disposable Sales Rep',
+        email: `disp_sales_${Date.now()}@furoratest.com`,
+        role: 'SALES',
+        onboardingStatus: 'APPROVED',
+      },
+    });
+    ctx.trackUser(cleanSales.id);
+    const salesNonAdminRes = await deleteUserHandler(
+      ctx.authRequest(`http://localhost:3000/api/users/${cleanSales.id}`, 'DELETE', undefined, ctx.sales),
+      { params: Promise.resolve({ id: cleanSales.id }) }
+    );
+    expect(salesNonAdminRes.status).toBe(403);
+    const salesDelRes = await deleteUserHandler(
+      ctx.authRequest(`http://localhost:3000/api/users/${cleanSales.id}`, 'DELETE', undefined, ctx.admin),
+      { params: Promise.resolve({ id: cleanSales.id }) }
+    );
+    expect(salesDelRes.status).toBe(200);
+
+    // 4. Order DELETE: non-admin rejected (403), admin deletes order + child docs/logs & releases pet to AVAILABLE
+    const disposablePet = await ctx.createTestPet({
+      createdById: ctx.admin.id,
+      sex: 'MALE',
+      colour: 'Golden',
+    });
+
+    const disposableOrder = await createOrder({
+      customerId: ctx.customer1.id,
+      customerName: 'Disposable Order Buyer',
+      customerContact: '9000000099',
+      deliveryAddress: 'Test Address',
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
+      productOrPackage: 'Standard Package',
+    });
+    ctx.trackOrder(disposableOrder.id);
+
+    await linkPetToOrder(disposableOrder.id, disposablePet.id, ctx.admin.id);
+
+    const nonAdminOrdDel = await deleteOrderHandler(
+      ctx.authRequest(`http://localhost:3000/api/orders/${disposableOrder.id}`, 'DELETE', undefined, ctx.sales),
+      { params: { id: disposableOrder.id } }
+    );
+    expect(nonAdminOrdDel.status).toBe(403);
+
+    const ordDelRes = await deleteOrderHandler(
+      ctx.authRequest(`http://localhost:3000/api/orders/${disposableOrder.id}`, 'DELETE', undefined, ctx.admin),
+      { params: { id: disposableOrder.id } }
+    );
+    const ordDelJson = await ordDelRes.json();
+    expect(ordDelRes.status).toBe(200);
+    expect(ordDelJson.success).toBe(true);
+    expect(await prisma.order.findUnique({ where: { id: disposableOrder.id } })).toBeNull();
+    const releasedPet = await prisma.pet.findUnique({ where: { id: disposablePet.id } });
+    expect(releasedPet?.status).toBe('AVAILABLE');
   });
 });

@@ -41,6 +41,7 @@ import {
   Copy,
   ShieldCheck,
   Edit2,
+  Trash2,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import PetPicker from '@/components/PetPicker';
@@ -50,6 +51,7 @@ import { useBodyScrollLock } from '@/hooks/use-scroll-lock';
 import AdminOrderOverwriteModal from '@/components/admin/AdminOrderOverwriteModal';
 import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
 import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStatementModal';
+import TwoStepDeleteModal from '@/components/admin/TwoStepDeleteModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
 
 function OrdersContent() {
@@ -159,6 +161,10 @@ function OrdersContent() {
 
   // Lock background scrolling whenever any modal popup is open
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [deletingOrder, setDeletingOrder] = useState<any | null>(null);
+  const [deleteOrderSubmitting, setDeleteOrderSubmitting] = useState(false);
+  const [deleteOrderError, setDeleteOrderError] = useState('');
+  const [deleteOrderNotice, setDeleteOrderNotice] = useState('');
 
   useBodyScrollLock(
     Boolean(
@@ -172,7 +178,8 @@ function OrdersContent() {
         overwritingOrderId ||
         resolvingOrder ||
         revertingOrder ||
-        inspectingAgent
+        inspectingAgent ||
+        deletingOrder
     )
   );
 
@@ -1345,6 +1352,15 @@ function OrdersContent() {
                                 icon: <Edit2 className="w-3.5 h-3.5 text-amber-600" />,
                                 tone: 'amber',
                                 onClick: () => setOverwritingOrderId(o.id),
+                              },
+                              {
+                                label: 'Delete Order',
+                                icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
+                                tone: 'danger',
+                                onClick: () => {
+                                  setDeleteOrderError('');
+                                  setDeletingOrder(o);
+                                },
                               },
                             ]}
                           />
@@ -3175,6 +3191,66 @@ function OrdersContent() {
           agentName={inspectingAgent.name}
           onClose={() => setInspectingAgent(null)}
         />
+      )}
+
+      {/* 2-Step Delete Order Confirmation Modal */}
+      {deletingOrder && (
+        <TwoStepDeleteModal
+          title="Delete Order"
+          itemName={deletingOrder.orderId}
+          itemSubtitle={`${deletingOrder.customerName || 'Customer'}${deletingOrder.breed?.name ? ` · ${deletingOrder.breed.name}` : ''}`}
+          itemMeta={`Status: ${deletingOrder.status}${deletingOrder.pet?.petId ? ` · Pet: ${deletingOrder.pet.petId}` : ''}`}
+          warningText={
+            deletingOrder.pet?.petId
+              ? `This permanently deletes order ${deletingOrder.orderId} along with its inspections, medical records, delivery record, certificate, and order documents. Pet ${deletingOrder.pet.petId} will be released back to ${['INSPECTION_FAILED', 'MEDICAL_FAILED'].includes(deletingOrder.status) ? 'RETURNED' : 'AVAILABLE'}. This action cannot be undone.`
+              : `This permanently deletes order ${deletingOrder.orderId} along with its inspections, medical records, delivery record, certificate, and order documents. This action cannot be undone.`
+          }
+          submitting={deleteOrderSubmitting}
+          error={deleteOrderError}
+          onClose={() => {
+            if (!deleteOrderSubmitting) {
+              setDeletingOrder(null);
+              setDeleteOrderError('');
+            }
+          }}
+          onConfirm={async () => {
+            setDeleteOrderSubmitting(true);
+            setDeleteOrderError('');
+            try {
+              const res = await fetch(`/api/orders/${encodeURIComponent(deletingOrder.id)}`, {
+                method: 'DELETE',
+              });
+              const data = await res.json();
+              if (!res.ok || !data.success) {
+                throw new Error(data.error || 'Failed to delete order');
+              }
+              const removedCode = deletingOrder.orderId;
+              setOrders((prev) => prev.filter((item) => item.id !== deletingOrder.id));
+              setDeletingOrder(null);
+              setDeleteOrderNotice(data.message || `Order ${removedCode} deleted permanently.`);
+              setTimeout(() => setDeleteOrderNotice(''), 5000);
+              await loadData(false);
+            } catch (err: any) {
+              setDeleteOrderError(err?.message || 'Failed to delete order');
+            } finally {
+              setDeleteOrderSubmitting(false);
+            }
+          }}
+        />
+      )}
+
+      {deleteOrderNotice && (
+        <div className="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{deleteOrderNotice}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteOrderNotice('')}
+            className="text-emerald-700 hover:text-emerald-950 ml-1 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
     </div>
   );

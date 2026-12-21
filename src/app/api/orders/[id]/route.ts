@@ -1474,3 +1474,82 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     return rbacErrorResponse(error);
   }
 }
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const user = await assertRole(req, ['ADMIN']);
+    const idOrCode = params.id;
+
+    const existing = await prisma.order.findFirst({
+      where: {
+        OR: [{ id: idOrCode }, { orderId: idOrCode }],
+      },
+      include: {
+        pet: { select: { id: true, petId: true, status: true } },
+      },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { success: false, error: 'Order not found' },
+        { status: 404 }
+      );
+    }
+
+    const releasedPetStatus =
+      ['INSPECTION_FAILED', 'MEDICAL_FAILED'].includes(existing.status) ||
+      existing.pet?.status === 'RETURNED'
+        ? 'RETURNED'
+        : 'AVAILABLE';
+
+    await prisma.$transaction(async (tx) => {
+      await tx.certificate.deleteMany({ where: { orderId: existing.id } });
+      await tx.deliveryRecord.deleteMany({ where: { orderId: existing.id } });
+      await tx.medicalRecord.deleteMany({ where: { orderId: existing.id } });
+      await tx.inspectionRecord.deleteMany({ where: { orderId: existing.id } });
+      await tx.document.deleteMany({ where: { orderId: existing.id } });
+      await tx.auditLog.updateMany({
+        where: { orderId: existing.id },
+        data: { orderId: null },
+      });
+
+      await tx.order.delete({ where: { id: existing.id } });
+
+      if (existing.petId) {
+        await tx.pet.update({
+          where: { id: existing.petId },
+          data: { status: releasedPetStatus },
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          action: 'ORDER_DELETED',
+          userId: user.id,
+          fromState: existing.status,
+          toState: 'DELETED',
+          metadata: JSON.stringify({
+            deletedOrderDbId: existing.id,
+            deletedOrderId: existing.orderId,
+            customerName: existing.customerName,
+            previousStatus: existing.status,
+            releasedPetId: existing.pet?.petId || null,
+            releasedPetStatus: existing.petId ? releasedPetStatus : null,
+          }),
+        },
+      });
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: existing.pet?.petId
+        ? `Order ${existing.orderId} deleted permanently. Pet ${existing.pet.petId} returned to ${releasedPetStatus}.`
+        : `Order ${existing.orderId} deleted permanently.`,
+    });
+  } catch (error: any) {
+    return rbacErrorResponse(error);
+  }
+}

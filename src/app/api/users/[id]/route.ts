@@ -282,10 +282,10 @@ export async function DELETE(
 
     const { id } = await params;
 
-    // Prevent deleting default root admin
-    if (id === 'usr_admin') {
+    // Prevent deleting default root admin or currently signed-in admin
+    if (id === 'usr_admin' || id === currentUser.id) {
       return NextResponse.json(
-        { success: false, error: 'The primary system admin account cannot be deleted.' },
+        { success: false, error: 'The primary or currently signed-in admin account cannot be deleted.' },
         { status: 400 }
       );
     }
@@ -300,7 +300,6 @@ export async function DELETE(
             customerOrders: true,
             vendorPets: true,
             petsCreated: true,
-            uploadedDocuments: true,
             inspectionRecords: true,
             deliveryRecords: true,
           },
@@ -315,38 +314,63 @@ export async function DELETE(
       );
     }
 
-    const totalLinked =
-      existing._count.agentOrders +
-      existing._count.vendorOrders +
-      existing._count.customerOrders +
-      existing._count.vendorPets +
-      existing._count.petsCreated +
-      existing._count.uploadedDocuments +
-      existing._count.inspectionRecords +
-      existing._count.deliveryRecords;
+    const linkedOperationalDocs = await prisma.document.count({
+      where: {
+        uploadedById: id,
+        OR: [{ orderId: { not: null } }, { petId: { not: null } }],
+      },
+    });
 
-    if (totalLinked > 0) {
+    const blockers: string[] = [];
+    if (existing._count.vendorOrders > 0) blockers.push(`${existing._count.vendorOrders} vendor order(s)`);
+    if (existing._count.agentOrders > 0) blockers.push(`${existing._count.agentOrders} assigned order(s)`);
+    if (existing._count.customerOrders > 0) blockers.push(`${existing._count.customerOrders} customer order(s)`);
+    if (existing._count.vendorPets > 0) blockers.push(`${existing._count.vendorPets} kennel pet(s)`);
+    if (existing._count.petsCreated > 0) blockers.push(`${existing._count.petsCreated} created pet(s)`);
+    if (existing._count.inspectionRecords > 0) blockers.push(`${existing._count.inspectionRecords} inspection(s)`);
+    if (existing._count.deliveryRecords > 0) blockers.push(`${existing._count.deliveryRecords} delivery record(s)`);
+    if (linkedOperationalDocs > 0) blockers.push(`${linkedOperationalDocs} linked order/pet document(s)`);
+
+    if (blockers.length > 0) {
       return NextResponse.json(
         {
           success: false,
-          error: `Cannot delete user with ${totalLinked} linked operational records (orders, pets, inspections, deliveries, or documents). Deactivate or reassign records first.`,
+          error: `Cannot delete ${existing.name} because it is linked to ${blockers.join(', ')}. Reassign or remove linked records first.`,
         },
         { status: 400 }
       );
     }
 
-    await prisma.user.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      // Remove standalone documents not attached to any order or pet
+      await tx.document.deleteMany({
+        where: {
+          uploadedById: id,
+          orderId: null,
+          petId: null,
+        },
+      });
 
-    await prisma.auditLog.create({
-      data: {
-        action: 'DELETE_USER_ACCOUNT',
-        userId: currentUser.id,
-        metadata: JSON.stringify({
-          deletedUserId: id,
-          deletedUserName: existing.name,
-          deletedUserRole: existing.role,
-        }),
-      },
+      // Preserve historical audit trail while unlinking FK to the deleted account
+      await tx.auditLog.updateMany({
+        where: { userId: id },
+        data: { userId: null },
+      });
+
+      await tx.user.delete({ where: { id } });
+
+      await tx.auditLog.create({
+        data: {
+          action: 'DELETE_USER_ACCOUNT',
+          userId: currentUser.id,
+          metadata: JSON.stringify({
+            deletedUserId: id,
+            deletedUserName: existing.name,
+            deletedUserEmail: existing.email,
+            deletedUserRole: existing.role,
+          }),
+        },
+      });
     });
 
     return NextResponse.json({

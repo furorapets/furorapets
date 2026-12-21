@@ -37,6 +37,7 @@ import {
 import { useSession } from '@/context/session-context';
 import MultiDocumentUpload, { UploadedDocItem } from '@/components/MultiDocumentUpload';
 import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStatementModal';
+import TwoStepDeleteModal from '@/components/admin/TwoStepDeleteModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
 
 function UsersContent() {
@@ -622,13 +623,16 @@ function UsersContent() {
                                 icon: <Copy className="w-3.5 h-3.5 text-slate-600" />,
                                 onClick: () => handleCopyCredentials(u),
                               },
-                              ...(u.id !== 'usr_admin'
+                              ...(u.id !== 'usr_admin' && u.id !== currentUser?.id
                                 ? [
                                     {
                                       label: 'Delete Account',
                                       icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
                                       tone: 'danger' as const,
-                                      onClick: () => setDeletingUser(u),
+                                      onClick: () => {
+                                        setDeleteError('');
+                                        setDeletingUser(u);
+                                      },
                                     },
                                   ]
                                 : []),
@@ -1093,46 +1097,44 @@ function UsersContent() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deletingUser && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="card-clean max-w-sm w-full p-6 space-y-4 rounded-md">
-            <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="text-center">
-              <h3 className="text-sm font-extrabold text-slate-900">Remove Account?</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Are you sure you want to remove <strong>{deletingUser.name}</strong> ({deletingUser.role})?
-              </p>
-            </div>
+      {/* 2-Step Delete Account Confirmation Modal */}
+      {deletingUser && (() => {
+        const linkedOrders =
+          (deletingUser._count?.agentOrders ?? 0) +
+          (deletingUser._count?.vendorOrders ?? 0) +
+          (deletingUser._count?.customerOrders ?? 0);
+        const linkedPets =
+          (deletingUser._count?.vendorPets ?? 0) +
+          (deletingUser._count?.petsCreated ?? 0);
+        const linkedOps =
+          (deletingUser._count?.inspectionRecords ?? 0) +
+          (deletingUser._count?.deliveryRecords ?? 0);
+        const totalLinked = linkedOrders + linkedPets + linkedOps;
 
-            {deleteError && (
-              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-xs">
-                {deleteError}
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setDeletingUser(null)}
-                className="flex-1 px-3 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteUser}
-                disabled={deleteSubmitting}
-                className="flex-1 px-3 py-2 bg-rose-600 text-white rounded-md text-xs font-bold hover:bg-rose-700 transition"
-              >
-                {deleteSubmitting ? 'Removing...' : 'Confirm Remove'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        return (
+          <TwoStepDeleteModal
+            title={`Delete ${deletingUser.role === 'DELIVERY_AGENT' ? 'Delivery Agent' : deletingUser.role === 'SALES' ? 'Sales Account' : 'Account'}`}
+            itemName={deletingUser.name}
+            itemSubtitle={deletingUser.email || deletingUser.id}
+            itemMeta={`Role: ${deletingUser.role} · ${linkedOrders} Orders · ${linkedPets} Pets · ${linkedOps} Field Records`}
+            blockedMessage={
+              totalLinked > 0
+                ? `This account has ${totalLinked} linked operational record(s) (${linkedOrders} order(s), ${linkedPets} pet(s), ${linkedOps} inspection/delivery record(s)). Reassign or remove linked records first before deleting.`
+                : null
+            }
+            warningText="This permanently deletes the account and removes any standalone documents attached to it. Audit log history is preserved without the deleted account link. This action cannot be undone."
+            submitting={deleteSubmitting}
+            error={deleteError}
+            onClose={() => {
+              if (!deleteSubmitting) {
+                setDeletingUser(null);
+                setDeleteError('');
+              }
+            }}
+            onConfirm={handleDeleteUser}
+          />
+        );
+      })()}
 
       {/* Vendor Compliance Documents Inspector Modal */}
       {viewingVendorDocs && (

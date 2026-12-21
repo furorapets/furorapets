@@ -93,7 +93,9 @@ export async function GET(req: NextRequest) {
           select: {
             agentOrders: true,
             vendorOrders: true,
+            vendorPets: true,
             petsCreated: true,
+            inspectionRecords: true,
             deliveryRecords: true,
             customerOrders: true,
           },

@@ -41,6 +41,7 @@ import {
   DollarSign,
   AlertTriangle,
   Shield,
+  Trash2,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import Link from 'next/link';
@@ -51,6 +52,7 @@ import VendorPicker from '@/components/VendorPicker';
 import AgentPicker from '@/components/AgentPicker';
 import FileUploadField from '@/components/FileUploadField';
 import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
+import TwoStepDeleteModal from '@/components/admin/TwoStepDeleteModal';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
 import RowActionMenu from '@/components/ui/RowActionMenu';
 
@@ -273,6 +275,10 @@ function CustomersContent() {
   const [editCustomerForm, setEditCustomerForm] = useState({ name: '', email: '', phone: '', address: '', password: '' });
   const [editCustSubmitting, setEditCustSubmitting] = useState(false);
   const [editCustError, setEditCustError] = useState('');
+  const [deletingCustomer, setDeletingCustomer] = useState<any | null>(null);
+  const [deleteCustSubmitting, setDeleteCustSubmitting] = useState(false);
+  const [deleteCustError, setDeleteCustError] = useState('');
+  const [deleteCustNotice, setDeleteCustNotice] = useState('');
 
   // Register Customer Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -1167,6 +1173,15 @@ function CustomersContent() {
                                           password: '',
                                         });
                                         setEditCustError('');
+                                      },
+                                    },
+                                    {
+                                      label: 'Delete Customer',
+                                      icon: <Trash2 className="w-3.5 h-3.5 text-rose-600" />,
+                                      tone: 'danger' as const,
+                                      onClick: () => {
+                                        setDeletingCustomer(c);
+                                        setDeleteCustError('');
                                       },
                                     },
                                   ]
@@ -2497,6 +2512,70 @@ function CustomersContent() {
             await loadCustomers();
           }}
         />
+      )}
+
+      {/* 2-Step Delete Customer Confirmation Modal */}
+      {deletingCustomer && (() => {
+        const linkedOrders = deletingCustomer._count?.customerOrders ?? deletingCustomer.customerOrders?.length ?? 0;
+        return (
+          <TwoStepDeleteModal
+            title="Delete Customer Account"
+            itemName={deletingCustomer.name}
+            itemSubtitle={deletingCustomer.email || deletingCustomer.phone || deletingCustomer.id}
+            itemMeta={`${linkedOrders} Order${linkedOrders === 1 ? '' : 's'}${deletingCustomer.phone ? ` · ${deletingCustomer.phone}` : ''}`}
+            blockedMessage={
+              linkedOrders > 0
+                ? `This customer has ${linkedOrders} linked order(s). Delete those order(s) under Orders & Dispatch first before deleting this customer account.`
+                : null
+            }
+            warningText="This permanently deletes the customer account and removes any standalone documents on the profile. This action cannot be undone."
+            submitting={deleteCustSubmitting}
+            error={deleteCustError}
+            onClose={() => {
+              if (!deleteCustSubmitting) {
+                setDeletingCustomer(null);
+                setDeleteCustError('');
+              }
+            }}
+            onConfirm={async () => {
+              setDeleteCustSubmitting(true);
+              setDeleteCustError('');
+              try {
+                const res = await fetch(`/api/users/${encodeURIComponent(deletingCustomer.id)}`, {
+                  method: 'DELETE',
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                  throw new Error(data.error || 'Failed to delete customer');
+                }
+                const removedName = deletingCustomer.name;
+                setCustomers((prev) => prev.filter((item) => item.id !== deletingCustomer.id));
+                setDeletingCustomer(null);
+                setDeleteCustNotice(data.message || `Customer "${removedName}" deleted permanently.`);
+                setTimeout(() => setDeleteCustNotice(''), 5000);
+                await loadCustomers();
+              } catch (err: any) {
+                setDeleteCustError(err?.message || 'Failed to delete customer');
+              } finally {
+                setDeleteCustSubmitting(false);
+              }
+            }}
+          />
+        );
+      })()}
+
+      {deleteCustNotice && (
+        <div className="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{deleteCustNotice}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteCustNotice('')}
+            className="text-emerald-700 hover:text-emerald-950 ml-1 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
     </div>
   );
