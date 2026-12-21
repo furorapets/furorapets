@@ -90,7 +90,7 @@ export default function DashboardSidebar({
 
     // 5. Admin HQ Navigation
     return [
-      { label: 'Command Center', href: '/admin', icon: LayoutGrid },
+      { label: 'Overview', href: '/admin', icon: LayoutGrid },
       { label: 'Category & Pet Inventory', href: '/admin/categories', icon: Layers },
       { label: 'Orders & Dispatch', href: '/admin/orders', icon: ClipboardList },
       { label: 'Customers', href: '/admin/customers', icon: UserCheck },

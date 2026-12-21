@@ -135,7 +135,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-            Command Center
+            Overview
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             Live order, inventory, breeder, and dispatch summary.
