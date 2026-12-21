@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSession } from '@/context/session-context';
 import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
+import { isValidIfsc, normalizeIfsc } from '@/lib/bank-validation';
 import {
   ShieldCheck,
   Key,
@@ -13,6 +14,7 @@ import {
   MapPin,
   CheckCircle2,
   AlertCircle,
+  Building2,
   Eye,
   EyeOff,
   FileText,
@@ -46,6 +48,14 @@ interface SettingsProfile {
   twoFactorEnabled: boolean;
   kennelRegNumber?: string | null;
   onboardingStatus?: string | null;
+  bankAccountName?: string | null;
+  bankName?: string | null;
+  bankAccountMasked?: string | null;
+  hasBankAccountNumber?: boolean;
+  bankAccountLength?: number;
+  bankIfsc?: string | null;
+  bankVerified?: boolean;
+  bankVerifiedAt?: string | null;
   encryptionScheme?: string;
   parsedStaffDocs?: AttachedStaffDoc[];
   attachedDocuments?: AttachedStaffDoc[];
@@ -111,6 +121,12 @@ export default function AccountSettingsPage() {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'compliance' || tab === 'profile' || tab === 'security') {
+        setActiveSection(tab);
+      }
+    }
     loadSettings();
   }, []);
 
@@ -796,6 +812,87 @@ export default function AccountSettingsPage() {
                   </a>
                 ))}
               </div>
+            </div>
+          )}
+
+          {isVendorRole && (
+            <div className="bg-white rounded-md border border-slate-200 p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-emerald-700" /> Payout Bank Account
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Verified bank account where Furora transfers order payouts.
+                  </p>
+                </div>
+                {(() => {
+                  const ifscInvalid = Boolean(profile?.bankIfsc && !isValidIfsc(profile.bankIfsc));
+                  const accInvalid = Boolean(
+                    profile?.hasBankAccountNumber &&
+                      ((profile.bankAccountLength || 0) < 9 || (profile.bankAccountLength || 0) > 18)
+                  );
+                  if (ifscInvalid || accInvalid) {
+                    return (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold shrink-0 w-fit">
+                        <AlertCircle className="w-3.5 h-3.5" /> Invalid Format
+                      </span>
+                    );
+                  }
+                  if (profile?.bankVerified) {
+                    return (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold shrink-0 w-fit">
+                        <ShieldCheck className="w-3.5 h-3.5" /> Bank Verified
+                        {profile.bankVerifiedAt
+                          ? ` · ${new Date(profile.bankVerifiedAt).toLocaleDateString('en-IN')}`
+                          : ''}
+                      </span>
+                    );
+                  }
+                  return (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold shrink-0 w-fit">
+                      <AlertCircle className="w-3.5 h-3.5" /> Pending Verification
+                    </span>
+                  );
+                })()}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded border border-slate-200 bg-slate-50">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Beneficiary Name</span>
+                  <span className="font-bold text-slate-900 mt-0.5 block truncate">
+                    {profile?.bankAccountName || 'Not provided'}
+                  </span>
+                </div>
+                <div className="p-3 rounded border border-slate-200 bg-slate-50">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Bank Name</span>
+                  <span className="font-bold text-slate-900 mt-0.5 block truncate">
+                    {profile?.bankName || 'Not provided'}
+                  </span>
+                </div>
+                <div className="p-3 rounded border border-slate-200 bg-slate-50">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Account Number</span>
+                  <span className="font-mono font-bold text-slate-900 mt-0.5 block">
+                    {profile?.bankAccountMasked || 'Not provided'}
+                  </span>
+                </div>
+                <div className="p-3 rounded border border-slate-200 bg-slate-50">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">IFSC Code</span>
+                  <span className="font-mono font-bold text-slate-900 mt-0.5 block uppercase">
+                    {profile?.bankIfsc || 'Not provided'}
+                  </span>
+                </div>
+              </div>
+
+              {profile?.bankIfsc && !isValidIfsc(profile.bankIfsc) && (
+                <div className="p-3 rounded bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+                  Your IFSC code &ldquo;{profile.bankIfsc}&rdquo; is {normalizeIfsc(profile.bankIfsc).length} characters (must be 11). Please contact Furora Admin HQ to update your bank details before payout.
+                </div>
+              )}
+
+              <p className="text-[11px] text-slate-500">
+                To change your payout bank account, contact Furora Admin HQ with a cancelled cheque or passbook copy. Any update automatically resets verification until re-confirmed.
+              </p>
             </div>
           )}
 

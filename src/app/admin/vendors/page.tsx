@@ -1676,7 +1676,7 @@ function VendorsContent() {
                           <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold flex items-center gap-1.5">
                             <AlertTriangle className="w-3 h-3 shrink-0" />
                             <span>
-                              INVALID IFSC ({normalizeIfsc(reviewingVendor.bankIfsc).length} chars) — Must be 11 characters (e.g. IDFC0025654).
+                              INVALID IFSC ({normalizeIfsc(reviewingVendor.bankIfsc).length} chars) — Must be 11 characters (e.g. IDFB0080101).
                             </span>
                           </div>
                         )}

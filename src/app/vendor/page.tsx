@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
+import { isValidIfsc } from '@/lib/bank-validation';
 
 function VendorDashboardContent() {
   const { currentUser } = useSession();
@@ -467,6 +468,52 @@ function VendorDashboardContent() {
           Period: <strong className="text-slate-900">{selectedMonth === 'ALL' ? 'All History' : selectedMonth}</strong>
         </span>
       </div>
+
+      {/* Compact Payout Bank Status Strip */}
+      {!loading && statement && (() => {
+        const rawAcc = String(statement.bankAccountNumber || '').replace(/\D/g, '');
+        const maskedAcc = rawAcc.length >= 4 ? `••••${rawAcc.slice(-4)}` : null;
+        const ifscInvalid = Boolean(statement.bankIfsc && !isValidIfsc(statement.bankIfsc));
+        const accInvalid = Boolean(rawAcc && (rawAcc.length < 9 || rawAcc.length > 18));
+        const isVerified = Boolean(statement.bankVerified) && !ifscInvalid && !accInvalid;
+        return (
+          <div className="card-clean px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              <span className="font-bold text-slate-700">Payout Bank:</span>
+              <span className="text-slate-900 font-semibold truncate">
+                {statement.bankName || 'Not set'}
+              </span>
+              {maskedAcc && (
+                <span className="font-mono text-slate-600">{maskedAcc}</span>
+              )}
+              {statement.bankIfsc && (
+                <span className={`font-mono uppercase ${ifscInvalid ? 'text-rose-700 font-bold' : 'text-slate-600'}`}>
+                  {statement.bankIfsc}
+                </span>
+              )}
+              {ifscInvalid || accInvalid ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
+                  Invalid Format
+                </span>
+              ) : isVerified ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                  <ShieldCheck className="w-3 h-3" /> Bank Verified
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                  Pending Verification
+                </span>
+              )}
+            </div>
+            <Link
+              href="/settings?tab=compliance"
+              className="text-[11px] font-bold text-slate-700 hover:text-slate-900 hover:underline shrink-0"
+            >
+              Details &rarr;
+            </Link>
+          </div>
+        );
+      })()}
 
       {/* Focused 4-Card KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

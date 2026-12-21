@@ -47,6 +47,12 @@ export async function GET(req: NextRequest) {
         kennelRegNumber: true,
         kennelRegExpiry: true,
         onboardingStatus: true,
+        bankAccountName: true,
+        bankName: true,
+        bankAccountNumber: true,
+        bankIfsc: true,
+        bankVerified: true,
+        bankVerifiedAt: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -64,10 +70,17 @@ export async function GET(req: NextRequest) {
       orderBy: { uploadedAt: 'desc' },
     });
 
+    const { bankAccountNumber, ...safeUser } = user;
+    const cleanAccDigits = String(bankAccountNumber || '').replace(/\D/g, '');
+    const bankAccountMasked = cleanAccDigits.length >= 4 ? `••••${cleanAccDigits.slice(-4)}` : null;
+
     return NextResponse.json({
       success: true,
       data: {
-        ...user,
+        ...safeUser,
+        bankAccountMasked,
+        hasBankAccountNumber: Boolean(cleanAccDigits),
+        bankAccountLength: cleanAccDigits.length,
         parsedStaffDocs: parseDocArray(user.staffDocs),
         parsedOtherDocs: parseDocArray(user.otherDocs),
         attachedDocuments,

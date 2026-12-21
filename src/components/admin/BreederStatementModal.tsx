@@ -172,46 +172,46 @@ export default function BreederStatementModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 border-b border-slate-100 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-md bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+        <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-900 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-md bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
               <Store className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-black tracking-tight truncate">
+                <h2 className="text-base font-black tracking-tight break-words">
                   {breederData?.name || 'Breeder / Seller Complete Statement'}
                 </h2>
                 {comp.hasExpiredCert ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white whitespace-nowrap">
                     CERT EXPIRED (BLOCKED)
                   </span>
                 ) : comp.hasExpiringSoonCert ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950 whitespace-nowrap">
                     CERT EXPIRING SOON
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
                     COMPLIANCE ACTIVE
                   </span>
                 )}
               </div>
               {breederData && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300 mt-1">
-                  <span className="flex items-center gap-1">
-                    <Mail className="w-3 h-3 text-slate-400" /> {breederData.email}
+                  <span className="flex items-center gap-1 break-all">
+                    <Mail className="w-3 h-3 text-slate-400 shrink-0" /> {breederData.email}
                   </span>
                   {breederData.phone && (
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-slate-400" /> {breederData.phone}
+                    <span className="flex items-center gap-1 whitespace-nowrap">
+                      <Phone className="w-3 h-3 text-slate-400 shrink-0" /> {breederData.phone}
                     </span>
                   )}
                   {breederData.kennelRegNumber && (
-                    <span className="font-mono text-amber-300">Reg: {breederData.kennelRegNumber}</span>
+                    <span className="font-mono text-amber-300 break-all">Reg: {breederData.kennelRegNumber}</span>
                   )}
                   {breederData.address && (
                     <span className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-slate-400" /> {breederData.address}
+                      <MapPin className="w-3 h-3 text-slate-400 shrink-0" /> {breederData.address}
                     </span>
                   )}
                 </div>
@@ -219,7 +219,7 @@ export default function BreederStatementModal({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap shrink-0">
             {breederData && onOpenCertRenewal && (
               <button
                 type="button"
