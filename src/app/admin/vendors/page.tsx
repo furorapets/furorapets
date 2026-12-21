@@ -188,12 +188,12 @@ function VendorsContent() {
   const [onboardSubmitting, setOnboardSubmitting] = useState(false);
   const [onboardError, setOnboardError] = useState('');
 
-  const loadVendors = async () => {
-    setLoading(true);
+  const loadVendors = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [vRes, cRes] = await Promise.all([
-        fetch('/api/vendors'),
-        fetch('/api/categories?all=true&compact=true'),
+        fetch('/api/vendors', { cache: 'no-store' }),
+        fetch('/api/categories?all=true&compact=true', { cache: 'no-store' }),
       ]);
       const vData = await vRes.json();
       const cData = await cRes.json();
@@ -206,13 +206,36 @@ function VendorsContent() {
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadVendors();
+    const onFocus = () => loadVendors(true);
+    window.addEventListener('focus', onFocus);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadVendors(true);
+    }, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(interval);
+    };
   }, []);
+
+  const fetchFreshVendor = async (vendorId: string) => {
+    try {
+      const res = await fetch(`/api/vendors?id=${encodeURIComponent(vendorId)}`, { cache: 'no-store' });
+      const data = await res.json();
+      const fresh = data?.success && Array.isArray(data.data) ? data.data[0] : null;
+      if (fresh) {
+        setVendors((prev) => prev.map((item) => (item.id === fresh.id ? fresh : item)));
+      }
+      return fresh;
+    } catch {
+      return null;
+    }
+  };
 
   // Compute Metrics
   const metrics = useMemo(() => {
@@ -469,7 +492,7 @@ function VendorsContent() {
     setFeedbackNotes(noteText);
   };
 
-  const openReviewModal = (vendor: any) => {
+  const applyVendorToReviewModal = (vendor: any) => {
     setReviewingVendor(vendor);
     const hasMandatory = Boolean(
       vendor.kennelRegNumber &&
@@ -493,10 +516,41 @@ function VendorsContent() {
       currentAssigned = [];
     }
     setReviewAssignedCategories(Array.isArray(currentAssigned) ? currentAssigned : []);
+  };
+
+  const openReviewModal = (vendor: any) => {
+    applyVendorToReviewModal(vendor);
     setDocFlags({});
     setActiveFlaggingDoc(null);
     setReviewError('');
     setReviewSuccess('');
+    fetchFreshVendor(vendor.id).then((fresh) => {
+      if (fresh) {
+        setReviewingVendor((curr: any | null) => {
+          if (!curr || curr.id !== fresh.id) return curr;
+          applyVendorToReviewModal(fresh);
+          return fresh;
+        });
+      }
+    });
+  };
+
+  const openDocsModal = (vendor: any) => {
+    setInspectingVendorDocs(vendor);
+    fetchFreshVendor(vendor.id).then((fresh) => {
+      if (fresh) {
+        setInspectingVendorDocs((curr: any | null) => (curr && curr.id === fresh.id ? fresh : curr));
+      }
+    });
+  };
+
+  const openOverwriteModal = (vendor: any) => {
+    setOverwritingVendor(vendor);
+    fetchFreshVendor(vendor.id).then((fresh) => {
+      if (fresh) {
+        setOverwritingVendor((curr: any | null) => (curr && curr.id === fresh.id ? fresh : curr));
+      }
+    });
   };
 
   const getStatusBadge = (status: string) => {
@@ -562,6 +616,14 @@ function VendorsContent() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => loadVendors(false)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+            title="Refresh live breeder list"
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-slate-500" /> Refresh
+          </button>
           <button
             type="button"
             onClick={handleTriggerExpiryAlerts}
@@ -941,7 +1003,7 @@ function VendorsContent() {
                             {getStatusBadge(v.onboardingStatus)}
                             <button
                               type="button"
-                              onClick={() => setInspectingVendorDocs(v)}
+                              onClick={() => openDocsModal(v)}
                               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer ${
                                 v.onboardingStatus === 'DRAFT'
                                   ? 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200'
@@ -1004,7 +1066,7 @@ function VendorsContent() {
                               {
                                 label: 'Inspect Documents',
                                 icon: <FileText className="w-3.5 h-3.5 text-slate-600" />,
-                                onClick: () => setInspectingVendorDocs(v),
+                                onClick: () => openDocsModal(v),
                               },
                               {
                                 label: 'Renew Certificates',
@@ -1025,7 +1087,7 @@ function VendorsContent() {
                                 label: 'Edit / Overwrite',
                                 icon: <Edit2 className="w-3.5 h-3.5 text-amber-600" />,
                                 tone: 'amber',
-                                onClick: () => setOverwritingVendor(v),
+                                onClick: () => openOverwriteModal(v),
                               },
                             ]}
                           />
@@ -1426,28 +1488,55 @@ function VendorsContent() {
                       <Calendar className="w-3.5 h-3.5 text-amber-600" />
                       <span>Certificate Validity &amp; Expiries</span>
                     </div>
-                    <div className="flex justify-between text-slate-600">
+                    <div className="flex justify-between gap-2 text-slate-600">
                       <span>AWBI / Reg Expiry:</span>
-                      <strong className="text-slate-900">
-                        {reviewingVendor.kennelRegExpiry
-                          ? new Date(reviewingVendor.kennelRegExpiry).toLocaleDateString('en-IN')
-                          : 'Not set'}
+                      <strong className={`text-right ${reviewingVendor.kennelRegExpiry && new Date(reviewingVendor.kennelRegExpiry) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
+                        {reviewingVendor.kennelRegExpiry ? (
+                          <>
+                            {new Date(reviewingVendor.kennelRegExpiry).toLocaleDateString('en-IN')}
+                            {new Date(reviewingVendor.kennelRegExpiry) <= new Date() && (
+                              <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
+                                EXPIRED
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          'Not set'
+                        )}
                       </strong>
                     </div>
-                    <div className="flex justify-between text-slate-600">
+                    <div className="flex justify-between gap-2 text-slate-600">
                       <span>KCI Cert Expiry:</span>
-                      <strong className="text-slate-900">
-                        {reviewingVendor.kciExpiryDate
-                          ? new Date(reviewingVendor.kciExpiryDate).toLocaleDateString('en-IN')
-                          : 'Same / Not set'}
+                      <strong className={`text-right ${reviewingVendor.kciExpiryDate && new Date(reviewingVendor.kciExpiryDate) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
+                        {reviewingVendor.kciExpiryDate ? (
+                          <>
+                            {new Date(reviewingVendor.kciExpiryDate).toLocaleDateString('en-IN')}
+                            {new Date(reviewingVendor.kciExpiryDate) <= new Date() && (
+                              <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
+                                EXPIRED
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          'Same / Not set'
+                        )}
                       </strong>
                     </div>
-                    <div className="flex justify-between text-slate-600">
+                    <div className="flex justify-between gap-2 text-slate-600">
                       <span>Trade License Expiry:</span>
-                      <strong className="text-slate-900">
-                        {reviewingVendor.tradeLicenseExpiry
-                          ? new Date(reviewingVendor.tradeLicenseExpiry).toLocaleDateString('en-IN')
-                          : 'Not set'}
+                      <strong className={`text-right ${reviewingVendor.tradeLicenseExpiry && new Date(reviewingVendor.tradeLicenseExpiry) <= new Date() ? 'text-rose-700' : 'text-slate-900'}`}>
+                        {reviewingVendor.tradeLicenseExpiry ? (
+                          <>
+                            {new Date(reviewingVendor.tradeLicenseExpiry).toLocaleDateString('en-IN')}
+                            {new Date(reviewingVendor.tradeLicenseExpiry) <= new Date() && (
+                              <span className="ml-1.5 px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">
+                                EXPIRED
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          'Not set'
+                        )}
                       </strong>
                     </div>
                   </div>
@@ -1468,9 +1557,10 @@ function VendorsContent() {
                     </div>
                     <div className="flex justify-between gap-2 text-slate-600">
                       <span>Account / IFSC:</span>
-                      <strong className="text-slate-900 font-mono">
-                        {reviewingVendor.bankAccountNumber || 'Via cheque'}
-                        {reviewingVendor.bankIfsc ? ` · ${reviewingVendor.bankIfsc}` : ''}
+                      <strong className="text-slate-900 font-mono text-right">
+                        {reviewingVendor.bankAccountNumber || reviewingVendor.bankIfsc
+                          ? `${reviewingVendor.bankAccountNumber || 'Via cheque'}${reviewingVendor.bankIfsc ? ` · ${reviewingVendor.bankIfsc}` : ''}`
+                          : 'Via cheque'}
                       </strong>
                     </div>
                   </div>
@@ -2356,7 +2446,7 @@ function VendorsContent() {
                     onClick={() => {
                       const target = inspectingVendorDocs;
                       setInspectingVendorDocs(null);
-                      setOverwritingVendor(target);
+                      openOverwriteModal(target);
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-md text-xs font-bold transition active:scale-95 cursor-pointer"
                   >
@@ -2868,6 +2958,7 @@ function VendorsContent() {
       {/* ADMIN OVERWRITE VENDOR MODAL */}
       {overwritingVendor && (
         <AdminVendorOverwriteModal
+          key={`${overwritingVendor.id}-${overwritingVendor.updatedAt || ''}`}
           vendor={overwritingVendor}
           categories={allCategories}
           onClose={() => setOverwritingVendor(null)}

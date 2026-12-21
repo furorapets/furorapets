@@ -165,10 +165,6 @@ export async function POST(req: NextRequest) {
     const {
       password: _pw,
       tempPassword: _tpw,
-      bankAccountNumber: _ban,
-      bankAccountName: _banm,
-      bankIfsc: _bi,
-      bankName: _bn,
       staffDocs: _sd,
       ...safePartner
     } = partner as any;

@@ -486,6 +486,8 @@ export default function PartnerOnboardPage() {
   const validateStep2 = () => {
     const isResumingWithSavedProof = Boolean(registeredVendor?.bankDetailsDoc && formData.bankDetailsDoc === registeredVendor.bankDetailsDoc);
     if (!isResumingWithSavedProof) {
+      if (!formData.bankAccountName.trim()) return 'Please enter the Account Holder / Beneficiary Name';
+      if (!formData.bankName.trim()) return 'Please enter the Bank Name';
       if (!formData.accountNumber.trim()) return 'Please enter your Bank Account Number';
       if (!formData.ifscCode.trim()) return 'Please enter your Bank IFSC Code';
     }
@@ -1778,7 +1780,7 @@ export default function PartnerOnboardPage() {
 
                   <div>
                     <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Bank Name
+                      Bank Name *
                     </label>
                     <input
                       type="text"
@@ -1889,6 +1891,16 @@ export default function PartnerOnboardPage() {
                     <div>
                       <span className="text-slate-400 block">Registration Number:</span>
                       <strong className="text-slate-800">{formData.kennelRegNumber}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">AWBI / Reg Expiry:</span>
+                      <strong className="text-slate-800">{formData.kennelRegExpiry || 'Not set'}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">KCI / Trade Expiry:</span>
+                      <strong className="text-slate-800">
+                        {[formData.kciExpiryDate, formData.tradeLicenseExpiry].filter(Boolean).join(' · ') || 'Same as primary'}
+                      </strong>
                     </div>
                     <div>
                       <span className="text-slate-400 block">Email Address:</span>

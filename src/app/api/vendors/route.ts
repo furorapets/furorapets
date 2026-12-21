@@ -27,12 +27,17 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
     const search = searchParams.get('q');
+    const idParam = searchParams.get('id');
     const minimal = searchParams.get('minimal') === 'true';
 
     const where: any = {
       role: 'VENDOR',
       ...(currentUser.role === 'VENDOR' ? { id: currentUser.id } : {}),
     };
+
+    if (idParam && idParam.trim()) {
+      where.id = currentUser.role === 'VENDOR' ? currentUser.id : idParam.trim();
+    }
 
     if (status && status !== 'ALL') {
       where.onboardingStatus = status;
@@ -128,10 +133,13 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({
-      success: true,
-      data: sanitizedVendors,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: sanitizedVendors,
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to fetch vendors' },

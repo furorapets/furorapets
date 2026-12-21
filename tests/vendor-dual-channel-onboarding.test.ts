@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import fs from 'fs/promises';
 import path from 'path';
 import prisma from '../src/lib/prisma';
-import { POST as postVendor } from '../src/app/api/vendors/route';
+import { GET as getVendors, POST as postVendor } from '../src/app/api/vendors/route';
 import { PUT as updateVendor } from '../src/app/api/vendors/[id]/route';
 import { GET as checkPartnerStatus, POST as submitPartnerApplication } from '../src/app/api/vendor-onboarding/route';
 import { POST as uploadDocument } from '../src/app/api/upload/route';
@@ -287,6 +287,33 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
     expect(approveRes.status).toBe(200);
     expect(approveJson.data.onboardingStatus).toBe('APPROVED');
     expect(approveJson.data.compliance).toBeDefined();
+
+    // Verify GET /api/vendor-onboarding (Admin/Owner) and GET /api/vendors?id= return all expiry & bank details cleanly
+    const ownerResumeReq = ctx.authRequest(
+      `http://localhost:3000/api/vendor-onboarding?email=${encodeURIComponent(draftEmail)}`,
+      'GET',
+      undefined,
+      ctx.admin
+    );
+    const ownerResumeRes = await checkPartnerStatus(ownerResumeReq);
+    const ownerResumeJson = await ownerResumeRes.json();
+    expect(ownerResumeRes.status).toBe(200);
+    expect(ownerResumeJson.data.kciExpiryDate).toBeTruthy();
+    expect(ownerResumeJson.data.tradeLicenseExpiry).toBeTruthy();
+
+    const adminVendorByIdReq = ctx.authRequest(
+      `http://localhost:3000/api/vendors?id=${encodeURIComponent(draftUser.id)}`,
+      'GET',
+      undefined,
+      ctx.admin
+    );
+    const adminVendorByIdRes = await getVendors(adminVendorByIdReq);
+    const adminVendorByIdJson = await adminVendorByIdRes.json();
+    expect(adminVendorByIdRes.status).toBe(200);
+    expect(adminVendorByIdRes.headers.get('cache-control')).toBe('no-store');
+    expect(adminVendorByIdJson.data).toHaveLength(1);
+    expect(adminVendorByIdJson.data[0].kciExpiryDate).toBeTruthy();
+    expect(adminVendorByIdJson.data[0].tradeLicenseExpiry).toBeTruthy();
   });
 
   it('Users Endpoint Compliance: GET /api/users?role=VENDOR returns evaluated compliance status', async () => {
