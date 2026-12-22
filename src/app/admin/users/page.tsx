@@ -1176,7 +1176,7 @@ function UsersContent() {
                   <div>
                     <p className="font-bold text-slate-900">1. Kennel Registration Certificate</p>
                     <p className="text-[11px] text-slate-400 font-mono truncate max-w-[280px]">
-                      {viewingVendorDocs.kennelRegDoc || 'Verified on file (KCI/AWBI Certificate)'}
+                      {viewingVendorDocs.kennelRegDoc || 'Verified on file (AWBI Certificate)'}
                     </p>
                   </div>
                 </div>

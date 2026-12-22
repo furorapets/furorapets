@@ -209,6 +209,9 @@ function SalesOrdersContent() {
       setCreatePreferredColour('');
       setCreateInternalNotes('');
       setCreateSelectedPetId('');
+      setCreateTotalAmount('');
+      setCreateAdvancePaid('15000');
+      setCreatePaymentMode('ADVANCE_COD');
       setIsCreateModalOpen(false);
 
       await loadData();
@@ -808,7 +811,7 @@ function SalesOrdersContent() {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-violet-200 text-violet-800 font-semibold text-[11px]"
                       >
-                        <FileText className="w-3 h-3" /> Receipt <ExternalLink className="w-3 h-3" />
+                        <FileText className="w-3 h-3" /> Payment Proof <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
                   </div>

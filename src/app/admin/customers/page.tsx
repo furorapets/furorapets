@@ -1346,7 +1346,12 @@ function CustomersContent() {
                             {ord.status.replace(/_/g, ' ')}
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                            {ord.paymentStatus} {ord.advancePaid ? `• ₹${Number(ord.advancePaid).toLocaleString('en-IN')}` : ''}
+                            {ord.paymentStatus}
+                            {ord.totalAmount ? ` • Full ₹${Number(ord.totalAmount).toLocaleString('en-IN')}` : ''}
+                            {ord.advancePaid ? ` • Paid ₹${Number(ord.advancePaid).toLocaleString('en-IN')}` : ''}
+                            {ord.totalAmount && Math.max(0, Number(ord.totalAmount) - Number(ord.advancePaid || 0)) > 0
+                              ? ` • Bal ₹${Math.max(0, Number(ord.totalAmount) - Number(ord.advancePaid || 0)).toLocaleString('en-IN')}`
+                              : ''}
                           </span>
                         </div>
                       </div>

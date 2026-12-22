@@ -803,7 +803,7 @@ function VendorOrdersContent() {
               : 'Application Not Approved'}
           </h2>
           <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-            Facility: <strong>{currentUser.name}</strong> • KCI / AWBI Reg:{' '}
+            Facility: <strong>{currentUser.name}</strong> • AWBI Reg:{' '}
             <span className="font-mono">{currentUser.kennelRegNumber || 'Under Review'}</span>
           </p>
         </div>

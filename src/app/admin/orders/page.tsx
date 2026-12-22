@@ -124,7 +124,7 @@ function OrdersContent() {
   const [payoutRefInput, setPayoutRefInput] = useState<string>('');
   const [payoutNotesInput, setPayoutNotesInput] = useState<string>('');
   const [payoutProofUrlInput, setPayoutProofUrlInput] = useState<string>('');
-  const [payoutMode, setPayoutMode] = useState<'RECORD_UTR' | 'RAZORPAY_CHECKOUT'>('RECORD_UTR');
+  const [payoutMode, setPayoutMode] = useState<'RECORD_UTR'>('RECORD_UTR');
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [payoutError, setPayoutError] = useState('');
   const [payoutBankConfirmed, setPayoutBankConfirmed] = useState(false);
@@ -663,7 +663,7 @@ function OrdersContent() {
     try {
       const finalRef = payoutRefInput.trim();
       if (!finalRef) {
-        setPayoutError('Please enter the Bank UTR or Payment Transaction Reference from your netbanking or payment receipt');
+        setPayoutError('Please enter the Bank UTR or Payment Transaction Reference from your netbanking or payment proof');
         setPayoutSubmitting(false);
         return;
       }
@@ -1329,6 +1329,25 @@ function OrdersContent() {
                           </Link>
                           <span className="text-slate-400 font-mono text-[10px]">{o.customerContact}</span>
                         </div>
+                        {(Number(o.totalAmount || 0) > 0 || Number(o.advancePaid || 0) > 0) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] font-mono">
+                            {Number(o.totalAmount || 0) > 0 && (
+                              <span className="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                                Full ₹{Number(o.totalAmount).toLocaleString('en-IN')}
+                              </span>
+                            )}
+                            {Number(o.advancePaid || 0) > 0 && (
+                              <span className="px-1 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
+                                Paid ₹{Number(o.advancePaid).toLocaleString('en-IN')}
+                              </span>
+                            )}
+                            {Number(o.totalAmount || 0) > 0 && Math.max(0, Number(o.totalAmount) - Number(o.advancePaid || 0)) > 0 && (
+                              <span className="px-1 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">
+                                Bal ₹{Math.max(0, Number(o.totalAmount) - Number(o.advancePaid || 0)).toLocaleString('en-IN')}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </td>
 
                       {/* 2. Breed & Pet */}

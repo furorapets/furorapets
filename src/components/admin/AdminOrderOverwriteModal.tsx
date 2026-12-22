@@ -1565,7 +1565,7 @@ export default function AdminOrderOverwriteModal({
                     />
                   </div>
                   <FileUploadField
-                    label="Breeder Payment Receipt / Proof (Optional)"
+                    label="Breeder Payment Proof (Optional)"
                     badge="Visible to Breeder"
                     badgeColor="bg-emerald-50 text-emerald-700 border border-emerald-200"
                     value={vendorPayoutProofUrl}
@@ -1624,7 +1624,7 @@ export default function AdminOrderOverwriteModal({
                     </div>
                   </div>
                   <FileUploadField
-                    label="Customer Refund Proof Receipt (Optional)"
+                    label="Customer Refund Payment Proof (Optional)"
                     required={false}
                     value={refundProofUrl}
                     onChange={setRefundProofUrl}

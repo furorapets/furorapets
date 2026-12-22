@@ -317,6 +317,17 @@ export async function POST(req: NextRequest) {
         : paymentMode === 'FULL_PREPAID' && parsedAdvancePaid !== undefined
         ? parsedAdvancePaid
         : undefined;
+    if (
+      effectiveTotalAmount !== undefined &&
+      effectiveTotalAmount > 0 &&
+      effectiveAdvancePaid !== undefined &&
+      effectiveAdvancePaid > effectiveTotalAmount
+    ) {
+      return NextResponse.json(
+        { error: 'Advance paid amount cannot exceed the full order amount.' },
+        { status: 400 }
+      );
+    }
     const parsedProcCost =
       body.procurementCost !== undefined && body.procurementCost !== '' && body.procurementCost !== null
         ? Number(body.procurementCost)

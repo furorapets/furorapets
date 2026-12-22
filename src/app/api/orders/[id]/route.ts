@@ -921,6 +921,23 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
           updateData.advancePaid = parsedAdvance;
         }
       }
+      const nextTotalAmount =
+        updateData.totalAmount !== undefined ? updateData.totalAmount : existingOrder.totalAmount;
+      const nextAdvancePaid =
+        updateData.advancePaid !== undefined ? updateData.advancePaid : existingOrder.advancePaid;
+      if (
+        nextTotalAmount !== null &&
+        nextTotalAmount !== undefined &&
+        Number(nextTotalAmount) > 0 &&
+        nextAdvancePaid !== null &&
+        nextAdvancePaid !== undefined &&
+        Number(nextAdvancePaid) > Number(nextTotalAmount)
+      ) {
+        return NextResponse.json(
+          { error: 'Advance paid amount cannot exceed the full order amount.' },
+          { status: 400 }
+        );
+      }
       if (body.orderSource !== undefined) updateData.orderSource = body.orderSource;
       if (body.adCampaign !== undefined) updateData.adCampaign = body.adCampaign ? String(body.adCampaign).trim() : null;
       if (body.createdByRole !== undefined) updateData.createdByRole = body.createdByRole ? String(body.createdByRole).trim() : null;

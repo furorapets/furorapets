@@ -88,56 +88,60 @@ function formatDate(d: any, withTime = false): string {
 }
 
 function countAllOrderDocuments(order: any): number {
-  let count = 0;
+  const seen = new Set<string>();
+  const add = (url: any) => {
+    const clean = typeof url === 'string' ? url.trim() : '';
+    if (clean) seen.add(clean);
+  };
   if (order.vendor) {
-    if (order.vendor.kennelRegDoc) count++;
-    if (order.vendor.govIdDoc) count++;
-    if (order.vendor.tradeLicenseDoc) count++;
-    if (order.vendor.vetAffiliationDoc) count++;
-    if (order.vendor.bankDetailsDoc) count++;
-    count += normalizeDocItems(order.vendor.otherDocs, 'Doc').length;
-    count += normalizeDocItems(order.vendor.staffDocs, 'Staff Doc').length;
+    add(order.vendor.kennelRegDoc);
+    add(order.vendor.govIdDoc);
+    add(order.vendor.tradeLicenseDoc);
+    add(order.vendor.vetAffiliationDoc);
+    add(order.vendor.bankDetailsDoc);
+    normalizeDocItems(order.vendor.otherDocs, 'Doc').forEach((d) => add(d.url));
+    normalizeDocItems(order.vendor.staffDocs, 'Staff Doc').forEach((d) => add(d.url));
   }
   if (order.agent) {
-    if (order.agent.govIdDoc) count++;
-    count += normalizeDocItems(order.agent.staffDocs, 'Staff Doc').length;
+    add(order.agent.govIdDoc);
+    normalizeDocItems(order.agent.staffDocs, 'Staff Doc').forEach((d) => add(d.url));
   }
   if (order.customer) {
-    count += normalizeDocItems(order.customer.staffDocs, 'Customer Doc').length;
+    normalizeDocItems(order.customer.staffDocs, 'Customer Doc').forEach((d) => add(d.url));
   }
   if (order.clinic) {
-    count += normalizeDocItems(order.clinic.documents, 'Clinic Doc').length;
+    normalizeDocItems(order.clinic.documents, 'Clinic Doc').forEach((d) => add(d.url));
   }
   if (order.pet) {
-    count += safeParseList(order.pet.photos).filter(Boolean).length;
-    count += safeParseList(order.pet.videos).filter(Boolean).length;
-    if (order.pet.fatherPhoto) count++;
-    if (order.pet.fatherVideo) count++;
-    count += normalizeDocItems(order.pet.fatherDocs, 'Sire Doc').length;
-    if (order.pet.motherPhoto) count++;
-    if (order.pet.motherVideo) count++;
-    count += normalizeDocItems(order.pet.motherDocs, 'Dam Doc').length;
-    count += normalizeDocItems(order.pet.kciDocuments, 'KCI Doc').length;
+    safeParseList(order.pet.photos).forEach(add);
+    safeParseList(order.pet.videos).forEach(add);
+    add(order.pet.fatherPhoto);
+    add(order.pet.fatherVideo);
+    normalizeDocItems(order.pet.fatherDocs, 'Sire Doc').forEach((d) => add(d.url));
+    add(order.pet.motherPhoto);
+    add(order.pet.motherVideo);
+    normalizeDocItems(order.pet.motherDocs, 'Dam Doc').forEach((d) => add(d.url));
+    normalizeDocItems(order.pet.kciDocuments, 'KCI Doc').forEach((d) => add(d.url));
   }
-  if (order.petPhotoAtPickup) count++;
+  add(order.petPhotoAtPickup);
   (order.inspections || []).forEach((insp: any) => {
-    count += safeParseList(insp.photos).filter(Boolean).length;
-    if (insp.video) count++;
+    safeParseList(insp.photos).forEach((p) => add(typeof p === 'string' ? p : p?.url));
+    add(insp.video);
   });
-  if (order.medicalCertUrl) count++;
+  add(order.medicalCertUrl);
   (order.medicalRecords || []).forEach((m: any) => {
-    count += normalizeDocItems(m.proofDocs, 'Medical Proof').length;
+    normalizeDocItems(m.proofDocs, 'Medical Proof').forEach((d) => add(d.url));
   });
   if (order.deliveryRecord) {
-    if (order.deliveryRecord.photo) count++;
-    if (order.deliveryRecord.photoWithCustomer) count++;
-    if (order.deliveryRecord.video) count++;
-    if (order.deliveryRecord.signedDeliveryReport) count++;
+    add(order.deliveryRecord.photo);
+    add(order.deliveryRecord.photoWithCustomer);
+    add(order.deliveryRecord.video);
+    add(order.deliveryRecord.signedDeliveryReport);
   }
-  if (order.vendorPayoutProofUrl) count++;
-  if (order.refundProofUrl) count++;
-  count += (order.documents || []).length;
-  return count;
+  add(order.vendorPayoutProofUrl);
+  add(order.refundProofUrl);
+  (order.documents || []).forEach((d: any) => add(d?.fileUrl));
+  return seen.size;
 }
 
 export { countAllOrderDocuments, formatDate };

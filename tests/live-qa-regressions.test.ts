@@ -737,4 +737,61 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
     expect(validateGovId('VOTER_ID', 'ABC1234567').valid).toBe(true);
     expect(validateGovId('PASSPORT', 'K1234567').valid).toBe(true);
   });
+
+  it('excludes password hashes from /api/customers, validates totalAmount/advancePaid, strips totalAmount for VENDOR, and locks orders-dossier to ADMIN', async () => {
+    const { GET: getCustomersHandler } = await import('../src/app/api/customers/route');
+    const { GET: getDossierHandler } = await import('../src/app/api/admin/orders-dossier/route');
+    const { POST: postOrderHandler } = await import('../src/app/api/orders/route');
+    const { sanitizeOrderForRole } = await import('../src/lib/order-sanitizer');
+
+    // 1. /api/customers must never leak password / tempPassword fields
+    const custRes = await getCustomersHandler(
+      ctx.authRequest('http://localhost:3000/api/customers', 'GET', undefined, ctx.admin)
+    );
+    expect(custRes.status).toBe(200);
+    const custBody = await custRes.json();
+    for (const c of custBody.data || []) {
+      expect(c).not.toHaveProperty('password');
+      expect(c).not.toHaveProperty('tempPassword');
+    }
+
+    // 2. /api/admin/orders-dossier strictly blocks non-Admins (403)
+    const dossierForbidden = await getDossierHandler(
+      ctx.authRequest('http://localhost:3000/api/admin/orders-dossier?scope=completed', 'GET', undefined, ctx.sales)
+    );
+    expect(dossierForbidden.status).toBe(403);
+
+    const dossierOk = await getDossierHandler(
+      ctx.authRequest(`http://localhost:3000/api/admin/orders-dossier?id=${testOrder.id}`, 'GET', undefined, ctx.admin)
+    );
+    expect(dossierOk.status).toBe(200);
+    const dossierBody = await dossierOk.json();
+    expect(dossierBody.data?.[0]?.id).toBe(testOrder.id);
+    expect(dossierBody.data?.[0]).not.toHaveProperty('deliveryOtpHash');
+
+    // 3. POST /api/orders rejects advancePaid > totalAmount with 400
+    const overpayRes = await postOrderHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/orders',
+        'POST',
+        {
+          categoryId: testOrder.categoryId,
+          breedId: testOrder.breedId,
+          customerName: 'Overpay Test',
+          customerContact: '9999990001',
+          deliveryAddress: 'Test Address',
+          paymentMode: 'ADVANCE_COD',
+          totalAmount: 10000,
+          advancePaid: 15000,
+        },
+        ctx.sales
+      )
+    );
+    expect(overpayRes.status).toBe(400);
+
+    // 4. VENDOR sanitizer strictly strips customer totalAmount
+    const sanitizedVendor = sanitizeOrderForRole({ ...testOrder, totalAmount: 45000, advancePaid: 15000 }, 'VENDOR');
+    expect(sanitizedVendor.totalAmount).toBeUndefined();
+    expect(sanitizedVendor.advancePaid).toBeUndefined();
+  });
 });

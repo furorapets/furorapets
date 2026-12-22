@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
           savingsPercent,
           isOptimized,
           mimeType,
-          storage: 'CLOUDFLARE_R2',
+          storage: 'CLOUD_STORAGE',
         });
       } catch (r2Err: any) {
         console.warn('R2 upload failed, falling back to local disk:', r2Err);

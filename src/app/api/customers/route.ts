@@ -120,7 +120,7 @@ function collectEndToEndDocuments(ord: any): CollectedDocItem[] {
 
   // 6. Refund Proof
   if (ord.refundProofUrl) {
-    addItem({ stage: 'REFUND', label: 'Customer Refund Receipt', url: ord.refundProofUrl, visibility: 'ADMIN_ONLY', timestamp: ord.refundedAt });
+    addItem({ stage: 'REFUND', label: 'Customer Refund Payment Proof', url: ord.refundProofUrl, visibility: 'ADMIN_ONLY', timestamp: ord.refundedAt });
   }
 
   return items;
@@ -206,6 +206,20 @@ export async function GET(req: NextRequest) {
     const [customerUsers, allOrders, clinics] = await Promise.all([
       prisma.user.findMany({
         where: { role: 'CUSTOMER' },
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          name: true,
+          role: true,
+          phone: true,
+          address: true,
+          assignedHub: true,
+          staffDocs: true,
+          twoFactorEnabled: true,
+          createdAt: true,
+          updatedAt: true,
+        },
         orderBy: { createdAt: 'desc' },
       }),
       prisma.order.findMany({

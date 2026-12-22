@@ -754,7 +754,7 @@ export async function sendVendorPayoutSettledEmail(options: VendorPayoutSettledE
           </a>
           ${payoutProofUrl ? `
           <a href="${payoutProofUrl}" style="background: #047857; color: #ffffff; text-decoration: none; padding: 13px 24px; border-radius: 10px; font-weight: 800; font-size: 13px; display: inline-block; margin: 4px;">
-            View Payment Receipt &rarr;
+            View Payment Proof &rarr;
           </a>
           ` : ''}
         </div>

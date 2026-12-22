@@ -135,12 +135,26 @@ export default function DeliveryAgentStatementModal({
             <span className="font-bold text-slate-700 inline-flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-slate-500" /> Month Filter:
             </span>
-            <input
-              type="month"
-              value={selectedMonth === 'ALL' ? '' : selectedMonth}
+            <select
+              value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value || 'ALL')}
-              className="px-2.5 py-1 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-800"
-            />
+              aria-label="Filter delivery trips by month"
+              className="px-2.5 py-1 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-800 cursor-pointer"
+            >
+              <option value="ALL">Select Month (All)</option>
+              {Array.from({ length: 12 }, (_, idx) => {
+                const d = new Date();
+                d.setDate(1);
+                d.setMonth(d.getMonth() - idx);
+                const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                const lbl = d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+                return (
+                  <option key={val} value={val}>
+                    {lbl}
+                  </option>
+                );
+              })}
+            </select>
             <button
               type="button"
               onClick={() => setSelectedMonth('ALL')}

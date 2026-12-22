@@ -977,7 +977,7 @@ function VendorsContent() {
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search by kennel name, owner, phone, email, or KCI Reg #..."
+              placeholder="Search by kennel name, owner, phone, email, or AWBI Reg #..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
@@ -1819,7 +1819,7 @@ function VendorsContent() {
                       title={
                         reviewingCanApprove
                           ? 'Approve breeder account'
-                          : 'Locked until KCI/AWBI Reg #, Certificate, Govt ID, Trade License & Bank Proof are uploaded'
+                          : 'Locked until AWBI Reg #, Certificate, Govt ID & Bank Proof are uploaded'
                       }
                       className={`p-2.5 rounded-md border text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed ${
                         feedbackAction === 'APPROVE'

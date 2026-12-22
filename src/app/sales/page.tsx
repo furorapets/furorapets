@@ -147,6 +147,9 @@ function SalesCatalogContent() {
       const targetBookedId = bookingPet.id;
       const targetBookedCode = bookingPet.petId;
       setBookingPet(null);
+      setTotalAmount('');
+      setAdvancePaid('15000');
+      setPaymentMode('ADVANCE_COD');
       if (selectedPet && (selectedPet.id === targetBookedId || selectedPet.petId === targetBookedCode)) {
         setSelectedPet(null);
       }

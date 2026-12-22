@@ -513,7 +513,7 @@ export default function AdminOrderResolveModal({
               </div>
 
               <FileUploadField
-                label="Refund Receipt / Bank Proof (Optional)"
+                label="Refund Payment Proof (Optional)"
                 badge="Admin Proof"
                 badgeColor="bg-slate-100 text-slate-700"
                 description="Upload payment gateway or bank transfer screenshot/PDF"
