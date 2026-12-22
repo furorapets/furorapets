@@ -34,6 +34,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
+import { GOV_ID_OPTIONS, formatGovIdInput, validateGovId, type GovIdType } from '@/lib/gov-id-validation';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
@@ -627,6 +628,7 @@ function AgentOrderWorkflowContent() {
   const [medicalFailConfirmed, setMedicalFailConfirmed] = useState(false);
 
   // Stage 4: Customer Delivery Handover Form State - CLEAN BY DEFAULT
+  const [deliveryCustIdType, setDeliveryCustIdType] = useState<GovIdType>('AADHAAR');
   const [deliveryCustId, setDeliveryCustId] = useState('');
   const [deliveryOtp, setDeliveryOtp] = useState('');
   const [deliveryPhoto, setDeliveryPhoto] = useState('');
@@ -1224,7 +1226,12 @@ function AgentOrderWorkflowContent() {
       return;
     }
     if (!deliveryCustId.trim()) {
-      setDeliveryError('Recipient Government ID / verification detail is mandatory.');
+      setDeliveryError('Recipient Government ID number is mandatory.');
+      return;
+    }
+    const idCheck = validateGovId(deliveryCustIdType, deliveryCustId);
+    if (!idCheck.valid) {
+      setDeliveryError(idCheck.error || 'Please enter a valid Government ID number.');
       return;
     }
     if (!deliveryPhoto.trim()) {
@@ -1245,7 +1252,8 @@ function AgentOrderWorkflowContent() {
           orderId: selectedOrder.id,
           photo: deliveryPhoto,
           photoWithCustomer: deliveryPhoto,
-          customerIdCaptured: deliveryCustId.trim(),
+          customerIdCaptured: idCheck.normalized,
+          govIdType: deliveryCustIdType,
           signedDeliveryReport: deliverySignature,
           customerAcknowledgement: deliveryAck.trim() || 'Customer verified companion and completed handover.',
           deliveryOtp: deliveryOtp.trim(),
@@ -2599,18 +2607,78 @@ function AgentOrderWorkflowContent() {
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                        Recipient Government ID Number *
-                      </label>
-                      <input
-                        type="text"
-                        value={deliveryCustId}
-                        onChange={(e) => setDeliveryCustId(e.target.value)}
-                        placeholder="e.g. Aadhaar / PAN Last 4 or DL Ref"
-                        className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900"
-                        required
-                      />
+                    <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                          ID Type *
+                        </label>
+                        <select
+                          value={deliveryCustIdType}
+                          onChange={(e) => {
+                            const nextType = e.target.value as GovIdType;
+                            setDeliveryCustIdType(nextType);
+                            setDeliveryCustId('');
+                            if (deliveryError) setDeliveryError('');
+                          }}
+                          className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-semibold text-slate-800 focus:outline-none focus:border-slate-900"
+                        >
+                          {GOV_ID_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        {(() => {
+                          const opt = GOV_ID_OPTIONS.find((o) => o.value === deliveryCustIdType) || GOV_ID_OPTIONS[0];
+                          const aadhaarDigits = deliveryCustId.replace(/\D/g, '');
+                          const liveCheck = deliveryCustId.trim() ? validateGovId(deliveryCustIdType, deliveryCustId) : null;
+                          return (
+                            <>
+                              <div className="flex items-center justify-between mb-1">
+                                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                  Recipient Government ID Number *
+                                </label>
+                                {deliveryCustIdType === 'AADHAAR' && (
+                                  <span className="text-[10px] font-mono text-slate-400">{aadhaarDigits.length}/12 digits</span>
+                                )}
+                              </div>
+                              <input
+                                type="text"
+                                inputMode={deliveryCustIdType === 'AADHAAR' ? 'numeric' : 'text'}
+                                maxLength={opt.maxLength}
+                                value={deliveryCustId}
+                                onChange={(e) => {
+                                  setDeliveryCustId(formatGovIdInput(deliveryCustIdType, e.target.value));
+                                  if (deliveryError) setDeliveryError('');
+                                }}
+                                placeholder={opt.placeholder}
+                                className={`w-full border rounded-md p-2.5 text-xs font-mono font-bold text-slate-800 focus:outline-none bg-white ${
+                                  liveCheck && !liveCheck.valid
+                                    ? 'border-rose-400 focus:border-rose-600'
+                                    : liveCheck?.valid
+                                    ? 'border-emerald-400 focus:border-emerald-600'
+                                    : 'border-slate-200 focus:border-slate-900'
+                                }`}
+                                required
+                              />
+                              {liveCheck ? (
+                                liveCheck.valid ? (
+                                  <p className="text-[10px] text-emerald-700 font-semibold mt-1">
+                                    ✓ Verified format · Saved as {liveCheck.maskedForStorage}
+                                  </p>
+                                ) : (
+                                  <p className="text-[10px] text-rose-700 font-semibold mt-1">{liveCheck.error}</p>
+                                )
+                              ) : (
+                                <p className="text-[10px] text-slate-400 mt-1">{opt.helper}</p>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
                     </div>
                   </div>
 

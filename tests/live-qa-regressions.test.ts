@@ -10,6 +10,7 @@ import { PUT as putMedicalHandler } from '../src/app/api/medical/route';
 import { PUT as putOrderHandler, DELETE as deleteOrderHandler } from '../src/app/api/orders/[id]/route';
 import { POST as postOrderHandler } from '../src/app/api/orders/route';
 import { PUT as putPetHandler, DELETE as deletePetHandler } from '../src/app/api/pets/[id]/route';
+import { validateGovId, isValidVerhoeff } from '../src/lib/gov-id-validation';
 import { DELETE as deleteUserHandler } from '../src/app/api/users/[id]/route';
 import { checkRateLimit, resetRateLimit } from '../src/lib/rate-limiter';
 import { TestSuiteContext } from './helpers/test-fixtures';
@@ -699,5 +700,41 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       { params: { id: editablePet.id } }
     );
     expect(lockedEditRes.status).toBe(403);
+  });
+
+  it('Aadhaar Verhoeff & Government ID validation: rejects 16-digit/leading-0/bad-checksum Aadhaar and masks valid Aadhaar', () => {
+    // User screenshot value (16 digits) must be rejected
+    expect(validateGovId('AADHAAR', '8975478907543680').valid).toBe(false);
+    expect(validateGovId('AADHAAR', '8975478907543680').error).toContain('12 digits');
+
+    // Leading 0 or 1 must be rejected even if 12 digits
+    expect(validateGovId('AADHAAR', '123456789012').valid).toBe(false);
+    expect(validateGovId('AADHAAR', '012345678901').valid).toBe(false);
+
+    // Find valid Verhoeff check digit deterministically for synthetic prefix 23456789012
+    const prefix = '23456789012';
+    let validDigit = -1;
+    for (let d = 0; d <= 9; d++) {
+      if (isValidVerhoeff(`${prefix}${d}`)) {
+        validDigit = d;
+        break;
+      }
+    }
+    expect(validDigit).toBeGreaterThanOrEqual(0);
+    const syntheticAadhaar = `${prefix}${validDigit}`;
+    const badAadhaar = `${prefix}${(validDigit + 1) % 10}`;
+
+    expect(validateGovId('AADHAAR', badAadhaar).valid).toBe(false);
+    expect(validateGovId('AADHAAR', badAadhaar).error).toContain('checksum');
+
+    const okAadhaar = validateGovId('AADHAAR', syntheticAadhaar);
+    expect(okAadhaar.valid).toBe(true);
+    expect(okAadhaar.maskedForStorage).toBe(`Aadhaar: XXXX XXXX ${syntheticAadhaar.slice(-4)}`);
+
+    // PAN / Voter ID / Passport format checks
+    expect(validateGovId('PAN', 'ABCDE1234F').valid).toBe(true);
+    expect(validateGovId('PAN', '12345').valid).toBe(false);
+    expect(validateGovId('VOTER_ID', 'ABC1234567').valid).toBe(true);
+    expect(validateGovId('PASSPORT', 'K1234567').valid).toBe(true);
   });
 });

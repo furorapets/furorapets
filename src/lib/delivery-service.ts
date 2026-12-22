@@ -7,6 +7,7 @@ import { verifyPassword } from './password';
 import { checkRateLimit, resetRateLimit } from './rate-limiter';
 import { generatePetCertificate } from './certificate-service';
 import { validateOrderTransition, mapOrderStatusToPetStatus } from './state-machine';
+import { validateGovId, type GovIdType } from './gov-id-validation';
 import { OrderStatus } from '@/types';
 
 export interface SubmitDeliveryInput {
@@ -16,6 +17,7 @@ export interface SubmitDeliveryInput {
   video?: string | null;
   photoWithCustomer?: string | null;
   customerIdCaptured: string;
+  govIdType?: GovIdType;
   signedDeliveryReport: string;
   customerAcknowledgement: string;
   deliveryOtp: string;
@@ -49,6 +51,18 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
     throw new Error(
       'Mandatory delivery fields required: customer handover photo, customer ID captured, signed customer handover document, and customer acknowledgement'
     );
+  }
+
+  // Validate & mask Government ID (Aadhaar Verhoeff checksum + UIDAI-safe masking; rejects bare invalid digit strings)
+  let storedCustomerId = String(input.customerIdCaptured).trim();
+  if (input.govIdType) {
+    const idCheck = validateGovId(input.govIdType, storedCustomerId);
+    if (!idCheck.valid) {
+      throw new Error(idCheck.error || 'Invalid Government ID number.');
+    }
+    storedCustomerId = idCheck.maskedForStorage;
+  } else if (/^\d{13,20}$/.test(storedCustomerId.replace(/\s+/g, ''))) {
+    throw new Error('Invalid Government ID number — Aadhaar must be exactly 12 digits.');
   }
 
   // Enforce verified Email OTP (sent to both Customer and Admin fallback)
@@ -108,7 +122,7 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
         photo: input.photo,
         video: input.video || null,
         photoWithCustomer: input.photoWithCustomer || null,
-        customerIdCaptured: input.customerIdCaptured,
+        customerIdCaptured: storedCustomerId,
         signedDeliveryReport: input.signedDeliveryReport,
         customerAcknowledgement: input.customerAcknowledgement,
         status: 'DELIVERY COMPLETED',
