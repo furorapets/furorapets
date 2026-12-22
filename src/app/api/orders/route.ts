@@ -218,7 +218,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Only Admin can assign breeders, procurement payouts, or delivery agents during order creation
-    if ((body.vendorId || body.procurementCost || body.agentId) && !isAdmin) {
+    const hasProcCostInput =
+      body.procurementCost !== undefined && body.procurementCost !== null && body.procurementCost !== '';
+    if ((body.vendorId || hasProcCostInput || body.agentId) && !isAdmin) {
       return NextResponse.json(
         { error: 'Only Furora Admins can assign Breeders, payouts, or Delivery Agents.' },
         { status: 403 }

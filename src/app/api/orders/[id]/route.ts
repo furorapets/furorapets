@@ -815,12 +815,64 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
           { status: 403 }
         );
       }
-      const updated = await linkPetToOrder(
+      if (body.procurementCost !== undefined && user.role !== 'ADMIN') {
+        return NextResponse.json(
+          { error: 'Only Admin can quote or update pet procurement price' },
+          { status: 403 }
+        );
+      }
+      let parsedQuoteOnLink: number | null | undefined = undefined;
+      if (user.role === 'ADMIN' && body.procurementCost !== undefined) {
+        if (body.procurementCost === '' || body.procurementCost === null) {
+          parsedQuoteOnLink = null;
+        } else {
+          const parsed = Number(body.procurementCost);
+          if (!Number.isFinite(parsed) || parsed < 0) {
+            return NextResponse.json(
+              { error: 'Please enter a valid non-negative procurement amount.' },
+              { status: 400 }
+            );
+          }
+          parsedQuoteOnLink = parsed;
+        }
+      }
+      let updated = await linkPetToOrder(
         existingOrder.id,
         petId,
         user.id,
         Boolean(isMedicalReassignment)
       );
+      if (user.role === 'ADMIN' && parsedQuoteOnLink !== undefined) {
+        updated = await prisma.order.update({
+          where: { id: existingOrder.id },
+          data: {
+            procurementCost: parsedQuoteOnLink,
+            ...(parsedQuoteOnLink !== null &&
+            (!updated.vendorPayoutStatus || updated.vendorPayoutStatus === 'UNASSIGNED')
+              ? { vendorPayoutStatus: 'PENDING_PICKUP' }
+              : {}),
+          },
+          include: {
+            pet: true,
+            vendor: { select: { id: true, name: true, email: true, phone: true, address: true } },
+            category: true,
+            breed: true,
+          },
+        });
+        await logAudit({
+          orderId: existingOrder.id,
+          userId: user.id,
+          action: 'ORDER_PROCUREMENT_PRICE_QUOTED',
+          fromState: existingOrder.procurementCost != null ? String(existingOrder.procurementCost) : null,
+          toState: parsedQuoteOnLink != null ? String(parsedQuoteOnLink) : null,
+          metadata: {
+            orderId: existingOrder.orderId,
+            petId: updated.pet?.petId || petId,
+            vendorId: updated.vendorId,
+            procurementCost: parsedQuoteOnLink,
+          },
+        });
+      }
       return NextResponse.json({
         success: true,
         data: sanitizeOrderForRole(updated, user.role),
@@ -1208,6 +1260,27 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       (updated.customer?.email && !updated.customer.email.endsWith('@customer.furora.in')
         ? updated.customer.email
         : null);
+
+    // Audit standalone Admin procurement quote updates
+    if (
+      user.role === 'ADMIN' &&
+      body.procurementCost !== undefined &&
+      updateData.procurementCost !== existingOrder.procurementCost
+    ) {
+      await logAudit({
+        orderId: existingOrder.id,
+        userId: user.id,
+        action: 'ORDER_PROCUREMENT_PRICE_QUOTED',
+        fromState: existingOrder.procurementCost != null ? String(existingOrder.procurementCost) : null,
+        toState: updateData.procurementCost != null ? String(updateData.procurementCost) : null,
+        metadata: {
+          orderId: existingOrder.orderId,
+          petId: updated.pet?.petId || null,
+          vendorId: updated.vendorId,
+          procurementCost: updateData.procurementCost,
+        },
+      });
+    }
 
     // 1. Vendor change notifications: recall old vendor (if changed) & email new vendor + admin
     if (vendorId !== undefined && updated.vendorId !== existingOrder.vendorId) {

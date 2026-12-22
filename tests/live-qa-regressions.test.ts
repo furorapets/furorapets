@@ -8,6 +8,7 @@ import { POST as sendDeliveryOtpHandler } from '../src/app/api/delivery/send-otp
 import { PUT as putInspectionHandler } from '../src/app/api/inspection/route';
 import { PUT as putMedicalHandler } from '../src/app/api/medical/route';
 import { PUT as putOrderHandler, DELETE as deleteOrderHandler } from '../src/app/api/orders/[id]/route';
+import { POST as postOrderHandler } from '../src/app/api/orders/route';
 import { DELETE as deletePetHandler } from '../src/app/api/pets/[id]/route';
 import { DELETE as deleteUserHandler } from '../src/app/api/users/[id]/route';
 import { checkRateLimit, resetRateLimit } from '../src/lib/rate-limiter';
@@ -512,5 +513,114 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
     expect(await prisma.order.findUnique({ where: { id: disposableOrder.id } })).toBeNull();
     const releasedPet = await prisma.pet.findUnique({ where: { id: disposablePet.id } });
     expect(releasedPet?.status).toBe('AVAILABLE');
+  });
+
+  it('Admin-only breeder price quoting: supports quote on pet allocation and standalone edits while blocking non-admins', async () => {
+    const vendorPet = await ctx.createTestPet({
+      createdById: ctx.vendor1.id,
+      vendorId: ctx.vendor1.id,
+      inventoryOwner: 'VENDOR',
+      sex: 'FEMALE',
+      colour: 'Cream',
+    });
+
+    // Non-admin (SALES) cannot pass procurementCost: 0 on POST /api/orders
+    const salesCreateQuoteRes = await postOrderHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/orders',
+        'POST',
+        {
+          customerName: 'Quote Guard Buyer',
+          customerContact: '9000012345',
+          deliveryAddress: 'Chennai',
+          categoryId: ctx.category.id,
+          breedId: ctx.breed.id,
+          procurementCost: 0,
+        },
+        ctx.sales
+      )
+    );
+    expect(salesCreateQuoteRes.status).toBe(403);
+
+    const ord = await createOrder({
+      customerId: ctx.customer1.id,
+      customerName: 'Pet Quote Buyer',
+      customerContact: '9000012346',
+      deliveryAddress: 'Chennai',
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
+      productOrPackage: 'Standard Package',
+    });
+    ctx.trackOrder(ord.id);
+
+    // Non-admin (VENDOR) cannot set procurementCost when linking or updating
+    await prisma.order.update({ where: { id: ord.id }, data: { vendorId: ctx.vendor1.id, status: 'VENDOR_ACCEPTED' } });
+    const vendorQuoteLinkRes = await putOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${ord.id}`,
+        'PUT',
+        { petId: vendorPet.id, procurementCost: 12000 },
+        ctx.vendor1
+      ),
+      { params: { id: ord.id } }
+    );
+    expect(vendorQuoteLinkRes.status).toBe(403);
+
+    // Reset order back to clean ORDER_RECEIVED so Admin allocates pet + quotes price in 1 step
+    await prisma.order.update({
+      where: { id: ord.id },
+      data: { vendorId: null, vendorAccepted: null, status: 'ORDER_RECEIVED' },
+    });
+
+    const adminAllocQuoteRes = await putOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${ord.id}`,
+        'PUT',
+        { petId: vendorPet.id, procurementCost: 8500 },
+        ctx.admin
+      ),
+      { params: { id: ord.id } }
+    );
+    const adminAllocQuoteJson = await adminAllocQuoteRes.json();
+    expect(adminAllocQuoteRes.status).toBe(200);
+    expect(adminAllocQuoteJson.data.status).toBe('PET_ASSIGNED');
+    expect(adminAllocQuoteJson.data.vendorId).toBe(ctx.vendor1.id);
+    expect(adminAllocQuoteJson.data.procurementCost).toBe(8500);
+    expect(adminAllocQuoteJson.data.vendorPayoutStatus).toBe('PENDING_PICKUP');
+
+    // Non-admin (SALES) cannot update quote standalone
+    const salesEditQuoteRes = await putOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${ord.id}`,
+        'PUT',
+        { procurementCost: 5000 },
+        ctx.sales
+      ),
+      { params: { id: ord.id } }
+    );
+    expect(salesEditQuoteRes.status).toBe(403);
+
+    // Admin updates quote standalone & audit trail records both quotes
+    const adminEditQuoteRes = await putOrderHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/orders/${ord.id}`,
+        'PUT',
+        { procurementCost: 9200 },
+        ctx.admin
+      ),
+      { params: { id: ord.id } }
+    );
+    const adminEditQuoteJson = await adminEditQuoteRes.json();
+    expect(adminEditQuoteRes.status).toBe(200);
+    expect(adminEditQuoteJson.data.procurementCost).toBe(9200);
+
+    const quoteAudits = await prisma.auditLog.findMany({
+      where: { orderId: ord.id, action: 'ORDER_PROCUREMENT_PRICE_QUOTED' },
+      orderBy: { timestamp: 'asc' },
+    });
+    expect(quoteAudits).toHaveLength(2);
+    expect(quoteAudits[0].toState).toBe('8500');
+    expect(quoteAudits[1].fromState).toBe('8500');
+    expect(quoteAudits[1].toState).toBe('9200');
   });
 });

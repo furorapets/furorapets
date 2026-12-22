@@ -140,9 +140,16 @@ function OrdersContent() {
   const [allocatingOrder, setAllocatingOrder] = useState<any | null>(null);
   const [availablePetsForAllocation, setAvailablePetsForAllocation] = useState<any[]>([]);
   const [selectedPetToAllocate, setSelectedPetToAllocate] = useState('');
+  const [allocateQuotedPrice, setAllocateQuotedPrice] = useState('');
   const [loadingAvailablePets, setLoadingAvailablePets] = useState(false);
   const [allocateSubmitting, setAllocateSubmitting] = useState(false);
   const [allocateError, setAllocateError] = useState('');
+
+  // Standalone Admin Quote / Edit Breeder Price Modal
+  const [quotingOrder, setQuotingOrder] = useState<any | null>(null);
+  const [quoteModalInput, setQuoteModalInput] = useState('');
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+  const [quoteError, setQuoteError] = useState('');
 
   // Create Order Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -183,7 +190,8 @@ function OrdersContent() {
         resolvingOrder ||
         revertingOrder ||
         inspectingAgent ||
-        deletingOrder
+        deletingOrder ||
+        quotingOrder
     )
   );
 
@@ -370,6 +378,10 @@ function OrdersContent() {
 
       if (createSelectedPetId) {
         payload.petId = createSelectedPetId;
+        const selectedStockPet = createAvailablePets.find((p) => p.id === createSelectedPetId);
+        if (selectedStockPet?.vendorId && createProcurementCost.trim() !== '') {
+          payload.procurementCost = Number(createProcurementCost);
+        }
       }
       if (createVetClinicName.trim()) {
         payload.vetClinicName = createVetClinicName.trim();
@@ -400,6 +412,7 @@ function OrdersContent() {
       }
 
       setIsCreateModalOpen(false);
+      setCreateProcurementCost('');
       await loadData();
     } catch (err: any) {
       setCreateError(err.message);
@@ -497,6 +510,7 @@ function OrdersContent() {
   const openAllocateModal = async (order: any) => {
     setAllocatingOrder(order);
     setSelectedPetToAllocate('');
+    setAllocateQuotedPrice(order.procurementCost ? String(order.procurementCost) : '');
     setAllocateError('');
     setLoadingAvailablePets(true);
 
@@ -525,11 +539,20 @@ function OrdersContent() {
     setAllocateError('');
 
     try {
+      const selectedPet = availablePetsForAllocation.find((p) => p.id === selectedPetToAllocate);
+      const isVendorPet = Boolean(selectedPet?.vendorId || allocatingOrder?.vendorId);
+      const parsedQuote =
+        isVendorPet && allocateQuotedPrice.trim() !== '' ? Number(allocateQuotedPrice) : undefined;
+      if (parsedQuote !== undefined && (!Number.isFinite(parsedQuote) || parsedQuote < 0)) {
+        throw new Error('Please enter a valid non-negative quote amount.');
+      }
+
       const res = await fetch(`/api/orders/${allocatingOrder.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           petId: selectedPetToAllocate,
+          ...(parsedQuote !== undefined ? { procurementCost: parsedQuote } : {}),
         }),
       });
 
@@ -537,11 +560,54 @@ function OrdersContent() {
       if (!res.ok) throw new Error(data.error || 'Failed to allocate pet to order');
 
       setAllocatingOrder(null);
+      setAllocateQuotedPrice('');
       await loadData();
     } catch (err: any) {
       setAllocateError(err.message);
     } finally {
       setAllocateSubmitting(false);
+    }
+  };
+
+  const openQuoteModal = (order: any) => {
+    setQuotingOrder(order);
+    setQuoteModalInput(
+      order.procurementCost !== null && order.procurementCost !== undefined
+        ? String(order.procurementCost)
+        : ''
+    );
+    setQuoteError('');
+  };
+
+  const handleSaveQuote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quotingOrder) return;
+    setQuoteSubmitting(true);
+    setQuoteError('');
+    try {
+      const trimmed = quoteModalInput.trim();
+      const value = trimmed === '' ? null : Number(trimmed);
+      if (value !== null && (!Number.isFinite(value) || value < 0)) {
+        throw new Error('Please enter a valid non-negative quote amount.');
+      }
+      const res = await fetch(`/api/orders/${quotingOrder.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ procurementCost: value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save breeder price quote');
+
+      if (inspectingOrderDossier?.id === quotingOrder.id && data.data) {
+        setInspectingOrderDossier(data.data);
+      }
+      setQuotingOrder(null);
+      setQuoteModalInput('');
+      await loadData();
+    } catch (err: any) {
+      setQuoteError(err.message || 'Could not update quote.');
+    } finally {
+      setQuoteSubmitting(false);
     }
   };
 
@@ -1236,9 +1302,29 @@ function OrdersContent() {
                           <span className="text-[11px] text-slate-400 italic">Unassigned</span>
                         )}
                         {o.procurementCost ? (
-                          <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
-                            Quote: ₹{Number(o.procurementCost).toLocaleString('en-IN')}
-                          </span>
+                          o.vendorId && o.vendorPayoutStatus !== 'SETTLED' && o.status !== 'CANCELLED_REFUNDED' ? (
+                            <button
+                              type="button"
+                              onClick={() => openQuoteModal(o)}
+                              className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-semibold block mt-0.5 cursor-pointer text-left"
+                              title="Edit Admin-quoted breeder price"
+                            >
+                              Quote: ₹{Number(o.procurementCost).toLocaleString('en-IN')}
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
+                              Quote: ₹{Number(o.procurementCost).toLocaleString('en-IN')}
+                            </span>
+                          )
+                        ) : o.vendorId && o.status !== 'CANCELLED_REFUNDED' ? (
+                          <button
+                            type="button"
+                            onClick={() => openQuoteModal(o)}
+                            className="text-[10px] text-amber-700 hover:text-amber-900 font-bold hover:underline block mt-0.5 cursor-pointer text-left"
+                            title="Quote procurement price for this breeder pet order"
+                          >
+                            + Quote Price
+                          </button>
                         ) : null}
                       </td>
 
@@ -1308,6 +1394,15 @@ function OrdersContent() {
                                       label: 'Allocate In-Stock Pet',
                                       icon: <Layers className="w-3.5 h-3.5 text-slate-700" />,
                                       onClick: () => openAllocateModal(o),
+                                    },
+                                  ]
+                                : []),
+                              ...(o.vendorId && o.vendorPayoutStatus !== 'SETTLED' && o.status !== 'CANCELLED_REFUNDED'
+                                ? [
+                                    {
+                                      label: o.procurementCost ? 'Edit Breeder Quote' : 'Quote Breeder Price',
+                                      icon: <DollarSign className="w-3.5 h-3.5 text-emerald-700" />,
+                                      onClick: () => openQuoteModal(o),
                                     },
                                   ]
                                 : []),
@@ -1491,6 +1586,33 @@ function OrdersContent() {
                 </div>
               )}
 
+              {availablePetsForAllocation.length > 0 &&
+                Boolean(
+                  availablePetsForAllocation.find((p) => p.id === selectedPetToAllocate)?.vendorId ||
+                    allocatingOrder?.vendorId
+                ) && (
+                  <div className="p-3 rounded-md bg-slate-50 border border-slate-200 space-y-1.5">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      Quoted Purchase Price for Breeder (₹)
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={allocateQuotedPrice}
+                        onChange={(e) => setAllocateQuotedPrice(e.target.value)}
+                        placeholder="e.g. 25000 (optional now — Admin can quote/edit anytime)"
+                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-md text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
+                      />
+                    </div>
+                    <p className="text-[10px] text-slate-500">
+                      Only Furora Admin can quote or update this breeder payout price. Breeders add pets without prices.
+                    </p>
+                  </div>
+                )}
+
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -1515,6 +1637,86 @@ function OrdersContent() {
                     )}
                   </button>
                 )}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* STANDALONE ADMIN QUOTE / EDIT BREEDER PRICE MODAL */}
+      {quotingOrder && (
+        <div
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4 modal-backdrop"
+          onClick={() => setQuotingOrder(null)}
+        >
+          <div
+            className="card-clean max-w-md w-full p-5 space-y-4 rounded-md bg-white border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  {quotingOrder.procurementCost ? 'Edit Breeder Price Quote' : 'Quote Breeder Price'}
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Order <span className="font-mono font-bold text-slate-800">{quotingOrder.orderId}</span>
+                  {quotingOrder.pet?.petId ? ` · ${quotingOrder.pet.petId}` : ''}
+                  {quotingOrder.vendor?.name ? ` · ${quotingOrder.vendor.name}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuotingOrder(null)}
+                className="w-7 h-7 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {quoteError && (
+              <div className="p-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {quoteError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveQuote} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Agreed Purchase Price for Pet (₹)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    autoFocus
+                    value={quoteModalInput}
+                    onChange={(e) => setQuoteModalInput(e.target.value)}
+                    placeholder="e.g. 18000"
+                    className="w-full pl-7 pr-3 py-2.5 border border-slate-200 rounded-md text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
+                  />
+                </div>
+                <p className="text-[10px] text-slate-500 mt-1.5">
+                  Only Furora Admin can quote or modify breeder purchase pricing. This updates the breeder&apos;s order payout ledger immediately.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setQuotingOrder(null)}
+                  className="px-3.5 py-1.5 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={quoteSubmitting}
+                  className="px-4 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
+                >
+                  {quoteSubmitting ? 'Saving...' : 'Save Quoted Price'}
+                </button>
               </div>
             </form>
           </div>
@@ -1610,6 +1812,25 @@ function OrdersContent() {
                   noneSubtext="Create order without pet; dispatch to certified vendor kennel or allocate from stock later."
                   breedName={availableBreeds.find((b) => b.id === createBreedId)?.name}
                 />
+                {createSelectedPetId && createAvailablePets.find((p) => p.id === createSelectedPetId)?.vendorId && (
+                  <div className="mt-2.5 p-3 rounded-md bg-slate-50 border border-slate-200 space-y-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                      Quoted Breeder Purchase Price (₹) — Optional
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={createProcurementCost}
+                        onChange={(e) => setCreateProcurementCost(e.target.value)}
+                        placeholder="e.g. 18000 (Admin-only breeder quote)"
+                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-md text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Package & Payment */}
@@ -2656,13 +2877,26 @@ function OrdersContent() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-slate-700 text-xs">
                     <div className="space-y-2">
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-center gap-2">
                         <span className="text-slate-500 font-semibold">Agreed Procurement Cost:</span>
-                        <span className="font-extrabold text-slate-900 text-sm">
-                          {inspectingOrderDossier.procurementCost
-                            ? `₹${inspectingOrderDossier.procurementCost.toLocaleString('en-IN')}`
-                            : 'Pending Admin Quote'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-slate-900 text-sm">
+                            {inspectingOrderDossier.procurementCost
+                              ? `₹${inspectingOrderDossier.procurementCost.toLocaleString('en-IN')}`
+                              : 'Pending Admin Quote'}
+                          </span>
+                          {inspectingOrderDossier.vendorId &&
+                            inspectingOrderDossier.vendorPayoutStatus !== 'SETTLED' &&
+                            inspectingOrderDossier.status !== 'CANCELLED_REFUNDED' && (
+                              <button
+                                type="button"
+                                onClick={() => openQuoteModal(inspectingOrderDossier)}
+                                className="px-2 py-0.5 rounded text-[10px] font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
+                              >
+                                {inspectingOrderDossier.procurementCost ? 'Edit Quote' : 'Quote Price'}
+                              </button>
+                            )}
+                        </div>
                       </div>
 
                       {inspectingOrderDossier.vendorPayoutRef && (
