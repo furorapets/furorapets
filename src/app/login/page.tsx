@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import ChangePasswordModal from '@/components/ChangePasswordModal';
-import { clearCachedSession } from '@/context/session-context';
+import { clearCachedSession, broadcastAuthChange } from '@/context/session-context';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -82,6 +82,7 @@ export default function LoginPage() {
 
       if (data.success) {
         clearCachedSession();
+        broadcastAuthChange(data.user || null);
         // Full navigation ensures all React session contexts, headers, and cookies re-initialize cleanly
         window.location.href = data.redirectTo || '/admin';
       } else {
@@ -123,6 +124,7 @@ export default function LoginPage() {
       const data = await res.json();
       if (data.success) {
         clearCachedSession();
+        broadcastAuthChange(data.user || null);
         window.location.href = data.redirectTo || '/admin';
       } else {
         setErrorMessage(data.error || 'Verification code invalid or expired.');

@@ -65,7 +65,7 @@ function VendorsContent() {
   const searchParams = useSearchParams();
   const queryParam = searchParams.get('q') || '';
 
-  const { currentUser } = useSession();
+  const { currentUser, refreshSession } = useSession();
   const [vendors, setVendors] = useState<any[]>([]);
   const [allCategories, setAllCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -502,7 +502,15 @@ function VendorsContent() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to update vendor status');
+      if (!res.ok) {
+        if (res.status === 403) {
+          await refreshSession();
+          throw new Error(
+            'Your active browser session switched to a non-Admin account (for example in another tab). Sign in as Admin again to verify breeders.'
+          );
+        }
+        throw new Error(data.error || 'Failed to update vendor status');
+      }
 
       setReviewSuccess(data.message || 'Breeder / Seller verification status updated successfully.');
       setTimeout(() => {
@@ -1364,7 +1372,7 @@ function VendorsContent() {
                   <div className="mt-0.5">{getStatusBadge(reviewingVendor.onboardingStatus)}</div>
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block text-right">KCI / AWBI Reg</span>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block text-right">AWBI Reg</span>
                   <span className="font-mono text-xs font-bold text-slate-800">
                     {reviewingVendor.kennelRegNumber || (reviewingVendor.onboardingStatus === 'DRAFT' ? 'Awaiting Wizard' : 'N/A')}
                   </span>

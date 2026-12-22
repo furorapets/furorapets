@@ -8,16 +8,22 @@ export async function GET(req: NextRequest) {
     const currentUser = await getCurrentUser(req, { includeDocs: true });
     
     if (!currentUser) {
-      return NextResponse.json({
-        success: true,
-        user: null,
-      });
+      return NextResponse.json(
+        {
+          success: true,
+          user: null,
+        },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
     }
 
-    return NextResponse.json({
-      success: true,
-      user: currentUser,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        user: currentUser,
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error: any) {
     console.error('Auth /me error:', error);
     return NextResponse.json({
