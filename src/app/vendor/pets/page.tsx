@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import { Plus, ShieldAlert, X, Sparkles, Clock, AlertCircle, XCircle, ArrowRight, Image as ImageIcon, QrCode, Eye, ExternalLink, Copy, Check } from 'lucide-react';
+import { Plus, ShieldAlert, X, Sparkles, Clock, AlertCircle, XCircle, ArrowRight, Image as ImageIcon, QrCode, Eye, ExternalLink, Copy, Check, Edit2, Lock } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import PetMediaUpload from '@/components/media/PetMediaUpload';
 import LineageProvenanceUpload from '@/components/media/LineageProvenanceUpload';
@@ -46,6 +46,19 @@ function getSpeciesRegistrationConfig(categoryName?: string) {
   };
 }
 
+function parseStringArray(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.filter(Boolean).map(String);
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(Boolean).map(String) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 function formatBreederPetStatus(status: string): string {
   if (['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(status)) {
     return 'MEDICAL_APPROVED';
@@ -62,8 +75,11 @@ export default function VendorPetsPage() {
   const [selectedPet, setSelectedPet] = useState<any | null>(null);
   const [copiedId, setCopiedId] = useState(false);
 
-  // New Pet modal
+  // Create / Edit Pet modal
   const [creatingPet, setCreatingPet] = useState(false);
+  const [editingPet, setEditingPet] = useState<any | null>(null);
+  const [savingPet, setSavingPet] = useState(false);
+  const [petFormError, setPetFormError] = useState('');
   const [newCatId, setNewCatId] = useState('');
   const [newBreedId, setNewBreedId] = useState('');
   const selectedCatRef = useRef('');
@@ -139,56 +155,114 @@ export default function VendorPetsPage() {
     else setNewBreedId('');
   };
 
-  const handleCreatePet = async (e: React.FormEvent) => {
+  const openCreatePetModal = () => {
+    setEditingPet(null);
+    setPetFormError('');
+    if (categories.length > 0) {
+      const defaultCat = categories[0];
+      setNewCatId(defaultCat.id);
+      const activeBreeds = defaultCat.breeds?.filter((b: any) => b.active) || [];
+      setBreeds(activeBreeds);
+      setNewBreedId(activeBreeds[0]?.id || '');
+    } else {
+      setNewCatId('');
+      setBreeds([]);
+      setNewBreedId('');
+    }
+    setNewDob('2026-07-01');
+    setNewSex('Female');
+    setNewColour('White & Grey');
+    setNewMicrochipNumber('');
+    setNewOtherDetails('');
+    setNewPhotos([]);
+    setNewVideos([]);
+    setNewFatherName('');
+    setNewFatherPhoto('');
+    setNewFatherDocs([]);
+    setNewMotherName('');
+    setNewMotherPhoto('');
+    setNewMotherDocs([]);
+    setNewKci(false);
+    setNewKciDocs([]);
+    setCreatingPet(true);
+  };
+
+  const openEditPetModal = (pet: any) => {
+    if (!pet || pet.status !== 'AVAILABLE') return;
+    setSelectedPet(null);
+    setEditingPet(pet);
+    setPetFormError('');
+    const catId = pet.categoryId || pet.category?.id || '';
+    const catObj = categories.find((c) => c.id === catId);
+    const activeBreeds = catObj?.breeds?.filter((b: any) => b.active) || [];
+    setNewCatId(catId);
+    setBreeds(activeBreeds);
+    setNewBreedId(pet.breedId || pet.breed?.id || activeBreeds[0]?.id || '');
+    setNewDob(pet.dob ? new Date(pet.dob).toISOString().split('T')[0] : '2026-07-01');
+    setNewSex(pet.sex || 'Female');
+    setNewColour(pet.colour || '');
+    setNewMicrochipNumber(pet.microchipNumber || '');
+    setNewOtherDetails(pet.otherDetails || '');
+    setNewPhotos(parseStringArray(pet.photos));
+    setNewVideos(parseStringArray(pet.videos));
+    setNewFatherName(pet.fatherName || '');
+    setNewFatherPhoto(pet.fatherPhoto || '');
+    setNewFatherDocs(parseStringArray(pet.fatherDocs));
+    setNewMotherName(pet.motherName || '');
+    setNewMotherPhoto(pet.motherPhoto || '');
+    setNewMotherDocs(parseStringArray(pet.motherDocs));
+    setNewKci(Boolean(pet.kciRegistered));
+    setNewKciDocs(parseStringArray(pet.kciDocuments));
+    setCreatingPet(true);
+  };
+
+  const handleSavePet = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPetFormError('');
     if (!newCatId || !newBreedId) {
-      alert('Please select category and breed');
+      setPetFormError('Please select a category and breed.');
       return;
     }
+    setSavingPet(true);
     try {
-      const res = await fetch('/api/pets', {
-        method: 'POST',
+      const payload = {
+        categoryId: newCatId,
+        breedId: newBreedId,
+        dob: newDob,
+        sex: newSex,
+        colour: newColour.trim(),
+        microchipNumber: newMicrochipNumber ? newMicrochipNumber.trim().toUpperCase() : null,
+        otherDetails: newOtherDetails || '',
+        fatherName: newFatherName || null,
+        fatherPhoto: newFatherPhoto || null,
+        fatherDocs: newFatherDocs,
+        motherName: newMotherName || null,
+        motherPhoto: newMotherPhoto || null,
+        motherDocs: newMotherDocs,
+        kciRegistered: newKci,
+        kciDocuments: newKciDocs,
+        photos: newPhotos,
+        videos: newVideos,
+        ...(editingPet ? {} : { inventoryOwner: 'VENDOR' }),
+      };
+      const url = editingPet ? `/api/pets/${encodeURIComponent(editingPet.id)}` : '/api/pets';
+      const method = editingPet ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          categoryId: newCatId,
-          breedId: newBreedId,
-          dob: newDob,
-          sex: newSex,
-          colour: newColour,
-          microchipNumber: newMicrochipNumber ? newMicrochipNumber.trim().toUpperCase() : null,
-          otherDetails: newOtherDetails || undefined,
-          fatherName: newFatherName || null,
-          fatherPhoto: newFatherPhoto || null,
-          fatherDocs: newFatherDocs,
-          motherName: newMotherName || null,
-          motherPhoto: newMotherPhoto || null,
-          motherDocs: newMotherDocs,
-          kciRegistered: newKci,
-          kciDocuments: newKciDocs,
-          photos: newPhotos,
-          videos: newVideos,
-          inventoryOwner: 'VENDOR',
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error || 'Failed to save pet details');
+
       setCreatingPet(false);
-      // Reset form
-      setNewPhotos([]);
-      setNewVideos([]);
-      setNewFatherName('');
-      setNewFatherPhoto('');
-      setNewFatherDocs([]);
-      setNewMotherName('');
-      setNewMotherPhoto('');
-      setNewMotherDocs([]);
-      setNewKci(false);
-      setNewKciDocs([]);
-      setNewMicrochipNumber('');
-      setNewOtherDetails('');
-      loadData();
+      setEditingPet(null);
+      setPetFormError('');
+      await loadData();
     } catch (err: any) {
-      alert(err.message);
+      setPetFormError(err.message || 'Could not save pet details.');
+    } finally {
+      setSavingPet(false);
     }
   };
 
@@ -271,7 +345,7 @@ export default function VendorPetsPage() {
               : 'Application Not Approved'}
           </h2>
           <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-            Facility: <strong>{currentUser.name}</strong> • KCI / AWBI Reg:{' '}
+            Facility: <strong>{currentUser.name}</strong> • AWBI Reg:{' '}
             <span className="font-mono">{currentUser.kennelRegNumber || 'Under Review'}</span>
           </p>
         </div>
@@ -324,7 +398,7 @@ export default function VendorPetsPage() {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setCreatingPet(true)}
+            onClick={openCreatePetModal}
             className="inline-flex items-center px-3.5 py-1.5 rounded-md text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition active:scale-95 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 mr-1.5" />
@@ -446,17 +520,34 @@ export default function VendorPetsPage() {
                         {formatBreederPetStatus(p.status)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedPet(p);
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 transition"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Inspect</span>
-                      </button>
+                    <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        {p.status === 'AVAILABLE' && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditPetModal(p);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer"
+                            title="Edit pet details before it is assigned to an order"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            <span>Edit</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPet(p);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 transition cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Inspect</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -472,18 +563,34 @@ export default function VendorPetsPage() {
           <div className="card-clean max-w-2xl w-full p-6 space-y-4 rounded-md max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900">Add Pet to Your Kennel Inventory</h3>
+                <h3 className="text-base font-extrabold text-slate-900">
+                  {editingPet ? `Edit Pet Details (${editingPet.petId})` : 'Add Pet to Your Kennel Inventory'}
+                </h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Pet ID is auto-generated (`FUR-PET-######`) and assigned directly to your facility.
+                  {editingPet
+                    ? 'Correct any mistake while this pet is AVAILABLE (not yet assigned to an order).'
+                    : 'Pet ID is auto-generated (FUR-PET-######) and assigned directly to your facility.'}
                 </p>
               </div>
               <button
-                onClick={() => setCreatingPet(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition"
+                type="button"
+                onClick={() => {
+                  setCreatingPet(false);
+                  setEditingPet(null);
+                  setPetFormError('');
+                }}
+                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {petFormError && (
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{petFormError}</span>
+              </div>
+            )}
 
             {categories.length === 0 && (
               <div className="p-4 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3">
@@ -498,7 +605,7 @@ export default function VendorPetsPage() {
               </div>
             )}
 
-            <form onSubmit={handleCreatePet} className="space-y-4 text-xs">
+            <form onSubmit={handleSavePet} className="space-y-4 text-xs">
               <div className="space-y-3">
                 <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                   1. Basic Profile & Identification
@@ -663,21 +770,29 @@ export default function VendorPetsPage() {
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setCreatingPet(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  onClick={() => {
+                    setCreatingPet(false);
+                    setEditingPet(null);
+                    setPetFormError('');
+                  }}
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={categories.length === 0}
+                  disabled={savingPet || (!editingPet && categories.length === 0)}
                   className={`px-4 py-2 rounded-md text-xs font-bold text-white transition ${
-                    categories.length === 0
+                    savingPet || (!editingPet && categories.length === 0)
                       ? 'bg-slate-300 cursor-not-allowed'
-                      : 'bg-slate-900 hover:bg-slate-800 active:scale-95'
+                      : 'bg-slate-900 hover:bg-slate-800 active:scale-95 cursor-pointer'
                   }`}
                 >
-                  Save Pet to Kennel Stock
+                  {savingPet
+                    ? 'Saving...'
+                    : editingPet
+                    ? 'Save Changes'
+                    : 'Save Pet to Kennel Stock'}
                 </button>
               </div>
             </form>
@@ -793,17 +908,37 @@ export default function VendorPetsPage() {
             </div>
 
             {/* Actions (Strictly omit customer provenance/QR links on Breeder side) */}
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-[11px] font-semibold text-slate-400">
-                Customer-facing provenance QR is hidden for breeder privacy.
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              {selectedPet.status === 'AVAILABLE' ? (
+                <span className="text-[11px] font-semibold text-slate-400">
+                  Customer-facing provenance QR is hidden for breeder privacy.
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded">
+                  <Lock className="w-3 h-3" />
+                  Assigned to an order — contact Furora Admin HQ for corrections.
+                </span>
+              )}
 
-              <button
-                onClick={() => setSelectedPet(null)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
-              >
-                Close
-              </button>
+              <div className="flex items-center gap-2">
+                {selectedPet.status === 'AVAILABLE' && (
+                  <button
+                    type="button"
+                    onClick={() => openEditPetModal(selectedPet)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-md text-xs font-bold transition cursor-pointer"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Edit Pet Details</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedPet(null)}
+                  className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

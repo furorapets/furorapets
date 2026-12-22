@@ -267,6 +267,41 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (breedId) updateData.breedId = breedId;
       if (inventoryOwner) updateData.inventoryOwner = inventoryOwner;
       if (vendorId !== undefined) updateData.vendorId = vendorId || null;
+    } else if (
+      user.role === 'VENDOR' &&
+      ((categoryId && categoryId !== existingPet.categoryId) ||
+        (breedId && breedId !== existingPet.breedId))
+    ) {
+      const targetCategoryId = categoryId || existingPet.categoryId;
+      const targetBreedId = breedId || existingPet.breedId;
+      const vendorUser = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { assignedCategories: true },
+      });
+      let assignedIds: string[] = [];
+      try {
+        if (vendorUser?.assignedCategories) {
+          const parsed = JSON.parse(vendorUser.assignedCategories);
+          assignedIds = Array.isArray(parsed) ? parsed : [];
+        }
+      } catch {
+        assignedIds = [];
+      }
+      if (assignedIds.length === 0 || !assignedIds.includes(targetCategoryId)) {
+        return NextResponse.json(
+          { error: 'You are not authorized to assign this pet to the selected category.' },
+          { status: 403 }
+        );
+      }
+      const nextBreed = await prisma.breed.findUnique({ where: { id: targetBreedId } });
+      if (!nextBreed || nextBreed.categoryId !== targetCategoryId || !nextBreed.active) {
+        return NextResponse.json(
+          { error: 'Selected breed is inactive or does not belong to the chosen category.' },
+          { status: 400 }
+        );
+      }
+      updateData.categoryId = targetCategoryId;
+      updateData.breedId = targetBreedId;
     }
 
     // Validate status transition if requested

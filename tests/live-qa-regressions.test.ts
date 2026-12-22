@@ -9,7 +9,7 @@ import { PUT as putInspectionHandler } from '../src/app/api/inspection/route';
 import { PUT as putMedicalHandler } from '../src/app/api/medical/route';
 import { PUT as putOrderHandler, DELETE as deleteOrderHandler } from '../src/app/api/orders/[id]/route';
 import { POST as postOrderHandler } from '../src/app/api/orders/route';
-import { DELETE as deletePetHandler } from '../src/app/api/pets/[id]/route';
+import { PUT as putPetHandler, DELETE as deletePetHandler } from '../src/app/api/pets/[id]/route';
 import { DELETE as deleteUserHandler } from '../src/app/api/users/[id]/route';
 import { checkRateLimit, resetRateLimit } from '../src/lib/rate-limiter';
 import { TestSuiteContext } from './helpers/test-fixtures';
@@ -622,5 +622,82 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
     expect(quoteAudits[0].toState).toBe('8500');
     expect(quoteAudits[1].fromState).toBe('8500');
     expect(quoteAudits[1].toState).toBe('9200');
+  });
+
+  it('Breeder pet editing: allows editing own AVAILABLE pet within assigned categories, blocks unassigned category & assigned-order pets', async () => {
+    const editablePet = await ctx.createTestPet({
+      createdById: ctx.vendor1.id,
+      vendorId: ctx.vendor1.id,
+      inventoryOwner: 'VENDOR',
+      sex: 'MALE',
+      colour: 'Brown',
+    });
+
+    const editOkRes = await putPetHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/pets/${editablePet.id}`,
+        'PUT',
+        {
+          categoryId: ctx.category.id,
+          breedId: ctx.breed.id,
+          colour: 'Black & Tan',
+          sex: 'Female',
+          microchipNumber: '953010002134999',
+        },
+        ctx.vendor1
+      ),
+      { params: { id: editablePet.id } }
+    );
+    const editOkJson = await editOkRes.json();
+    expect(editOkRes.status).toBe(200);
+    expect(editOkJson.data.colour).toBe('Black & Tan');
+    expect(editOkJson.data.microchipNumber).toBe('953010002134999');
+
+    // Unassigned category must be blocked with 403
+    const otherCat = await prisma.category.create({
+      data: { name: `OtherCat_${Date.now()}` },
+    });
+    const otherBreed = await prisma.breed.create({
+      data: { name: `OtherBreed_${Date.now()}`, categoryId: otherCat.id, active: true },
+    });
+    try {
+      const blockedCatEditRes = await putPetHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/pets/${editablePet.id}`,
+          'PUT',
+          { categoryId: otherCat.id, breedId: otherBreed.id },
+          ctx.vendor1
+        ),
+        { params: { id: editablePet.id } }
+      );
+      expect(blockedCatEditRes.status).toBe(403);
+    } finally {
+      await prisma.breed.delete({ where: { id: otherBreed.id } }).catch(() => {});
+      await prisma.category.delete({ where: { id: otherCat.id } }).catch(() => {});
+    }
+
+    // Once pet is assigned to an order, vendor edits must be locked (403)
+    const lockOrder = await createOrder({
+      customerId: ctx.customer1.id,
+      customerName: 'Lock Edit Buyer',
+      customerContact: '9000012349',
+      deliveryAddress: 'Chennai',
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
+      productOrPackage: 'Standard Package',
+    });
+    ctx.trackOrder(lockOrder.id);
+    await linkPetToOrder(lockOrder.id, editablePet.id, ctx.admin.id);
+
+    const lockedEditRes = await putPetHandler(
+      ctx.authRequest(
+        `http://localhost:3000/api/pets/${editablePet.id}`,
+        'PUT',
+        { colour: 'White' },
+        ctx.vendor1
+      ),
+      { params: { id: editablePet.id } }
+    );
+    expect(lockedEditRes.status).toBe(403);
   });
 });
