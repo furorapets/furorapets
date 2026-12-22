@@ -2413,22 +2413,26 @@ export default function PartnerOnboardPage() {
                         <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-slate-700">
-                      <span>5. Vet Clinic MoU (Optional):</span>
-                      {formData.vetAffiliationDoc ? (
+                    {formData.vetAffiliationDoc && (
+                      <div className="flex items-center justify-between text-slate-700">
+                        <span>Vet Clinic Tie-up / MoU:</span>
                         <span className="text-emerald-700 font-bold flex items-center gap-1">
                           <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
                         </span>
-                      ) : (
-                        <span className="text-slate-400 font-medium">Optional — Not Provided</span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between text-slate-700">
-                      <span>6. Supporting Documents (Optional):</span>
-                      <span className={`font-bold ${formData.otherDocs.length > 0 ? 'text-emerald-700' : 'text-slate-400 font-medium'}`}>
-                        {formData.otherDocs.length > 0 ? `${formData.otherDocs.length} File(s) Attached` : 'None Attached'}
-                      </span>
-                    </div>
+                      </div>
+                    )}
+                    {formData.otherDocs.length > 0 && (
+                      <div className="space-y-1 pt-1 border-t border-slate-200/70">
+                        {formData.otherDocs.map((doc, idx) => (
+                          <div key={doc.url || idx} className="flex items-center justify-between text-slate-700">
+                            <span className="truncate pr-2">{doc.name || `Supporting Document ${idx + 1}`}:</span>
+                            <span className="text-emerald-700 font-bold flex items-center gap-1 shrink-0">
+                              <Check className="w-3 h-3 text-emerald-600" /> Uploaded Securely
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 

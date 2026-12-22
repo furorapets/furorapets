@@ -54,6 +54,12 @@ import {
   sanitizeAccountNumberInput,
   normalizeIfsc,
 } from '@/lib/bank-validation';
+import {
+  parseDocReviewStatus,
+  getFlaggedDocKeys,
+  getOtherDocKey,
+  type DocReviewMap,
+} from '@/lib/doc-review';
 
 function VendorsContent() {
   const searchParams = useSearchParams();
@@ -165,7 +171,7 @@ function VendorsContent() {
   const [feedbackAction, setFeedbackAction] = useState<'APPROVE' | 'REQUEST_CHANGES' | 'REJECT'>('APPROVE');
   const [feedbackNotes, setFeedbackNotes] = useState('');
   const [reviewAssignedCategories, setReviewAssignedCategories] = useState<string[]>([]);
-  const [docFlags, setDocFlags] = useState<{ [key: string]: { status: 'VERIFIED' | 'NEEDS_UPDATE' | 'NONE'; reason?: string } }>({});
+  const [docFlags, setDocFlags] = useState<{ [key: string]: { status: 'VERIFIED' | 'NEEDS_UPDATE' | 'PENDING_REVIEW' | 'NONE'; reason?: string } }>({});
   const [activeFlaggingDoc, setActiveFlaggingDoc] = useState<string | null>(null);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState('');
@@ -305,8 +311,8 @@ function VendorsContent() {
         } catch {
           assignedIds = [];
         }
-        // Unrestricted ("All Categories") vendors match all categories, or check explicit assignment
-        if (assignedIds.length > 0 && !assignedIds.includes(categoryFilter)) return false;
+        // Strict category enforcement: unassigned vendors ("[]") only match no specific category filter
+        if (!assignedIds.includes(categoryFilter)) return false;
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -373,13 +379,104 @@ function VendorsContent() {
     }
   };
 
+  const hasFlaggedReviewDocs = useMemo(
+    () => getFlaggedDocKeys(docFlags as DocReviewMap).length > 0,
+    [docFlags]
+  );
+
+  const parseVendorOtherDocs = (vendor: any): Array<{ id?: string; name?: string; url?: string; fileUrl?: string; category?: string; expiryDate?: string; uploadedAt?: string }> => {
+    if (!vendor?.otherDocs) return [];
+    try {
+      const parsed = typeof vendor.otherDocs === 'string' ? JSON.parse(vendor.otherDocs) : vendor.otherDocs;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const getVendorComplianceDocRows = (vendor: any) => {
+    const rows: Array<{
+      title: string;
+      key: string;
+      url?: string;
+      desc: string;
+      badge?: string;
+      optional?: boolean;
+      meta?: string;
+      isOther?: boolean;
+      expiryDate?: string;
+    }> = [
+      {
+        title: '1. AWBI Registration Certificate',
+        key: 'kennelRegDoc',
+        url: vendor.kennelRegDoc,
+        desc: 'Official Animal Welfare Board of India / breeder registration certificate',
+        badge: 'Accreditation',
+        meta: vendor.kennelRegNumber ? `Reg #${vendor.kennelRegNumber}` : undefined,
+      },
+      {
+        title: '2. Breeder Govt Identity Proof',
+        key: 'govIdDoc',
+        url: vendor.govIdDoc,
+        desc: 'Aadhaar Card or PAN Card of the primary facility proprietor',
+        badge: 'Identity Proof',
+      },
+      {
+        title: '3. Municipal / AWBI Trade License',
+        key: 'tradeLicenseDoc',
+        url: vendor.tradeLicenseDoc,
+        desc: 'Municipal Trade License and pet breeding / retail establishment permit',
+        badge: 'Trade Permit',
+      },
+      {
+        title: '4. Bank Account Proof / Canceled Cheque',
+        key: 'bankDetailsDoc',
+        url: vendor.bankDetailsDoc,
+        desc: 'Bank payout proof for settlement of completed puppy orders',
+        badge: 'Bank Settlement',
+      },
+    ];
+
+    let nextIndex = 5;
+    if (vendor.vetAffiliationDoc) {
+      rows.push({
+        title: `${nextIndex}. Registered Vet Clinic Tie-up / Healthcare MoU`,
+        key: 'vetAffiliationDoc',
+        url: vendor.vetAffiliationDoc,
+        desc: 'Uploaded healthcare agreement with a licensed veterinary clinic',
+        badge: 'Vet MoU',
+        optional: true,
+      });
+      nextIndex += 1;
+    }
+
+    const extraDocs = parseVendorOtherDocs(vendor);
+    extraDocs.forEach((d, idx) => {
+      const displayName = (d?.name || '').trim() || `Supporting Document ${idx + 1}`;
+      rows.push({
+        title: `${nextIndex}. ${displayName}`,
+        key: getOtherDocKey(d, idx),
+        url: d?.url || d?.fileUrl || '',
+        desc: d?.expiryDate ? `Supporting document · Expires ${d.expiryDate}` : 'Supporting document uploaded by breeder',
+        badge: 'Supporting Document',
+        optional: true,
+        isOther: true,
+        expiryDate: d?.expiryDate,
+      });
+      nextIndex += 1;
+    });
+
+    return rows;
+  };
+
   const reviewingCanApprove = Boolean(
     reviewingVendor &&
       reviewingVendor.kennelRegNumber &&
       reviewingVendor.kennelRegDoc &&
       reviewingVendor.govIdDoc &&
       reviewingVendor.tradeLicenseDoc &&
-      reviewingVendor.bankDetailsDoc
+      reviewingVendor.bankDetailsDoc &&
+      !hasFlaggedReviewDocs
   );
 
   // Handle Review Action (Approve, Request Changes, Reject)
@@ -399,6 +496,7 @@ function VendorsContent() {
           action: feedbackAction,
           onboardingNotes: feedbackNotes,
           assignedCategories: reviewAssignedCategories,
+          docFlags,
           ...(feedbackAction === 'APPROVE' ? { bankVerifiedConfirmed: bankCheckConfirmed } : {}),
         }),
       });
@@ -530,14 +628,24 @@ function VendorsContent() {
     rebuildFeedbackNotes(updated);
   };
 
-  const rebuildFeedbackNotes = (flags: { [key: string]: { status: 'VERIFIED' | 'NEEDS_UPDATE' | 'NONE'; reason?: string } }) => {
+  const rebuildFeedbackNotes = (
+    flags: { [key: string]: { status: 'VERIFIED' | 'NEEDS_UPDATE' | 'PENDING_REVIEW' | 'NONE'; reason?: string } },
+    vendorForNames?: any
+  ) => {
     const docTitles: { [k: string]: string } = {
-      kennelRegDoc: 'Kennel Club / AWBI Registration Certificate',
+      kennelRegDoc: 'AWBI Registration Certificate',
       govIdDoc: 'Breeder Govt Identity Proof (Aadhaar/PAN)',
       tradeLicenseDoc: 'Municipal / AWBI Trade License',
       vetAffiliationDoc: 'Registered Vet Clinic Tie-up / Healthcare MoU',
       bankDetailsDoc: 'Bank Account Proof / Canceled Cheque',
     };
+    const activeVendor = vendorForNames || reviewingVendor;
+    if (activeVendor) {
+      parseVendorOtherDocs(activeVendor).forEach((d, idx) => {
+        const key = getOtherDocKey(d, idx);
+        docTitles[key] = (d?.name || '').trim() || `Supporting Document ${idx + 1}`;
+      });
+    }
 
     const flaggedItems = Object.entries(flags).filter(([_, v]) => v.status === 'NEEDS_UPDATE');
     if (flaggedItems.length === 0) {
@@ -552,6 +660,9 @@ function VendorsContent() {
 
   const applyVendorToReviewModal = (vendor: any) => {
     setReviewingVendor(vendor);
+    const persistedFlags = parseDocReviewStatus(vendor.docReviewStatus);
+    setDocFlags(persistedFlags);
+    const hasPersistedFlags = getFlaggedDocKeys(persistedFlags).length > 0;
     const hasMandatory = Boolean(
       vendor.kennelRegNumber &&
       vendor.kennelRegDoc &&
@@ -560,7 +671,9 @@ function VendorsContent() {
       vendor.bankDetailsDoc
     );
     setFeedbackAction(
-      vendor.onboardingStatus === 'APPROVED' || (vendor.onboardingStatus === 'PENDING' && hasMandatory)
+      hasPersistedFlags
+        ? 'REQUEST_CHANGES'
+        : vendor.onboardingStatus === 'APPROVED' || (vendor.onboardingStatus === 'PENDING' && hasMandatory)
         ? 'APPROVE'
         : 'REQUEST_CHANGES'
     );
@@ -578,7 +691,6 @@ function VendorsContent() {
 
   const openReviewModal = (vendor: any) => {
     applyVendorToReviewModal(vendor);
-    setDocFlags({});
     setActiveFlaggingDoc(null);
     setBankCheckConfirmed(Boolean(vendor.bankVerified));
     setReviewError('');
@@ -588,6 +700,7 @@ function VendorsContent() {
         setReviewingVendor((curr: any | null) => {
           if (!curr || curr.id !== fresh.id) return curr;
           applyVendorToReviewModal(fresh);
+          setBankCheckConfirmed(Boolean(fresh.bankVerified));
           return fresh;
         });
       }
@@ -1028,7 +1141,9 @@ function VendorsContent() {
                                 </span>
                               ))
                             ) : (
-                              <span className="text-[10px] text-slate-500 font-semibold">All Categories</span>
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                None Assigned
+                              </span>
                             )}
                             {assignedNames.length > 3 && (
                               <span className="text-[9px] text-slate-400 font-semibold">
@@ -1299,73 +1414,52 @@ function VendorsContent() {
                 )}
               </div>
 
-              {/* 5 Required Compliance Documents */}
+              {/* Compliance Verification Documents (shows only uploaded optional/supporting docs with exact user-given names) */}
               <div>
                 <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-slate-500" />
-                  Mandatory Compliance Verification Documents
+                  Compliance Verification Documents
                 </h4>
                 <div className="space-y-2">
-                  {[
-                    {
-                      title: '1. Kennel Club / AWBI Registration Certificate',
-                      url: reviewingVendor.kennelRegDoc,
-                      key: 'kennelRegDoc',
-                      desc: 'Verifies breeder is officially accredited by Kennel Club of India or Animal Welfare Board of India',
-                    },
-                    {
-                      title: '2. Breeder Govt Identity Proof',
-                      url: reviewingVendor.govIdDoc,
-                      key: 'govIdDoc',
-                      desc: 'Aadhaar Card or PAN Card of the primary facility proprietor',
-                    },
-                    {
-                      title: '3. Municipal / AWBI Trade License',
-                      url: reviewingVendor.tradeLicenseDoc,
-                      key: 'tradeLicenseDoc',
-                      desc: 'Municipal Trade License and pet shop/breeding establishment registration',
-                    },
-                    {
-                      title: '4. Bank Account Proof / Canceled Cheque',
-                      url: reviewingVendor.bankDetailsDoc,
-                      key: 'bankDetailsDoc',
-                      desc: 'Verified bank payout proof for settlement of completed puppy orders',
-                      optional: false,
-                    },
-                    {
-                      title: '5. Registered Vet Clinic Tie-up / Healthcare MoU (Optional)',
-                      url: reviewingVendor.vetAffiliationDoc,
-                      key: 'vetAffiliationDoc',
-                      desc: '(Optional) Healthcare contract guaranteeing regular veterinary checkups and vaccination protocol',
-                      optional: true,
-                    },
-                  ].map((doc, idx) => {
+                  {getVendorComplianceDocRows(reviewingVendor).map((doc, idx) => {
                     const flag = docFlags[doc.key];
                     const isFlaggingThis = activeFlaggingDoc === doc.key;
 
                     return (
                       <div
-                        key={idx}
+                        key={doc.key || idx}
                         className={`p-3 rounded-md border transition text-xs space-y-2 ${
                           flag?.status === 'NEEDS_UPDATE'
-                            ? 'border-orange-300 bg-orange-50/30 border-orange-200'
+                            ? 'border-orange-300 bg-orange-50/30'
+                            : flag?.status === 'PENDING_REVIEW'
+                            ? 'border-amber-300 bg-amber-50/30'
                             : flag?.status === 'VERIFIED'
                             ? 'border-emerald-200 bg-emerald-50/20'
                             : 'border-slate-200/80 bg-white hover:border-slate-300'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0">
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <FileText className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
                               <span className="font-bold text-slate-900">{doc.title}</span>
+                              {doc.isOther && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                  Supporting Document
+                                </span>
+                              )}
                               {flag?.status === 'NEEDS_UPDATE' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">
                                   <AlertTriangle className="w-2.5 h-2.5 text-orange-600" />
                                   Action Required: {flag.reason}
                                 </span>
+                              ) : flag?.status === 'PENDING_REVIEW' ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                  <Clock className="w-2.5 h-2.5 text-amber-600" />
+                                  Pending Admin Check
+                                </span>
                               ) : flag?.status === 'VERIFIED' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                   <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
                                   Verified OK
                                 </span>
@@ -1378,7 +1472,7 @@ function VendorsContent() {
                             {doc.url ? (
                               <button
                                 type="button"
-                                onClick={() => setViewingDocument({ title: doc.title, url: doc.url })}
+                                onClick={() => setViewingDocument({ title: doc.title, url: doc.url! })}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-[11px] font-bold transition cursor-pointer"
                                 title="Open in-app document viewer"
                               >
@@ -1402,7 +1496,7 @@ function VendorsContent() {
                             <button
                               type="button"
                               onClick={() => handleVerifyDoc(doc.key)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold transition ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
                                 flag?.status === 'VERIFIED'
                                   ? 'bg-emerald-600 text-white'
                                   : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
@@ -1416,7 +1510,7 @@ function VendorsContent() {
                             <button
                               type="button"
                               onClick={() => setActiveFlaggingDoc(isFlaggingThis ? null : doc.key)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold transition ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
                                 flag?.status === 'NEEDS_UPDATE' || isFlaggingThis
                                   ? 'bg-orange-600 text-white'
                                   : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200'
@@ -1430,7 +1524,7 @@ function VendorsContent() {
                               <button
                                 type="button"
                                 onClick={() => handleClearDocFlag(doc.key)}
-                                className="p-1 text-slate-400 hover:text-slate-600 rounded transition"
+                                className="p-1 text-slate-400 hover:text-slate-600 rounded transition cursor-pointer"
                                 title="Reset status"
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -1498,7 +1592,7 @@ function VendorsContent() {
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Breeder / Seller can only list pets under assigned categories (e.g. assign Dogs &amp; Cats from the available categories).
+                  Breeder / Seller cannot add any pets until at least one category is assigned here.
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {allCategories.map((cat) => {
@@ -1541,8 +1635,8 @@ function VendorsContent() {
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 {allCategories.length === 0 && (
                   <div className="p-2.5 rounded-md bg-sky-50 border border-sky-200 text-[11px] text-sky-900">
-                    No pet categories created yet. You can create categories under{' '}
-                    <strong>Catalog &rarr; Categories</strong> and assign them later, or approve all breeds by default.
+                    No pet categories created yet. Create categories under{' '}
+                    <strong>Catalog &rarr; Categories</strong> and assign them here before the breeder can add pets.
                   </div>
                 )}
 
@@ -1701,43 +1795,6 @@ function VendorsContent() {
                     )}
                   </div>
                 </div>
-
-                {/* Other Supporting Documents */}
-                {(() => {
-                  let extraDocs: Array<{ name: string; url: string; category?: string }> = [];
-                  try {
-                    if (reviewingVendor.otherDocs) {
-                      extraDocs =
-                        typeof reviewingVendor.otherDocs === 'string'
-                          ? JSON.parse(reviewingVendor.otherDocs)
-                          : reviewingVendor.otherDocs;
-                    }
-                  } catch {
-                    extraDocs = [];
-                  }
-                  if (!Array.isArray(extraDocs) || extraDocs.length === 0) return null;
-                  return (
-                    <div className="p-3 rounded-md bg-slate-50 border border-slate-200/80 space-y-2">
-                      <div className="text-[11px] font-bold text-slate-900">
-                        Other Supporting Documents ({extraDocs.length})
-                      </div>
-                      <div className="space-y-1.5">
-                        {extraDocs.map((d, dIdx) => (
-                          <div key={dIdx} className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200 text-[11px]">
-                            <span className="font-medium text-slate-800 truncate">{d.name || `Document ${dIdx + 1}`}</span>
-                            <button
-                              type="button"
-                              onClick={() => setViewingDocument({ title: d.name || `Supporting Document ${dIdx + 1}`, url: d.url })}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold shrink-0"
-                            >
-                              <Eye className="w-3 h-3" /> View
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
 
               {/* Action Form */}
@@ -1793,7 +1850,15 @@ function VendorsContent() {
                     <div className="p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>Approval locked:</strong> The breeder must upload their Kennel Reg #, KCI/AWBI Certificate, Govt ID, Trade License, and Bank Proof before approval. Use <strong>Request Changes</strong> or wait for the breeder&apos;s onboarding submission.
+                        {hasFlaggedReviewDocs ? (
+                          <>
+                            <strong>Approval locked:</strong> One or more documents are flagged for revision. Click <strong>Verify</strong> (or clear the flag) after reviewing, or click <strong>Request Changes</strong> to notify the breeder.
+                          </>
+                        ) : (
+                          <>
+                            <strong>Approval locked:</strong> The breeder must upload their AWBI Reg #, AWBI Certificate, Govt ID, Trade License, and Bank Proof before approval. Use <strong>Request Changes</strong> or wait for the breeder&apos;s onboarding submission.
+                          </>
+                        )}
                       </span>
                     </div>
                   )}
@@ -2717,52 +2782,16 @@ function VendorsContent() {
                 </div>
               </div>
 
-              {/* 5 Accreditation Documents List */}
+              {/* Compliance & Supporting Documents List */}
               <div className="space-y-2.5">
-                {[
-                  {
-                    title: '1. Kennel Club / AWBI Registration Certificate',
-                    shortTitle: 'Kennel Club / AWBI Certificate',
-                    badge: 'Accreditation',
-                    url: inspectingVendorDocs.kennelRegDoc,
-                    desc: 'Official certification from Kennel Club of India (KCI) or Animal Welfare Board of India (AWBI).',
-                    meta: inspectingVendorDocs.kennelRegNumber ? `Reg #${inspectingVendorDocs.kennelRegNumber}` : undefined,
-                  },
-                  {
-                    title: '2. Breeder Govt Identity Proof (Aadhaar / PAN)',
-                    shortTitle: 'Breeder Govt Identity Proof',
-                    badge: 'Identity Proof',
-                    url: inspectingVendorDocs.govIdDoc,
-                    desc: 'Official government photo identification of the breeder proprietor for KYC verification.',
-                  },
-                  {
-                    title: '3. Municipal / AWBI Trade License',
-                    shortTitle: 'Municipal / AWBI Trade License',
-                    badge: 'Trade Permit',
-                    url: inspectingVendorDocs.tradeLicenseDoc,
-                    desc: 'Municipal establishment license and local authority pet breeding/retail permit.',
-                  },
-                  {
-                    title: '4. Bank Account Proof / Canceled Cheque',
-                    shortTitle: 'Bank Account Payout Proof',
-                    badge: 'Bank Settlement',
-                    url: inspectingVendorDocs.bankDetailsDoc,
-                    desc: 'Bank account verification or canceled cheque for settlement of order payouts.',
-                  },
-                  {
-                    title: '5. Registered Vet Clinic Tie-up / Healthcare MoU (Optional)',
-                    shortTitle: 'Veterinary Hospital Tie-up / MoU',
-                    badge: 'Optional MoU',
-                    url: inspectingVendorDocs.vetAffiliationDoc,
-                    desc: '(Optional) Written agreement or proof of regular veterinary health checks.',
-                  },
-                ].map((doc, idx) => {
+                {getVendorComplianceDocRows(inspectingVendorDocs).map((doc, idx) => {
                   const hasDoc = Boolean(doc.url);
                   const isDocPdf = hasDoc && isPdfDocument(doc.url);
+                  const rowStatus = parseDocReviewStatus(inspectingVendorDocs.docReviewStatus)[doc.key]?.status;
 
                   return (
                     <div
-                      key={idx}
+                      key={doc.key || idx}
                       className={`p-3.5 rounded-md border transition text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                         hasDoc
                           ? 'border-slate-200 bg-white hover:border-slate-300'
@@ -2772,9 +2801,26 @@ function VendorsContent() {
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-slate-900 text-xs">{doc.title}</span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                            {doc.badge}
-                          </span>
+                          {doc.badge && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                              {doc.badge}
+                            </span>
+                          )}
+                          {rowStatus === 'PENDING_REVIEW' && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                              Pending Admin Check
+                            </span>
+                          )}
+                          {rowStatus === 'NEEDS_UPDATE' && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-200">
+                              Needs Update
+                            </span>
+                          )}
+                          {rowStatus === 'VERIFIED' && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              Verified
+                            </span>
+                          )}
                           {hasDoc && (
                             <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200 uppercase font-mono">
                               {isDocPdf ? 'PDF' : 'IMAGE'}
@@ -2794,7 +2840,7 @@ function VendorsContent() {
                           <>
                             <button
                               type="button"
-                              onClick={() => setViewingDocument({ title: doc.title, url: doc.url })}
+                              onClick={() => setViewingDocument({ title: doc.title, url: doc.url! })}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition active:scale-95 cursor-pointer"
                               title="Inspect document preview in full viewer"
                             >
@@ -2822,83 +2868,6 @@ function VendorsContent() {
                   );
                 })}
               </div>
-
-              {/* Other Supporting Documents Section */}
-              {(() => {
-                let otherDocsList: Array<{ name: string; url: string; uploadedAt?: string }> = [];
-                try {
-                  if (inspectingVendorDocs.otherDocs) {
-                    otherDocsList =
-                      typeof inspectingVendorDocs.otherDocs === 'string'
-                        ? JSON.parse(inspectingVendorDocs.otherDocs)
-                        : inspectingVendorDocs.otherDocs;
-                  }
-                } catch {
-                  otherDocsList = [];
-                }
-
-                return (
-                  <div className="pt-4 border-t border-slate-100 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-bold text-slate-900 text-xs">
-                          Other Supporting Documents ({otherDocsList.length})
-                        </h4>
-                        <p className="text-[11px] text-slate-500">
-                          Pedigree certificates, show championships, clinic agreements, and extra certifications.
-                        </p>
-                      </div>
-                      <span className="text-[10px] font-semibold bg-slate-100 px-2 py-0.5 rounded-full text-slate-600">
-                        Optional
-                      </span>
-                    </div>
-
-                    {otherDocsList.length === 0 ? (
-                      <div className="p-3 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-md bg-slate-50/50">
-                        No additional supporting documents uploaded yet.
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {otherDocsList.map((doc, dIdx) => (
-                          <div
-                            key={dIdx}
-                            className="p-3 rounded-md border border-slate-200 bg-white flex items-center justify-between gap-3 text-xs"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <FileText className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                              <div className="truncate">
-                                <span className="font-bold text-slate-800">{doc.name}</span>
-                                {doc.uploadedAt && (
-                                  <span className="text-[10px] text-slate-400 ml-2">
-                                    Uploaded {new Date(doc.uploadedAt).toLocaleDateString()}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => setViewingDocument({ title: doc.name, url: doc.url })}
-                                className="px-2.5 py-1 bg-slate-900 text-white rounded text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
-                              >
-                                Inspect
-                              </button>
-                              <a
-                                href={doc.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-1 rounded hover:bg-slate-100 text-slate-500"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                              </a>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
             </div>
 
             {/* Footer */}

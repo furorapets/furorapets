@@ -8,6 +8,15 @@ import {
   sendAdminOrderOverwriteAuditEmail,
 } from './email';
 
+export {
+  type DocReviewEntry,
+  type DocReviewMap,
+  parseDocReviewStatus,
+  getFlaggedDocKeys,
+  getOtherDocKey,
+  isExpiryDatePassed,
+} from './doc-review';
+
 export interface BreederCertStatusItem {
   key: string;
   label: string;
@@ -303,6 +312,18 @@ export async function assertBreederCanAccept(vendorId: string) {
   });
 
   if (!vendor) throw new Error('Breeder / Seller profile not found');
+
+  if (vendor.onboardingStatus !== 'APPROVED') {
+    const err: any = new Error(
+      vendor.onboardingStatus === 'PENDING'
+        ? 'Your account or updated compliance document is pending manual review by Furora Admin HQ. Orders can be accepted once approved.'
+        : vendor.onboardingStatus === 'CHANGES_REQUESTED'
+        ? 'Admin HQ requested document updates. Please re-submit your flagged documents and wait for approval before accepting orders.'
+        : `Account status (${vendor.onboardingStatus}) cannot accept orders.`
+    );
+    err.code = 'PENDING_APPROVAL';
+    throw err;
+  }
 
   const compliance = evaluateBreederCompliance(vendor);
   if (compliance.hasExpiredCert) {

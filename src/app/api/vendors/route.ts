@@ -4,7 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { hashPassword } from '@/lib/password';
 import { sendVendorApprovalEmail } from '@/lib/email';
 import { generatePasswordProtectedVendorPdf } from '@/lib/vendor-credential-pdf';
-import { evaluateBreederCompliance, checkAndSendBreederExpiryAlerts } from '@/lib/breeder-compliance';
+import { evaluateBreederCompliance, checkAndSendBreederExpiryAlerts, parseDocReviewStatus } from '@/lib/breeder-compliance';
 import {
   normalizeAccountNumber,
   normalizeIfsc,
@@ -123,6 +123,7 @@ export async function GET(req: NextRequest) {
       const canViewSensitive = currentUser.role === 'ADMIN' || currentUser.id === v.id;
       return {
         ...rest,
+        docReviewStatus: parseDocReviewStatus(rest.docReviewStatus),
         ...(canViewSensitive
           ? {
               bankAccountNumber: _ban,

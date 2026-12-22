@@ -6,6 +6,7 @@ import { useSession } from '@/context/session-context';
 import DashboardSidebar from './dashboard-sidebar';
 import BreederCertRenewalModal from './vendor/BreederCertRenewalModal';
 import { Menu, X } from 'lucide-react';
+import { parseDocReviewStatus, getFlaggedDocKeys } from '@/lib/doc-review';
 
 interface DashboardLayoutShellProps {
   children: React.ReactNode;
@@ -131,10 +132,11 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
         </main>
       </div>
 
-      {/* Automatic Blocking Certificate Renewal Popup for Expired Breeder / Seller Accounts */}
+      {/* Automatic Blocking Certificate Renewal Popup only for Expired or Admin-Flagged Breeder / Seller Accounts */}
       {currentUser?.role === 'VENDOR' &&
         currentUser?.onboardingStatus === 'APPROVED' &&
-        currentUser?.breederCompliance?.hasExpiredCert &&
+        (currentUser?.breederCompliance?.hasExpiredCert ||
+          getFlaggedDocKeys(parseDocReviewStatus(currentUser?.docReviewStatus)).length > 0) &&
         !pathname.startsWith('/settings') && (
           <BreederCertRenewalModal blocking={true} />
         )}

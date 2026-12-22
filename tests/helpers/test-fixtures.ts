@@ -139,6 +139,12 @@ export class TestSuiteContext {
     }
     this.category = cat;
 
+    // Assign active test category to test breeders so strict category assignment enforcement allows vendor-created test pets
+    await prisma.user.updateMany({
+      where: { id: { in: [this.vendor1.id, this.vendor2.id] } },
+      data: { assignedCategories: JSON.stringify([cat.id]) },
+    });
+
     let br = await prisma.breed.findFirst({ where: { categoryId: cat.id, active: true } });
     if (!br) {
       br = await prisma.breed.create({

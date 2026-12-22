@@ -5,6 +5,10 @@ import path from 'path';
 import prisma from '../src/lib/prisma';
 import { GET as getVendors, POST as postVendor } from '../src/app/api/vendors/route';
 import { PUT as updateVendor, DELETE as deleteVendor } from '../src/app/api/vendors/[id]/route';
+import { PUT as updateVendorCertificates, GET as getVendorCertificates } from '../src/app/api/vendor/certificates/route';
+import { GET as getCategories } from '../src/app/api/categories/route';
+import { POST as createPet } from '../src/app/api/pets/route';
+import { assertBreederCanAccept } from '../src/lib/breeder-compliance';
 import { GET as checkPartnerStatus, POST as submitPartnerApplication } from '../src/app/api/vendor-onboarding/route';
 import { GET as verifyIfscRoute } from '../src/app/api/bank/verify-ifsc/route';
 import { validateBankAccountFields, getIfscValidationError } from '../src/lib/bank-validation';
@@ -711,5 +715,201 @@ describe('Dual-Channel Vendor Onboarding & Verification Feedback Loop', () => {
       take: 10,
     });
     expect(logs.some((l) => (l.metadata || '').includes(bvId))).toBe(true);
+  });
+
+  it('Strict Category Assignment, Approved Doc Locking & Manual Admin Re-Approval Gate', async () => {
+    const email = `strict_doc_lock_${Date.now()}@furoratest.com`;
+    const futureExpiry = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const pastExpiry = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+    const v = await prisma.user.create({
+      data: {
+        name: 'Strict Lock Kennel',
+        email,
+        phone: `9321${Math.floor(100000 + Math.random() * 899999)}`,
+        role: 'VENDOR',
+        onboardingStatus: 'PENDING',
+        assignedCategories: '[]',
+        kennelRegNumber: 'AWBI-LOCK-2026',
+        kennelRegExpiry: new Date(futureExpiry),
+        kennelRegDoc: 'https://docs.furora.com/awbi-valid.pdf',
+        govIdDoc: 'https://docs.furora.com/gov-valid.pdf',
+        tradeLicenseDoc: 'https://docs.furora.com/tl-valid.pdf',
+        tradeLicenseExpiry: new Date(futureExpiry),
+        bankDetailsDoc: 'https://docs.furora.com/bank-valid.pdf',
+        otherDocs: JSON.stringify([
+          {
+            id: 'cert_mou_1',
+            name: 'MOU',
+            category: 'Supporting Document',
+            url: 'https://docs.furora.com/mou-original.pdf',
+            expiryDate: '',
+            uploadedAt: new Date().toISOString(),
+          },
+        ]),
+        onboardingNotes: 'Please update the following flagged documents:\n• MOU: Blurry scan',
+      },
+    });
+    ctx.trackUser(v.id);
+
+    const vendorUser = { id: v.id, name: v.name, email: v.email, role: 'VENDOR' as const };
+
+    // 1. Strict Categories: assignedCategories "[]" returns [] and blocks POST /api/pets with 403
+    const emptyCatRes = await getCategories(
+      ctx.authRequest('http://localhost:3000/api/categories?compact=true', 'GET', undefined, vendorUser)
+    );
+    const emptyCatJson = await emptyCatRes.json();
+    expect(emptyCatRes.status).toBe(200);
+    expect(emptyCatJson.data).toEqual([]);
+
+    const blockedPetRes = await createPet(
+      ctx.authRequest(
+        'http://localhost:3000/api/pets',
+        'POST',
+        { categoryId: ctx.category.id, breedId: ctx.breed.id, sex: 'Male', colour: 'Cream', dob: '2026-09-01' },
+        vendorUser
+      )
+    );
+    expect(blockedPetRes.status).toBe(403);
+
+    // 2. Admin CANNOT approve while any document is flagged NEEDS_UPDATE
+    const blockedApproveRes = await updateVendor(
+      ctx.authRequest(
+        `http://localhost:3000/api/vendors/${v.id}`,
+        'PUT',
+        {
+          action: 'APPROVE',
+          docFlags: { 'other:cert_mou_1': { status: 'NEEDS_UPDATE', reason: 'Blurry scan' } },
+        },
+        ctx.admin
+      ),
+      { params: Promise.resolve({ id: v.id }) }
+    );
+    expect(blockedApproveRes.status).toBe(400);
+
+    // 3. Clearing flag and approving marks all docs VERIFIED and clears stale flagged onboardingNotes
+    const okApproveRes = await updateVendor(
+      ctx.authRequest(
+        `http://localhost:3000/api/vendors/${v.id}`,
+        'PUT',
+        {
+          action: 'APPROVE',
+          docFlags: { 'other:cert_mou_1': { status: 'VERIFIED' } },
+          onboardingNotes: 'Please update the following flagged documents:\n• MOU: Blurry scan',
+        },
+        ctx.admin
+      ),
+      { params: Promise.resolve({ id: v.id }) }
+    );
+    const okApproveJson = await okApproveRes.json();
+    expect(okApproveRes.status).toBe(200);
+    expect(okApproveJson.data.onboardingStatus).toBe('APPROVED');
+    expect(okApproveJson.data.onboardingNotes).toBeNull();
+    expect(okApproveJson.data.docReviewStatus['other:cert_mou_1'].status).toBe('VERIFIED');
+    expect(okApproveJson.data.docReviewStatus.kennelRegDoc.status).toBe('VERIFIED');
+
+    // 4. Approved non-expired doc & supporting doc MOU CANNOT be replaced or deleted by VENDOR (403)
+    const lockReplaceRes = await updateVendorCertificates(
+      ctx.authRequest(
+        'http://localhost:3000/api/vendor/certificates',
+        'PUT',
+        {
+          kennelRegDoc: 'https://docs.furora.com/awbi-tampered.pdf',
+          kennelRegExpiry: futureExpiry,
+        },
+        vendorUser
+      )
+    );
+    expect(lockReplaceRes.status).toBe(403);
+
+    const lockDeleteMouRes = await updateVendorCertificates(
+      ctx.authRequest(
+        'http://localhost:3000/api/vendor/certificates',
+        'PUT',
+        { otherDocs: [] },
+        vendorUser
+      )
+    );
+    expect(lockDeleteMouRes.status).toBe(403);
+
+    // 5. No-op submission returns 400
+    const noopRes = await updateVendorCertificates(
+      ctx.authRequest(
+        'http://localhost:3000/api/vendor/certificates',
+        'PUT',
+        { kennelRegExpiry: futureExpiry, kennelRegDoc: 'https://docs.furora.com/awbi-valid.pdf' },
+        vendorUser
+      )
+    );
+    expect(noopRes.status).toBe(400);
+
+    // 6. Expired cert renewal unlocks replacement, moves doc to PENDING_REVIEW & onboardingStatus to PENDING (NO auto-approval!)
+    await prisma.user.update({
+      where: { id: v.id },
+      data: { kennelRegExpiry: new Date(pastExpiry) },
+    });
+
+    const renewRes = await updateVendorCertificates(
+      ctx.authRequest(
+        'http://localhost:3000/api/vendor/certificates',
+        'PUT',
+        {
+          kennelRegExpiry: futureExpiry,
+          kennelRegDoc: 'https://docs.furora.com/awbi-renewed-2027.pdf',
+        },
+        vendorUser
+      )
+    );
+    const renewJson = await renewRes.json();
+    expect(renewRes.status).toBe(200);
+    expect(renewJson.requiresAdminApproval).toBe(true);
+    expect(renewJson.data.onboardingStatus).toBe('PENDING');
+    expect(renewJson.data.docReviewStatus.kennelRegDoc.status).toBe('PENDING_REVIEW');
+
+    // Breeder cannot accept orders while manual Admin review is PENDING
+    await expect(assertBreederCanAccept(v.id)).rejects.toMatchObject({ code: 'PENDING_APPROVAL' });
+
+    // GET /api/vendor/certificates returns parsed docReviewStatus with no-store
+    const certGetRes = await getVendorCertificates(
+      ctx.authRequest('http://localhost:3000/api/vendor/certificates', 'GET', undefined, vendorUser)
+    );
+    const certGetJson = await certGetRes.json();
+    expect(certGetRes.status).toBe(200);
+    expect(certGetRes.headers.get('cache-control')).toBe('no-store');
+    expect(certGetJson.data.docReviewStatus.kennelRegDoc.status).toBe('PENDING_REVIEW');
+
+    // 7. Admin assigns category & manually approves -> vendor can now list pets & accept orders
+    const finalApproveRes = await updateVendor(
+      ctx.authRequest(
+        `http://localhost:3000/api/vendors/${v.id}`,
+        'PUT',
+        {
+          action: 'APPROVE',
+          assignedCategories: [ctx.category.id],
+        },
+        ctx.admin
+      ),
+      { params: Promise.resolve({ id: v.id }) }
+    );
+    expect(finalApproveRes.status).toBe(200);
+
+    const assignedCatRes = await getCategories(
+      ctx.authRequest('http://localhost:3000/api/categories?compact=true', 'GET', undefined, vendorUser)
+    );
+    const assignedCatJson = await assignedCatRes.json();
+    expect(assignedCatRes.status).toBe(200);
+    expect(assignedCatJson.data.some((c: any) => c.id === ctx.category.id)).toBe(true);
+
+    const allowedPetRes = await createPet(
+      ctx.authRequest(
+        'http://localhost:3000/api/pets',
+        'POST',
+        { categoryId: ctx.category.id, breedId: ctx.breed.id, sex: 'Female', colour: 'Fawn', dob: '2026-09-01' },
+        vendorUser
+      )
+    );
+    const allowedPetJson = await allowedPetRes.json();
+    expect(allowedPetRes.status).toBe(201);
+    ctx.trackPet(allowedPetJson.data.id);
   });
 });

@@ -12,6 +12,9 @@ import {
   evaluateBreederCompliance,
   checkAndSendBreederExpiryAlerts,
   getActiveAdminEmails,
+  parseDocReviewStatus,
+  getFlaggedDocKeys,
+  type DocReviewMap,
 } from '@/lib/breeder-compliance';
 import { VENDOR_ALLOWED_AUDIT_ACTIONS } from '@/lib/state-machine';
 import {
@@ -494,6 +497,7 @@ export async function GET(
       success: true,
       data: {
         ...safeVendor,
+        docReviewStatus: parseDocReviewStatus(vendor.docReviewStatus),
         vendorPets: enrichedVendorPets,
         vendorOrders: enrichedOrders,
         failedPetRecords,
@@ -585,6 +589,8 @@ export async function PUT(
       bankVerifiedConfirmed,
       otherDocs,
       assignedCategories,
+      docFlags,
+      docReviewStatus: incomingDocReviewStatus,
     } = body;
 
     const vendor = await prisma.user.findUnique({
@@ -656,11 +662,45 @@ export async function PUT(
     const effectiveGovIdDoc = govIdDoc !== undefined ? govIdDoc?.trim() : vendor.govIdDoc?.trim();
     const effectiveTradeLicenseDoc = tradeLicenseDoc !== undefined ? tradeLicenseDoc?.trim() : vendor.tradeLicenseDoc?.trim();
     const effectiveBankDoc = bankDetailsDoc !== undefined ? bankDetailsDoc?.trim() : vendor.bankDetailsDoc?.trim();
+    const effectiveVetDoc = vetAffiliationDoc !== undefined ? vetAffiliationDoc?.trim() : vendor.vetAffiliationDoc?.trim();
+    const effectiveKciExpiry = kciExpiryDate !== undefined ? kciExpiryDate : vendor.kciExpiryDate;
+    const effectiveOtherDocsRaw = otherDocs !== undefined ? otherDocs : vendor.otherDocs;
+    const effectiveOtherDocs: any[] = Array.isArray(effectiveOtherDocsRaw)
+      ? effectiveOtherDocsRaw
+      : safeJsonParse(effectiveOtherDocsRaw, []);
 
-    if (action === 'APPROVE' || (!action && onboardingStatus === 'APPROVED')) {
+    const nowIso = new Date().toISOString();
+    const hasIncomingReviewFlags = docFlags !== undefined || incomingDocReviewStatus !== undefined;
+    const mergedDocReview: DocReviewMap = parseDocReviewStatus(vendor.docReviewStatus);
+    if (hasIncomingReviewFlags) {
+      const rawIncoming = docFlags !== undefined ? docFlags : incomingDocReviewStatus;
+      const parsedIncoming = typeof rawIncoming === 'string' ? safeJsonParse(rawIncoming, {}) : rawIncoming;
+      if (parsedIncoming && typeof parsedIncoming === 'object' && !Array.isArray(parsedIncoming)) {
+        for (const [key, entry] of Object.entries(parsedIncoming)) {
+          if (!entry || typeof entry !== 'object') {
+            delete mergedDocReview[key];
+            continue;
+          }
+          const status = String((entry as any).status || '').toUpperCase();
+          if (status === 'NONE' || status === '') {
+            delete mergedDocReview[key];
+          } else if (['VERIFIED', 'NEEDS_UPDATE', 'PENDING_REVIEW'].includes(status)) {
+            mergedDocReview[key] = {
+              status: status as 'VERIFIED' | 'NEEDS_UPDATE' | 'PENDING_REVIEW',
+              ...((entry as any).reason ? { reason: String((entry as any).reason).trim() } : {}),
+              updatedAt: nowIso,
+              updatedBy: currentUser.id,
+            };
+          }
+        }
+      }
+    }
+
+    const isApproving = action === 'APPROVE' || (!action && onboardingStatus === 'APPROVED');
+    if (isApproving) {
       const missingRequirements: string[] = [];
       if (!effectiveRegNumber) missingRequirements.push('Kennel / AWBI Registration Number');
-      if (!effectiveKennelDoc) missingRequirements.push('KCI / AWBI Certificate');
+      if (!effectiveKennelDoc) missingRequirements.push('AWBI Registration Certificate');
       if (!effectiveGovIdDoc) missingRequirements.push('Breeder Government ID');
       if (!effectiveTradeLicenseDoc) missingRequirements.push('Municipal / Trade License');
       if (!effectiveBankDoc) missingRequirements.push('Bank Account Proof / Cancelled Cheque');
@@ -673,11 +713,52 @@ export async function PUT(
           { status: 400 }
         );
       }
+
+      const flaggedKeys = getFlaggedDocKeys(mergedDocReview);
+      if (flaggedKeys.length > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Cannot approve breeder while document(s) are flagged for revision (${flaggedKeys.join(', ')}). Verify or clear flagged documents first, or click Request Changes.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      const markVerified = (key: string) => {
+        mergedDocReview[key] = {
+          status: 'VERIFIED',
+          updatedAt: nowIso,
+          updatedBy: currentUser.id,
+        };
+      };
+      if (effectiveKennelDoc) markVerified('kennelRegDoc');
+      if (effectiveGovIdDoc) markVerified('govIdDoc');
+      if (effectiveTradeLicenseDoc) markVerified('tradeLicenseDoc');
+      if (effectiveBankDoc) markVerified('bankDetailsDoc');
+      if (effectiveVetDoc) markVerified('vetAffiliationDoc');
+      if (effectiveKciExpiry) markVerified('kciCert');
+      if (Array.isArray(effectiveOtherDocs)) {
+        effectiveOtherDocs.forEach((doc: any, idx: number) => {
+          const docUrl = String(doc?.url || doc?.fileUrl || '').trim();
+          if (docUrl) {
+            const rawId = doc?.id ? String(doc.id).trim() : '';
+            markVerified(rawId ? `other:${rawId}` : `other:${idx}`);
+          }
+        });
+      }
     }
+
+    const shouldPersistDocReview = isApproving || action === 'REQUEST_CHANGES' || hasIncomingReviewFlags;
 
     if (action === 'APPROVE') {
       newStatus = 'APPROVED';
-      updatedNotes = onboardingNotes || null;
+      const trimmedIncomingNotes = typeof onboardingNotes === 'string' ? onboardingNotes.trim() : '';
+      const isStaleSystemNote =
+        !trimmedIncomingNotes ||
+        trimmedIncomingNotes.startsWith('Please update the following flagged documents:') ||
+        trimmedIncomingNotes.startsWith('Breeder submitted updated document(s) for manual Admin review:');
+      updatedNotes = isStaleSystemNote ? null : trimmedIncomingNotes;
     } else if (action === 'REQUEST_CHANGES') {
       if (!onboardingNotes || !onboardingNotes.trim()) {
         return NextResponse.json(
@@ -805,6 +886,7 @@ export async function PUT(
         ...(bankName !== undefined ? { bankName: bankName ? bankName.trim() : null } : {}),
         ...bankVerificationUpdate,
         ...(stringifiedOtherDocs !== undefined ? { otherDocs: stringifiedOtherDocs } : {}),
+        ...(shouldPersistDocReview ? { docReviewStatus: JSON.stringify(mergedDocReview) } : {}),
         ...(certFieldsChanged ? { certAlertLog: '{}' } : {}),
         ...(assignedCategoriesData !== undefined ? { assignedCategories: assignedCategoriesData } : {}),
       },
@@ -921,6 +1003,7 @@ export async function PUT(
       success: true,
       data: {
         ...safeUpdated,
+        docReviewStatus: parseDocReviewStatus(updated.docReviewStatus),
         compliance,
       },
       message: `Breeder / Seller status updated to ${newStatus}`,

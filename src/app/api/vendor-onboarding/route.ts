@@ -4,7 +4,7 @@ import { getCurrentUser, getOnboardingVendorId } from '@/lib/auth';
 import { sendVendorWelcomeEmail, sendAdminNewBreederSubmissionEmail } from '@/lib/email';
 import { hashPassword } from '@/lib/password';
 import { checkPublicSubmissionRateLimit, checkRateLimit } from '@/lib/rate-limiter';
-import { getActiveAdminEmails } from '@/lib/breeder-compliance';
+import { getActiveAdminEmails, parseDocReviewStatus, getOtherDocKey } from '@/lib/breeder-compliance';
 import {
   normalizeAccountNumber,
   normalizeIfsc,
@@ -536,6 +536,48 @@ export async function POST(req: NextRequest) {
         (bankDetailsDoc.trim() !== existing.bankDetailsDoc);
 
       // Update existing record
+      const nextReviewMap = parseDocReviewStatus((existing as any).docReviewStatus);
+      const resubNowIso = new Date().toISOString();
+      const markPendingIfChangedOrFlagged = (key: string, prevUrl: string | null | undefined, nextUrl: string | null | undefined) => {
+        const changed = (nextUrl || '').trim() !== (prevUrl || '').trim();
+        if (changed && nextReviewMap[key]?.status === 'NEEDS_UPDATE') {
+          nextReviewMap[key] = {
+            status: 'PENDING_REVIEW',
+            updatedAt: resubNowIso,
+            updatedBy: existing.id,
+          };
+        }
+      };
+      markPendingIfChangedOrFlagged('kennelRegDoc', existing.kennelRegDoc, kennelRegDoc);
+      markPendingIfChangedOrFlagged('govIdDoc', existing.govIdDoc, govIdDoc);
+      markPendingIfChangedOrFlagged('tradeLicenseDoc', existing.tradeLicenseDoc, tradeLicenseDoc);
+      markPendingIfChangedOrFlagged('bankDetailsDoc', existing.bankDetailsDoc, bankDetailsDoc);
+      markPendingIfChangedOrFlagged('vetAffiliationDoc', existing.vetAffiliationDoc, vetAffiliationDoc);
+      if (otherDocs !== undefined) {
+        const prevOther = (() => {
+          try {
+            const p = typeof existing.otherDocs === 'string' ? JSON.parse(existing.otherDocs) : existing.otherDocs;
+            return Array.isArray(p) ? p : [];
+          } catch {
+            return [];
+          }
+        })();
+        const nextOther = (() => {
+          try {
+            const p = typeof otherDocs === 'string' ? JSON.parse(otherDocs) : otherDocs;
+            return Array.isArray(p) ? p : [];
+          } catch {
+            return [];
+          }
+        })();
+        const prevMap = new Map<string, string>();
+        prevOther.forEach((d: any, idx: number) => prevMap.set(getOtherDocKey(d, idx), String(d?.url || d?.fileUrl || '')));
+        nextOther.forEach((d: any, idx: number) => {
+          const key = getOtherDocKey(d, idx);
+          markPendingIfChangedOrFlagged(key, prevMap.get(key), String(d?.url || d?.fileUrl || ''));
+        });
+      }
+
       const updated = await prisma.user.update({
         where: { id: existing.id },
         data: {
@@ -563,6 +605,7 @@ export async function POST(req: NextRequest) {
           bankIfsc: nextIfsc,
           bankName: bankName ? bankName.trim() : (existing.bankName || null),
           ...(bankDetailsChanged ? { bankVerified: false, bankVerifiedAt: null, bankVerifiedBy: null } : {}),
+          docReviewStatus: JSON.stringify(nextReviewMap),
           onboardingStatus: 'PENDING', // Ready for admin review
           onboardingNotes: existing.onboardingNotes
             ? `[Re-submitted on ${new Date().toLocaleDateString()}] Previous notes: ${existing.onboardingNotes}`

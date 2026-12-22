@@ -70,6 +70,7 @@ export interface SessionUser {
   assignedHub?: string | null;
   onboardingStatus?: string | null;
   onboardingNotes?: string | null;
+  docReviewStatus?: string | null;
   kennelRegNumber?: string | null;
   kennelRegExpiry?: string | Date | null;
   kciExpiryDate?: string | Date | null;

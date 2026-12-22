@@ -55,24 +55,14 @@ export async function GET(req: NextRequest) {
           assignedIds = [];
         }
 
-        // Filter categories strictly to assigned categories for this vendor
-        // If the vendor has specific assigned categories, return only those.
-        // If assignedIds is empty (no restriction assigned yet), do NOT lock the vendor out with 0 categories: return all active categories!
-        if (assignedIds.length > 0) {
-          const filtered = categories.filter((c) => assignedIds.includes(c.id));
-          return NextResponse.json({
-            success: true,
-            data: filtered,
-            vendorAssignedIds: assignedIds,
-            totalAssigned: assignedIds.length,
-          });
-        }
-
+        // Filter categories strictly to assigned categories for this vendor.
+        // If no categories have been assigned yet (empty array), return 0 categories so the vendor cannot list pets until Admin assigns access.
+        const filtered = assignedIds.length > 0 ? categories.filter((c) => assignedIds.includes(c.id)) : [];
         return NextResponse.json({
           success: true,
-          data: categories,
-          vendorAssignedIds: [],
-          totalAssigned: 0,
+          data: filtered,
+          vendorAssignedIds: assignedIds,
+          totalAssigned: assignedIds.length,
         });
       }
     }

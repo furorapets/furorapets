@@ -239,8 +239,14 @@ export async function POST(req: NextRequest) {
         assignedIds = [];
       }
 
-      // If admin has specifically assigned categories to this vendor, enforce that boundary
-      if (assignedIds && assignedIds.length > 0 && !assignedIds.includes(categoryId)) {
+      // Strictly enforce category assignment for vendors (empty list = no category access)
+      if (!Array.isArray(assignedIds) || assignedIds.length === 0) {
+        return NextResponse.json(
+          { error: 'No pet categories have been assigned to your kennel yet. Please ask Furora Admin HQ to assign authorized categories before adding pets.' },
+          { status: 403 }
+        );
+      }
+      if (!assignedIds.includes(categoryId)) {
         return NextResponse.json(
           { error: 'You are only authorized to add pets under your assigned categories. Please select an authorized category.' },
           { status: 403 }

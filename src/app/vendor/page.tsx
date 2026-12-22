@@ -399,6 +399,29 @@ function VendorDashboardContent() {
         </div>
       </div>
 
+      {/* Pending Manual Admin Review Notice Banner */}
+      {currentUser?.onboardingStatus === 'PENDING' && (
+        <div className="p-3 rounded-md bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2 text-xs">
+            <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-amber-950">Account Pending Manual Admin Review</p>
+              <p className="text-amber-900 text-[11px] mt-0.5">
+                {currentUser.onboardingNotes ||
+                  'Your submitted compliance documents are awaiting manual verification by Furora Admin HQ. New order assignments and acceptance remain paused until approved.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsRenewModalOpen(true)}
+            className="px-3 py-1.5 rounded-md bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer shrink-0"
+          >
+            View Certificates
+          </button>
+        </div>
+      )}
+
       {/* Certificate Expiring Soon Warning Banner */}
       {currentUser?.breederCompliance?.hasExpiringSoonCert && !currentUser?.breederCompliance?.hasExpiredCert && (
         <div className="p-3 rounded-md bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
