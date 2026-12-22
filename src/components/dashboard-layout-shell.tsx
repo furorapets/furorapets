@@ -70,7 +70,8 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
     pathname.startsWith('/track') ||
     pathname.startsWith('/records/') ||
     pathname.startsWith('/pets/') ||
-    pathname.startsWith('/partner/onboard');
+    pathname.startsWith('/partner/onboard') ||
+    pathname.startsWith('/admin/orders/print');
 
   if (isStandalonePage) {
     return <main className="min-h-screen bg-slate-50">{children}</main>;

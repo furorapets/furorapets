@@ -757,7 +757,7 @@ function VendorDashboardContent() {
                                   className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 hover:underline w-fit"
                                 >
                                   <FileText className="w-2.5 h-2.5" />
-                                  <span>Receipt</span>
+                                  <span>Payment Proof</span>
                                   <ExternalLink className="w-2.5 h-2.5" />
                                 </a>
                               )}

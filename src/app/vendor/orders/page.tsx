@@ -1566,7 +1566,7 @@ function VendorOrdersContent() {
 
               {viewingSettlementVoucher.vendorPayoutProofUrl && (
                 <div className="flex justify-between items-center gap-2 pt-2 border-t border-slate-200/60">
-                  <span className="text-slate-500 font-semibold">Payment Receipt / Proof:</span>
+                  <span className="text-slate-500 font-semibold">Payment Proof:</span>
                   <a
                     href={viewingSettlementVoucher.vendorPayoutProofUrl}
                     target="_blank"
@@ -1574,7 +1574,7 @@ function VendorOrdersContent() {
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[11px] transition"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>View Payment Receipt</span>
+                    <span>View Payment Proof</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>

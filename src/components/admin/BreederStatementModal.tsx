@@ -642,7 +642,7 @@ export default function BreederStatementModal({
                                     className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700 hover:underline"
                                   >
                                     <FileText className="w-3 h-3" />
-                                    <span>View Payment Receipt</span>
+                                    <span>View Payment Proof</span>
                                     <ExternalLink className="w-2.5 h-2.5" />
                                   </a>
                                 )}
@@ -791,7 +791,7 @@ export default function BreederStatementModal({
                                     className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 hover:underline mt-0.5"
                                   >
                                     <FileText className="w-2.5 h-2.5" />
-                                    <span>View Receipt</span>
+                                    <span>View Payment Proof</span>
                                     <ExternalLink className="w-2.5 h-2.5" />
                                   </a>
                                 )}
