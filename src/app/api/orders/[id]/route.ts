@@ -899,6 +899,17 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (body.productOrPackage !== undefined) updateData.productOrPackage = String(body.productOrPackage).trim();
       if (body.paymentStatus !== undefined) updateData.paymentStatus = body.paymentStatus;
       if (body.paymentMode !== undefined) updateData.paymentMode = body.paymentMode;
+      if (body.totalAmount !== undefined) {
+        if (body.totalAmount === '' || body.totalAmount === null) {
+          updateData.totalAmount = null;
+        } else {
+          const parsedTotal = Number(body.totalAmount);
+          if (!Number.isFinite(parsedTotal) || parsedTotal < 0) {
+            return NextResponse.json({ error: 'Please enter a valid non-negative full order amount.' }, { status: 400 });
+          }
+          updateData.totalAmount = parsedTotal;
+        }
+      }
       if (body.advancePaid !== undefined) {
         if (body.advancePaid === '' || body.advancePaid === null) {
           updateData.advancePaid = null;
@@ -1480,6 +1491,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         }).catch(() => {});
       } else if (
         (updateData.paymentStatus !== undefined && updateData.paymentStatus !== existingOrder.paymentStatus) ||
+        (updateData.totalAmount !== undefined && updateData.totalAmount !== existingOrder.totalAmount) ||
         (updateData.advancePaid !== undefined && updateData.advancePaid !== existingOrder.advancePaid) ||
         body.notifyCustomerPayment
       ) {
@@ -1503,6 +1515,9 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
       if (updateData.paymentStatus && updateData.paymentStatus !== existingOrder.paymentStatus) {
         changesSummary.push(`Customer payment status updated: ${existingOrder.paymentStatus} -> ${updateData.paymentStatus}`);
+      }
+      if (updateData.totalAmount !== undefined && updateData.totalAmount !== existingOrder.totalAmount) {
+        changesSummary.push(`Customer full order amount set to ₹${Number(updateData.totalAmount || 0).toLocaleString('en-IN')}`);
       }
       if (updateData.advancePaid !== undefined && updateData.advancePaid !== existingOrder.advancePaid) {
         changesSummary.push(`Customer paid/advance amount set to ₹${Number(updateData.advancePaid || 0).toLocaleString('en-IN')}`);

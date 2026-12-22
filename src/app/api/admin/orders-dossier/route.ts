@@ -37,6 +37,7 @@ export async function GET(req: NextRequest) {
         paymentMode: true,
         orderSource: true,
         adCampaign: true,
+        totalAmount: true,
         advancePaid: true,
         preferredGender: true,
         preferredColour: true,

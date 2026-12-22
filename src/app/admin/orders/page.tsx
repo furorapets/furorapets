@@ -167,7 +167,9 @@ function OrdersContent() {
   const [createDeliveryAddress, setCreateDeliveryAddress] = useState('');
   const [createPackage, setCreatePackage] = useState('Standard Pet Delivery Package');
   const [createPaymentStatus, setCreatePaymentStatus] = useState<'PAID' | 'PENDING'>('PAID');
+  const [createTotalAmount, setCreateTotalAmount] = useState('');
   const [createAdvancePaid, setCreateAdvancePaid] = useState('');
+  const [createPaymentMode, setCreatePaymentMode] = useState('ADVANCE_COD');
   const [createVetClinicName, setCreateVetClinicName] = useState('');
   const [createVetDoctorName, setCreateVetDoctorName] = useState('');
   const [createSubmitting, setCreateSubmitting] = useState(false);
@@ -349,7 +351,9 @@ function OrdersContent() {
     setCreateDeliveryAddress('');
     setCreatePackage('Furora Certified Kennel Delivery Package');
     setCreatePaymentStatus('PAID');
+    setCreateTotalAmount('');
     setCreateAdvancePaid('');
+    setCreatePaymentMode('ADVANCE_COD');
     setCreateVetClinicName('');
     setCreateVetDoctorName('');
     setCreateError('');
@@ -373,7 +377,9 @@ function OrdersContent() {
         customerName: createCustomerName,
         customerContact: createCustomerContact,
         ...(createCustomerEmail.trim() ? { customerEmail: createCustomerEmail.trim() } : {}),
-        ...(createAdvancePaid && Number(createAdvancePaid) > 0 ? { advancePaid: Number(createAdvancePaid) } : {}),
+        ...(createTotalAmount !== '' && Number(createTotalAmount) >= 0 ? { totalAmount: Number(createTotalAmount) } : {}),
+        ...(createAdvancePaid !== '' && Number(createAdvancePaid) >= 0 ? { advancePaid: Number(createAdvancePaid) } : {}),
+        paymentMode: createPaymentMode,
         deliveryAddress: createDeliveryAddress,
         productOrPackage: createPackage,
         paymentStatus: createPaymentStatus,
@@ -1923,19 +1929,71 @@ function OrdersContent() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Advance Paid (₹) — Optional
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={createAdvancePaid}
-                  onChange={(e) => setCreateAdvancePaid(e.target.value)}
-                  placeholder="e.g. 15000 (amount received from customer)"
-                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
-                />
+              <div className="space-y-2.5 p-3 rounded-md bg-slate-50 border border-slate-200">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      Payment Mode
+                    </label>
+                    <select
+                      value={createPaymentMode}
+                      onChange={(e) => {
+                        const mode = e.target.value;
+                        setCreatePaymentMode(mode);
+                        if (mode === 'FULL_PREPAID' && createTotalAmount) setCreateAdvancePaid(createTotalAmount);
+                        else if (mode === 'COD') setCreateAdvancePaid('0');
+                      }}
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
+                    >
+                      <option value="ADVANCE_COD">Advance + Balance</option>
+                      <option value="FULL_PREPAID">Full Prepaid</option>
+                      <option value="COD">Full COD</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      Full Amount (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={createTotalAmount}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setCreateTotalAmount(v);
+                        if (createPaymentMode === 'FULL_PREPAID') setCreateAdvancePaid(v);
+                      }}
+                      placeholder="e.g. 45000"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white font-semibold text-slate-900 focus:outline-none focus:border-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      Advance Paid (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={createAdvancePaid}
+                      onChange={(e) => setCreateAdvancePaid(e.target.value)}
+                      disabled={createPaymentMode === 'COD'}
+                      placeholder="e.g. 15000"
+                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white font-semibold text-slate-900 focus:outline-none focus:border-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+                    />
+                  </div>
+                </div>
+                {(Number(createTotalAmount) > 0 || Number(createAdvancePaid) > 0) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 text-[10px] font-mono">
+                    <span className="text-slate-600">
+                      Full: <strong>₹{Number(createTotalAmount || createAdvancePaid || 0).toLocaleString('en-IN')}</strong> · Paid: <strong className="text-emerald-700">₹{Number(createPaymentMode === 'COD' ? 0 : createAdvancePaid || 0).toLocaleString('en-IN')}</strong>
+                    </span>
+                    <span className="font-bold text-amber-800">
+                      Balance Due: ₹{Math.max(0, Number(createTotalAmount || 0) - Number(createPaymentMode === 'COD' ? 0 : createAdvancePaid || 0)).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Customer Details */}

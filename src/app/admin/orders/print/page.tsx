@@ -233,6 +233,7 @@ function PrintOrdersContent() {
                       </td>
                       <td className="py-1.5 px-2 text-right font-mono text-slate-800">
                         {o.advancePaid ? `₹${Number(o.advancePaid).toLocaleString('en-IN')}` : '—'}
+                        {o.totalAmount ? <div className="text-[9px] text-slate-500">Full ₹{Number(o.totalAmount).toLocaleString('en-IN')}</div> : null}
                       </td>
                       <td className="py-1.5 px-2 text-right font-mono text-slate-800">
                         {o.procurementCost ? `₹${Number(o.procurementCost).toLocaleString('en-IN')}` : '—'}

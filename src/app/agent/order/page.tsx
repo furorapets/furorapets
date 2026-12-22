@@ -2509,6 +2509,29 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
+                {(Number(selectedOrder.totalAmount || 0) > 0 || Number(selectedOrder.advancePaid || 0) > 0) && (
+                  <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-3 text-slate-700">
+                      {Number(selectedOrder.totalAmount || 0) > 0 && (
+                        <span>Full Amount: <strong className="font-mono text-slate-900">₹{Number(selectedOrder.totalAmount).toLocaleString('en-IN')}</strong></span>
+                      )}
+                      <span>Advance Paid: <strong className="font-mono text-emerald-700">₹{Number(selectedOrder.advancePaid || 0).toLocaleString('en-IN')}</strong></span>
+                      <span className="text-[10px] font-mono text-slate-500">({selectedOrder.paymentMode || 'FULL_PREPAID'})</span>
+                    </div>
+                    {Number(selectedOrder.totalAmount || 0) > 0 && (
+                      <span className={`px-2.5 py-1 rounded font-mono font-bold text-[11px] border ${
+                        Math.max(0, Number(selectedOrder.totalAmount) - Number(selectedOrder.advancePaid || 0)) > 0
+                          ? 'bg-amber-50 text-amber-900 border-amber-200'
+                          : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      }`}>
+                        {Math.max(0, Number(selectedOrder.totalAmount) - Number(selectedOrder.advancePaid || 0)) > 0
+                          ? `Collect Balance: ₹${Math.max(0, Number(selectedOrder.totalAmount) - Number(selectedOrder.advancePaid || 0)).toLocaleString('en-IN')}`
+                          : 'Fully Paid'}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {selectedOrder.status === 'DELIVERY_COMPLETED' ? (
                   <div className="p-5 rounded-md bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
                     <div className="space-y-1">

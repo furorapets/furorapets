@@ -100,6 +100,7 @@ export const SCHEMA_DDL: string[] = [
     "paymentStatus" TEXT NOT NULL DEFAULT 'PENDING',
     "orderSource" TEXT DEFAULT 'WEBSITE',
     "adCampaign" TEXT,
+    "totalAmount" REAL,
     "advancePaid" REAL,
     "paymentMode" TEXT DEFAULT 'FULL_PREPAID',
     "petId" TEXT,

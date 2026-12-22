@@ -547,6 +547,21 @@ function CustomerOrderContent() {
                             </span>
                           )}
                         </div>
+                        {(Number(o.totalAmount || 0) > 0 || Number(o.advancePaid || 0) > 0) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                            {Number(o.totalAmount || 0) > 0 && (
+                              <span className="text-slate-700 font-bold">Full ₹{Number(o.totalAmount).toLocaleString('en-IN')}</span>
+                            )}
+                            {Number(o.advancePaid || 0) > 0 && (
+                              <span className="text-emerald-700 font-bold">Paid ₹{Number(o.advancePaid).toLocaleString('en-IN')}</span>
+                            )}
+                            {Number(o.totalAmount || 0) > 0 && (
+                              <span className={`font-bold ${Math.max(0, Number(o.totalAmount) - Number(o.advancePaid || 0)) > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                                Bal ₹{Math.max(0, Number(o.totalAmount) - Number(o.advancePaid || 0)).toLocaleString('en-IN')}
+                              </span>
+                            )}
+                          </div>
+                        )}
                         {o.refundRef && (
                           <div className="text-[10px] font-mono text-slate-500 mt-0.5">Ref: {o.refundRef}</div>
                         )}

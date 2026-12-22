@@ -102,6 +102,7 @@ export default function AdminOrderOverwriteModal({
   const [internalNotes, setInternalNotes] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('PAID');
   const [paymentMode, setPaymentMode] = useState('FULL_PREPAID');
+  const [totalAmount, setTotalAmount] = useState('');
   const [advancePaid, setAdvancePaid] = useState('');
   const [notifyCustomerPayment, setNotifyCustomerPayment] = useState(true);
   const [orderSource, setOrderSource] = useState('WEBSITE');
@@ -211,6 +212,7 @@ export default function AdminOrderOverwriteModal({
       setInternalNotes(o.internalNotes || '');
       setPaymentStatus(o.paymentStatus || 'PAID');
       setPaymentMode(o.paymentMode || 'FULL_PREPAID');
+      setTotalAmount(o.totalAmount !== null && o.totalAmount !== undefined ? String(o.totalAmount) : '');
       setAdvancePaid(o.advancePaid !== null && o.advancePaid !== undefined ? String(o.advancePaid) : '');
       setOrderSource(o.orderSource || 'WEBSITE');
       setAdCampaign(o.adCampaign || '');
@@ -341,6 +343,7 @@ export default function AdminOrderOverwriteModal({
         internalNotes: internalNotes || null,
         paymentStatus,
         paymentMode,
+        totalAmount: totalAmount === '' ? null : Number(totalAmount),
         advancePaid: advancePaid === '' ? null : Number(advancePaid),
         notifyCustomerPayment,
         orderSource,
@@ -913,6 +916,15 @@ export default function AdminOrderOverwriteModal({
                       type="number"
                       step="any"
                       min="0"
+                      value={totalAmount}
+                      onChange={(e) => setTotalAmount(e.target.value)}
+                      placeholder="Full ₹"
+                      className="border border-slate-200 rounded-md p-2 text-[11px] font-mono"
+                    />
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
                       value={advancePaid}
                       onChange={(e) => setAdvancePaid(e.target.value)}
                       placeholder="Advance ₹"
@@ -1451,6 +1463,18 @@ export default function AdminOrderOverwriteModal({
                         <option value="ADVANCE_COD">ADVANCE_COD</option>
                         <option value="COD">COD</option>
                       </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Full Order Amount (₹)</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={totalAmount}
+                        onChange={(e) => setTotalAmount(e.target.value)}
+                        placeholder="e.g. 45000"
+                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono font-bold bg-white"
+                      />
                     </div>
                     <div>
                       <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Paid / Advance (₹)</label>

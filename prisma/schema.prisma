@@ -160,6 +160,7 @@ model Order {
   paymentStatus      String       @default("PENDING") // PENDING, PAID, FAILED, REFUNDED
   orderSource        String?      @default("WEBSITE") // WEBSITE, AD_CAMPAIGN, MANUAL_DIRECT
   adCampaign         String?      // e.g. "Instagram PuppyFest #2", "Google Ads Delhi"
+  totalAmount        Float?       // Full / total order amount payable by customer
   advancePaid        Float?       // e.g. 15000
   paymentMode        String?      @default("FULL_PREPAID") // FULL_PREPAID, ADVANCE_COD, COD
   

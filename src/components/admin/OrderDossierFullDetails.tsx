@@ -717,10 +717,24 @@ export default function OrderDossierFullDetails({
               <span className="text-slate-500 font-semibold">Mode / Source:</span>
               <span className="font-mono text-[10px] text-slate-800">{order.paymentMode || 'FULL_PREPAID'} • {order.orderSource || 'WEBSITE'}</span>
             </div>
+            {Number(order.totalAmount || 0) > 0 && (
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 font-semibold">Full Order Amount:</span>
+                <span className="font-mono font-bold text-slate-900">₹{Number(order.totalAmount).toLocaleString('en-IN')}</span>
+              </div>
+            )}
             {Number(order.advancePaid || 0) > 0 && (
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500 font-semibold">Advance Paid:</span>
                 <span className="font-mono font-bold text-emerald-700">₹{Number(order.advancePaid).toLocaleString('en-IN')}</span>
+              </div>
+            )}
+            {Number(order.totalAmount || 0) > 0 && (
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 font-semibold">Balance Due:</span>
+                <span className={`font-mono font-bold ${Math.max(0, Number(order.totalAmount) - Number(order.advancePaid || 0)) > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                  ₹{Math.max(0, Number(order.totalAmount) - Number(order.advancePaid || 0)).toLocaleString('en-IN')}
+                </span>
               </div>
             )}
             {order.refundAmount > 0 && (

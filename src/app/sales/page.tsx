@@ -92,6 +92,7 @@ function SalesCatalogContent() {
   const [customerContact, setCustomerContact] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [paymentMode, setPaymentMode] = useState('ADVANCE_COD');
+  const [totalAmount, setTotalAmount] = useState('');
   const [advancePaid, setAdvancePaid] = useState('15000');
   const [packageTitle, setPackageTitle] = useState('Standard Verified Pet Delivery Package');
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
@@ -124,7 +125,8 @@ function SalesCatalogContent() {
         productOrPackage: packageTitle,
         paymentStatus: 'PAID',
         paymentMode,
-        advancePaid: advancePaid ? Number(advancePaid) : 0,
+        totalAmount: totalAmount !== '' ? Number(totalAmount) : undefined,
+        advancePaid: paymentMode === 'COD' ? 0 : advancePaid !== '' ? Number(advancePaid) : 0,
         orderSource: 'DIRECT_SALES_ENQUIRY',
       };
 
@@ -1182,13 +1184,37 @@ function SalesCatalogContent() {
                   </label>
                   <select
                     value={paymentMode}
-                    onChange={(e) => setPaymentMode(e.target.value)}
+                    onChange={(e) => {
+                      const m = e.target.value;
+                      setPaymentMode(m);
+                      if (m === 'FULL_PREPAID' && totalAmount) setAdvancePaid(totalAmount);
+                      else if (m === 'COD') setAdvancePaid('0');
+                    }}
                     className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
                   >
                     <option value="ADVANCE_COD">Advance Token + Balance on Delivery</option>
                     <option value="FULL_PREPAID">Full Prepaid Online</option>
                     <option value="COD">Full Cash on Handover</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Full Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={totalAmount}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setTotalAmount(v);
+                      if (paymentMode === 'FULL_PREPAID') setAdvancePaid(v);
+                    }}
+                    placeholder="e.g. 45000"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
+                  />
                 </div>
 
                 <div>
@@ -1201,8 +1227,9 @@ function SalesCatalogContent() {
                     min="0"
                     value={advancePaid}
                     onChange={(e) => setAdvancePaid(e.target.value)}
+                    disabled={paymentMode === 'COD'}
                     placeholder="15000"
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
+                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
                   />
                 </div>
               </div>

@@ -167,6 +167,7 @@ export function sanitizeOrderForRole(
       customerEmail: _ce,
       customerId: _cid,
       internalNotes: _in,
+      totalAmount: _ta,
       advancePaid: _ap,
       paymentStatus: _ps,
       paymentMode: _pm,

@@ -203,6 +203,7 @@ export async function POST(req: NextRequest) {
       paymentStatus: rawPaymentStatus = 'PAID',
       orderSource: rawOrderSource = 'WEBSITE',
       adCampaign,
+      totalAmount,
       advancePaid,
       paymentMode = 'FULL_PREPAID',
       preferredGender,
@@ -292,6 +293,13 @@ export async function POST(req: NextRequest) {
     const resolvedCreatorName =
       user?.name || (orderSource === 'WOOCOMMERCE' ? 'WooCommerce Web Store' : 'Website / Direct Customer');
 
+    const parsedTotalAmount =
+      totalAmount !== undefined && totalAmount !== '' && totalAmount !== null
+        ? Number(totalAmount)
+        : undefined;
+    if (parsedTotalAmount !== undefined && (!Number.isFinite(parsedTotalAmount) || parsedTotalAmount < 0)) {
+      return NextResponse.json({ error: 'Please enter a valid non-negative full order amount.' }, { status: 400 });
+    }
     const parsedAdvancePaid =
       advancePaid !== undefined && advancePaid !== '' && advancePaid !== null
         ? Number(advancePaid)
@@ -299,6 +307,16 @@ export async function POST(req: NextRequest) {
     if (parsedAdvancePaid !== undefined && (!Number.isFinite(parsedAdvancePaid) || parsedAdvancePaid < 0)) {
       return NextResponse.json({ error: 'Please enter a valid non-negative advance payment amount.' }, { status: 400 });
     }
+    const effectiveAdvancePaid =
+      paymentMode === 'FULL_PREPAID' && parsedTotalAmount !== undefined && parsedAdvancePaid === undefined
+        ? parsedTotalAmount
+        : parsedAdvancePaid;
+    const effectiveTotalAmount =
+      parsedTotalAmount !== undefined
+        ? parsedTotalAmount
+        : paymentMode === 'FULL_PREPAID' && parsedAdvancePaid !== undefined
+        ? parsedAdvancePaid
+        : undefined;
     const parsedProcCost =
       body.procurementCost !== undefined && body.procurementCost !== '' && body.procurementCost !== null
         ? Number(body.procurementCost)
@@ -318,7 +336,8 @@ export async function POST(req: NextRequest) {
       paymentStatus,
       orderSource,
       adCampaign,
-      advancePaid: parsedAdvancePaid,
+      totalAmount: effectiveTotalAmount,
+      advancePaid: effectiveAdvancePaid,
       paymentMode,
       petId: body.petId,
       createdById: user?.id || null,
@@ -398,7 +417,7 @@ export async function POST(req: NextRequest) {
           preferredGender,
           preferredColour,
           deliveryAddress,
-          totalAmount: advancePaid ? Number(advancePaid) : undefined,
+          totalAmount: effectiveTotalAmount ?? effectiveAdvancePaid ?? undefined,
           liveTrackUrl: `https://breeder.furora.in/track?orderId=${encodeURIComponent(order.orderId)}`,
         });
       } catch (emailErr: any) {

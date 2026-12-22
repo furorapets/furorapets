@@ -115,6 +115,7 @@ export interface CreateOrderInput {
   paymentStatus?: PaymentStatus;
   orderSource?: string;
   adCampaign?: string;
+  totalAmount?: number;
   advancePaid?: number;
   paymentMode?: string;
   petId?: string;
@@ -168,6 +169,7 @@ export async function createOrder(input: CreateOrderInput) {
           paymentStatus: input.paymentStatus || 'PAID', // Defaults to PAID via simulated checkout
           orderSource: input.orderSource || 'WEBSITE',
           adCampaign: input.adCampaign || null,
+          totalAmount: input.totalAmount !== undefined ? input.totalAmount : null,
           advancePaid: input.advancePaid !== undefined ? input.advancePaid : null,
           paymentMode: input.paymentMode || 'FULL_PREPAID',
           status: 'PET_ASSIGNED',
@@ -221,6 +223,7 @@ export async function createOrder(input: CreateOrderInput) {
       paymentStatus: input.paymentStatus || 'PAID', // Defaults to PAID via simulated checkout
       orderSource: input.orderSource || 'WEBSITE',
       adCampaign: input.adCampaign || null,
+      totalAmount: input.totalAmount !== undefined ? input.totalAmount : null,
       advancePaid: input.advancePaid !== undefined ? input.advancePaid : null,
       paymentMode: input.paymentMode || 'FULL_PREPAID',
       createdById: input.createdById || null,

@@ -306,6 +306,7 @@ function CustomersContent() {
     orderSource: 'DIRECT',
     adCampaign: '',
     paymentMode: 'ADVANCE_COD',
+    totalAmount: 0,
     advancePaid: 15000,
     petId: '',
     vendorId: '',
@@ -439,7 +440,8 @@ function CustomersContent() {
         orderSource: 'DIRECT',
         adCampaign: '',
         paymentMode: 'ADVANCE_COD',
-        advancePaid: 15000,
+        totalAmount: 0,
+    advancePaid: 15000,
         petId: '',
         vendorId: '',
         agentId: '',
@@ -1713,7 +1715,7 @@ function CustomersContent() {
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                       Payment Terms
                     </label>
@@ -1726,6 +1728,21 @@ function CustomersContent() {
                       <option value="FULL_PREPAID">100% Full Pre-payment Completed</option>
                       <option value="COD">Full Cash on Delivery (COD)</option>
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                      Full Order Amount (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={orderFormData.totalAmount || ''}
+                      onChange={(e) => setOrderFormData({ ...orderFormData, totalAmount: Number(e.target.value) })}
+                      placeholder="e.g. 45000"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900 font-mono font-bold"
+                    />
                   </div>
 
                   <div>
