@@ -1359,7 +1359,7 @@ function VendorOrdersContent() {
                 )}
                 <button
                   type="submit"
-                  disabled={matchingPetsForAccept.length === 0 || !selectedPetId || !vaccinationCardUrl || isSubmittingAccept}
+                  disabled={matchingPetsForAccept.length === 0 || !selectedPetId || isSubmittingAccept}
                   className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 disabled:opacity-50 transition cursor-pointer flex items-center gap-1.5"
                 >
                   {isSubmittingAccept ? 'Locking Pet...' : 'Confirm Allocation & Accept'}
