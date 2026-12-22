@@ -66,6 +66,20 @@ function formatBreederPetStatus(status: string): string {
   return status;
 }
 
+function getBreederPetStatusStyle(status: string): { pill: string; dot: string } {
+  const display = formatBreederPetStatus(status);
+  if (display === 'RETURNED') {
+    return { pill: 'bg-rose-50 border-rose-200 text-rose-700', dot: 'bg-rose-500' };
+  }
+  if (display === 'AVAILABLE') {
+    return { pill: 'bg-emerald-50 border-emerald-200 text-emerald-700', dot: 'bg-emerald-500' };
+  }
+  if (display === 'MEDICAL_APPROVED') {
+    return { pill: 'bg-teal-50 border-teal-200 text-teal-700', dot: 'bg-teal-500' };
+  }
+  return { pill: 'bg-indigo-50 border-indigo-200 text-indigo-700', dot: 'bg-indigo-500' };
+}
+
 export default function VendorPetsPage() {
   const { currentUser } = useSession();
   const [pets, setPets] = useState<any[]>([]);
@@ -515,10 +529,15 @@ export default function VendorPetsPage() {
                       })()}
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-emerald-50/70 border-emerald-150 text-emerald-700">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 inline-block"></span>
-                        {formatBreederPetStatus(p.status)}
-                      </span>
+                      {(() => {
+                        const style = getBreederPetStatusStyle(p.status);
+                        return (
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${style.pill}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full mr-1.5 inline-block ${style.dot}`}></span>
+                            {formatBreederPetStatus(p.status)}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-6 py-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
@@ -811,7 +830,7 @@ export default function VendorPetsPage() {
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <span>{selectedPet.petId}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getBreederPetStatusStyle(selectedPet.status).pill}`}>
                       {formatBreederPetStatus(selectedPet.status)}
                     </span>
                   </h3>
@@ -907,12 +926,45 @@ export default function VendorPetsPage() {
               </div>
             </div>
 
+            {selectedPet.status === 'RETURNED' && (
+              <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1.5">
+                <div className="font-extrabold flex items-center justify-between gap-2 flex-wrap">
+                  <span>Failed Inspection / Medical &amp; Returned</span>
+                  <Link
+                    href="/vendor?tab=medical"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-800 hover:underline"
+                  >
+                    <span>View Medical &amp; Returns Tab</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
+                {selectedPet.returnConfirmedAt ? (
+                  <p className="text-[11px] text-rose-800">
+                    Physical return confirmed on{' '}
+                    <strong>{new Date(selectedPet.returnConfirmedAt).toLocaleString('en-IN')}</strong>.
+                    {selectedPet.returnNotes ? ` ${selectedPet.returnNotes}` : ''}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-rose-800">
+                    Pending physical return confirmation in your <strong>Medical &amp; Returns</strong> tab.
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Actions (Strictly omit customer provenance/QR links on Breeder side) */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               {selectedPet.status === 'AVAILABLE' ? (
                 <span className="text-[11px] font-semibold text-slate-400">
                   Customer-facing provenance QR is hidden for breeder privacy.
                 </span>
+              ) : selectedPet.status === 'RETURNED' ? (
+                <Link
+                  href="/vendor?tab=medical"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 hover:underline"
+                >
+                  <span>Open Medical &amp; Returns &rarr;</span>
+                </Link>
               ) : (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded">
                   <Lock className="w-3 h-3" />
