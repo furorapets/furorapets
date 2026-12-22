@@ -557,10 +557,6 @@ function VendorOrdersContent() {
       alert('Please select a matching pet from your kennel inventory');
       return;
     }
-    if (!vaccinationCardUrl) {
-      alert('Puppy vaccination card is required. Please upload the vaccination card scan.');
-      return;
-    }
 
     setIsSubmittingAccept(true);
     try {
@@ -1315,8 +1311,8 @@ function VendorOrdersContent() {
                 </span>
 
                 <OrderDocumentUpload
-                  label="Puppy Vaccination Card URL / Scan"
-                  required
+                  label="Puppy Vaccination Card URL / Scan (Optional)"
+                  required={false}
                   value={vaccinationCardUrl}
                   onChange={setVaccinationCardUrl}
                   folder="vendor/orders"

@@ -275,7 +275,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       petIdLabel: pet.petId,
       microchipNumber: pet.microchipNumber,
       procurementCost: order.procurementCost,
-      notes: 'Breeder has accepted this order, locked the pet profile, and uploaded origin vaccination/care docs. Ready for Delivery Agent dispatch.',
+      notes:
+        docsToCreate.length > 0
+          ? 'Breeder has accepted this order, locked the pet profile, and uploaded origin vaccination/care docs. Ready for Delivery Agent dispatch.'
+          : 'Breeder has accepted this order and locked the pet profile (no optional origin docs attached yet). Ready for Delivery Agent dispatch.',
     }).catch(() => {});
 
     // Never expose raw customer PII or unredacted user objects to VENDOR caller

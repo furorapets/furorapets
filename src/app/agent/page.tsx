@@ -297,7 +297,14 @@ export default function AgentDashboardPage() {
                   const isReadyForDelivery = order.status === 'READY_FOR_DELIVERY';
                   const isMedicalApproved = order.status === 'MEDICAL_APPROVED';
                   const isMedical = order.status === 'MEDICAL_CHECK' || order.status === 'PICKUP_ACCEPTED';
-                  const isInspection = order.status === 'PICKUP_INSPECTION';
+                  const isInspection =
+                    order.status === 'PICKUP_INSPECTION' ||
+                    (order.status === 'PICKUP_ASSIGNED' && order.estimatedDeliveryTime === 'ARRIVED_AT_KENNEL');
+                  const isAgentAccepted =
+                    order.status === 'PICKUP_ASSIGNED' &&
+                    (order.estimatedDeliveryTime === 'EN_ROUTE_TO_BREEDER' ||
+                      (Array.isArray(order.auditLogs) &&
+                        order.auditLogs.some((l: any) => l.action === 'AGENT_ASSIGNMENT_ACCEPTED')));
                   const isFailed = order.status === 'MEDICAL_FAILED' || order.status === 'INSPECTION_FAILED';
                   const isCancelled = order.status === 'CANCELLED_REFUNDED';
 
@@ -327,6 +334,8 @@ export default function AgentDashboardPage() {
                                 ? 'bg-indigo-100 text-indigo-800'
                                 : isInspection
                                 ? 'bg-purple-100 text-purple-800'
+                                : isAgentAccepted
+                                ? 'bg-sky-100 text-sky-800'
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
@@ -344,6 +353,8 @@ export default function AgentDashboardPage() {
                               ? 'Stage 3: Vet Medical Center'
                               : isInspection
                               ? 'Stage 2: Kennel Pickup & Docs'
+                              : isAgentAccepted
+                              ? 'Stage 1: Accepted (En Route)'
                               : 'Stage 1: Awaiting Acceptance'}
                           </span>
                           {order.isFailedThenRedelivered && (
@@ -409,6 +420,8 @@ export default function AgentDashboardPage() {
                                 ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
                                 : isInspection
                                 ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                                : isAgentAccepted
+                                ? 'bg-sky-600 hover:bg-sky-700 text-white'
                                 : 'bg-emerald-600 hover:bg-emerald-700 text-white animate-pulse'
                             }`}
                           >
@@ -426,6 +439,8 @@ export default function AgentDashboardPage() {
                                 ? 'Submit Vet Sign-Off'
                                 : isInspection
                                 ? 'Collect Pet & Documents'
+                                : isAgentAccepted
+                                ? 'Proceed to Kennel Pickup'
                                 : 'Accept Delivery Assignment'}
                             </span>
                           </Link>
