@@ -803,8 +803,9 @@ function OrdersContent() {
           settledPayout += cost;
           settledCount += 1;
         } else if (
-          ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
-          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
+          ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
+          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
+          o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT'
         ) {
           readyPayout += cost;
           readyCount += 1;
@@ -838,14 +839,17 @@ function OrdersContent() {
       if (payoutFilter === 'SETTLED' && o.vendorPayoutStatus !== 'SETTLED') return false;
       if (payoutFilter === 'READY') {
         const isReady = o.vendorPayoutStatus !== 'SETTLED' && (
-          ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
-          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
+          ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
+          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
+          o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT'
         );
         if (!isReady) return false;
       }
       if (payoutFilter === 'ESCROW') {
         const isEscrow = o.procurementCost && o.vendorPayoutStatus !== 'SETTLED' && !(
-          ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status)
+          ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
+          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
+          o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT'
         );
         if (!isEscrow) return false;
       }
@@ -1155,8 +1159,10 @@ function OrdersContent() {
                   const canPayBreeder =
                     Boolean(o.vendorId) &&
                     o.vendorPayoutStatus !== 'SETTLED' &&
-                    (['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
-                      o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT');
+                    o.status !== 'CANCELLED_REFUNDED' &&
+                    (['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
+                      o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
+                      o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT');
                   const recordHref = `/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`;
 
                   const renderPrimaryAction = () => {
@@ -2076,7 +2082,7 @@ function OrdersContent() {
                   />
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Agreed procurement cost held in escrow until delivery agent delivers the pet to the medical center.
+                  Agreed procurement cost held in escrow until the pet passes the veterinary clinic check (MEDICAL APPROVED).
                 </p>
               </div>
 
@@ -2880,13 +2886,13 @@ function OrdersContent() {
                     <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
                       inspectingOrderDossier.vendorPayoutStatus === 'SETTLED'
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                        : ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(inspectingOrderDossier.status) || inspectingOrderDossier.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
+                        : ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(inspectingOrderDossier.status) || inspectingOrderDossier.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' || inspectingOrderDossier.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT'
                         ? 'bg-amber-100 text-amber-900 border border-amber-200'
                         : 'bg-slate-100 text-slate-600 border border-slate-200'
                     }`}>
                       {inspectingOrderDossier.vendorPayoutStatus === 'SETTLED'
                         ? 'SETTLED (Verified Transfer)'
-                        : ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(inspectingOrderDossier.status) || inspectingOrderDossier.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT'
+                        : ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(inspectingOrderDossier.status) || inspectingOrderDossier.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' || inspectingOrderDossier.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT'
                         ? 'READY FOR PAYOUT'
                         : 'HELD IN ESCROW'}
                     </span>
@@ -3002,8 +3008,13 @@ function OrdersContent() {
                     </div>
                   </div>
 
-                  {/* Action button in dossier if eligible but not settled yet */}
-                  {inspectingOrderDossier.vendorId && inspectingOrderDossier.vendorPayoutStatus !== 'SETTLED' && (
+                  {/* Action button in dossier strictly once clinic check is completed (not before medical approval) */}
+                  {inspectingOrderDossier.vendorId &&
+                    inspectingOrderDossier.vendorPayoutStatus !== 'SETTLED' &&
+                    inspectingOrderDossier.status !== 'CANCELLED_REFUNDED' &&
+                    (['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(inspectingOrderDossier.status) ||
+                      inspectingOrderDossier.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
+                      inspectingOrderDossier.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT') && (
                     <div className="pt-2 border-t border-emerald-100 flex justify-end">
                       <button
                         type="button"
