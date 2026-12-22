@@ -162,6 +162,29 @@ function VendorDashboardContent() {
   const monthlySummary: any[] = statement?.monthlySummary || [];
   const orderMetrics = statement?.orderMetrics || {};
 
+  const monthDropdownOptions = useMemo(() => {
+    const keys = new Set<string>();
+    (statement?.monthlySummary || []).forEach((m: any) => {
+      if (m.monthKey && /^\d{4}-\d{2}$/.test(m.monthKey)) keys.add(m.monthKey);
+    });
+    const now = new Date();
+    for (let i = 0; i < 12; i++) {
+      const dt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 15));
+      keys.add(`${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`);
+    }
+    return Array.from(keys)
+      .sort((a, b) => b.localeCompare(a))
+      .map((key) => {
+        const [y, m] = key.split('-').map(Number);
+        const label = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en-IN', {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        });
+        return { key, label };
+      });
+  }, [statement]);
+
   // Filter orders by selected Month (calendar filter)
   const monthFilteredOrders = useMemo(() => {
     if (selectedMonth === 'ALL') return allOrders;
@@ -453,13 +476,19 @@ function VendorDashboardContent() {
             <Calendar className="w-3.5 h-3.5 text-indigo-600" />
             Month:
           </span>
-          <input
-            type="month"
+          <select
             aria-label="Filter by month"
-            value={selectedMonth === 'ALL' ? '' : selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value || 'ALL')}
-            className="border border-slate-200 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-slate-900"
-          />
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            className="border border-slate-200 rounded-md px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
+          >
+            <option value="ALL">Select Month</option>
+            {monthDropdownOptions.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={() => setSelectedMonth('ALL')}

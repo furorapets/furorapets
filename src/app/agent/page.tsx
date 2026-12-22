@@ -104,6 +104,45 @@ export default function AgentDashboardPage() {
   const isTripFailed = (o: any) =>
     o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED' || Boolean(o.wasPreviouslyFailed);
 
+  const monthOptions = useMemo(() => {
+    const keys = new Set<string>();
+    const baseTrips = Array.isArray(statementData?.orders) ? statementData.orders : orders;
+    baseTrips.forEach((o: any) => {
+      if (o.monthKey && /^\d{4}-\d{2}$/.test(o.monthKey)) {
+        keys.add(o.monthKey);
+      } else {
+        const d = new Date(o.deliveryRecord?.dateTime || o.updatedAt || o.createdAt);
+        if (!Number.isNaN(d.getTime())) {
+          keys.add(
+            new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'Asia/Kolkata',
+              year: 'numeric',
+              month: '2-digit',
+            })
+              .format(d)
+              .slice(0, 7)
+          );
+        }
+      }
+    });
+    const now = new Date();
+    for (let i = 0; i < 12; i++) {
+      const dt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 15));
+      keys.add(`${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`);
+    }
+    return Array.from(keys)
+      .sort((a, b) => b.localeCompare(a))
+      .map((key) => {
+        const [y, m] = key.split('-').map(Number);
+        const label = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en-IN', {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        });
+        return { key, label };
+      });
+  }, [statementData, orders]);
+
   const sourceTrips = useMemo(() => {
     const baseTrips = Array.isArray(statementData?.orders) ? statementData.orders : orders;
     if (selectedMonth === 'ALL') return baseTrips;
@@ -207,15 +246,21 @@ export default function AgentDashboardPage() {
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1 text-xs">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <input
-                type="month"
-                value={selectedMonth === 'ALL' ? '' : selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value || 'ALL')}
-                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
+            <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-md px-2.5 py-1 text-xs">
+              <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
                 aria-label="Filter delivery history by month"
-              />
+                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer pr-1"
+              >
+                <option value="ALL">Select Month</option>
+                {monthOptions.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
             </div>
             <button
               type="button"

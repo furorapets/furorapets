@@ -851,14 +851,31 @@ function OrdersContent() {
       }
 
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
+        const q = searchQuery.toLowerCase().trim();
+        const qDigits = q.replace(/\D/g, '');
+        const custContact = String(o.customerContact || o.customer?.phone || '').toLowerCase();
+        const custDigits = custContact.replace(/\D/g, '');
         const matchId = o.orderId?.toLowerCase().includes(q);
-        const matchCustomer = o.customerName?.toLowerCase().includes(q) || o.customerContact?.includes(q);
+        const matchCustomer =
+          o.customerName?.toLowerCase().includes(q) ||
+          o.customer?.name?.toLowerCase().includes(q) ||
+          o.customerEmail?.toLowerCase().includes(q) ||
+          o.customer?.email?.toLowerCase().includes(q) ||
+          o.customerId?.toLowerCase().includes(q) ||
+          o.deliveryAddress?.toLowerCase().includes(q) ||
+          custContact.includes(q) ||
+          (qDigits.length >= 3 && custDigits.includes(qDigits));
         const matchBreed = o.breed?.name?.toLowerCase().includes(q);
         const matchCategory = o.category?.name?.toLowerCase().includes(q);
-        const matchVendor = o.vendor?.name?.toLowerCase().includes(q) || o.vendorId?.toLowerCase().includes(q);
+        const matchVendor =
+          o.vendor?.name?.toLowerCase().includes(q) ||
+          o.vendor?.phone?.toLowerCase().includes(q) ||
+          o.vendorId?.toLowerCase().includes(q);
         const matchPet = o.pet?.petId?.toLowerCase().includes(q);
-        const matchAgent = o.agent?.name?.toLowerCase().includes(q) || o.agentId?.toLowerCase().includes(q);
+        const matchAgent =
+          o.agent?.name?.toLowerCase().includes(q) ||
+          o.agent?.phone?.toLowerCase().includes(q) ||
+          o.agentId?.toLowerCase().includes(q);
         const matchVet = o.vetClinicName?.toLowerCase().includes(q) || o.vetDoctorName?.toLowerCase().includes(q);
         return matchId || matchCustomer || matchBreed || matchCategory || matchVendor || matchPet || matchAgent || matchVet;
       }

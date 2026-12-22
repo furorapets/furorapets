@@ -286,16 +286,26 @@ function SalesOrdersContent() {
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
       const q = searchQuery.toLowerCase().trim();
+      const qDigits = q.replace(/\D/g, '');
+      const custPhone = String(order.customerContact || order.customer?.phone || '').toLowerCase();
+      const custPhoneDigits = custPhone.replace(/\D/g, '');
       const matchQuery =
         !q ||
         order.orderId?.toLowerCase().includes(q) ||
         order.customerName?.toLowerCase().includes(q) ||
-        order.customerContact?.toLowerCase().includes(q) ||
+        order.customer?.name?.toLowerCase().includes(q) ||
+        order.customerEmail?.toLowerCase().includes(q) ||
+        order.customer?.email?.toLowerCase().includes(q) ||
+        order.customerId?.toLowerCase().includes(q) ||
+        custPhone.includes(q) ||
+        (qDigits.length >= 3 && custPhoneDigits.includes(qDigits)) ||
         order.deliveryAddress?.toLowerCase().includes(q) ||
         order.pet?.petId?.toLowerCase().includes(q) ||
         order.breed?.name?.toLowerCase().includes(q) ||
         order.vendor?.name?.toLowerCase().includes(q) ||
+        order.vendor?.phone?.toLowerCase().includes(q) ||
         order.agent?.name?.toLowerCase().includes(q) ||
+        order.agent?.phone?.toLowerCase().includes(q) ||
         order.category?.name?.toLowerCase().includes(q);
 
       if (!matchQuery) return false;
@@ -608,7 +618,7 @@ function SalesOrdersContent() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Order ID, Customer, Breeder, Delivery Agent, Pet ID, Breed..."
+            placeholder="Search Order ID, Customer (Name / Phone / Email), Breeder, Agent, Pet ID, Breed..."
             className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-900 transition"
           />
           {searchQuery && (
