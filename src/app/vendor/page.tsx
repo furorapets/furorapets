@@ -212,7 +212,9 @@ function VendorDashboardContent() {
 
     monthFilteredOrders.forEach((o) => {
       assignedCount += 1;
-      if (o.status === 'VENDOR_ASSIGNED') notAcceptedCount += 1;
+      const pendingAccept =
+        o.status === 'VENDOR_ASSIGNED' || (o.status === 'PET_ASSIGNED' && !o.vendorAccepted);
+      if (pendingAccept) notAcceptedCount += 1;
       else if (o.status === 'VENDOR_REJECTED') declinedCount += 1;
       else if (o.vendorAccepted || o.status !== 'ORDER_RECEIVED') acceptedCount += 1;
 
@@ -691,7 +693,8 @@ function VendorDashboardContent() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {monthFilteredOrders.map((o) => {
-                    const isPendingAccept = o.status === 'VENDOR_ASSIGNED';
+                    const isPendingAccept =
+                      o.status === 'VENDOR_ASSIGNED' || (o.status === 'PET_ASSIGNED' && !o.vendorAccepted);
                     return (
                       <tr key={o.id} className="hover:bg-slate-50/60 transition">
                         <td className="py-2.5 px-3">

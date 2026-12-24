@@ -37,38 +37,64 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       );
     }
 
-    if (!['VENDOR_ASSIGNED', 'VENDOR_ACCEPTED'].includes(order.status)) {
+    const isPendingPreLinkedPet = order.status === 'PET_ASSIGNED' && Boolean(order.petId) && !order.vendorAccepted;
+
+    if (!['VENDOR_ASSIGNED', 'VENDOR_ACCEPTED'].includes(order.status) && !isPendingPreLinkedPet) {
       return NextResponse.json(
-        { error: `Cannot respond to order in status '${order.status}'. Must be 'VENDOR_ASSIGNED' or 'VENDOR_ACCEPTED'` },
+        {
+          error:
+            order.status === 'PET_ASSIGNED' && order.vendorAccepted
+              ? 'This order has already been accepted and locked with its allocated pet.'
+              : `Cannot respond to order in status '${order.status}'. Must be 'VENDOR_ASSIGNED', 'VENDOR_ACCEPTED', or an unaccepted 'PET_ASSIGNED' order.`,
+        },
         { status: 400 }
       );
     }
 
     // REJECT FLOW (Atomic conditional update to guard against concurrent ACCEPT/REJECT race)
     if (action === 'REJECT') {
-      if (order.status !== 'VENDOR_ASSIGNED') {
+      if (order.status !== 'VENDOR_ASSIGNED' && !isPendingPreLinkedPet) {
         return NextResponse.json(
-          { error: `Order can only be declined while in 'VENDOR_ASSIGNED' status.` },
+          { error: `Order can only be declined while awaiting breeder acceptance.` },
           { status: 400 }
         );
       }
       const declineMsg = rejectionReason || 'Breeder / Seller declined assignment';
+      const releasedPetId = order.petId || null;
       const updated = await prisma.$transaction(async (tx) => {
         const current = await tx.order.findUnique({ where: { id: order.id } });
-        if (!current || current.status !== 'VENDOR_ASSIGNED') {
+        const canStillDecline =
+          current &&
+          (current.status === 'VENDOR_ASSIGNED' ||
+            (current.status === 'PET_ASSIGNED' && !current.vendorAccepted));
+        if (!canStillDecline) {
           throw new Error('Order status changed concurrently and can no longer be declined.');
         }
+
+        // If a breeder-owned pet was pre-linked (e.g. sold directly by Sales), release it back to AVAILABLE
+        if (current.petId) {
+          const linkedPet = await tx.pet.findUnique({ where: { id: current.petId } });
+          if (linkedPet && linkedPet.vendorId === vendor.id && linkedPet.status === 'ASSIGNED_TO_ORDER') {
+            await tx.pet.update({
+              where: { id: linkedPet.id },
+              data: { status: 'AVAILABLE' },
+            });
+          }
+        }
+
         return tx.order.update({
           where: { id: order.id },
           data: {
             status: 'VENDOR_REJECTED',
             vendorAccepted: false,
             vendorDeclineReason: declineMsg,
+            ...(current.petId ? { petId: null } : {}),
           },
           select: {
             id: true,
             orderId: true,
             status: true,
+            petId: true,
             vendorAccepted: true,
             vendorDeclineReason: true,
           },
@@ -79,11 +105,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         orderId: order.id,
         userId: vendor.id,
         action: 'VENDOR_REJECTED',
-        fromState: 'VENDOR_ASSIGNED',
+        fromState: order.status,
         toState: 'VENDOR_REJECTED',
         metadata: {
           vendorId: vendor.id,
           reason: declineMsg,
+          ...(releasedPetId ? { releasedPetId } : {}),
         },
       });
 
@@ -95,7 +122,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         breedName: order.breed?.name || 'Companion Animal',
         vendorId: vendor.id,
         procurementCost: order.procurementCost,
-        notes: `Decline Reason: ${declineMsg}`,
+        notes: `Decline Reason: ${declineMsg}${releasedPetId ? ' • Pre-linked pet has been released back to AVAILABLE inventory.' : ''}`,
       }).catch(() => {});
 
       return NextResponse.json({ success: true, data: updated });
@@ -113,6 +140,115 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         },
         { status: 403 }
       );
+    }
+
+    // Step 0: Breeder accepts an order whose pet was already pre-linked from breeder inventory (e.g. booked by Sales/Customer)
+    if (isPendingPreLinkedPet && order.petId) {
+      const linkedPet = await prisma.pet.findUnique({ where: { id: order.petId } });
+      if (!linkedPet) {
+        return NextResponse.json({ error: 'Linked pet record not found.' }, { status: 404 });
+      }
+      if (linkedPet.vendorId !== vendor.id) {
+        return NextResponse.json(
+          { error: 'Security violation: Linked pet does not belong to your breeder inventory' },
+          { status: 403 }
+        );
+      }
+
+      const acceptedPreLinked = await prisma.$transaction(async (tx) => {
+        const current = await tx.order.findUnique({ where: { id: order.id } });
+        if (!current || current.status !== 'PET_ASSIGNED' || current.vendorAccepted) {
+          throw new Error('Order status changed concurrently.');
+        }
+        return tx.order.update({
+          where: { id: order.id },
+          data: {
+            vendorAccepted: true,
+            vendorDeclineReason: null,
+          },
+          select: {
+            id: true,
+            orderId: true,
+            status: true,
+            petId: true,
+            vendorAccepted: true,
+          },
+        });
+      });
+
+      const preLinkedDocs = [];
+      if (body.vaccinationCardUrl) {
+        preLinkedDocs.push({
+          petId: linkedPet.id,
+          orderId: order.id,
+          type: 'KENNEL_VACCINATION_CARD',
+          visibility: 'CUSTOMER_VISIBLE',
+          fileName: 'Breeder Puppy Vaccination Card.pdf',
+          fileUrl: body.vaccinationCardUrl,
+          uploadedById: vendor.id,
+        });
+      }
+      if (body.dewormingRecordUrl) {
+        preLinkedDocs.push({
+          petId: linkedPet.id,
+          orderId: order.id,
+          type: 'KENNEL_DEWORMING_RECORD',
+          visibility: 'CUSTOMER_VISIBLE',
+          fileName: 'Breeder Deworming Schedule.pdf',
+          fileUrl: body.dewormingRecordUrl,
+          uploadedById: vendor.id,
+        });
+      }
+      if (body.kciPedigreeUrl) {
+        preLinkedDocs.push({
+          petId: linkedPet.id,
+          orderId: order.id,
+          type: 'KENNEL_KCI_PEDIGREE',
+          visibility: 'CUSTOMER_VISIBLE',
+          fileName: 'Kennel Club Pedigree Certificate.pdf',
+          fileUrl: body.kciPedigreeUrl,
+          uploadedById: vendor.id,
+        });
+      }
+      for (const doc of preLinkedDocs) {
+        await prisma.document.create({ data: doc });
+      }
+
+      await logAudit({
+        orderId: order.id,
+        userId: vendor.id,
+        action: 'VENDOR_ORDER_ACCEPTED',
+        fromState: 'PET_ASSIGNED',
+        toState: 'PET_ASSIGNED',
+        metadata: {
+          vendorId: vendor.id,
+          preLinkedPetId: linkedPet.petId,
+        },
+      });
+
+      await notifyAdminAndBreederStage({
+        orderId: order.orderId,
+        stageTitle: 'Order Accepted by Breeder / Seller (Pre-Linked Pet Confirmed)',
+        stageBadge: 'ORDER ACCEPTED',
+        accentColor: 'emerald',
+        breedName: order.breed?.name || 'Companion Animal',
+        vendorId: vendor.id,
+        petIdLabel: linkedPet.petId,
+        microchipNumber: linkedPet.microchipNumber,
+        procurementCost: order.procurementCost,
+        notes:
+          preLinkedDocs.length > 0
+            ? 'Breeder confirmed the pre-linked pet order and attached origin documents. Ready for Delivery Agent dispatch.'
+            : 'Breeder confirmed the pre-linked pet order. Ready for Delivery Agent dispatch.',
+      }).catch(() => {});
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          ...acceptedPreLinked,
+          pet: linkedPet,
+        },
+      });
     }
 
     // Step A: Breeder accepts without allocating pet yet -> VENDOR_ACCEPTED (diagram Step 3)

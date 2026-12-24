@@ -256,12 +256,14 @@ export async function GET(
       const monthKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
       const monthLabel = dt.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
+      const isPendingBreederAccept =
+        o.status === 'VENDOR_ASSIGNED' || (o.status === 'PET_ASSIGNED' && !o.vendorAccepted);
       assignedOrdersCount += 1;
-      if (o.status === 'VENDOR_ASSIGNED') {
+      if (isPendingBreederAccept) {
         awaitingAcceptanceCount += 1;
       } else if (o.status === 'VENDOR_REJECTED') {
         declinedOrdersCount += 1;
-      } else if (o.vendorAccepted || ['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED', 'INSPECTION_FAILED', 'MEDICAL_FAILED'].includes(o.status)) {
+      } else if (o.vendorAccepted || ['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED', 'INSPECTION_FAILED', 'MEDICAL_FAILED'].includes(o.status)) {
         acceptedOrdersCount += 1;
       }
       if (['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status)) {

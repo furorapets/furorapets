@@ -402,6 +402,9 @@ function VendorOrdersContent() {
   }, [sentinelRef]);
 
   // Filtered orders
+  const isPendingBreederAccept = (o: any) =>
+    o.status === 'VENDOR_ASSIGNED' || (o.status === 'PET_ASSIGNED' && Boolean(o.vendorId) && !o.vendorAccepted);
+
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
       // Vendor filter for Admin view
@@ -411,9 +414,9 @@ function VendorOrdersContent() {
 
       // Status Filter
       if (statusFilter === 'ACTION_REQUIRED') {
-        if (o.status !== 'VENDOR_ASSIGNED') return false;
+        if (!isPendingBreederAccept(o)) return false;
       } else if (statusFilter === 'PET_ASSIGNED') {
-        if (o.status !== 'PET_ASSIGNED' && o.status !== 'VENDOR_ACCEPTED') return false;
+        if (o.status !== 'VENDOR_ACCEPTED' && !(o.status === 'PET_ASSIGNED' && Boolean(o.vendorAccepted))) return false;
       } else if (statusFilter === 'MEDICAL_STAGE') {
         if (!['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(o.status)) return false;
       } else if (statusFilter === 'MEDICAL_APPROVED') {
@@ -449,8 +452,10 @@ function VendorOrdersContent() {
 
   // Metrics counts & financial payout tracking (stopped cleanly at Medical Stage)
   const metrics = useMemo(() => {
-    const actionRequired = orders.filter((o) => o.status === 'VENDOR_ASSIGNED').length;
-    const acceptedStaged = orders.filter((o) => ['PET_ASSIGNED', 'VENDOR_ACCEPTED'].includes(o.status)).length;
+    const actionRequired = orders.filter((o) => isPendingBreederAccept(o)).length;
+    const acceptedStaged = orders.filter(
+      (o) => o.status === 'VENDOR_ACCEPTED' || (o.status === 'PET_ASSIGNED' && Boolean(o.vendorAccepted))
+    ).length;
     const medicalStageCount = orders.filter((o) =>
       ['PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED'].includes(o.status)
     ).length;
@@ -553,7 +558,9 @@ function VendorOrdersContent() {
 
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!acceptingOrder || !selectedPetId) {
+    const isPreLinkedPetAccept =
+      acceptingOrder?.status === 'PET_ASSIGNED' && Boolean(acceptingOrder?.petId) && !acceptingOrder?.vendorAccepted;
+    if (!acceptingOrder || (!isPreLinkedPetAccept && !selectedPetId)) {
       alert('Please select a matching pet from your kennel inventory');
       return;
     }
@@ -565,7 +572,7 @@ function VendorOrdersContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'ACCEPT',
-          petId: selectedPetId,
+          ...(isPreLinkedPetAccept ? {} : { petId: selectedPetId }),
           vaccinationCardUrl,
           dewormingRecordUrl,
         }),
@@ -623,7 +630,15 @@ function VendorOrdersContent() {
     }
   };
 
-  const getOrderStatusBadge = (status: string) => {
+  const getOrderStatusBadge = (status: string, order?: any) => {
+    if (status === 'PET_ASSIGNED' && order?.vendorId && !order?.vendorAccepted) {
+      return (
+        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-amber-50 border-amber-300 text-amber-800 whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse mr-1.5 inline-block"></span>
+          PET BOOKED • AWAITING ACCEPT
+        </span>
+      );
+    }
     const config: Record<string, { dot: string; text: string; bg: string; label: string }> = {
       MEDICAL_CHECK: {
         dot: 'bg-indigo-500 animate-pulse',
@@ -1010,7 +1025,8 @@ function VendorOrdersContent() {
                   const qrHref = `/vendor?tab=qr&qr=${encodeURIComponent(o.orderId)}`;
 
                   const renderPrimaryAction = () => {
-                    if (o.status === 'VENDOR_ASSIGNED') {
+                    const pendingAccept = isPendingBreederAccept(o);
+                    if (pendingAccept) {
                       if (hasExpired) {
                         return (
                           <button
@@ -1026,7 +1042,7 @@ function VendorOrdersContent() {
                         <button
                           onClick={() => {
                             setAcceptingOrder(o);
-                            setSelectedPetId('');
+                            setSelectedPetId(o.petId || '');
                             setVaccinationCardUrl('');
                             setDewormingRecordUrl('');
                           }}
@@ -1130,7 +1146,7 @@ function VendorOrdersContent() {
 
                       {/* 4. Status */}
                       <td className="px-3.5 py-3">
-                        <div>{getOrderStatusBadge(o.status)}</div>
+                        <div>{getOrderStatusBadge(o.status, o)}</div>
                         {(o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED') && o.pet?.returnConfirmedAt && (
                           <span className="text-[10px] font-semibold text-emerald-700 block mt-0.5">
                             Returned ✓
@@ -1145,7 +1161,7 @@ function VendorOrdersContent() {
                           <RowActionMenu
                             label={`Actions for ${o.orderId}`}
                             items={[
-                              ...(o.status !== 'VENDOR_ASSIGNED'
+                              ...(!isPendingBreederAccept(o)
                                 ? [
                                     {
                                       label: 'Open Breeder QR Pass',
@@ -1163,7 +1179,7 @@ function VendorOrdersContent() {
                                     },
                                   ]
                                 : []),
-                              ...(o.status === 'VENDOR_ASSIGNED'
+                              ...(isPendingBreederAccept(o)
                                 ? [
                                     {
                                       label: 'Decline Order',
@@ -1257,52 +1273,73 @@ function VendorOrdersContent() {
             </div>
 
             <form onSubmit={handleAccept} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Select In-Stock Pet ({matchingPetsForAccept.length} available)
-                </label>
-                {matchingPetsForAccept.length === 0 ? (
-                  <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-md text-xs text-amber-800 space-y-2">
-                    <p>
-                      You currently have no available <strong>{acceptingOrder.breed?.name}</strong> in your kennel inventory.
-                    </p>
-                    <div className="pt-1 flex gap-2">
-                      <Link
-                        href="/vendor/pets"
-                        className="px-3 py-1.5 bg-amber-600 text-white rounded-md text-xs font-bold hover:bg-amber-700 transition"
-                      >
-                        Add Pet to Inventory &rarr;
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const o = acceptingOrder;
-                          setAcceptingOrder(null);
-                          setRejectingOrder(o);
-                          setRejectionReason('Breed currently out of stock at facility');
-                        }}
-                        className="px-3 py-1.5 border border-amber-300 text-amber-800 rounded-md text-xs font-semibold hover:bg-amber-100/60 transition"
-                      >
-                        Decline Order
-                      </button>
-                    </div>
+              {acceptingOrder.status === 'PET_ASSIGNED' && acceptingOrder.petId && !acceptingOrder.vendorAccepted ? (
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-md space-y-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
+                    Pre-Linked Pet from Your Kennel Inventory
+                  </span>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <strong className="font-mono text-slate-900">
+                      {acceptingOrder.pet?.petId || acceptingOrder.petId}
+                    </strong>
+                    <span className="text-slate-700 font-semibold">
+                      {acceptingOrder.breed?.name}
+                      {acceptingOrder.pet?.sex ? ` • ${acceptingOrder.pet.sex}` : ''}
+                      {acceptingOrder.pet?.colour ? ` • ${acceptingOrder.pet.colour}` : ''}
+                    </span>
                   </div>
-                ) : (
-                  <select
-                    value={selectedPetId}
-                    onChange={(e) => setSelectedPetId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
-                    required
-                  >
-                    <option value="">-- Choose Matching In-Stock Pet --</option>
-                    {matchingPetsForAccept.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {`${p.petId} — ${p.sex} • ${p.colour} (Age: ${p.age || 'Puppy'})`}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
+                  <p className="text-[11px] text-emerald-900">
+                    Sales booked this pet directly from your inventory. Confirm below to accept this order so Admin HQ can dispatch a pickup agent.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Select In-Stock Pet ({matchingPetsForAccept.length} available)
+                  </label>
+                  {matchingPetsForAccept.length === 0 ? (
+                    <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-md text-xs text-amber-800 space-y-2">
+                      <p>
+                        You currently have no available <strong>{acceptingOrder.breed?.name}</strong> in your kennel inventory.
+                      </p>
+                      <div className="pt-1 flex gap-2">
+                        <Link
+                          href="/vendor/pets"
+                          className="px-3 py-1.5 bg-amber-600 text-white rounded-md text-xs font-bold hover:bg-amber-700 transition"
+                        >
+                          Add Pet to Inventory &rarr;
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const o = acceptingOrder;
+                            setAcceptingOrder(null);
+                            setRejectingOrder(o);
+                            setRejectionReason('Breed currently out of stock at facility');
+                          }}
+                          className="px-3 py-1.5 border border-amber-300 text-amber-800 rounded-md text-xs font-semibold hover:bg-amber-100/60 transition"
+                        >
+                          Decline Order
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <select
+                      value={selectedPetId}
+                      onChange={(e) => setSelectedPetId(e.target.value)}
+                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+                      required
+                    >
+                      <option value="">-- Choose Matching In-Stock Pet --</option>
+                      {matchingPetsForAccept.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {`${p.petId} — ${p.sex} • ${p.colour} (Age: ${p.age || 'Puppy'})`}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
 
               {/* Breeder Kennel Origin Documents */}
               <div className="p-3.5 bg-slate-50 rounded-md border border-slate-200 space-y-3">
@@ -1359,10 +1396,18 @@ function VendorOrdersContent() {
                 )}
                 <button
                   type="submit"
-                  disabled={matchingPetsForAccept.length === 0 || !selectedPetId || isSubmittingAccept}
+                  disabled={
+                    isSubmittingAccept ||
+                    (!(acceptingOrder.status === 'PET_ASSIGNED' && acceptingOrder.petId && !acceptingOrder.vendorAccepted) &&
+                      (matchingPetsForAccept.length === 0 || !selectedPetId))
+                  }
                   className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 disabled:opacity-50 transition cursor-pointer flex items-center gap-1.5"
                 >
-                  {isSubmittingAccept ? 'Locking Pet...' : 'Confirm Allocation & Accept'}
+                  {isSubmittingAccept
+                    ? 'Confirming...'
+                    : acceptingOrder.status === 'PET_ASSIGNED' && acceptingOrder.petId && !acceptingOrder.vendorAccepted
+                    ? 'Confirm & Accept Order'
+                    : 'Confirm Allocation & Accept'}
                 </button>
               </div>
             </form>
@@ -1425,6 +1470,7 @@ function VendorOrdersContent() {
 
               <div className="p-3 bg-rose-50 rounded-md border border-rose-100 text-[11px] text-rose-800">
                 Declining this order returns it to the Admin order queue for re-assignment to another partner kennel.
+                {rejectingOrder.petId ? ' The pre-linked pet will be released back to your AVAILABLE inventory.' : ''}
               </div>
 
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">

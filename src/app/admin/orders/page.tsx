@@ -772,7 +772,10 @@ function OrdersContent() {
       MEDICAL_PENDING: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'MEDICAL PENDING' },
       MEDICAL_CHECK: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'MEDICAL CHECK (AT CLINIC)' },
       CHANGES_REQUESTED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'CHANGES REQUESTED' },
-      PET_ASSIGNED: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'PET ASSIGNED' },
+      PET_ASSIGNED:
+        order?.vendorId && !order?.vendorAccepted
+          ? { dot: 'bg-amber-500 animate-pulse', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-300', label: 'AWAITING BREEDER ACCEPT' }
+          : { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'PET ASSIGNED' },
       IN_TRANSIT: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'IN TRANSIT' },
       READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50 border-sky-200', label: 'READY FOR DELIVERY' },
       VENDOR_ASSIGNED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'VENDOR ASSIGNED' },
@@ -1242,6 +1245,18 @@ function OrdersContent() {
                       );
                     }
                     if ((o.status === 'PET_ASSIGNED' || (o.status === 'VENDOR_ACCEPTED' && Boolean(o.petId))) && !o.agentId) {
+                      if (o.vendorId && !o.vendorAccepted) {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setInspectingOrderDossier(o)}
+                            className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 transition cursor-pointer"
+                            title="Waiting for Breeder to accept this pre-linked pet order before dispatching an agent"
+                          >
+                            <Clock className="w-3 h-3 mr-1" /> Awaiting Breeder
+                          </button>
+                        );
+                      }
                       return (
                         <button
                           onClick={() => openAssignAgentModal(o)}

@@ -794,4 +794,156 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
     expect(sanitizedVendor.totalAmount).toBeUndefined();
     expect(sanitizedVendor.advancePaid).toBeUndefined();
   });
+
+  it('allows breeder to accept or decline pre-linked breeder-pet orders sold by Sales (releasing pet on decline)', async () => {
+    const { POST: postOrderHandler } = await import('../src/app/api/orders/route');
+    const { POST: vendorRespondHandler } = await import('../src/app/api/orders/[id]/vendor-response/route');
+
+    const petA = await prisma.pet.create({
+      data: {
+        petId: `FUR-PET-PRE-${Date.now()}-A`,
+        categoryId: testOrder.categoryId,
+        breedId: testOrder.breedId,
+        dob: new Date('2026-09-01'),
+        sex: 'Male',
+        colour: 'Brown',
+        inventoryOwner: 'VENDOR',
+        vendorId: ctx.vendor1.id,
+        status: 'AVAILABLE',
+        createdById: ctx.vendor1.id,
+      },
+    });
+    const petB = await prisma.pet.create({
+      data: {
+        petId: `FUR-PET-PRE-${Date.now()}-B`,
+        categoryId: testOrder.categoryId,
+        breedId: testOrder.breedId,
+        dob: new Date('2026-09-02'),
+        sex: 'Female',
+        colour: 'Black',
+        inventoryOwner: 'VENDOR',
+        vendorId: ctx.vendor1.id,
+        status: 'AVAILABLE',
+        createdById: ctx.vendor1.id,
+      },
+    });
+
+    const createdOrderIds: string[] = [];
+    const createdCustomerIds: string[] = [];
+
+    try {
+      // Sales books breeder pet A
+      const saleResA = await postOrderHandler(
+        ctx.authRequest(
+          'http://localhost:3000/api/orders',
+          'POST',
+          {
+            categoryId: testOrder.categoryId,
+            breedId: testOrder.breedId,
+            petId: petA.id,
+            customerName: 'PreLinked Buyer A',
+            customerContact: '9999990101',
+            deliveryAddress: 'Chennai',
+          },
+          ctx.sales
+        )
+      );
+      expect(saleResA.status).toBe(201);
+      const ordA = (await saleResA.json()).data;
+      createdOrderIds.push(ordA.id);
+      if (ordA.customerId) createdCustomerIds.push(ordA.customerId);
+      expect(ordA.status).toBe('PET_ASSIGNED');
+      expect(ordA.vendorId).toBe(ctx.vendor1.id);
+      expect(ordA.vendorAccepted).toBe(false);
+
+      // Admin cannot assign agent before breeder accepts
+      const earlyAgentRes = await putOrderHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${ordA.id}`,
+          'PUT',
+          { agentId: ctx.agent1.id },
+          ctx.admin
+        ),
+        { params: { id: ordA.id } }
+      );
+      expect(earlyAgentRes.status).toBe(400);
+
+      // Breeder accepts pre-linked pet A
+      const acceptRes = await vendorRespondHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${ordA.id}/vendor-response`,
+          'POST',
+          { action: 'ACCEPT' },
+          ctx.vendor1
+        ),
+        { params: { id: ordA.id } }
+      );
+      expect(acceptRes.status).toBe(200);
+      const acceptedData = (await acceptRes.json()).data;
+      expect(acceptedData.status).toBe('PET_ASSIGNED');
+      expect(acceptedData.vendorAccepted).toBe(true);
+      expect(acceptedData.petId).toBe(petA.id);
+
+      // Sales books breeder pet B, breeder declines -> pet B returns to AVAILABLE
+      const saleResB = await postOrderHandler(
+        ctx.authRequest(
+          'http://localhost:3000/api/orders',
+          'POST',
+          {
+            categoryId: testOrder.categoryId,
+            breedId: testOrder.breedId,
+            petId: petB.id,
+            customerName: 'PreLinked Buyer B',
+            customerContact: '9999990102',
+            deliveryAddress: 'Chennai',
+          },
+          ctx.sales
+        )
+      );
+      expect(saleResB.status).toBe(201);
+      const ordB = (await saleResB.json()).data;
+      createdOrderIds.push(ordB.id);
+      if (ordB.customerId) createdCustomerIds.push(ordB.customerId);
+
+      const declineRes = await vendorRespondHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${ordB.id}/vendor-response`,
+          'POST',
+          { action: 'REJECT', rejectionReason: 'Pet already sold locally' },
+          ctx.vendor1
+        ),
+        { params: { id: ordB.id } }
+      );
+      expect(declineRes.status).toBe(200);
+      const declinedData = (await declineRes.json()).data;
+      expect(declinedData.status).toBe('VENDOR_REJECTED');
+      expect(declinedData.petId).toBeNull();
+
+      const freshPetB = await prisma.pet.findUnique({ where: { id: petB.id } });
+      expect(freshPetB?.status).toBe('AVAILABLE');
+    } finally {
+      if (createdOrderIds.length > 0) {
+        await prisma.auditLog.deleteMany({ where: { orderId: { in: createdOrderIds } } }).catch(() => {});
+        await prisma.document.deleteMany({ where: { orderId: { in: createdOrderIds } } }).catch(() => {});
+        await prisma.order.deleteMany({ where: { id: { in: createdOrderIds } } }).catch(() => {});
+      }
+      await prisma.pet.deleteMany({ where: { id: { in: [petA.id, petB.id] } } }).catch(() => {});
+      const uniqueCustIds = Array.from(new Set(createdCustomerIds));
+      if (uniqueCustIds.length > 0) {
+        const tempCusts = await prisma.user.findMany({
+          where: {
+            id: { in: uniqueCustIds },
+            role: 'CUSTOMER',
+            email: { endsWith: '@customer.furora.in' },
+          },
+          select: { id: true },
+        });
+        const delIds = tempCusts.map((u) => u.id);
+        if (delIds.length > 0) {
+          await prisma.auditLog.deleteMany({ where: { userId: { in: delIds } } }).catch(() => {});
+          await prisma.user.deleteMany({ where: { id: { in: delIds } } }).catch(() => {});
+        }
+      }
+    }
+  });
 });
