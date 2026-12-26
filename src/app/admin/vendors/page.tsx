@@ -737,38 +737,38 @@ function VendorsContent() {
     switch (status) {
       case 'APPROVED':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
             <CheckCircle2 className="w-2.5 h-2.5 mr-1 text-emerald-600 shrink-0" /> Approved
           </span>
         );
       case 'PENDING':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
-            <Clock className="w-2.5 h-2.5 mr-1 text-amber-600 shrink-0" /> Pending Review
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+            <Clock className="w-2.5 h-2.5 mr-1 text-amber-600 shrink-0" /> Pending
           </span>
         );
       case 'DRAFT':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
-            <Sparkles className="w-2.5 h-2.5 mr-1 text-sky-600 shrink-0" /> Registered (Draft)
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
+            <Sparkles className="w-2.5 h-2.5 mr-1 text-sky-600 shrink-0" /> Draft
           </span>
         );
       case 'CHANGES_REQUESTED':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
-            <AlertTriangle className="w-2.5 h-2.5 mr-1 text-orange-600 shrink-0" /> Changes Requested
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
+            <AlertTriangle className="w-2.5 h-2.5 mr-1 text-orange-600 shrink-0" /> Changes Needed
           </span>
         );
       case 'REJECTED':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
             <XCircle className="w-2.5 h-2.5 mr-1 text-rose-600 shrink-0" /> Rejected
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
-            {status}
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-slate-50 text-slate-700 border border-slate-200 whitespace-nowrap">
+            {status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
           </span>
         );
     }

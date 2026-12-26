@@ -723,25 +723,37 @@ function VendorDashboardContent() {
                         </td>
                         <td className="py-2.5 px-3">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold leading-tight whitespace-nowrap ${
                               isPendingAccept
-                                ? 'bg-amber-100 text-amber-800'
+                                ? 'bg-amber-50 border-amber-200 text-amber-800'
                                 : o.medicalOutcome === 'APPROVED'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                                 : o.medicalOutcome === 'FAILED' || o.status === 'INSPECTION_FAILED'
-                                ? 'bg-rose-100 text-rose-800'
+                                ? 'bg-rose-50 border-rose-200 text-rose-700'
                                 : o.status === 'VENDOR_REJECTED'
-                                ? 'bg-slate-100 text-slate-600'
-                                : 'bg-blue-100 text-blue-800'
+                                ? 'bg-slate-50 border-slate-200 text-slate-600'
+                                : 'bg-blue-50 border-blue-200 text-blue-700'
                             }`}
                           >
                             {o.medicalOutcome === 'APPROVED'
-                              ? 'MEDICAL COMPLETED'
+                              ? 'Medical Cleared'
                               : o.medicalOutcome === 'FAILED'
-                              ? 'MEDICAL FAILED'
+                              ? 'Medical Failed'
                               : isPendingAccept
-                              ? 'NOT ACCEPTED'
-                              : o.status.replace(/_/g, ' ')}
+                              ? 'Awaiting Accept'
+                              : o.status === 'PET_ASSIGNED'
+                              ? 'Pet Allocated'
+                              : o.status === 'PICKUP_ASSIGNED'
+                              ? 'Agent En Route'
+                              : o.status === 'PICKUP_INSPECTION'
+                              ? 'At Pickup'
+                              : o.status === 'PICKUP_ACCEPTED'
+                              ? 'Picked Up'
+                              : o.status === 'MEDICAL_CHECK'
+                              ? 'At Clinic'
+                              : o.status === 'VENDOR_REJECTED'
+                              ? 'Declined'
+                              : o.status.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">

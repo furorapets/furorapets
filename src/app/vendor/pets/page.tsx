@@ -59,11 +59,32 @@ function parseStringArray(raw: unknown): string[] {
   return [];
 }
 
+function toTitleLabel(status: string): string {
+  const map: Record<string, string> = {
+    AVAILABLE: 'Available',
+    RESERVED: 'Reserved',
+    ASSIGNED_TO_ORDER: 'Assigned',
+    PICKUP_PENDING: 'Pickup Pending',
+    IN_TRANSIT: 'In Transit',
+    MEDICAL_PENDING: 'Medical Pending',
+    MEDICAL_APPROVED: 'Medical Cleared',
+    MEDICAL_FAILED: 'Medical Failed',
+    RETURNED: 'Returned',
+    UNAVAILABLE: 'Unavailable',
+    DELIVERED: 'Delivered',
+  };
+  return map[status] || status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function formatBreederPetStatus(status: string): string {
   if (['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'IN_TRANSIT', 'DELIVERED'].includes(status)) {
     return 'MEDICAL_APPROVED';
   }
   return status;
+}
+
+function getBreederPetStatusLabel(status: string): string {
+  return toTitleLabel(formatBreederPetStatus(status));
 }
 
 function getBreederPetStatusStyle(status: string): { pill: string; dot: string } {
@@ -535,9 +556,9 @@ export default function VendorPetsPage() {
                       {(() => {
                         const style = getBreederPetStatusStyle(p.status);
                         return (
-                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${style.pill}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full mr-1.5 inline-block ${style.dot}`}></span>
-                            {formatBreederPetStatus(p.status)}
+                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap ${style.pill}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full mr-1 inline-block shrink-0 ${style.dot}`}></span>
+                            {getBreederPetStatusLabel(p.status)}
                           </span>
                         );
                       })()}
@@ -840,7 +861,7 @@ export default function VendorPetsPage() {
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <span>{selectedPet.petId}</span>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getBreederPetStatusStyle(selectedPet.status).pill}`}>
-                      {formatBreederPetStatus(selectedPet.status)}
+                      {getBreederPetStatusLabel(selectedPet.status)}
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400">

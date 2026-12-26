@@ -749,47 +749,47 @@ function OrdersContent() {
       order?.estimatedDeliveryTime === 'ARRIVED_AT_KENNEL';
 
     const config: Record<string, { dot: string; text: string; bg: string; label?: string }> = {
-      DELIVERY_COMPLETED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'DELIVERY COMPLETED' },
-      INSPECTION_PASSED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'INSPECTION PASSED' },
-      MEDICAL_APPROVED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'MEDICAL APPROVED' },
-      CANCELLED_REFUNDED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'CANCELLED REFUNDED' },
-      INSPECTION_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'INSPECTION FAILED' },
-      MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'MEDICAL FAILED' },
-      VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'VENDOR REJECTED' },
-      ORDER_RECEIVED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'ORDER RECEIVED' },
+      DELIVERY_COMPLETED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Delivered' },
+      INSPECTION_PASSED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Pickup Passed' },
+      MEDICAL_APPROVED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Medical Cleared' },
+      CANCELLED_REFUNDED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Refunded' },
+      INSPECTION_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Pickup Failed' },
+      MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Medical Failed' },
+      VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Declined' },
+      ORDER_RECEIVED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Order Received' },
       PICKUP_ASSIGNED: {
         dot: isEnRoute ? 'bg-amber-600 animate-pulse' : 'bg-amber-500',
         text: 'text-amber-800',
         bg: 'bg-amber-50 border-amber-200',
-        label: isEnRoute ? 'ACCEPTED (EN ROUTE)' : 'PICKUP ASSIGNED',
+        label: isEnRoute ? 'Agent En Route' : 'Pickup Assigned',
       },
       PICKUP_INSPECTION: {
         dot: 'bg-purple-500',
         text: 'text-purple-700',
         bg: 'bg-purple-50 border-purple-200',
-        label: isAtKennel ? 'AT VENDOR (INSPECTION)' : 'PICKUP INSPECTION',
+        label: isAtKennel ? 'At Kennel' : 'Pickup Check',
       },
-      PICKUP_ACCEPTED: { dot: 'bg-purple-500', text: 'text-purple-700', bg: 'bg-purple-50 border-purple-200', label: 'PICKUP ACCEPTED' },
-      PICKUP_INSPECTION_PENDING: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'PICKUP INSPECTION PENDING' },
-      MEDICAL_PENDING: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'MEDICAL PENDING' },
-      MEDICAL_CHECK: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'MEDICAL CHECK (AT CLINIC)' },
-      CHANGES_REQUESTED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'CHANGES REQUESTED' },
+      PICKUP_ACCEPTED: { dot: 'bg-purple-500', text: 'text-purple-700', bg: 'bg-purple-50 border-purple-200', label: 'Picked Up' },
+      PICKUP_INSPECTION_PENDING: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Pickup Pending' },
+      MEDICAL_PENDING: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Medical Pending' },
+      MEDICAL_CHECK: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'At Clinic' },
+      CHANGES_REQUESTED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Changes Requested' },
       PET_ASSIGNED:
         order?.vendorId && !order?.vendorAccepted
-          ? { dot: 'bg-amber-500 animate-pulse', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-300', label: 'AWAITING BREEDER ACCEPT' }
-          : { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'PET ASSIGNED' },
-      IN_TRANSIT: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'IN TRANSIT' },
-      READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50 border-sky-200', label: 'READY FOR DELIVERY' },
-      VENDOR_ASSIGNED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'VENDOR ASSIGNED' },
-      VENDOR_ACCEPTED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'VENDOR ACCEPTED' },
+          ? { dot: 'bg-amber-500 animate-pulse', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-300', label: 'Awaiting Breeder' }
+          : { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Pet Assigned' },
+      IN_TRANSIT: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'In Transit' },
+      READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50 border-sky-200', label: 'Ready for Delivery' },
+      VENDOR_ASSIGNED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'Breeder Assigned' },
+      VENDOR_ACCEPTED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'Breeder Accepted' },
     };
 
-    const cfg = config[status] || { dot: 'bg-slate-400', text: 'text-slate-700', bg: 'bg-slate-100 border-slate-200', label: status.replace(/_/g, ' ') };
+    const cfg = config[status] || { dot: 'bg-slate-400', text: 'text-slate-700', bg: 'bg-slate-100 border-slate-200', label: status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) };
 
     return (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${cfg.bg} ${cfg.text}`}>
-        <span className={`w-1.5 h-1.5 rounded-full mr-1.5 flex-shrink-0 ${cfg.dot}`}></span>
-        {cfg.label || status.replace(/_/g, ' ')}
+      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap ${cfg.bg} ${cfg.text}`}>
+        <span className={`w-1.5 h-1.5 rounded-full mr-1 flex-shrink-0 ${cfg.dot}`}></span>
+        {cfg.label}
       </span>
     );
   };

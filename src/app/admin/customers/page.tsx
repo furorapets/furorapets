@@ -1333,19 +1333,19 @@ function CustomersContent() {
 
                         <div className="flex items-center gap-2">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap ${
                               isFailed
-                                ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
                                 : ord.status === 'CANCELLED_REFUNDED'
-                                ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
                                 : ord.status === 'DELIVERY_COMPLETED'
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-sky-50 text-sky-700 border-sky-200'
                             }`}
                           >
-                            {ord.status.replace(/_/g, ' ')}
+                            {ord.status.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-slate-50 border border-slate-200 text-slate-700 whitespace-nowrap">
                             {ord.paymentStatus}
                             {ord.totalAmount ? ` • Full ₹${Number(ord.totalAmount).toLocaleString('en-IN')}` : ''}
                             {ord.advancePaid ? ` • Paid ₹${Number(ord.advancePaid).toLocaleString('en-IN')}` : ''}

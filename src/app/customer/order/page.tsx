@@ -158,26 +158,31 @@ function CustomerOrderContent() {
 
   const getOrderStatusBadge = (status: string) => {
     const config: Record<string, { dot: string; text: string; bg: string; label: string }> = {
-      ORDER_RECEIVED: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50/70 border-blue-200', label: 'ORDER RECEIVED' },
-      VENDOR_ASSIGNED: { dot: 'bg-purple-500', text: 'text-purple-700', bg: 'bg-purple-50/70 border-purple-200', label: 'FURORA SOURCING ASSIGNED' },
-      VENDOR_ACCEPTED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50/70 border-indigo-200', label: 'COMPANION ALLOCATED' },
-      VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'REALLOCATING CARE HUB' },
-      PET_ASSIGNED: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50/70 border-teal-200', label: 'PET ASSIGNED' },
-      PICKUP_ASSIGNED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50/70 border-amber-200', label: 'PICKUP ASSIGNED' },
-      MEDICAL_CHECK: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50/70 border-teal-200', label: 'VET HEALTH CHECK' },
-      MEDICAL_APPROVED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50/70 border-emerald-200', label: 'VET CLEARED' },
-      MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'REALLOCATING CARE HUB' },
-      READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50/70 border-sky-200', label: 'READY FOR DELIVERY' },
-      DELIVERY_COMPLETED: { dot: 'bg-emerald-600', text: 'text-emerald-800', bg: 'bg-emerald-50/70 border-emerald-200', label: 'DELIVERED' },
-      INSPECTION_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50/70 border-rose-200', label: 'REALLOCATING CARE HUB' },
-      CANCELLED_REFUNDED: { dot: 'bg-violet-600', text: 'text-violet-800', bg: 'bg-violet-50 border-violet-300', label: 'CANCELLED & REFUNDED' },
+      ORDER_RECEIVED: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Received' },
+      VENDOR_ASSIGNED: { dot: 'bg-purple-500', text: 'text-purple-700', bg: 'bg-purple-50 border-purple-200', label: 'Sourcing' },
+      VENDOR_ACCEPTED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'Allocated' },
+      VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Reallocating' },
+      PET_ASSIGNED: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50 border-teal-200', label: 'Pet Assigned' },
+      PICKUP_ASSIGNED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Pickup Scheduled' },
+      MEDICAL_CHECK: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50 border-teal-200', label: 'Vet Check' },
+      MEDICAL_APPROVED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Vet Cleared' },
+      MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Reallocating' },
+      READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50 border-sky-200', label: 'Out for Delivery' },
+      DELIVERY_COMPLETED: { dot: 'bg-emerald-600', text: 'text-emerald-800', bg: 'bg-emerald-50 border-emerald-200', label: 'Delivered' },
+      INSPECTION_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Reallocating' },
+      CANCELLED_REFUNDED: { dot: 'bg-violet-600', text: 'text-violet-800', bg: 'bg-violet-50 border-violet-200', label: 'Refunded' },
     };
 
-    const cfg = config[status] || { dot: 'bg-slate-400', text: 'text-slate-700', bg: 'bg-slate-50 border-slate-200', label: status.replace(/_/g, ' ') };
+    const cfg = config[status] || {
+      dot: 'bg-slate-400',
+      text: 'text-slate-700',
+      bg: 'bg-slate-50 border-slate-200',
+      label: status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    };
 
     return (
-      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${cfg.bg} ${cfg.text} whitespace-nowrap`}>
-        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} mr-1.5 inline-block`}></span>
+      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border ${cfg.bg} ${cfg.text} whitespace-nowrap`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} mr-1 inline-block shrink-0`}></span>
         {cfg.label}
       </span>
     );

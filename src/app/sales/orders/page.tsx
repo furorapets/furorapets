@@ -717,7 +717,7 @@ function SalesOrdersContent() {
                     <span className="font-mono text-xs font-extrabold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded">
                       {order.orderId}
                     </span>
-                    <span className={`inline-flex items-center text-[11px] font-bold px-2.5 py-0.5 rounded border ${statusInfo.bg}`}>
+                    <span className={`inline-flex items-center text-[10px] font-semibold leading-tight px-1.5 py-0.5 rounded border whitespace-nowrap ${statusInfo.bg}`}>
                       {statusInfo.label}
                     </span>
                     <span className="text-[11px] text-slate-400">

@@ -365,43 +365,45 @@ export default function AgentDashboardPage() {
                             {order.orderId || order.orderNumber || order.id.slice(0, 8)}
                           </span>
                           <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold leading-tight whitespace-nowrap ${
                               isCompleted
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                                 : isFailed
-                                ? 'bg-rose-100 text-rose-800'
+                                ? 'bg-rose-50 border-rose-200 text-rose-700'
                                 : isCancelled
-                                ? 'bg-violet-100 text-violet-800'
+                                ? 'bg-violet-50 border-violet-200 text-violet-700'
                                 : isReadyForDelivery
-                                ? 'bg-blue-100 text-blue-800'
+                                ? 'bg-blue-50 border-blue-200 text-blue-700'
                                 : isMedicalApproved
-                                ? 'bg-teal-100 text-teal-800'
+                                ? 'bg-teal-50 border-teal-200 text-teal-700'
                                 : isMedical
-                                ? 'bg-indigo-100 text-indigo-800'
+                                ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
                                 : isInspection
-                                ? 'bg-purple-100 text-purple-800'
+                                ? 'bg-purple-50 border-purple-200 text-purple-700'
                                 : isAgentAccepted
-                                ? 'bg-sky-100 text-sky-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-sky-50 border-sky-200 text-sky-700'
+                                : 'bg-amber-50 border-amber-200 text-amber-800'
                             }`}
                           >
                             {isCompleted
-                              ? 'Stage 4: Delivered'
+                              ? 'Delivered'
                               : isFailed
-                              ? order.status.replace(/_/g, ' ')
+                              ? order.status === 'MEDICAL_FAILED'
+                                ? 'Medical Failed'
+                                : 'Pickup Failed'
                               : isCancelled
-                              ? 'Refunded & Closed'
+                              ? 'Refunded'
                               : isReadyForDelivery
-                              ? 'Stage 4: Out for Delivery'
+                              ? 'Out for Delivery'
                               : isMedicalApproved
-                              ? 'Stage 3: Medical Approved'
+                              ? 'Medical Cleared'
                               : isMedical
-                              ? 'Stage 3: Vet Medical Center'
+                              ? 'At Clinic'
                               : isInspection
-                              ? 'Stage 2: Kennel Pickup & Docs'
+                              ? 'At Pickup'
                               : isAgentAccepted
-                              ? 'Stage 1: Accepted (En Route)'
-                              : 'Stage 1: Awaiting Acceptance'}
+                              ? 'Accepted'
+                              : 'Awaiting Accept'}
                           </span>
                           {order.isFailedThenRedelivered && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">

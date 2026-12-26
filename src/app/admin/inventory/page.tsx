@@ -649,26 +649,31 @@ export default function AdminInventoryPage() {
 
   // Status Badge UI component
   const getStatusBadge = (status: string) => {
-    const config: Record<string, { dot: string; text: string; bg: string }> = {
-      AVAILABLE: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200' },
-      RESERVED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200' },
-      ASSIGNED_TO_ORDER: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200' },
-      PICKUP_PENDING: { dot: 'bg-cyan-500', text: 'text-cyan-700', bg: 'bg-cyan-50 border-cyan-200' },
-      IN_TRANSIT: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200' },
-      MEDICAL_PENDING: { dot: 'bg-amber-400', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-200' },
-      MEDICAL_APPROVED: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50 border-teal-200' },
-      MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200' },
-      DELIVERED: { dot: 'bg-emerald-600', text: 'text-emerald-800', bg: 'bg-emerald-100 border-emerald-300' },
-      RETURNED: { dot: 'bg-orange-500', text: 'text-orange-700', bg: 'bg-orange-50 border-orange-200' },
-      UNAVAILABLE: { dot: 'bg-slate-400', text: 'text-slate-600', bg: 'bg-slate-100 border-slate-300' },
+    const config: Record<string, { dot: string; text: string; bg: string; label: string }> = {
+      AVAILABLE: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Available' },
+      RESERVED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Reserved' },
+      ASSIGNED_TO_ORDER: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Assigned' },
+      PICKUP_PENDING: { dot: 'bg-cyan-500', text: 'text-cyan-700', bg: 'bg-cyan-50 border-cyan-200', label: 'Pickup Pending' },
+      IN_TRANSIT: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'In Transit' },
+      MEDICAL_PENDING: { dot: 'bg-amber-400', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-200', label: 'Medical Pending' },
+      MEDICAL_APPROVED: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50 border-teal-200', label: 'Medical Cleared' },
+      MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Medical Failed' },
+      DELIVERED: { dot: 'bg-emerald-600', text: 'text-emerald-800', bg: 'bg-emerald-50 border-emerald-200', label: 'Delivered' },
+      RETURNED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Returned' },
+      UNAVAILABLE: { dot: 'bg-slate-400', text: 'text-slate-600', bg: 'bg-slate-50 border-slate-200', label: 'Unavailable' },
     };
 
-    const cfg = config[status] || { dot: 'bg-slate-400', text: 'text-slate-700', bg: 'bg-slate-50 border-slate-200' };
+    const cfg = config[status] || {
+      dot: 'bg-slate-400',
+      text: 'text-slate-700',
+      bg: 'bg-slate-50 border-slate-200',
+      label: status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    };
 
     return (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cfg.bg} ${cfg.text}`}>
-        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} mr-1.5 inline-block`}></span>
-        {status.replace(/_/g, ' ')}
+      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap ${cfg.bg} ${cfg.text}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} mr-1 inline-block shrink-0`}></span>
+        {cfg.label}
       </span>
     );
   };

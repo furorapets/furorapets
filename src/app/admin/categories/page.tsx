@@ -64,46 +64,61 @@ const VALID_PET_TRANSITIONS: Record<string, string[]> = {
 };
 
 const getPetStatusBadge = (status: string) => {
+  const labelMap: Record<string, string> = {
+    AVAILABLE: 'Available',
+    RESERVED: 'Reserved',
+    ASSIGNED_TO_ORDER: 'Assigned',
+    PICKUP_PENDING: 'Pickup Pending',
+    IN_TRANSIT: 'In Transit',
+    MEDICAL_PENDING: 'Medical Pending',
+    MEDICAL_APPROVED: 'Medical Cleared',
+    MEDICAL_FAILED: 'Medical Failed',
+    RETURNED: 'Returned',
+    UNAVAILABLE: 'Unavailable',
+    DELIVERED: 'Delivered',
+  };
+  const label = labelMap[status] || (status ? status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Unavailable');
+
   if (status === 'AVAILABLE' || status === 'DELIVERED' || status === 'MEDICAL_APPROVED') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 flex-shrink-0"></span>
-        {status ? status.replace(/_/g, ' ') : 'Available'}
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 flex-shrink-0"></span>
+        {label}
       </span>
     );
   }
 
   if (status === 'MEDICAL_FAILED' || status === 'RETURNED') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap bg-rose-50 text-rose-700 border-rose-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5 flex-shrink-0"></span>
-        {status ? status.replace(/_/g, ' ') : 'Failed'}
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap bg-rose-50 text-rose-700 border-rose-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1 flex-shrink-0"></span>
+        {label}
       </span>
     );
   }
 
   if (status === 'RESERVED') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap bg-amber-50 text-amber-700 border-amber-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5 flex-shrink-0"></span>
-        Reserved
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap bg-amber-50 text-amber-700 border-amber-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1 flex-shrink-0"></span>
+        {label}
       </span>
     );
   }
 
-  if (status === 'IN_TRANSIT') {
+  if (status === 'IN_TRANSIT' || status === 'ASSIGNED_TO_ORDER') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5 flex-shrink-0"></span>
-        In Transit
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap bg-blue-50 text-blue-700 border-blue-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1 flex-shrink-0"></span>
+        {label}
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap bg-slate-100 text-slate-700 border-slate-200">
-      <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mr-1.5 flex-shrink-0"></span>
-      {status ? status.replace(/_/g, ' ') : 'Unavailable'}
+    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap bg-slate-50 text-slate-700 border-slate-200">
+      <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mr-1 flex-shrink-0"></span>
+      {label}
     </span>
   );
 };
