@@ -34,6 +34,8 @@ import {
   Mail,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
+import PetSexBadge from '@/components/ui/PetSexBadge';
+import { hasSexMismatch } from '@/lib/pet-sex';
 import { GOV_ID_OPTIONS, formatGovIdInput, validateGovId, type GovIdType } from '@/lib/gov-id-validation';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -1608,8 +1610,9 @@ function AgentOrderWorkflowContent() {
                       <span className="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded text-xs border border-slate-200/60">
                         {selectedOrder.pet.petId}
                       </span>
-                      <span className="text-[11px] text-slate-500 font-semibold">
-                        {selectedOrder.pet.sex} • {selectedOrder.pet.colour}
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 font-semibold">
+                        <PetSexBadge sex={selectedOrder.pet.sex} mismatch={hasSexMismatch(selectedOrder.preferredGender, selectedOrder.pet.sex)} />
+                        <span>{selectedOrder.pet.colour}</span>
                       </span>
                     </div>
                     <div className="text-xs font-extrabold text-slate-900">

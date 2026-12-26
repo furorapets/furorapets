@@ -55,6 +55,8 @@ import TwoStepDeleteModal from '@/components/admin/TwoStepDeleteModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
 import FileUploadField from '@/components/FileUploadField';
 import OrderDossierFullDetails from '@/components/admin/OrderDossierFullDetails';
+import PetSexBadge from '@/components/ui/PetSexBadge';
+import { hasSexMismatch } from '@/lib/pet-sex';
 import { isValidAccountNumber, isValidIfsc, normalizeIfsc } from '@/lib/bank-validation';
 
 function OrdersContent() {
@@ -1367,20 +1369,29 @@ function OrdersContent() {
 
                       {/* 2. Breed & Pet */}
                       <td className="py-2.5 px-2.5">
-                        <Link
-                          href={`/admin/categories?q=${encodeURIComponent(o.breed?.name || '')}`}
-                          className="font-semibold text-slate-800 hover:underline block truncate max-w-[140px]"
-                        >
-                          {o.breed?.name || '—'}
-                        </Link>
-                        <div className="mt-0.5">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Link
+                            href={`/admin/categories?q=${encodeURIComponent(o.breed?.name || '')}`}
+                            className="font-semibold text-slate-800 hover:underline truncate max-w-[130px]"
+                          >
+                            {o.breed?.name || '—'}
+                          </Link>
+                          <PetSexBadge sex={o.preferredGender} showAny />
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1">
                           {o.pet ? (
-                            <Link
-                              href={`/admin/categories?q=${o.pet.petId}`}
-                              className="font-mono font-semibold text-slate-600 hover:text-slate-900 text-[10px] bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded inline-block"
-                            >
-                              {o.pet.petId}
-                            </Link>
+                            <>
+                              <Link
+                                href={`/admin/categories?q=${o.pet.petId}`}
+                                className="font-mono font-semibold text-slate-600 hover:text-slate-900 text-[10px] bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded inline-block"
+                              >
+                                {o.pet.petId}
+                              </Link>
+                              <PetSexBadge
+                                sex={o.pet.sex}
+                                mismatch={hasSexMismatch(o.preferredGender, o.pet.sex)}
+                              />
+                            </>
                           ) : (
                             <span className="text-[10px] text-slate-400 italic">No pet linked</span>
                           )}
@@ -1617,9 +1628,10 @@ function OrdersContent() {
                   <Layers className="w-4 h-4 text-purple-600" />
                   Allocate In-Stock Pet to Order
                 </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Order <span className="font-mono font-bold text-slate-800">{allocatingOrder.orderId}</span> for{' '}
-                  <span className="font-semibold text-slate-800">{allocatingOrder.breed?.name}</span> ({allocatingOrder.category?.name})
+                <p className="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <span>Order <span className="font-mono font-bold text-slate-800">{allocatingOrder.orderId}</span> for{' '}
+                  <span className="font-semibold text-slate-800">{allocatingOrder.breed?.name}</span> ({allocatingOrder.category?.name})</span>
+                  <PetSexBadge sex={allocatingOrder.preferredGender} labelPrefix="Req:" showAny />
                 </p>
               </div>
               <button
@@ -2166,9 +2178,10 @@ function OrdersContent() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">Dispatch Order to Breeder / Seller</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Order <span className="font-mono font-bold text-slate-800">{assigningVendorOrder.orderId}</span> for{' '}
-                  <span className="font-semibold text-slate-800">{assigningVendorOrder.breed?.name}</span>
+                <p className="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <span>Order <span className="font-mono font-bold text-slate-800">{assigningVendorOrder.orderId}</span> for{' '}
+                  <span className="font-semibold text-slate-800">{assigningVendorOrder.breed?.name}</span></span>
+                  <PetSexBadge sex={assigningVendorOrder.preferredGender} labelPrefix="Req:" showAny />
                 </p>
               </div>
               <button

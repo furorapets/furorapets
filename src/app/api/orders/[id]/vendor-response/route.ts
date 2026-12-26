@@ -7,6 +7,7 @@ import {
   assertBreederCanAccept,
   notifyAdminAndBreederStage,
 } from '@/lib/breeder-compliance';
+import { normalizeRequiredSex, normalizePetSex } from '@/lib/pet-sex';
 
 // POST /api/orders/[id]/vendor-response - Breeder/Seller Accept or Reject assigned order
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -152,6 +153,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         return NextResponse.json(
           { error: 'Security violation: Linked pet does not belong to your breeder inventory' },
           { status: 403 }
+        );
+      }
+      const preLinkedRequiredSex = normalizeRequiredSex(order.preferredGender);
+      const preLinkedPetSex = normalizePetSex(linkedPet.sex);
+      if (preLinkedRequiredSex && preLinkedPetSex && preLinkedRequiredSex !== preLinkedPetSex) {
+        return NextResponse.json(
+          {
+            error: `Sex mismatch: This order requires a ${preLinkedRequiredSex} pet, but linked pet ${linkedPet.petId} is ${preLinkedPetSex}. Please decline or contact Admin HQ.`,
+            code: 'SEX_MISMATCH',
+          },
+          { status: 400 }
         );
       }
 
@@ -336,6 +348,18 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       );
     }
 
+    const requiredSex = normalizeRequiredSex(order.preferredGender);
+    const actualPetSex = normalizePetSex(pet.sex);
+    if (requiredSex && actualPetSex && requiredSex !== actualPetSex) {
+      return NextResponse.json(
+        {
+          error: `Sex mismatch: Order ${order.orderId} requires a ${requiredSex} pet, but selected pet ${pet.petId} is ${actualPetSex}. Please select a ${requiredSex} pet.`,
+          code: 'SEX_MISMATCH',
+        },
+        { status: 400 }
+      );
+    }
+
     // Ensure sequential VENDOR_ASSIGNED -> VENDOR_ACCEPTED audit log if allocating immediately
     if (order.status === 'VENDOR_ASSIGNED') {
       await prisma.$transaction(async (tx) => {
@@ -434,5 +458,290 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       return rbacErrorResponse(error);
     }
     return NextResponse.json({ error: error?.message || 'Unable to process vendor response' }, { status: 400 });
+  }
+}
+
+// PATCH /api/orders/[id]/vendor-response - Breeder edits allocated pet and/or origin documents before pickup inspection starts
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const vendor = await assertRole(req, ['VENDOR']);
+    const { id } = params;
+    const body = await req.json();
+    const { petId, vaccinationCardUrl, dewormingRecordUrl, kciPedigreeUrl } = body;
+
+    const order = await prisma.order.findFirst({
+      where: { OR: [{ id }, { orderId: id }] },
+      include: { category: true, breed: true, pet: true },
+    });
+
+    if (!order) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    if (order.vendorId !== vendor.id) {
+      return NextResponse.json(
+        { error: 'Unauthorized: This order is not assigned to your breeder facility' },
+        { status: 403 }
+      );
+    }
+
+    const EDITABLE_STATUSES = ['PET_ASSIGNED', 'VENDOR_ACCEPTED', 'PICKUP_ASSIGNED', 'AGENT_ASSIGNED'];
+    if (!EDITABLE_STATUSES.includes(order.status) || !order.vendorAccepted) {
+      return NextResponse.json(
+        {
+          error:
+            !order.vendorAccepted
+              ? 'Please accept the order first before editing its allocation.'
+              : `Cannot edit allocation or origin documents once order reaches '${order.status}'. Please contact Admin HQ.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    try {
+      await assertBreederCanAccept(vendor.id);
+    } catch (certErr: any) {
+      return NextResponse.json(
+        {
+          error: certErr.message,
+          code: certErr.code || 'CERT_EXPIRED',
+          expiredCerts: certErr.expiredCerts || [],
+        },
+        { status: 403 }
+      );
+    }
+
+    let nextPet: any = order.pet;
+    let swappedPet = false;
+    const oldPetLabel = order.pet?.petId || null;
+
+    if (petId && petId !== order.petId && petId !== order.pet?.petId) {
+      const candidate = await prisma.pet.findFirst({
+        where: { OR: [{ id: petId }, { petId }] },
+      });
+
+      if (!candidate) {
+        return NextResponse.json({ error: 'Selected replacement pet not found' }, { status: 404 });
+      }
+      if (candidate.vendorId !== vendor.id) {
+        return NextResponse.json(
+          { error: 'Security violation: Selected pet does not belong to your breeder inventory' },
+          { status: 403 }
+        );
+      }
+      if (candidate.status !== 'AVAILABLE') {
+        return NextResponse.json(
+          { error: `Pet ${candidate.petId} is currently '${candidate.status}' and unavailable` },
+          { status: 400 }
+        );
+      }
+      if (candidate.categoryId !== order.categoryId || candidate.breedId !== order.breedId) {
+        return NextResponse.json(
+          { error: 'Selected pet category or breed does not match the order' },
+          { status: 400 }
+        );
+      }
+
+      const requiredSex = normalizeRequiredSex(order.preferredGender);
+      const candidateSex = normalizePetSex(candidate.sex);
+      if (requiredSex && candidateSex && requiredSex !== candidateSex) {
+        return NextResponse.json(
+          {
+            error: `Sex mismatch: Order ${order.orderId} requires a ${requiredSex} pet, but selected pet ${candidate.petId} is ${candidateSex}. Please select a ${requiredSex} pet.`,
+            code: 'SEX_MISMATCH',
+          },
+          { status: 400 }
+        );
+      }
+
+      nextPet = candidate;
+      swappedPet = true;
+    }
+
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      const current = await tx.order.findUnique({ where: { id: order.id } });
+      if (!current || !EDITABLE_STATUSES.includes(current.status) || !current.vendorAccepted) {
+        throw new Error('Order status changed concurrently and can no longer be edited by breeder.');
+      }
+
+      let activePetId = current.petId;
+      let activeStatus = current.status;
+
+      if (swappedPet && nextPet) {
+        // Release old pet back to AVAILABLE
+        if (current.petId) {
+          const oldPet = await tx.pet.findUnique({ where: { id: current.petId } });
+          if (
+            oldPet &&
+            oldPet.vendorId === vendor.id &&
+            ['ASSIGNED_TO_ORDER', 'PICKUP_PENDING'].includes(oldPet.status)
+          ) {
+            await tx.pet.update({
+              where: { id: oldPet.id },
+              data: { status: 'AVAILABLE' },
+            });
+          }
+        }
+
+        const freshCandidate = await tx.pet.findUnique({ where: { id: nextPet.id } });
+        if (!freshCandidate || freshCandidate.status !== 'AVAILABLE') {
+          throw new Error(`Pet ${nextPet.petId} is no longer available.`);
+        }
+
+        const nextPetStatus =
+          current.status === 'PICKUP_ASSIGNED' || current.status === 'AGENT_ASSIGNED'
+            ? 'PICKUP_PENDING'
+            : 'ASSIGNED_TO_ORDER';
+
+        await tx.pet.update({
+          where: { id: nextPet.id },
+          data: { status: nextPetStatus },
+        });
+
+        activePetId = nextPet.id;
+        if (current.status === 'VENDOR_ACCEPTED') {
+          activeStatus = 'PET_ASSIGNED';
+        }
+
+        // Re-link any existing kennel origin docs on this order to the newly selected pet
+        await tx.document.updateMany({
+          where: {
+            orderId: current.id,
+            type: { in: ['KENNEL_VACCINATION_CARD', 'KENNEL_DEWORMING_RECORD', 'KENNEL_KCI_PEDIGREE'] },
+          },
+          data: { petId: nextPet.id },
+        });
+
+        await tx.order.update({
+          where: { id: current.id },
+          data: {
+            petId: nextPet.id,
+            status: activeStatus,
+          },
+        });
+      }
+
+      // Sync optional origin documents when explicitly passed (string to add/replace, ''/null to delete)
+      const docSpecs: Array<{
+        field: any;
+        type: string;
+        fileName: string;
+      }> = [
+        {
+          field: vaccinationCardUrl,
+          type: 'KENNEL_VACCINATION_CARD',
+          fileName: 'Breeder Puppy Vaccination Card.pdf',
+        },
+        {
+          field: dewormingRecordUrl,
+          type: 'KENNEL_DEWORMING_RECORD',
+          fileName: 'Breeder Deworming Schedule.pdf',
+        },
+        {
+          field: kciPedigreeUrl,
+          type: 'KENNEL_KCI_PEDIGREE',
+          fileName: 'Kennel Club Pedigree Certificate.pdf',
+        },
+      ];
+
+      const docChanges: string[] = [];
+      for (const spec of docSpecs) {
+        if (spec.field === undefined) continue;
+        const cleanUrl = typeof spec.field === 'string' ? spec.field.trim() : '';
+        const existing = await tx.document.findFirst({
+          where: { orderId: current.id, type: spec.type },
+          orderBy: { uploadedAt: 'desc' },
+        });
+        if (!cleanUrl) {
+          if (existing) {
+            await tx.document.deleteMany({
+              where: { orderId: current.id, type: spec.type },
+            });
+            docChanges.push(`Removed ${spec.type}`);
+          }
+        } else if (!existing || existing.fileUrl !== cleanUrl) {
+          if (existing) {
+            await tx.document.deleteMany({
+              where: { orderId: current.id, type: spec.type },
+            });
+          }
+          await tx.document.create({
+            data: {
+              petId: activePetId || null,
+              orderId: current.id,
+              type: spec.type,
+              visibility: 'CUSTOMER_VISIBLE',
+              fileName: spec.fileName,
+              fileUrl: cleanUrl,
+              uploadedById: vendor.id,
+            },
+          });
+          docChanges.push(`${existing ? 'Updated' : 'Added'} ${spec.type}`);
+        }
+      }
+
+      const fresh = await tx.order.findUnique({
+        where: { id: current.id },
+        select: {
+          id: true,
+          orderId: true,
+          status: true,
+          petId: true,
+          vendorAccepted: true,
+          pet: true,
+          documents: {
+            where: {
+              type: { in: ['KENNEL_VACCINATION_CARD', 'KENNEL_DEWORMING_RECORD', 'KENNEL_KCI_PEDIGREE'] },
+            },
+            orderBy: { uploadedAt: 'desc' },
+          },
+        },
+      });
+
+      return { fresh, docChanges };
+    });
+
+    await logAudit({
+      orderId: order.id,
+      userId: vendor.id,
+      action: 'VENDOR_ALLOCATION_UPDATED',
+      fromState: order.status,
+      toState: updatedOrder.fresh?.status || order.status,
+      metadata: {
+        vendorId: vendor.id,
+        swappedPet,
+        previousPetId: oldPetLabel,
+        newPetId: updatedOrder.fresh?.pet?.petId || null,
+        docChanges: updatedOrder.docChanges,
+      },
+    });
+
+    await notifyAdminAndBreederStage({
+      orderId: order.orderId,
+      stageTitle: 'Breeder Updated Allocated Pet / Origin Documents',
+      stageBadge: 'ALLOCATION UPDATED',
+      accentColor: 'blue',
+      breedName: order.breed?.name || 'Companion Animal',
+      vendorId: vendor.id,
+      petIdLabel: updatedOrder.fresh?.pet?.petId || undefined,
+      microchipNumber: updatedOrder.fresh?.pet?.microchipNumber || undefined,
+      procurementCost: order.procurementCost,
+      notes: [
+        swappedPet ? `Swapped pet: ${oldPetLabel || 'None'} → ${updatedOrder.fresh?.pet?.petId || 'None'}` : null,
+        updatedOrder.docChanges.length > 0 ? `Docs: ${updatedOrder.docChanges.join(', ')}` : null,
+      ]
+        .filter(Boolean)
+        .join(' • ') || 'Breeder saved updated kennel origin details.',
+    }).catch(() => {});
+
+    return NextResponse.json({
+      success: true,
+      data: updatedOrder.fresh,
+    });
+  } catch (error: any) {
+    if (error?.name === 'UnauthorizedError' || error?.name === 'ForbiddenError') {
+      return rbacErrorResponse(error);
+    }
+    return NextResponse.json({ error: error?.message || 'Unable to update allocation' }, { status: 400 });
   }
 }

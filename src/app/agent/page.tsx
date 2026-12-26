@@ -24,6 +24,7 @@ import {
   HeartHandshake,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
+import PetSexBadge from '@/components/ui/PetSexBadge';
 
 export default function AgentDashboardPage() {
   const { currentUser } = useSession();
@@ -422,9 +423,10 @@ export default function AgentDashboardPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
-                          <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-bold text-slate-800">Pet:</span>{' '}
-                            {order.category?.name || 'Pet'} • {order.breed?.name || 'Breed'}
+                            <span>{order.category?.name || 'Pet'} • {order.breed?.name || 'Breed'}</span>
+                            <PetSexBadge sex={order.pet?.sex || order.preferredGender} showAny />
                           </div>
                           {order.vendor && (
                             <div className="flex items-center gap-1">

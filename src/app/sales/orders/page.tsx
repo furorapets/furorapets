@@ -33,6 +33,8 @@ import {
   FileText,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
+import PetSexBadge from '@/components/ui/PetSexBadge';
+import { hasSexMismatch } from '@/lib/pet-sex';
 
 function SalesOrdersContent() {
   const { currentUser } = useSession();
@@ -835,13 +837,16 @@ function SalesOrdersContent() {
                       <h4 className="text-xs font-bold text-slate-900 truncate">
                         {order.breed?.name || 'Standard Breed'}
                       </h4>
-                      <p className="text-[11px] text-slate-500">{order.category?.name || 'Pet'}</p>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-[11px] text-slate-500">{order.category?.name || 'Pet'}</span>
+                        <PetSexBadge sex={order.preferredGender} labelPrefix="Req:" showAny />
+                      </div>
                       {order.pet ? (
                         <div className="flex flex-wrap items-center gap-1 pt-0.5">
                           <span className="font-mono text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
                             {order.pet.petId}
                           </span>
-                          <span className="text-[10px] text-slate-500">{order.pet.sex}</span>
+                          <PetSexBadge sex={order.pet.sex} mismatch={hasSexMismatch(order.preferredGender, order.pet.sex)} />
                         </div>
                       ) : (
                         <span className="inline-block text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-medium mt-0.5">

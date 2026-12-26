@@ -32,6 +32,8 @@ import {
 import { useSession } from '@/context/session-context';
 import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
 import { isValidIfsc } from '@/lib/bank-validation';
+import PetSexBadge from '@/components/ui/PetSexBadge';
+import { hasSexMismatch } from '@/lib/pet-sex';
 
 function VendorDashboardContent() {
   const { currentUser } = useSession();
@@ -704,13 +706,18 @@ function VendorDashboardContent() {
                               {new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-600 mt-0.5">
+                          <div className="text-[11px] text-slate-600 mt-0.5 flex flex-wrap items-center gap-1">
                             {o.pet ? (
-                              <span>
-                                <strong className="font-mono text-indigo-700">{o.pet.petId}</strong> • {o.breed?.name}
-                              </span>
+                              <>
+                                <strong className="font-mono text-indigo-700">{o.pet.petId}</strong>
+                                <span>• {o.breed?.name}</span>
+                                <PetSexBadge sex={o.pet.sex} mismatch={hasSexMismatch(o.preferredGender, o.pet.sex)} />
+                              </>
                             ) : (
-                              <span>{o.breed?.name || 'Requested Pet'}</span>
+                              <>
+                                <span>{o.breed?.name || 'Requested Pet'}</span>
+                                <PetSexBadge sex={o.preferredGender} showAny />
+                              </>
                             )}
                           </div>
                         </td>

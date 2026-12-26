@@ -25,6 +25,7 @@ import {
   Copy,
   Printer,
   QrCode,
+  Edit2,
 } from 'lucide-react';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
 import { useSession } from '@/context/session-context';
@@ -32,6 +33,8 @@ import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import RowActionMenu from '@/components/ui/RowActionMenu';
+import PetSexBadge from '@/components/ui/PetSexBadge';
+import { normalizeRequiredSex, normalizePetSex, hasSexMismatch } from '@/lib/pet-sex';
 
 interface OrderDocumentUploadProps {
   label: string;
@@ -327,6 +330,14 @@ function VendorOrdersContent() {
   const [dewormingRecordUrl, setDewormingRecordUrl] = useState<string>('');
   const [isSubmittingAccept, setIsSubmittingAccept] = useState(false);
 
+  // Edit Allocation / Docs Modal (for accepted orders before pickup inspection begins)
+  const [editingOrder, setEditingOrder] = useState<any | null>(null);
+  const [editPetId, setEditPetId] = useState<string>('');
+  const [editVaccinationUrl, setEditVaccinationUrl] = useState<string>('');
+  const [editDewormingUrl, setEditDewormingUrl] = useState<string>('');
+  const [editError, setEditError] = useState<string>('');
+  const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+
   // Reject Modal
   const [rejectingOrder, setRejectingOrder] = useState<any | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string>('');
@@ -540,21 +551,101 @@ function VendorOrdersContent() {
     }
   };
 
-  // Matching pets for current accepting order
-  const matchingPetsForAccept = useMemo(() => {
-    if (!acceptingOrder) return [];
-    return availablePets.filter((p) => {
-      // Must match breed
+  const canBreederEditOrder = (o: any) =>
+    Boolean(o?.vendorAccepted) &&
+    ['PET_ASSIGNED', 'VENDOR_ACCEPTED', 'PICKUP_ASSIGNED', 'AGENT_ASSIGNED'].includes(o?.status);
+
+  const openEditAllocationModal = (o: any) => {
+    const docs = Array.isArray(o?.documents) ? o.documents : [];
+    const latestVax = docs.find((d: any) => d.type === 'KENNEL_VACCINATION_CARD');
+    const latestDeworm = docs.find((d: any) => d.type === 'KENNEL_DEWORMING_RECORD');
+    setEditingOrder(o);
+    setEditPetId(o.petId || '');
+    setEditVaccinationUrl(latestVax?.fileUrl || '');
+    setEditDewormingUrl(latestDeworm?.fileUrl || '');
+    setEditError('');
+  };
+
+  const handleSaveEditAllocation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingOrder) return;
+    setIsSubmittingEdit(true);
+    setEditError('');
+    try {
+      const res = await fetch(`/api/orders/${editingOrder.id}/vendor-response`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(editPetId && editPetId !== editingOrder.petId ? { petId: editPetId } : {}),
+          vaccinationCardUrl: editVaccinationUrl,
+          dewormingRecordUrl: editDewormingUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data?.code === 'CERT_EXPIRED') {
+          setEditingOrder(null);
+          setIsRenewModalOpen(true);
+        }
+        throw new Error(data.error || 'Failed to update allocation / documents');
+      }
+      setEditingOrder(null);
+      await loadData(true);
+    } catch (err: any) {
+      setEditError(err?.message || 'Unable to save changes');
+    } finally {
+      setIsSubmittingEdit(false);
+    }
+  };
+
+  // Matching pets for current accepting order (STRICTLY filtered by required sex when MALE or FEMALE)
+  const { matchingPetsForAccept, hiddenWrongSexCountForAccept } = useMemo(() => {
+    if (!acceptingOrder) return { matchingPetsForAccept: [] as any[], hiddenWrongSexCountForAccept: 0 };
+    const requiredSex = normalizeRequiredSex(acceptingOrder.preferredGender);
+    let hidden = 0;
+    const filtered = availablePets.filter((p) => {
       if (p.breedId !== acceptingOrder.breedId && p.breed?.id !== acceptingOrder.breedId) {
         return false;
       }
-      // If vendor persona, must belong to this vendor
       if (currentUser?.role === 'VENDOR' && p.vendorId && p.vendorId !== currentUser.id) {
         return false;
       }
+      if (requiredSex) {
+        const pSex = normalizePetSex(p.sex);
+        if (pSex && pSex !== requiredSex) {
+          hidden += 1;
+          return false;
+        }
+      }
       return true;
     });
+    return { matchingPetsForAccept: filtered, hiddenWrongSexCountForAccept: hidden };
   }, [acceptingOrder, availablePets, currentUser]);
+
+  // Matching replacement pets for edit modal (STRICTLY filtered by required sex when MALE or FEMALE)
+  const { matchingPetsForEdit, hiddenWrongSexCountForEdit } = useMemo(() => {
+    if (!editingOrder) return { matchingPetsForEdit: [] as any[], hiddenWrongSexCountForEdit: 0 };
+    const requiredSex = normalizeRequiredSex(editingOrder.preferredGender);
+    let hidden = 0;
+    const filtered = availablePets.filter((p) => {
+      if (p.id === editingOrder.petId) return false;
+      if (p.breedId !== editingOrder.breedId && p.breed?.id !== editingOrder.breedId) {
+        return false;
+      }
+      if (currentUser?.role === 'VENDOR' && p.vendorId && p.vendorId !== currentUser.id) {
+        return false;
+      }
+      if (requiredSex) {
+        const pSex = normalizePetSex(p.sex);
+        if (pSex && pSex !== requiredSex) {
+          hidden += 1;
+          return false;
+        }
+      }
+      return true;
+    });
+    return { matchingPetsForEdit: filtered, hiddenWrongSexCountForEdit: hidden };
+  }, [editingOrder, availablePets, currentUser]);
 
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1095,12 +1186,15 @@ function VendorOrdersContent() {
                       {/* 1. Order & Breed */}
                       <td className="px-3.5 py-3">
                         <div className="font-mono font-bold text-slate-900">{o.orderId}</div>
-                        <div className="font-semibold text-slate-700 mt-0.5">
-                          {o.breed?.name} <span className="text-slate-400 font-normal">• {o.category?.name}</span>
+                        <div className="font-semibold text-slate-700 mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <span>
+                            {o.breed?.name} <span className="text-slate-400 font-normal">• {o.category?.name}</span>
+                          </span>
+                          <PetSexBadge sex={o.preferredGender} labelPrefix="Req:" showAny />
                         </div>
-                        {(o.preferredGender || o.preferredColour) && (
+                        {o.preferredColour && (
                           <div className="text-[10px] text-slate-500 mt-0.5">
-                            {[o.preferredGender, o.preferredColour].filter(Boolean).join(' • ')}
+                            Colour Pref: <strong className="text-slate-700">{o.preferredColour}</strong>
                           </div>
                         )}
                       </td>
@@ -1109,13 +1203,19 @@ function VendorOrdersContent() {
                       <td className="px-3.5 py-3">
                         <div className="font-medium text-slate-800 truncate max-w-[160px]">{o.productOrPackage}</div>
                         {o.pet ? (
-                          <div className="text-[11px] mt-0.5 flex items-center gap-1.5">
+                          <div className="text-[11px] mt-0.5 flex flex-wrap items-center gap-1.5">
                             <span className="font-mono font-bold text-blue-700">{o.pet.petId}</span>
+                            <PetSexBadge sex={o.pet.sex} mismatch={hasSexMismatch(o.preferredGender, o.pet.sex)} />
                             <span className="text-slate-400">({o.pet.colour})</span>
                           </div>
                         ) : (
                           <span className="text-[10px] font-semibold text-amber-700 block mt-0.5">
                             Pending pet allocation
+                          </span>
+                        )}
+                        {o.pet && hasSexMismatch(o.preferredGender, o.pet.sex) && (
+                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-rose-50 border border-rose-300 text-rose-800 text-[10px] font-bold">
+                            Wrong Sex Linked — Edit Now
                           </span>
                         )}
                       </td>
@@ -1161,6 +1261,15 @@ function VendorOrdersContent() {
                           <RowActionMenu
                             label={`Actions for ${o.orderId}`}
                             items={[
+                              ...(canBreederEditOrder(o)
+                                ? [
+                                    {
+                                      label: 'Edit Pet / Docs',
+                                      icon: <Edit2 className="w-3.5 h-3.5 text-slate-700" />,
+                                      onClick: () => openEditAllocationModal(o),
+                                    },
+                                  ]
+                                : []),
                               ...(!isPendingBreederAccept(o)
                                 ? [
                                     {
@@ -1253,54 +1362,80 @@ function VendorOrdersContent() {
                 <span className="text-slate-400 font-semibold">Breed & Package:</span>
                 <span className="text-slate-700">{acceptingOrder.breed?.name} • {acceptingOrder.productOrPackage}</span>
               </div>
-              {(acceptingOrder.preferredGender || acceptingOrder.preferredColour) && (
-                <div className="flex justify-between items-center pt-1 border-t border-slate-200/50">
-                  <span className="text-slate-400 font-semibold">Customer Preferences:</span>
-                  <div className="flex items-center gap-1">
-                    {acceptingOrder.preferredGender && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
-                        {acceptingOrder.preferredGender}
-                      </span>
-                    )}
-                    {acceptingOrder.preferredColour && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
-                        {acceptingOrder.preferredColour}
-                      </span>
-                    )}
-                  </div>
+              <div className="flex justify-between items-center pt-1 border-t border-slate-200/50">
+                <span className="text-slate-400 font-semibold">Required Sex &amp; Colour:</span>
+                <div className="flex items-center gap-1.5">
+                  <PetSexBadge sex={acceptingOrder.preferredGender} showAny />
+                  {acceptingOrder.preferredColour && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">
+                      {acceptingOrder.preferredColour}
+                    </span>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
 
             <form onSubmit={handleAccept} className="space-y-4 text-xs">
               {acceptingOrder.status === 'PET_ASSIGNED' && acceptingOrder.petId && !acceptingOrder.vendorAccepted ? (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-md space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
+                <div className={`p-3.5 border rounded-md space-y-1.5 ${
+                  hasSexMismatch(acceptingOrder.preferredGender, acceptingOrder.pet?.sex)
+                    ? 'bg-rose-50 border-rose-300'
+                    : 'bg-emerald-50 border-emerald-200'
+                }`}>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider block ${
+                    hasSexMismatch(acceptingOrder.preferredGender, acceptingOrder.pet?.sex)
+                      ? 'text-rose-800'
+                      : 'text-emerald-800'
+                  }`}>
                     Pre-Linked Pet from Your Kennel Inventory
                   </span>
-                  <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <strong className="font-mono text-slate-900">
                       {acceptingOrder.pet?.petId || acceptingOrder.petId}
                     </strong>
-                    <span className="text-slate-700 font-semibold">
-                      {acceptingOrder.breed?.name}
-                      {acceptingOrder.pet?.sex ? ` • ${acceptingOrder.pet.sex}` : ''}
-                      {acceptingOrder.pet?.colour ? ` • ${acceptingOrder.pet.colour}` : ''}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-slate-700 font-semibold">{acceptingOrder.breed?.name}</span>
+                      <PetSexBadge
+                        sex={acceptingOrder.pet?.sex}
+                        mismatch={hasSexMismatch(acceptingOrder.preferredGender, acceptingOrder.pet?.sex)}
+                      />
+                      {acceptingOrder.pet?.colour && (
+                        <span className="text-slate-600">• {acceptingOrder.pet.colour}</span>
+                      )}
+                    </div>
                   </div>
-                  <p className="text-[11px] text-emerald-900">
-                    Sales booked this pet directly from your inventory. Confirm below to accept this order so Admin HQ can dispatch a pickup agent.
+                  <p className={`text-[11px] ${
+                    hasSexMismatch(acceptingOrder.preferredGender, acceptingOrder.pet?.sex)
+                      ? 'text-rose-900 font-semibold'
+                      : 'text-emerald-900'
+                  }`}>
+                    {hasSexMismatch(acceptingOrder.preferredGender, acceptingOrder.pet?.sex)
+                      ? `Sex mismatch: This order requires a ${normalizeRequiredSex(acceptingOrder.preferredGender)} pet, but ${acceptingOrder.pet?.petId} is ${acceptingOrder.pet?.sex}. Please decline this order or contact Admin HQ.`
+                      : 'Sales booked this pet directly from your inventory. Confirm below to accept this order so Admin HQ can dispatch a pickup agent.'}
                   </p>
                 </div>
               ) : (
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Select In-Stock Pet ({matchingPetsForAccept.length} available)
+                    Select Matching In-Stock Pet ({matchingPetsForAccept.length} matching)
                   </label>
+                  {hiddenWrongSexCountForAccept > 0 && (
+                    <div className="mb-2 p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center gap-2">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>
+                        <strong>{hiddenWrongSexCountForAccept}</strong> other-sex {acceptingOrder.breed?.name} pet(s) hidden because this order strictly requires{' '}
+                        <strong>{normalizeRequiredSex(acceptingOrder.preferredGender)}</strong>.
+                      </span>
+                    </div>
+                  )}
                   {matchingPetsForAccept.length === 0 ? (
                     <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-md text-xs text-amber-800 space-y-2">
                       <p>
-                        You currently have no available <strong>{acceptingOrder.breed?.name}</strong> in your kennel inventory.
+                        You currently have no available{' '}
+                        {normalizeRequiredSex(acceptingOrder.preferredGender)
+                          ? <strong>{normalizeRequiredSex(acceptingOrder.preferredGender)} </strong>
+                          : ''}
+                        <strong>{acceptingOrder.breed?.name}</strong> in your kennel inventory.
                       </p>
                       <div className="pt-1 flex gap-2">
                         <Link
@@ -1398,8 +1533,11 @@ function VendorOrdersContent() {
                   type="submit"
                   disabled={
                     isSubmittingAccept ||
-                    (!(acceptingOrder.status === 'PET_ASSIGNED' && acceptingOrder.petId && !acceptingOrder.vendorAccepted) &&
-                      (matchingPetsForAccept.length === 0 || !selectedPetId))
+                    (acceptingOrder.status === 'PET_ASSIGNED' &&
+                    acceptingOrder.petId &&
+                    !acceptingOrder.vendorAccepted
+                      ? hasSexMismatch(acceptingOrder.preferredGender, acceptingOrder.pet?.sex)
+                      : matchingPetsForAccept.length === 0 || !selectedPetId)
                   }
                   className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 disabled:opacity-50 transition cursor-pointer flex items-center gap-1.5"
                 >
@@ -1408,6 +1546,132 @@ function VendorOrdersContent() {
                     : acceptingOrder.status === 'PET_ASSIGNED' && acceptingOrder.petId && !acceptingOrder.vendorAccepted
                     ? 'Confirm & Accept Order'
                     : 'Confirm Allocation & Accept'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Allocated Pet & Origin Docs Modal (allowed before pickup inspection starts) */}
+      {editingOrder && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
+          <div className="card-clean max-w-lg w-full max-h-[90vh] overflow-y-auto modal-content-scroll p-6 space-y-4 rounded-md animate-scaleUp">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Edit Allocated Pet &amp; Origin Documents</h3>
+                <p className="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <span>Order <strong className="font-mono text-slate-800">{editingOrder.orderId}</strong> • {editingOrder.breed?.name}</span>
+                  <PetSexBadge sex={editingOrder.preferredGender} labelPrefix="Req:" showAny />
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingOrder(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {editError && (
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
+                {editError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEditAllocation} className="space-y-4 text-xs">
+              <div className="p-3 bg-slate-50 rounded-md border border-slate-200 space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Currently Attached Pet
+                </span>
+                {editingOrder.pet ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-slate-900">{editingOrder.pet.petId}</span>
+                    <div className="flex items-center gap-1.5">
+                      <PetSexBadge
+                        sex={editingOrder.pet.sex}
+                        mismatch={hasSexMismatch(editingOrder.preferredGender, editingOrder.pet.sex)}
+                      />
+                      <span className="text-slate-600">{editingOrder.pet.colour}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-slate-500">No pet attached yet</span>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Swap to Different Matching Pet (Optional)
+                </label>
+                {hiddenWrongSexCountForEdit > 0 && (
+                  <div className="mb-2 p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                    <strong>{hiddenWrongSexCountForEdit}</strong> other-sex {editingOrder.breed?.name} pet(s) hidden — order requires{' '}
+                    <strong>{normalizeRequiredSex(editingOrder.preferredGender)}</strong>.
+                  </div>
+                )}
+                <select
+                  value={editPetId}
+                  onChange={(e) => setEditPetId(e.target.value)}
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+                >
+                  {editingOrder.pet && (
+                    <option value={editingOrder.petId}>
+                      Keep current: {editingOrder.pet.petId} — {editingOrder.pet.sex} • {editingOrder.pet.colour}
+                    </option>
+                  )}
+                  {matchingPetsForEdit.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      Swap to: {p.petId} — {p.sex} • {p.colour}
+                    </option>
+                  ))}
+                </select>
+                {matchingPetsForEdit.length === 0 && hasSexMismatch(editingOrder.preferredGender, editingOrder.pet?.sex) && (
+                  <p className="text-[11px] text-rose-700 font-semibold mt-1.5">
+                    Add a matching {normalizeRequiredSex(editingOrder.preferredGender)} {editingOrder.breed?.name} in Kennel Pets first, then swap here (previous pet will automatically return to AVAILABLE).
+                  </p>
+                )}
+              </div>
+
+              <div className="p-3.5 bg-slate-50 rounded-md border border-slate-200 space-y-3">
+                <span className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-slate-700" /> Update Kennel Origin Documents
+                </span>
+
+                <OrderDocumentUpload
+                  label="Puppy Vaccination Card URL / Scan (Optional)"
+                  required={false}
+                  value={editVaccinationUrl}
+                  onChange={setEditVaccinationUrl}
+                  folder="vendor/orders"
+                  disabled={isSubmittingEdit}
+                />
+
+                <OrderDocumentUpload
+                  label="Deworming Record & Pedigree Slip URL (Optional)"
+                  required={false}
+                  value={editDewormingUrl}
+                  onChange={setEditDewormingUrl}
+                  folder="vendor/orders"
+                  disabled={isSubmittingEdit}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingOrder(null)}
+                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingEdit}
+                  className="px-4 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 disabled:opacity-50 transition cursor-pointer"
+                >
+                  {isSubmittingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

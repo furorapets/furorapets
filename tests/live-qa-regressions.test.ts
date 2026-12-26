@@ -946,4 +946,155 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       }
     }
   });
+
+  it('blocks breeder from accepting wrong-sex pets and lets breeder edit allocated pet & origin docs before pickup inspection', async () => {
+    const {
+      POST: vendorRespondPost,
+      PATCH: vendorRespondPatch,
+    } = await import('../src/app/api/orders/[id]/vendor-response/route');
+
+    const malePet1 = await prisma.pet.create({
+      data: {
+        petId: `FUR-PET-SEX-${Date.now()}-M1`,
+        categoryId: testOrder.categoryId,
+        breedId: testOrder.breedId,
+        dob: new Date('2026-09-01'),
+        sex: 'Male',
+        colour: 'Fawn',
+        inventoryOwner: 'VENDOR',
+        vendorId: ctx.vendor1.id,
+        status: 'AVAILABLE',
+        createdById: ctx.vendor1.id,
+      },
+    });
+    const malePet2 = await prisma.pet.create({
+      data: {
+        petId: `FUR-PET-SEX-${Date.now()}-M2`,
+        categoryId: testOrder.categoryId,
+        breedId: testOrder.breedId,
+        dob: new Date('2026-09-02'),
+        sex: 'Male',
+        colour: 'Golden',
+        inventoryOwner: 'VENDOR',
+        vendorId: ctx.vendor1.id,
+        status: 'AVAILABLE',
+        createdById: ctx.vendor1.id,
+      },
+    });
+    const femalePet = await prisma.pet.create({
+      data: {
+        petId: `FUR-PET-SEX-${Date.now()}-F1`,
+        categoryId: testOrder.categoryId,
+        breedId: testOrder.breedId,
+        dob: new Date('2026-09-03'),
+        sex: 'Female',
+        colour: 'White',
+        inventoryOwner: 'VENDOR',
+        vendorId: ctx.vendor1.id,
+        status: 'AVAILABLE',
+        createdById: ctx.vendor1.id,
+      },
+    });
+
+    const maleOrder = await prisma.order.create({
+      data: {
+        orderId: `FUR-ORD-SEX-${Date.now()}`,
+        customerId: testOrder.customerId,
+        customerName: 'Sex Match Buyer',
+        customerContact: '9999990202',
+        deliveryAddress: 'Chennai',
+        categoryId: testOrder.categoryId,
+        breedId: testOrder.breedId,
+        productOrPackage: 'Standard Package',
+        preferredGender: 'MALE',
+        vendorId: ctx.vendor1.id,
+        vendorAccepted: false,
+        status: 'VENDOR_ASSIGNED',
+      },
+    });
+
+    try {
+      // 1. Wrong sex (Female for MALE order) must be rejected with 400 SEX_MISMATCH
+      const badAccept = await vendorRespondPost(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${maleOrder.id}/vendor-response`,
+          'POST',
+          { action: 'ACCEPT', petId: femalePet.id },
+          ctx.vendor1
+        ),
+        { params: { id: maleOrder.id } }
+      );
+      expect(badAccept.status).toBe(400);
+      expect((await badAccept.json()).code).toBe('SEX_MISMATCH');
+
+      // 2. Correct sex (Male) succeeds
+      const okAccept = await vendorRespondPost(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${maleOrder.id}/vendor-response`,
+          'POST',
+          {
+            action: 'ACCEPT',
+            petId: malePet1.id,
+            vaccinationCardUrl: 'https://docs.furora.in/vax-v1.pdf',
+          },
+          ctx.vendor1
+        ),
+        { params: { id: maleOrder.id } }
+      );
+      expect(okAccept.status).toBe(200);
+
+      // 3. Edit allocation swapping to Female must be rejected (400 SEX_MISMATCH)
+      const badEdit = await vendorRespondPatch(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${maleOrder.id}/vendor-response`,
+          'PATCH',
+          { petId: femalePet.id },
+          ctx.vendor1
+        ),
+        { params: { id: maleOrder.id } }
+      );
+      expect(badEdit.status).toBe(400);
+      expect((await badEdit.json()).code).toBe('SEX_MISMATCH');
+
+      // 4. Edit allocation swapping to another Male pet + replacing vax doc succeeds
+      const okEdit = await vendorRespondPatch(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${maleOrder.id}/vendor-response`,
+          'PATCH',
+          {
+            petId: malePet2.id,
+            vaccinationCardUrl: 'https://docs.furora.in/vax-v2.pdf',
+          },
+          ctx.vendor1
+        ),
+        { params: { id: maleOrder.id } }
+      );
+      expect(okEdit.status).toBe(200);
+      const editedData = (await okEdit.json()).data;
+      expect(editedData.petId).toBe(malePet2.id);
+      const vaxDoc = (editedData.documents || []).find((d: any) => d.type === 'KENNEL_VACCINATION_CARD');
+      expect(vaxDoc?.fileUrl).toBe('https://docs.furora.in/vax-v2.pdf');
+
+      const oldPet = await prisma.pet.findUnique({ where: { id: malePet1.id } });
+      expect(oldPet?.status).toBe('AVAILABLE');
+
+      // 5. Once PICKUP_INSPECTION starts, breeder edit is locked (400)
+      await prisma.order.update({ where: { id: maleOrder.id }, data: { status: 'PICKUP_INSPECTION' } });
+      const lockedEdit = await vendorRespondPatch(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${maleOrder.id}/vendor-response`,
+          'PATCH',
+          { vaccinationCardUrl: 'https://docs.furora.in/vax-v3.pdf' },
+          ctx.vendor1
+        ),
+        { params: { id: maleOrder.id } }
+      );
+      expect(lockedEdit.status).toBe(400);
+    } finally {
+      await prisma.auditLog.deleteMany({ where: { orderId: maleOrder.id } }).catch(() => {});
+      await prisma.document.deleteMany({ where: { orderId: maleOrder.id } }).catch(() => {});
+      await prisma.order.delete({ where: { id: maleOrder.id } }).catch(() => {});
+      await prisma.pet.deleteMany({ where: { id: { in: [malePet1.id, malePet2.id, femalePet.id] } } }).catch(() => {});
+    }
+  });
 });

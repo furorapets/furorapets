@@ -17,6 +17,7 @@ import { useSession } from '@/context/session-context';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import RowActionMenu, { RowActionItem } from '@/components/ui/RowActionMenu';
+import PetSexBadge from '@/components/ui/PetSexBadge';
 
 function CustomerOrderContent() {
   const { currentUser } = useSession();
@@ -513,9 +514,12 @@ function CustomerOrderContent() {
                       {/* Order & Breed */}
                       <td className="px-4 py-3.5">
                         <div className="font-mono font-bold text-slate-900">{o.orderId}</div>
-                        <div className="text-[11px] font-medium text-slate-700 mt-0.5">
-                          {o.breed?.name || 'Standard Breed'}
-                          {o.category?.name ? <span className="text-slate-400"> · {o.category.name}</span> : null}
+                        <div className="text-[11px] font-medium text-slate-700 mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <span>
+                            {o.breed?.name || 'Standard Breed'}
+                            {o.category?.name ? <span className="text-slate-400"> · {o.category.name}</span> : null}
+                          </span>
+                          <PetSexBadge sex={o.pet?.sex || o.preferredGender} showAny />
                         </div>
                       </td>
 
