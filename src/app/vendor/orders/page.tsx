@@ -1214,9 +1214,20 @@ function VendorOrdersContent() {
                           </span>
                         )}
                         {o.pet && hasSexMismatch(o.preferredGender, o.pet.sex) && (
-                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-rose-50 border border-rose-300 text-rose-800 text-[10px] font-bold">
-                            Wrong Sex Linked — Edit Now
-                          </span>
+                          canBreederEditOrder(o) ? (
+                            <button
+                              type="button"
+                              onClick={() => openEditAllocationModal(o)}
+                              className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-bold cursor-pointer transition"
+                            >
+                              <Edit2 className="w-2.5 h-2.5" />
+                              Wrong Sex Linked — Edit Now
+                            </button>
+                          ) : (
+                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-rose-50 border border-rose-300 text-rose-800 text-[10px] font-bold">
+                              Wrong Sex Linked
+                            </span>
+                          )
                         )}
                       </td>
 
@@ -1257,19 +1268,25 @@ function VendorOrdersContent() {
                       {/* 5. Clean Primary CTA + Overflow Menu */}
                       <td className="px-3.5 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
+                          {canBreederEditOrder(o) && o.status !== 'VENDOR_ACCEPTED' && (
+                            <button
+                              type="button"
+                              onClick={() => openEditAllocationModal(o)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold border transition cursor-pointer ${
+                                o.pet && hasSexMismatch(o.preferredGender, o.pet.sex)
+                                  ? 'bg-rose-50 hover:bg-rose-100 border-rose-300 text-rose-800'
+                                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                              }`}
+                              title="Edit allocated pet or kennel origin documents"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
+                          )}
                           {renderPrimaryAction()}
                           <RowActionMenu
                             label={`Actions for ${o.orderId}`}
                             items={[
-                              ...(canBreederEditOrder(o)
-                                ? [
-                                    {
-                                      label: 'Edit Pet / Docs',
-                                      icon: <Edit2 className="w-3.5 h-3.5 text-slate-700" />,
-                                      onClick: () => openEditAllocationModal(o),
-                                    },
-                                  ]
-                                : []),
                               ...(!isPendingBreederAccept(o)
                                 ? [
                                     {
