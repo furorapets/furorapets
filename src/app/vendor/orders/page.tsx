@@ -36,6 +36,32 @@ import RowActionMenu from '@/components/ui/RowActionMenu';
 import PetSexBadge from '@/components/ui/PetSexBadge';
 import { normalizeRequiredSex, normalizePetSex, hasSexMismatch } from '@/lib/pet-sex';
 import { Plus } from 'lucide-react';
+import PetMediaUpload from '@/components/media/PetMediaUpload';
+import LineageProvenanceUpload from '@/components/media/LineageProvenanceUpload';
+import KciDocumentsUpload from '@/components/media/KciDocumentsUpload';
+
+function getOrderSpeciesRegConfig(categoryName?: string) {
+  const norm = (categoryName || '').toLowerCase().trim();
+  if (norm.includes('dog')) {
+    return {
+      checkboxLabel: 'Kennel Club of India (KCI) Registered',
+      docTitle: 'KCI Registration Certificate & Pedigree',
+      docLabel: 'KCI Certificate',
+    };
+  }
+  if (norm.includes('cat')) {
+    return {
+      checkboxLabel: 'Feline Registry (TICA / CFA / WCF Certified)',
+      docTitle: 'Feline Pedigree & Lineage Document',
+      docLabel: 'Feline Certificate',
+    };
+  }
+  return {
+    checkboxLabel: 'Official Registry / Pedigree Certified',
+    docTitle: 'Registration & Pedigree Document',
+    docLabel: 'Registration Certificate',
+  };
+}
 
 interface OrderDocumentUploadProps {
   label: string;
@@ -320,11 +346,22 @@ function InlineQuickAddPet({
   onCancel: () => void;
 }) {
   const reqSex = normalizeRequiredSex(order?.preferredGender);
+  const regConfig = getOrderSpeciesRegConfig(order?.category?.name);
   const [dob, setDob] = useState('2026-10-01');
   const [sex, setSex] = useState<string>(reqSex === 'MALE' ? 'Male' : reqSex === 'FEMALE' ? 'Female' : 'Male');
   const [colour, setColour] = useState<string>(order?.preferredColour || '');
   const [microchip, setMicrochip] = useState<string>('');
-  const [photoUrl, setPhotoUrl] = useState<string>('');
+  const [otherDetails, setOtherDetails] = useState<string>('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [videos, setVideos] = useState<string[]>([]);
+  const [fatherName, setFatherName] = useState<string>('');
+  const [fatherPhoto, setFatherPhoto] = useState<string>('');
+  const [fatherDocs, setFatherDocs] = useState<string[]>([]);
+  const [motherName, setMotherName] = useState<string>('');
+  const [motherPhoto, setMotherPhoto] = useState<string>('');
+  const [motherDocs, setMotherDocs] = useState<string[]>([]);
+  const [kciRegistered, setKciRegistered] = useState(false);
+  const [kciDocs, setKciDocs] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
   const [err, setErr] = useState('');
 
@@ -346,7 +383,17 @@ function InlineQuickAddPet({
           sex: reqSex === 'MALE' ? 'Male' : reqSex === 'FEMALE' ? 'Female' : sex,
           colour: colour.trim(),
           microchipNumber: microchip.trim() ? microchip.trim().toUpperCase() : null,
-          photos: photoUrl ? [photoUrl] : [],
+          otherDetails: otherDetails.trim() || '',
+          photos,
+          videos,
+          fatherName: fatherName.trim() || null,
+          fatherPhoto: fatherPhoto || null,
+          fatherDocs,
+          motherName: motherName.trim() || null,
+          motherPhoto: motherPhoto || null,
+          motherDocs,
+          kciRegistered,
+          kciDocuments: kciDocs,
           inventoryOwner: 'VENDOR',
         }),
       });
@@ -363,14 +410,14 @@ function InlineQuickAddPet({
   };
 
   return (
-    <div className="p-3.5 rounded-md bg-white border border-slate-300 space-y-2.5 text-xs">
+    <div className="p-3.5 rounded-md bg-white border border-slate-300 space-y-3.5 text-xs">
       <div className="flex items-center justify-between border-b border-slate-100 pb-2">
         <div>
           <span className="font-extrabold text-slate-900 block">
-            Quick Add {reqSex ? `${reqSex === 'MALE' ? 'Male' : 'Female'} ` : ''}{order?.breed?.name}
+            Add Complete {reqSex ? `${reqSex === 'MALE' ? 'Male' : 'Female'} ` : ''}{order?.breed?.name} Profile
           </span>
           <span className="text-[10px] text-slate-500">
-            Added to your kennel inventory &amp; auto-selected for {order?.orderId}
+            Same full fields as Kennel Pets — saved &amp; auto-selected for {order?.orderId}
           </span>
         </div>
         <button
@@ -388,60 +435,124 @@ function InlineQuickAddPet({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Sex *</label>
-          <select
-            value={reqSex === 'MALE' ? 'Male' : reqSex === 'FEMALE' ? 'Female' : sex}
-            onChange={(e) => setSex(e.target.value)}
-            disabled={Boolean(reqSex)}
-            className="w-full border border-slate-200 rounded p-2 text-xs bg-white font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-600"
-          >
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-          </select>
+      {/* 1. Basic Profile & Identification */}
+      <div className="space-y-2.5">
+        <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          1. Basic Profile &amp; Identification
+        </h4>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Sex *</label>
+            <select
+              value={reqSex === 'MALE' ? 'Male' : reqSex === 'FEMALE' ? 'Female' : sex}
+              onChange={(e) => setSex(e.target.value)}
+              disabled={Boolean(reqSex)}
+              className="w-full border border-slate-200 rounded p-2 text-xs bg-white font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-600"
+            >
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Date of Birth *</label>
+            <input
+              type="date"
+              value={dob}
+              onChange={(e) => setDob(e.target.value)}
+              className="w-full border border-slate-200 rounded p-2 text-xs bg-white text-slate-800"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Colour *</label>
+            <input
+              type="text"
+              value={colour}
+              onChange={(e) => setColour(e.target.value)}
+              placeholder="e.g. Fawn, Black & Tan"
+              className="w-full border border-slate-200 rounded p-2 text-xs bg-white text-slate-800"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Microchip # / RFID (Optional)</label>
+            <input
+              type="text"
+              value={microchip}
+              onChange={(e) => setMicrochip(e.target.value.toUpperCase())}
+              placeholder="e.g. 953010002134567"
+              className="w-full border border-slate-200 rounded p-2 text-xs bg-white font-mono text-slate-800"
+            />
+          </div>
         </div>
         <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Date of Birth *</label>
-          <input
-            type="date"
-            value={dob}
-            onChange={(e) => setDob(e.target.value)}
-            className="w-full border border-slate-200 rounded p-2 text-xs bg-white text-slate-800"
-          />
-        </div>
-        <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Colour *</label>
+          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+            Markings &amp; Identification Traits (Optional)
+          </label>
           <input
             type="text"
-            value={colour}
-            onChange={(e) => setColour(e.target.value)}
-            placeholder="e.g. Fawn, Black & Tan"
+            value={otherDetails}
+            onChange={(e) => setOtherDetails(e.target.value)}
+            placeholder="Distinguishing coat markings, eye variations, temperament..."
             className="w-full border border-slate-200 rounded p-2 text-xs bg-white text-slate-800"
-          />
-        </div>
-        <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Microchip # (Optional)</label>
-          <input
-            type="text"
-            value={microchip}
-            onChange={(e) => setMicrochip(e.target.value)}
-            placeholder="e.g. 900118001234567"
-            className="w-full border border-slate-200 rounded p-2 text-xs bg-white font-mono text-slate-800"
           />
         </div>
       </div>
 
-      <OrderDocumentUpload
-        label="Puppy Photo (Optional)"
-        required={false}
-        value={photoUrl}
-        onChange={setPhotoUrl}
-        folder="pets"
-        disabled={creating}
-      />
+      {/* 2. Photos & Videos */}
+      <div className="pt-2 border-t border-slate-100">
+        <PetMediaUpload
+          photos={photos}
+          videos={videos}
+          onPhotosChange={setPhotos}
+          onVideosChange={setVideos}
+          folder="pets"
+        />
+      </div>
 
-      <div className="flex justify-end gap-2 pt-1">
+      {/* 3. Lineage Provenance (Sire / Father & Dam / Mother) */}
+      <div className="space-y-2 pt-2 border-t border-slate-100">
+        <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          3. Lineage Provenance (Sire / Father &amp; Dam / Mother)
+        </h4>
+        <LineageProvenanceUpload
+          fatherName={fatherName}
+          fatherPhoto={fatherPhoto}
+          fatherDocs={fatherDocs}
+          motherName={motherName}
+          motherPhoto={motherPhoto}
+          motherDocs={motherDocs}
+          onChange={(updates) => {
+            if (updates.fatherName !== undefined) setFatherName(updates.fatherName);
+            if (updates.fatherPhoto !== undefined) setFatherPhoto(updates.fatherPhoto);
+            if (updates.fatherDocs !== undefined) setFatherDocs(Array.isArray(updates.fatherDocs) ? updates.fatherDocs : []);
+            if (updates.motherName !== undefined) setMotherName(updates.motherName);
+            if (updates.motherPhoto !== undefined) setMotherPhoto(updates.motherPhoto);
+            if (updates.motherDocs !== undefined) setMotherDocs(Array.isArray(updates.motherDocs) ? updates.motherDocs : []);
+          }}
+        />
+      </div>
+
+      {/* 4. Species-aware Pedigree / Registration */}
+      <div className="space-y-2 pt-2 border-t border-slate-100">
+        <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={kciRegistered}
+            onChange={(e) => setKciRegistered(e.target.checked)}
+            className="w-4 h-4 rounded text-slate-900 border-slate-300 cursor-pointer"
+          />
+          <span>{regConfig.checkboxLabel}</span>
+        </label>
+        {kciRegistered && (
+          <KciDocumentsUpload
+            title={regConfig.docTitle}
+            label={regConfig.docLabel}
+            documents={kciDocs}
+            onChange={setKciDocs}
+          />
+        )}
+      </div>
+
+      <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
         <button
           type="button"
           onClick={onCancel}
@@ -453,7 +564,7 @@ function InlineQuickAddPet({
           type="button"
           onClick={handleCreate}
           disabled={creating}
-          className="px-3 py-1.5 rounded bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 disabled:opacity-50 cursor-pointer inline-flex items-center gap-1"
+          className="px-3.5 py-1.5 rounded bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 disabled:opacity-50 cursor-pointer inline-flex items-center gap-1"
         >
           {creating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
           <span>{creating ? 'Creating...' : 'Create & Select Pet'}</span>
@@ -1504,7 +1615,7 @@ function VendorOrdersContent() {
       {/* Accept & Allocate Pet Modal */}
       {acceptingOrder && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="card-clean max-w-lg w-full max-h-[90vh] overflow-y-auto modal-content-scroll p-6 space-y-4 rounded-md animate-scaleUp">
+          <div className={`card-clean ${showQuickAddInAccept || showQuickAddInEdit ? 'max-w-2xl' : 'max-w-lg'} w-full max-h-[90vh] overflow-y-auto modal-content-scroll p-6 space-y-4 rounded-md animate-scaleUp`}>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">Accept Order & Allocate Pet</h3>
@@ -1777,7 +1888,7 @@ function VendorOrdersContent() {
       {/* Edit Allocated Pet & Origin Docs Modal (allowed before pickup inspection starts) */}
       {editingOrder && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="card-clean max-w-lg w-full max-h-[90vh] overflow-y-auto modal-content-scroll p-6 space-y-4 rounded-md animate-scaleUp">
+          <div className={`card-clean ${showQuickAddInAccept || showQuickAddInEdit ? 'max-w-2xl' : 'max-w-lg'} w-full max-h-[90vh] overflow-y-auto modal-content-scroll p-6 space-y-4 rounded-md animate-scaleUp`}>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">Edit Allocated Pet &amp; Origin Documents</h3>
