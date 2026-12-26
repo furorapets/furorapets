@@ -24,30 +24,25 @@ export default function PetSexBadge({
     if (!showAny) return null;
     return (
       <span
-        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border bg-slate-50 text-slate-600 border-slate-200 whitespace-nowrap ${className}`}
+        className={`inline-flex items-center px-1.5 py-px rounded text-[10px] font-medium leading-tight border bg-slate-50 text-slate-500 border-slate-200 whitespace-nowrap ${className}`}
       >
-        {labelPrefix ? `${labelPrefix} ` : ''}Any Sex
+        {labelPrefix ? `${labelPrefix} ` : ''}Any
       </span>
     );
   }
 
-  const isMale = norm === 'MALE';
+  const label = norm === 'MALE' ? 'Male' : 'Female';
   const style = mismatch
-    ? 'bg-rose-50 text-rose-800 border-rose-300'
-    : isMale
-    ? 'bg-sky-50 text-sky-800 border-sky-200'
-    : 'bg-pink-50 text-pink-800 border-pink-200';
+    ? 'bg-white text-rose-700 border-rose-300 font-bold'
+    : 'bg-slate-50 text-slate-700 border-slate-200 font-semibold';
 
   return (
     <span
-      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-extrabold border whitespace-nowrap ${style} ${className}`}
+      className={`inline-flex items-center px-1.5 py-px rounded text-[10px] leading-tight border whitespace-nowrap ${style} ${className}`}
     >
-      <span aria-hidden="true">{isMale ? '♂' : '♀'}</span>
-      <span>
-        {labelPrefix ? `${labelPrefix} ` : ''}
-        {isMale ? 'Male' : 'Female'}
-        {mismatch ? ' (!)' : ''}
-      </span>
+      {labelPrefix ? `${labelPrefix} ` : ''}
+      {label}
+      {mismatch ? ' (Mismatch)' : ''}
     </span>
   );
 }
