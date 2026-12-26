@@ -208,12 +208,30 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ error: 'Vendor unauthorized to modify this pet' }, { status: 403 });
     }
 
-    // Guard: Pets assigned to an order cannot be edited by vendor
-    if (user.role === 'VENDOR' && (existingPet.order || existingPet.status !== 'AVAILABLE')) {
-      return NextResponse.json(
-        { error: 'Cannot edit pet: This pet is assigned to an active order and is locked against modifications.' },
-        { status: 403 }
-      );
+    // Guard: Vendor can edit AVAILABLE pets and RETURNED pets (when not linked to an active order).
+    // Active assigned-order pets remain locked for immutability (swap via /vendor/orders Edit instead).
+    const INACTIVE_ORDER_STATUSES = [
+      'MEDICAL_FAILED',
+      'INSPECTION_FAILED',
+      'CANCELLED_REFUNDED',
+      'VENDOR_REJECTED',
+    ];
+    const hasActiveOrder = Boolean(
+      existingPet.order && !INACTIVE_ORDER_STATUSES.includes(existingPet.order.status)
+    );
+    if (user.role === 'VENDOR') {
+      const canEditStatus =
+        (existingPet.status === 'AVAILABLE' && !hasActiveOrder) ||
+        (existingPet.status === 'RETURNED' && !hasActiveOrder);
+      if (!canEditStatus) {
+        return NextResponse.json(
+          {
+            error:
+              'Cannot edit pet: This pet is assigned to an active order and is locked against modifications. To swap a wrong pet before pickup inspection, use Edit on Breeder Orders.',
+          },
+          { status: 403 }
+        );
+      }
     }
 
     const {

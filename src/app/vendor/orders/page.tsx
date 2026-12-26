@@ -35,6 +35,7 @@ import Link from 'next/link';
 import RowActionMenu from '@/components/ui/RowActionMenu';
 import PetSexBadge from '@/components/ui/PetSexBadge';
 import { normalizeRequiredSex, normalizePetSex, hasSexMismatch } from '@/lib/pet-sex';
+import { Plus } from 'lucide-react';
 
 interface OrderDocumentUploadProps {
   label: string;
@@ -309,6 +310,159 @@ function OrderDocumentUpload({
   );
 }
 
+function InlineQuickAddPet({
+  order,
+  onCreated,
+  onCancel,
+}: {
+  order: any;
+  onCreated: (pet: any) => void;
+  onCancel: () => void;
+}) {
+  const reqSex = normalizeRequiredSex(order?.preferredGender);
+  const [dob, setDob] = useState('2026-10-01');
+  const [sex, setSex] = useState<string>(reqSex === 'MALE' ? 'Male' : reqSex === 'FEMALE' ? 'Female' : 'Male');
+  const [colour, setColour] = useState<string>(order?.preferredColour || '');
+  const [microchip, setMicrochip] = useState<string>('');
+  const [photoUrl, setPhotoUrl] = useState<string>('');
+  const [creating, setCreating] = useState(false);
+  const [err, setErr] = useState('');
+
+  const handleCreate = async () => {
+    if (!dob || !colour.trim()) {
+      setErr('Please enter Date of Birth and Colour.');
+      return;
+    }
+    setCreating(true);
+    setErr('');
+    try {
+      const res = await fetch('/api/pets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          categoryId: order.categoryId || order.category?.id,
+          breedId: order.breedId || order.breed?.id,
+          dob,
+          sex: reqSex === 'MALE' ? 'Male' : reqSex === 'FEMALE' ? 'Female' : sex,
+          colour: colour.trim(),
+          microchipNumber: microchip.trim() ? microchip.trim().toUpperCase() : null,
+          photos: photoUrl ? [photoUrl] : [],
+          inventoryOwner: 'VENDOR',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Could not create pet.');
+      }
+      onCreated(data.data);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not create pet.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className="p-3.5 rounded-md bg-white border border-slate-300 space-y-2.5 text-xs">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div>
+          <span className="font-extrabold text-slate-900 block">
+            Quick Add {reqSex ? `${reqSex === 'MALE' ? 'Male' : 'Female'} ` : ''}{order?.breed?.name}
+          </span>
+          <span className="text-[10px] text-slate-500">
+            Added to your kennel inventory &amp; auto-selected for {order?.orderId}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+
+      {err && (
+        <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">
+          {err}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Sex *</label>
+          <select
+            value={reqSex === 'MALE' ? 'Male' : reqSex === 'FEMALE' ? 'Female' : sex}
+            onChange={(e) => setSex(e.target.value)}
+            disabled={Boolean(reqSex)}
+            className="w-full border border-slate-200 rounded p-2 text-xs bg-white font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-600"
+          >
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Date of Birth *</label>
+          <input
+            type="date"
+            value={dob}
+            onChange={(e) => setDob(e.target.value)}
+            className="w-full border border-slate-200 rounded p-2 text-xs bg-white text-slate-800"
+          />
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Colour *</label>
+          <input
+            type="text"
+            value={colour}
+            onChange={(e) => setColour(e.target.value)}
+            placeholder="e.g. Fawn, Black & Tan"
+            className="w-full border border-slate-200 rounded p-2 text-xs bg-white text-slate-800"
+          />
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Microchip # (Optional)</label>
+          <input
+            type="text"
+            value={microchip}
+            onChange={(e) => setMicrochip(e.target.value)}
+            placeholder="e.g. 900118001234567"
+            className="w-full border border-slate-200 rounded p-2 text-xs bg-white font-mono text-slate-800"
+          />
+        </div>
+      </div>
+
+      <OrderDocumentUpload
+        label="Puppy Photo (Optional)"
+        required={false}
+        value={photoUrl}
+        onChange={setPhotoUrl}
+        folder="pets"
+        disabled={creating}
+      />
+
+      <div className="flex justify-end gap-2 pt-1">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="px-3 py-1.5 rounded border border-slate-200 text-slate-600 font-semibold text-[11px] hover:bg-slate-50 cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleCreate}
+          disabled={creating}
+          className="px-3 py-1.5 rounded bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 disabled:opacity-50 cursor-pointer inline-flex items-center gap-1"
+        >
+          {creating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+          <span>{creating ? 'Creating...' : 'Create & Select Pet'}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function VendorOrdersContent() {
   const { currentUser } = useSession();
   const searchParams = useSearchParams();
@@ -337,6 +491,11 @@ function VendorOrdersContent() {
   const [editDewormingUrl, setEditDewormingUrl] = useState<string>('');
   const [editError, setEditError] = useState<string>('');
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+
+  // Inline quick-add requested pet inside Accept or Edit modal
+  const [showQuickAddInAccept, setShowQuickAddInAccept] = useState(false);
+  const [showQuickAddInEdit, setShowQuickAddInEdit] = useState(false);
+  const [quickAddNotice, setQuickAddNotice] = useState('');
 
   // Reject Modal
   const [rejectingOrder, setRejectingOrder] = useState<any | null>(null);
@@ -559,11 +718,14 @@ function VendorOrdersContent() {
     const docs = Array.isArray(o?.documents) ? o.documents : [];
     const latestVax = docs.find((d: any) => d.type === 'KENNEL_VACCINATION_CARD');
     const latestDeworm = docs.find((d: any) => d.type === 'KENNEL_DEWORMING_RECORD');
+    const isMismatch = Boolean(o?.pet && hasSexMismatch(o.preferredGender, o.pet.sex));
     setEditingOrder(o);
-    setEditPetId(o.petId || '');
+    setEditPetId(isMismatch ? '' : (o.petId || ''));
     setEditVaccinationUrl(latestVax?.fileUrl || '');
     setEditDewormingUrl(latestDeworm?.fileUrl || '');
     setEditError('');
+    setShowQuickAddInEdit(false);
+    setQuickAddNotice('');
   };
 
   const handleSaveEditAllocation = async (e: React.FormEvent) => {
@@ -1433,9 +1595,49 @@ function VendorOrdersContent() {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Select Matching In-Stock Pet ({matchingPetsForAccept.length} matching)
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Select Matching In-Stock Pet ({matchingPetsForAccept.length} matching)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowQuickAddInAccept((prev) => !prev);
+                        setQuickAddNotice('');
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-2 py-0.5 rounded cursor-pointer transition"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>
+                        Add {normalizeRequiredSex(acceptingOrder.preferredGender)
+                          ? `${normalizeRequiredSex(acceptingOrder.preferredGender) === 'MALE' ? 'Male' : 'Female'} `
+                          : ''}
+                        {acceptingOrder.breed?.name}
+                      </span>
+                    </button>
+                  </div>
+
+                  {quickAddNotice && (
+                    <div className="mb-2 p-2 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                      {quickAddNotice}
+                    </div>
+                  )}
+
+                  {showQuickAddInAccept && (
+                    <div className="mb-2.5">
+                      <InlineQuickAddPet
+                        order={acceptingOrder}
+                        onCancel={() => setShowQuickAddInAccept(false)}
+                        onCreated={(createdPet) => {
+                          setAvailablePets((prev) => [createdPet, ...prev.filter((p) => p.id !== createdPet.id)]);
+                          setSelectedPetId(createdPet.id);
+                          setShowQuickAddInAccept(false);
+                          setQuickAddNotice(`Added & selected ${createdPet.petId} (${createdPet.sex} • ${createdPet.colour}). Click Confirm below.`);
+                        }}
+                      />
+                    </div>
+                  )}
+
                   {hiddenWrongSexCountForAccept > 0 && (
                     <div className="mb-2 p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center gap-2">
                       <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -1454,13 +1656,15 @@ function VendorOrdersContent() {
                           : ''}
                         <strong>{acceptingOrder.breed?.name}</strong> in your kennel inventory.
                       </p>
-                      <div className="pt-1 flex gap-2">
-                        <Link
-                          href="/vendor/pets"
-                          className="px-3 py-1.5 bg-amber-600 text-white rounded-md text-xs font-bold hover:bg-amber-700 transition"
+                      <div className="pt-1 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowQuickAddInAccept(true)}
+                          className="px-3 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition cursor-pointer inline-flex items-center gap-1"
                         >
-                          Add Pet to Inventory &rarr;
-                        </Link>
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Requested Pet Here</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -1619,9 +1823,51 @@ function VendorOrdersContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Swap to Different Matching Pet (Optional)
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    {hasSexMismatch(editingOrder.preferredGender, editingOrder.pet?.sex)
+                      ? `Select Matching ${normalizeRequiredSex(editingOrder.preferredGender)} Replacement *`
+                      : 'Swap to Different Matching Pet (Optional)'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowQuickAddInEdit((prev) => !prev);
+                      setQuickAddNotice('');
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-2 py-0.5 rounded cursor-pointer transition"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>
+                      Add {normalizeRequiredSex(editingOrder.preferredGender)
+                        ? `${normalizeRequiredSex(editingOrder.preferredGender) === 'MALE' ? 'Male' : 'Female'} `
+                        : ''}
+                      {editingOrder.breed?.name}
+                    </span>
+                  </button>
+                </div>
+
+                {quickAddNotice && (
+                  <div className="mb-2 p-2 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                    {quickAddNotice}
+                  </div>
+                )}
+
+                {showQuickAddInEdit && (
+                  <div className="mb-2.5">
+                    <InlineQuickAddPet
+                      order={editingOrder}
+                      onCancel={() => setShowQuickAddInEdit(false)}
+                      onCreated={(createdPet) => {
+                        setAvailablePets((prev) => [createdPet, ...prev.filter((p) => p.id !== createdPet.id)]);
+                        setEditPetId(createdPet.id);
+                        setShowQuickAddInEdit(false);
+                        setQuickAddNotice(`Added & selected ${createdPet.petId} (${createdPet.sex} • ${createdPet.colour}). Click Save Changes below to swap.`);
+                      }}
+                    />
+                  </div>
+                )}
+
                 {hiddenWrongSexCountForEdit > 0 && (
                   <div className="mb-2 p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
                     <strong>{hiddenWrongSexCountForEdit}</strong> other-sex {editingOrder.breed?.name} pet(s) hidden — order requires{' '}
@@ -1633,9 +1879,13 @@ function VendorOrdersContent() {
                   onChange={(e) => setEditPetId(e.target.value)}
                   className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
                 >
-                  {editingOrder.pet && (
+                  {editingOrder.pet && !hasSexMismatch(editingOrder.preferredGender, editingOrder.pet.sex) ? (
                     <option value={editingOrder.petId}>
                       Keep current: {editingOrder.pet.petId} — {editingOrder.pet.sex} • {editingOrder.pet.colour}
+                    </option>
+                  ) : (
+                    <option value="">
+                      -- Choose Matching {normalizeRequiredSex(editingOrder.preferredGender) || ''} Pet ({matchingPetsForEdit.length} available) --
                     </option>
                   )}
                   {matchingPetsForEdit.map((p) => (
@@ -1644,9 +1894,9 @@ function VendorOrdersContent() {
                     </option>
                   ))}
                 </select>
-                {matchingPetsForEdit.length === 0 && hasSexMismatch(editingOrder.preferredGender, editingOrder.pet?.sex) && (
+                {matchingPetsForEdit.length === 0 && hasSexMismatch(editingOrder.preferredGender, editingOrder.pet?.sex) && !showQuickAddInEdit && (
                   <p className="text-[11px] text-rose-700 font-semibold mt-1.5">
-                    Add a matching {normalizeRequiredSex(editingOrder.preferredGender)} {editingOrder.breed?.name} in Kennel Pets first, then swap here (previous pet will automatically return to AVAILABLE).
+                    Click <strong>Add {normalizeRequiredSex(editingOrder.preferredGender) === 'MALE' ? 'Male' : 'Female'} {editingOrder.breed?.name}</strong> above to create &amp; swap immediately (the mismatched pet returns to AVAILABLE automatically).
                   </p>
                 )}
               </div>

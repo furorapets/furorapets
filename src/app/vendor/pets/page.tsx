@@ -201,8 +201,11 @@ export default function VendorPetsPage() {
     setCreatingPet(true);
   };
 
+  const canVendorEditPet = (pet: any) =>
+    Boolean(pet) && ['AVAILABLE', 'RETURNED'].includes(pet.status);
+
   const openEditPetModal = (pet: any) => {
-    if (!pet || pet.status !== 'AVAILABLE') return;
+    if (!canVendorEditPet(pet)) return;
     setSelectedPet(null);
     setEditingPet(pet);
     setPetFormError('');
@@ -541,7 +544,7 @@ export default function VendorPetsPage() {
                     </td>
                     <td className="px-6 py-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
-                        {p.status === 'AVAILABLE' && (
+                        {canVendorEditPet(p) && (
                           <button
                             type="button"
                             onClick={(e) => {
@@ -549,7 +552,7 @@ export default function VendorPetsPage() {
                               openEditPetModal(p);
                             }}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer"
-                            title="Edit pet details before it is assigned to an order"
+                            title="Edit pet details"
                           >
                             <Edit2 className="w-3 h-3" />
                             <span>Edit</span>
@@ -587,7 +590,11 @@ export default function VendorPetsPage() {
                 </h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
                   {editingPet
-                    ? 'Correct any mistake while this pet is AVAILABLE (not yet assigned to an order).'
+                    ? editingPet.status === 'ASSIGNED_TO_ORDER'
+                      ? 'Correct mistakes (sex, colour, microchip, photos) before pickup inspection begins. Breed/category are locked while assigned.'
+                      : editingPet.status === 'RETURNED'
+                      ? 'Update returned pet details before re-listing or reusing it.'
+                      : 'Correct any mistake while this pet is AVAILABLE.'
                     : 'Pet ID is auto-generated (FUR-PET-######) and assigned directly to your facility.'}
                 </p>
               </div>
@@ -635,7 +642,8 @@ export default function VendorPetsPage() {
                     <select
                       value={newCatId}
                       onChange={(e) => handleCatChange(e.target.value)}
-                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
+                      disabled={editingPet?.status === 'ASSIGNED_TO_ORDER'}
+                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
                     >
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
@@ -647,7 +655,8 @@ export default function VendorPetsPage() {
                     <select
                       value={newBreedId}
                       onChange={(e) => setNewBreedId(e.target.value)}
-                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
+                      disabled={editingPet?.status === 'ASSIGNED_TO_ORDER'}
+                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
                     >
                       {breeds.map((b) => (
                         <option key={b.id} value={b.id}>{b.name}</option>
@@ -965,15 +974,23 @@ export default function VendorPetsPage() {
                 >
                   <span>Open Medical &amp; Returns &rarr;</span>
                 </Link>
+              ) : selectedPet.status === 'ASSIGNED_TO_ORDER' ? (
+                <Link
+                  href="/vendor/orders"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded"
+                >
+                  <Lock className="w-3 h-3" />
+                  <span>Locked while assigned — Swap on Breeder Orders &rarr;</span>
+                </Link>
               ) : (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded">
                   <Lock className="w-3 h-3" />
-                  Assigned to an order — contact Furora Admin HQ for corrections.
+                  Medical / delivered record locked — contact Furora Admin HQ for corrections.
                 </span>
               )}
 
               <div className="flex items-center gap-2">
-                {selectedPet.status === 'AVAILABLE' && (
+                {canVendorEditPet(selectedPet) && (
                   <button
                     type="button"
                     onClick={() => openEditPetModal(selectedPet)}
