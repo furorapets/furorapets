@@ -1243,14 +1243,17 @@ function AgentOrderWorkflowContent() {
       notifyAction(
         'success',
         isStage2Update
-          ? data.message || 'Kennel pickup inspection and compliance documents updated cleanly.'
+          ? 'Kennel pickup checklist & documents saved. Moved to Stage 3 (Vet Medical Center).'
           : `Pickup inspection submitted: ${
               result === 'ACCEPT'
                 ? 'PASSED! Documents and pet collected. Moving to Partner Medical Center.'
                 : 'FAILED! Pet rejected and retained by vendor.'
             }`
       );
-      await loadData(false, { preserveStageTab: isStage2Update });
+      await loadData(false, { preserveStageTab: result === 'ACCEPT' });
+      if (result === 'ACCEPT') {
+        setActiveStageTab(3);
+      }
     } catch (err: any) {
       notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
@@ -1344,14 +1347,17 @@ function AgentOrderWorkflowContent() {
       notifyAction(
         'success',
         isStage3Update
-          ? data.message || 'Medical clearance documents and clinic details updated cleanly.'
+          ? 'Medical clearance & clinic documents saved. Moved to Stage 4 (Customer Doorstep).'
           : `Medical examination: ${
               result === 'APPROVED'
                 ? 'APPROVED! Pet is certified Fit-for-Travel. Advance to Customer Doorstep Handover.'
                 : 'FAILED! Pet quarantined and returned.'
             }`
       );
-      await loadData(false, { preserveStageTab: isStage3Update });
+      await loadData(false, { preserveStageTab: result === 'APPROVED' });
+      if (result === 'APPROVED') {
+        setActiveStageTab(4);
+      }
     } catch (err: any) {
       notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
@@ -2355,7 +2361,7 @@ function AgentOrderWorkflowContent() {
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
                       {tripMaxStage >= 3
-                        ? 'Update Kennel Documents & Inspection Record'
+                        ? 'Update & Continue to Stage 3 →'
                         : 'Complete Pickup & Collect All Documents'}
                     </button>
                   </div>
@@ -2683,7 +2689,7 @@ function AgentOrderWorkflowContent() {
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
                       {tripMaxStage >= 4
-                        ? 'Update Medical Clearance & Retain Ready Status'
+                        ? 'Update & Continue to Stage 4 →'
                         : 'Issue Medical Clearance & Advance to Handover'}
                     </button>
                   </div>
