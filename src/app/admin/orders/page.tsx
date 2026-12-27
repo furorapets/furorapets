@@ -669,11 +669,19 @@ function OrdersContent() {
         setPayoutSubmitting(false);
         return;
       }
+      const existingQuotedCost =
+        settlingPayoutOrder.procurementCost !== null &&
+        settlingPayoutOrder.procurementCost !== undefined &&
+        Number(settlingPayoutOrder.procurementCost) > 0
+          ? Number(settlingPayoutOrder.procurementCost)
+          : 0;
       const res = await fetch(`/api/orders/${settlingPayoutOrder.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          procurementCost: payoutAmountInput ? Number(payoutAmountInput) : undefined,
+          ...(existingQuotedCost === 0 && payoutAmountInput
+            ? { procurementCost: Number(payoutAmountInput) }
+            : {}),
           vendorPayoutStatus: 'SETTLED',
           vendorPayoutRef: finalRef,
           vendorPayoutNotes: payoutNotesInput.trim() || undefined,
@@ -2923,11 +2931,21 @@ function OrdersContent() {
                     min="0"
                     step="any"
                     required
+                    readOnly={Number(settlingPayoutOrder.procurementCost || 0) > 0}
                     value={payoutAmountInput}
                     onChange={(e) => setPayoutAmountInput(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2.5 border border-slate-200 rounded-md text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
+                    className={`w-full pl-8 pr-3 py-2.5 border border-slate-200 rounded-md text-xs font-mono font-bold focus:outline-none ${
+                      Number(settlingPayoutOrder.procurementCost || 0) > 0
+                        ? 'bg-slate-50 text-slate-700 cursor-not-allowed'
+                        : 'bg-white text-slate-900 focus:border-slate-900'
+                    }`}
                   />
                 </div>
+                {Number(settlingPayoutOrder.procurementCost || 0) > 0 && (
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    Locked to agreed Breeder Quote (₹{Number(settlingPayoutOrder.procurementCost).toLocaleString('en-IN')}). Use &ldquo;Edit Breeder Quote&rdquo; in the order menu if the quote itself must change.
+                  </p>
+                )}
               </div>
 
               <div>

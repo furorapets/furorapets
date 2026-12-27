@@ -1091,6 +1091,23 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         if (!Number.isFinite(parsedCost) || parsedCost < 0) {
           return NextResponse.json({ error: 'Please enter a valid non-negative procurement amount.' }, { status: 400 });
         }
+        const existingQuote =
+          existingOrder.procurementCost !== null && existingOrder.procurementCost !== undefined
+            ? Number(existingOrder.procurementCost)
+            : 0;
+        if (
+          body.vendorPayoutStatus === 'SETTLED' &&
+          !body.allowQuoteOverwrite &&
+          existingQuote > 0 &&
+          Math.abs(parsedCost - existingQuote) > 0.01
+        ) {
+          return NextResponse.json(
+            {
+              error: `Cannot modify the agreed Breeder Quote (₹${existingQuote.toLocaleString('en-IN')}) while recording payout settlement. Use Edit Breeder Quote explicitly if the quote changed.`,
+            },
+            { status: 400 }
+          );
+        }
         updateData.procurementCost = parsedCost;
       }
       if (body.vendorPayoutStatus === undefined && (!existingOrder.vendorPayoutStatus || existingOrder.vendorPayoutStatus === 'UNASSIGNED')) {

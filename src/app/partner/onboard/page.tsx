@@ -951,7 +951,7 @@ export default function PartnerOnboardPage() {
                   </div>
                 </div>
 
-                {/* Right Column: Swiggy/Zomato style Registration Card with Captcha & Email OTP */}
+                {/* Right Column: Registration Card with Captcha & Email OTP */}
                 <div className="lg:col-span-5">
                   <div className="bg-white rounded-md border border-slate-200/90 p-6 sm:p-7">
                     {!otpSent ? (

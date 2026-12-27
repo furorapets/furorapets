@@ -398,7 +398,7 @@ export default function VerifiedCustomerRecordPage() {
         </div>
       )}
 
-      {/* SWIGGY / ZOMATO STYLE LIVE DELIVERY TRACKING DASHBOARD */}
+      {/* LIVE DELIVERY TRACKING DASHBOARD */}
       {record.liveTracking && (
         <div className="card-clean p-6 bg-gradient-to-b from-white to-slate-50/70 border border-slate-200/90 rounded-md space-y-5">
           {/* Top Status & Live Pulse */}
@@ -591,7 +591,7 @@ export default function VerifiedCustomerRecordPage() {
             </div>
           </div>
 
-          {/* Swiggy / Zomato Style Delivery Partner Card */}
+          {/* Delivery Partner Card */}
           <div className="p-4 rounded-md bg-white border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div className="relative">

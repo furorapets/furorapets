@@ -571,6 +571,7 @@ export default function AdminOrderOverwriteModal({
           advancePaid: advancePaid === '' ? null : Number(advancePaid),
           notifyCustomerPayment,
           procurementCost: procurementCost === '' ? null : Number(procurementCost),
+          allowQuoteOverwrite: true,
           vendorPayoutStatus,
           vendorPayoutRef: vendorPayoutRef.trim() || null,
           vendorPayoutAt: vendorPayoutStatus === 'SETTLED' && vendorPayoutAt ? new Date(vendorPayoutAt).toISOString() : undefined,

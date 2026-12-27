@@ -117,7 +117,12 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
   if (hasBalanceAmount && (!Number.isFinite(balanceCollected) || balanceCollected < 0)) {
     throw new Error('Balance collected amount must be a valid non-negative number.');
   }
-  if (dueBalance > 0 && balanceCollected > dueBalance + 0.01) {
+  if (balanceCollected > 0 && dueBalance <= 0) {
+    throw new Error(
+      'No remaining balance is due on this order. Delivery agents cannot record extra payments.'
+    );
+  }
+  if (balanceCollected > dueBalance + 0.01) {
     throw new Error(
       `Collected amount (₹${balanceCollected.toLocaleString('en-IN')}) cannot exceed remaining balance due (₹${dueBalance.toLocaleString('en-IN')}).`
     );

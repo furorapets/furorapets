@@ -1507,7 +1507,11 @@ function AgentOrderWorkflowContent() {
       setDeliveryError('Enter a valid non-negative collected balance amount.');
       return;
     }
-    if (orderDueBalance > 0 && parsedBalance > orderDueBalance + 0.01) {
+    if (parsedBalance > 0 && orderDueBalance <= 0) {
+      setDeliveryError('No remaining balance is due on this order. Delivery agents cannot record extra payments.');
+      return;
+    }
+    if (parsedBalance > orderDueBalance + 0.01) {
       setDeliveryError(
         `Collected amount (₹${parsedBalance.toLocaleString('en-IN')}) cannot exceed remaining balance due (₹${orderDueBalance.toLocaleString('en-IN')}).`
       );
@@ -3174,8 +3178,27 @@ function AgentOrderWorkflowContent() {
                                   if (deliveryError) setDeliveryError('');
                                 }}
                                 placeholder={`0 – ${dueAmt}`}
-                                className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono font-bold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                                className={`w-full border rounded-md px-3 py-2 text-xs font-mono font-bold text-slate-900 bg-white focus:outline-none ${
+                                  balanceCollectedAmount.trim() !== '' &&
+                                  (!Number.isFinite(Number(balanceCollectedAmount)) ||
+                                    Number(balanceCollectedAmount) < 0 ||
+                                    Number(balanceCollectedAmount) > dueAmt + 0.01)
+                                    ? 'border-rose-400 focus:border-rose-600'
+                                    : 'border-slate-200 focus:border-slate-900'
+                                }`}
                               />
+                              {balanceCollectedAmount.trim() !== '' &&
+                                (!Number.isFinite(Number(balanceCollectedAmount)) ||
+                                  Number(balanceCollectedAmount) < 0) && (
+                                  <p className="text-[10px] text-rose-700 font-semibold mt-1">
+                                    Amount cannot be negative.
+                                  </p>
+                                )}
+                              {Number(balanceCollectedAmount) > dueAmt + 0.01 && (
+                                <p className="text-[10px] text-rose-700 font-semibold mt-1">
+                                  Cannot exceed due balance (max ₹{dueAmt.toLocaleString('en-IN')}).
+                                </p>
+                              )}
                             </div>
                             <div>
                               <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
@@ -3269,11 +3292,15 @@ function AgentOrderWorkflowContent() {
                             )}
                           </div>
 
-                          {Number(balanceCollectedAmount || 0) > 0 && (
-                            <div className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-3 py-1.5">
-                              After delivery: Total Paid ₹{(paidAmt + Math.min(dueAmt, Math.max(0, Number(balanceCollectedAmount) || 0))).toLocaleString('en-IN')} · Remaining ₹{Math.max(0, dueAmt - Math.max(0, Number(balanceCollectedAmount) || 0)).toLocaleString('en-IN')}
+                          {Number(balanceCollectedAmount || 0) > dueAmt + 0.01 ? (
+                            <div className="text-[11px] font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded px-3 py-1.5">
+                              Excessive amount blocked: Delivery agents cannot collect more than the remaining balance of ₹{dueAmt.toLocaleString('en-IN')}.
                             </div>
-                          )}
+                          ) : Number(balanceCollectedAmount || 0) > 0 && Number(balanceCollectedAmount || 0) <= dueAmt + 0.01 ? (
+                            <div className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-3 py-1.5">
+                              After delivery: Total Paid ₹{(paidAmt + Number(balanceCollectedAmount)).toLocaleString('en-IN')} · Remaining ₹{Math.max(0, dueAmt - Number(balanceCollectedAmount)).toLocaleString('en-IN')}
+                            </div>
+                          ) : null}
                         </div>
                       )}
                     </div>
@@ -3658,7 +3685,17 @@ function AgentOrderWorkflowContent() {
                   <div className="pt-3 border-t border-slate-100 flex justify-end">
                     <button
                       onClick={handleCompleteDelivery}
-                      disabled={submitting}
+                      disabled={
+                        submitting ||
+                        (balanceCollectedAmount.trim() !== '' &&
+                          (!Number.isFinite(Number(balanceCollectedAmount)) ||
+                            Number(balanceCollectedAmount) < 0 ||
+                            Number(balanceCollectedAmount) >
+                              (Number(selectedOrder.totalAmount || 0) > 0
+                                ? Math.max(0, Number(selectedOrder.totalAmount) - Number(selectedOrder.advancePaid || 0))
+                                : 0) +
+                                0.01))
+                      }
                       className="inline-flex items-center px-6 py-3 rounded-md text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
                     >
                       {submitting ? 'Registering POD...' : 'Complete Final Delivery & Issue POD'}{' '}

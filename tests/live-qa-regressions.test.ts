@@ -1474,6 +1474,59 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       });
       expect(updated?.advancePaid).toBe(90000);
       expect(updated?.paymentStatus).toBe('PAID');
+
+      // Guard 1: Settling payout cannot silently mutate an existing agreed Breeder Quote (procurementCost)
+      await prisma.order.update({
+        where: { id: balOrder.id },
+        data: { procurementCost: 20000, vendorPayoutStatus: 'ELIGIBLE_FOR_PAYOUT' },
+      });
+      const badPayoutRes = await putOrderHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/orders/${balOrder.id}`,
+          'PUT',
+          {
+            procurementCost: 22000,
+            vendorPayoutStatus: 'SETTLED',
+            vendorPayoutRef: 'UTR-BAD-QUOTE',
+          },
+          ctx.admin
+        ),
+        { params: { id: balOrder.id } }
+      );
+      expect(badPayoutRes.status).toBe(400);
+      const afterBadPayout = await prisma.order.findUnique({ where: { id: balOrder.id } });
+      expect(afterBadPayout?.procurementCost).toBe(20000);
+      expect(afterBadPayout?.vendorPayoutStatus).toBe('ELIGIBLE_FOR_PAYOUT');
+
+      // Guard 2: Delivery Agent cannot record any extra balance payment when dueBalance === 0
+      const zeroDueOtpHash = await hashPassword('654321');
+      await prisma.order.update({
+        where: { id: balOrder.id },
+        data: {
+          status: 'READY_FOR_DELIVERY',
+          deliveryOtpHash: zeroDueOtpHash,
+          deliveryOtpExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        },
+      });
+      await expect(
+        submitDeliveryCompletion({
+          orderId: balOrder.id,
+          agentId: ctx.agent1.id,
+          photo: 'https://r2.example.com/pod-bal.jpg',
+          customerIdCaptured: 'Aadhaar: XXXX XXXX 4289',
+          signedDeliveryReport: 'https://r2.example.com/signed-bal.pdf',
+          customerAcknowledgement: 'Accepted cleanly',
+          deliveryOtp: '654321',
+          balanceCollectedAmount: 2000,
+          balancePaymentMethod: 'UPI',
+          balancePaymentProofUrl: 'https://r2.example.com/extra-proof.jpg',
+        })
+      ).rejects.toThrow(/No remaining balance/);
+      await prisma.order.update({
+        where: { id: balOrder.id },
+        data: { status: 'DELIVERY_COMPLETED', deliveryOtpHash: null, deliveryOtpExpiresAt: null },
+      });
+
       const proofDoc = updated?.documents.find((d) => d.type === 'BALANCE_PAYMENT_PROOF');
       expect(proofDoc?.fileUrl).toBe('https://r2.example.com/bal-proof.jpg');
       expect(proofDoc?.visibility).toBe('CUSTOMER_VISIBLE');
