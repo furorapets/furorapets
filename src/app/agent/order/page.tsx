@@ -2954,6 +2954,78 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
+                {/* Customer Details Card for Doorstep Handover Verification */}
+                <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-blue-600" />
+                      Customer Details
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {selectedOrder.customerContact && (
+                        <a
+                          href={`tel:${String(selectedOrder.customerContact).replace(/\s+/g, '')}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-[11px] font-semibold"
+                        >
+                          <Phone className="w-3 h-3 text-emerald-600" />
+                          <span>Call</span>
+                        </a>
+                      )}
+                      {selectedOrder.deliveryAddress && (
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedOrder.deliveryAddress)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-[11px] font-semibold"
+                        >
+                          <MapPin className="w-3 h-3 text-blue-600" />
+                          <span>Open Maps</span>
+                          <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Customer Name
+                      </span>
+                      <span className="font-bold text-slate-900 break-words">
+                        {selectedOrder.customerName || 'Not provided'}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Phone Number
+                      </span>
+                      <span className="font-mono font-semibold text-slate-800 break-all">
+                        {selectedOrder.customerContact || 'Not provided'}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Email Address
+                      </span>
+                      {selectedOrder.customerEmail ? (
+                        <span className="font-mono font-semibold text-slate-800 break-all">
+                          {selectedOrder.customerEmail}
+                        </span>
+                      ) : (
+                        <span className="text-amber-700 font-semibold">Not on file</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Delivery Address
+                      </span>
+                      <span className="text-slate-700 font-medium break-words">
+                        {selectedOrder.deliveryAddress || 'Not provided'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
                 {(Number(selectedOrder.totalAmount || 0) > 0 || Number(selectedOrder.advancePaid || 0) > 0) && (
                   <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex flex-wrap items-center gap-3 text-slate-700">
