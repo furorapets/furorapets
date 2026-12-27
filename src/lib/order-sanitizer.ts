@@ -201,6 +201,7 @@ export function sanitizeOrderForRole(
             ![
               'DELIVERY_HANDOVER_PHOTO',
               'DELIVERY_SIGNED_REPORT',
+              'DELIVERY_EXTRA_DOCUMENT',
               'DELIVERY_REPORT',
               'BALANCE_PAYMENT_PROOF',
               'CUSTOMER_REFUND_PROOF',

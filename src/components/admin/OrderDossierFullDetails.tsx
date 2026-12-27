@@ -314,10 +314,10 @@ export default function OrderDossierFullDetails({
     deliveryDocs.push({ label: 'Customer Refund Payment Proof', url: order.refundProofUrl });
   }
   (order.documents || [])
-    .filter((d: any) => d.type === 'BALANCE_PAYMENT_PROOF')
+    .filter((d: any) => d.type === 'BALANCE_PAYMENT_PROOF' || d.type === 'DELIVERY_EXTRA_DOCUMENT')
     .forEach((d: any) => {
       deliveryDocs.push({
-        label: d.fileName || 'Balance Payment Proof',
+        label: d.fileName || (d.type === 'BALANCE_PAYMENT_PROOF' ? 'Balance Payment Proof' : 'Additional Handover Document'),
         url: d.fileUrl,
         meta: d.uploadedAt ? formatDate(d.uploadedAt) : undefined,
       });

@@ -1463,6 +1463,9 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
         balancePaymentMethod: 'UPI',
         balancePaymentRef: 'UTR998877',
         balancePaymentProofUrl: 'https://r2.example.com/bal-proof.jpg',
+        extraDocuments: [
+          { name: 'Microchip Handover Consent', fileUrl: 'https://r2.example.com/consent.pdf' },
+        ],
       });
 
       const updated = await prisma.order.findUnique({
@@ -1474,12 +1477,15 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       const proofDoc = updated?.documents.find((d) => d.type === 'BALANCE_PAYMENT_PROOF');
       expect(proofDoc?.fileUrl).toBe('https://r2.example.com/bal-proof.jpg');
       expect(proofDoc?.visibility).toBe('CUSTOMER_VISIBLE');
+      const extraDelDoc = updated?.documents.find((d) => d.type === 'DELIVERY_EXTRA_DOCUMENT');
+      expect(extraDelDoc?.fileName).toBe('Microchip Handover Consent');
 
-      // VENDOR must NOT see BALANCE_PAYMENT_PROOF
+      // VENDOR must NOT see BALANCE_PAYMENT_PROOF or DELIVERY_EXTRA_DOCUMENT
       const vendorSafe = sanitizeOrderForRole(updated, 'VENDOR');
       expect((vendorSafe.documents || []).some((d: any) => d.type === 'BALANCE_PAYMENT_PROOF')).toBe(false);
+      expect((vendorSafe.documents || []).some((d: any) => d.type === 'DELIVERY_EXTRA_DOCUMENT')).toBe(false);
 
-      // Customer QR record MUST include BALANCE_PAYMENT_PROOF and zero balanceDue
+      // Customer QR record MUST include BALANCE_PAYMENT_PROOF, DELIVERY_EXTRA_DOCUMENT, and zero balanceDue
       const qrToken = generateQrAccessToken(balOrder.orderId, 'RECORD');
       const qrRes = await getRecordHandler(
         ctx.authRequest(`http://localhost:3000/api/records/${balOrder.orderId}?t=${encodeURIComponent(qrToken)}`, 'GET'),
@@ -1490,6 +1496,7 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       expect(qrData.balanceDue).toBe(0);
       expect(qrData.advancePaid).toBe(90000);
       expect(qrData.verifiedDocuments.some((d: any) => d.type === 'BALANCE_PAYMENT_PROOF')).toBe(true);
+      expect(qrData.verifiedDocuments.some((d: any) => d.type === 'DELIVERY_EXTRA_DOCUMENT' && d.fileName === 'Microchip Handover Consent')).toBe(true);
     } finally {
       resetRateLimit(`delivery_otp_verify:${balOrder.id}`);
       await prisma.certificate.deleteMany({ where: { orderId: balOrder.id } }).catch(() => {});

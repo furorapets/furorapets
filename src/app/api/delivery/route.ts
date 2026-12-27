@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
       balancePaymentRef,
       balancePaymentProofUrl,
       balancePaymentProofName,
+      extraDocuments,
     } = body;
 
     if (!orderId) {
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
       balancePaymentRef,
       balancePaymentProofUrl,
       balancePaymentProofName,
+      extraDocuments: Array.isArray(extraDocuments) ? extraDocuments : undefined,
     });
 
     return NextResponse.json({ success: true, data: res }, { status: 201 });

@@ -27,6 +27,7 @@ export interface SubmitDeliveryInput {
   balancePaymentRef?: string | null;
   balancePaymentProofUrl?: string | null;
   balancePaymentProofName?: string | null;
+  extraDocuments?: Array<{ name: string; fileUrl: string }>;
 }
 
 export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
@@ -212,6 +213,28 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
           uploadedById: input.agentId,
         },
       });
+    }
+
+    const validExtraDocs = Array.isArray(input.extraDocuments)
+      ? input.extraDocuments.filter((d) => d && String(d.fileUrl || '').trim())
+      : [];
+    if (validExtraDocs.length > 0) {
+      await tx.document.deleteMany({
+        where: { orderId: order.id, type: 'DELIVERY_EXTRA_DOCUMENT' },
+      });
+      for (const extra of validExtraDocs) {
+        await tx.document.create({
+          data: {
+            orderId: order.id,
+            petId: order.petId!,
+            type: 'DELIVERY_EXTRA_DOCUMENT',
+            visibility: 'CUSTOMER_VISIBLE',
+            fileName: String(extra.name || '').trim() || 'Additional Handover Document',
+            fileUrl: String(extra.fileUrl).trim(),
+            uploadedById: input.agentId,
+          },
+        });
+      }
     }
 
     // 3. Transition Pet to DELIVERED
