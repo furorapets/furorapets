@@ -402,7 +402,7 @@ function AdminPetsContent() {
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-md border border-slate-200 font-semibold text-slate-700 focus:outline-none focus:border-slate-900"
+            className="px-3 py-2 text-xs rounded-md border border-slate-200 bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="">All Categories</option>
             {categories.map((c) => (
@@ -415,7 +415,7 @@ function AdminPetsContent() {
           <select
             value={selectedOwner}
             onChange={(e) => setSelectedOwner(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-md border border-slate-200 font-semibold text-slate-700 focus:outline-none focus:border-slate-900"
+            className="px-3 py-2 text-xs rounded-md border border-slate-200 bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="">All Ownership</option>
             <option value="FURORA">Furora HQ</option>

@@ -320,7 +320,7 @@ export default function MultiDocumentUpload({
                     value={doc.category || categories[0]}
                     onChange={(e) => updateDocField(idx, { category: e.target.value })}
                     disabled={disabled}
-                    className="border border-slate-200 rounded px-2 py-0.5 text-[10px] font-semibold text-slate-700 bg-slate-50 focus:outline-none"
+                    className="border border-slate-200 rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-slate-50 focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
                     {categories.map((cat) => (
                       <option key={cat} value={cat}>

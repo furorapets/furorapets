@@ -202,6 +202,7 @@ export function sanitizeOrderForRole(
               'DELIVERY_HANDOVER_PHOTO',
               'DELIVERY_SIGNED_REPORT',
               'DELIVERY_REPORT',
+              'BALANCE_PAYMENT_PROOF',
               'CUSTOMER_REFUND_PROOF',
             ].includes(d.type) && d.visibility !== 'ADMIN_ONLY'
         )

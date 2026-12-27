@@ -983,7 +983,7 @@ function CustomersContent() {
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value as any)}
             aria-label="Filter by order channel"
-            className="px-2.5 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-900"
+            className="px-3 py-2 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="ALL">All Channels</option>
             <option value="WEBSITE">WooCommerce / Web</option>

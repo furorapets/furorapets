@@ -429,7 +429,7 @@ function SalesCatalogContent() {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+            className="text-xs font-semibold px-3 py-2 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="">All Categories</option>
             {categories.map((c) => (
@@ -443,7 +443,7 @@ function SalesCatalogContent() {
           <select
             value={sexFilter}
             onChange={(e) => setSexFilter(e.target.value)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+            className="text-xs font-semibold px-3 py-2 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="ALL">All Genders</option>
             <option value="Male">Male</option>
@@ -467,7 +467,7 @@ function SalesCatalogContent() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+            className="text-xs font-semibold px-3 py-2 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="DEFAULT">Sort: Default</option>
             <option value="YOUNGEST">Age: Youngest First</option>

@@ -288,6 +288,8 @@ export default function VerifiedCustomerRecordPage() {
   const deliveryDocs = (record.verifiedDocuments || []).filter(
     (d: any) =>
       d.type?.startsWith('DELIVERY') ||
+      d.type === 'BALANCE_PAYMENT_PROOF' ||
+      d.type?.includes('PAYMENT_PROOF') ||
       d.type?.includes('HANDOVER') ||
       d.type?.includes('SIGNED')
   );
@@ -1011,6 +1013,29 @@ export default function VerifiedCustomerRecordPage() {
                       >
                         <img src={deliveryRecord.photo} alt="Delivery Proof" className="w-full h-full object-cover group-hover:scale-105 transition" />
                       </button>
+                    </div>
+                  )}
+
+                  {/* Customer Payment Summary */}
+                  {(Number(record.totalAmount || 0) > 0 || Number(record.advancePaid || 0) > 0) && (
+                    <div className="p-2.5 rounded-md border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-3 text-slate-700">
+                        {Number(record.totalAmount || 0) > 0 && (
+                          <span>Total: <strong className="font-mono text-slate-900">₹{Number(record.totalAmount).toLocaleString('en-IN')}</strong></span>
+                        )}
+                        <span>Paid: <strong className="font-mono text-emerald-700">₹{Number(record.advancePaid || 0).toLocaleString('en-IN')}</strong></span>
+                      </div>
+                      {Number(record.totalAmount || 0) > 0 && (
+                        <span className={`px-2 py-0.5 rounded font-mono font-semibold text-[10px] border ${
+                          Number(record.balanceDue || 0) > 0
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        }`}>
+                          {Number(record.balanceDue || 0) > 0
+                            ? `Balance Due: ₹${Number(record.balanceDue).toLocaleString('en-IN')}`
+                            : 'Fully Paid'}
+                        </span>
+                      )}
                     </div>
                   )}
 

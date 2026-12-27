@@ -427,7 +427,7 @@ export default function BreederStatementModal({
                     <select
                       value={payoutFilter}
                       onChange={(e) => setPayoutFilter(e.target.value)}
-                      className="px-3 py-1.5 rounded-md border border-slate-200 text-xs font-semibold bg-white"
+                      className="px-3 py-2 rounded-md border border-slate-200 text-xs font-semibold bg-white cursor-pointer"
                     >
                       <option value="ALL">All Payouts</option>
                       <option value="PAID">Paid Only</option>
@@ -437,7 +437,7 @@ export default function BreederStatementModal({
                     <select
                       value={medicalFilter}
                       onChange={(e) => setMedicalFilter(e.target.value)}
-                      className="px-3 py-1.5 rounded-md border border-slate-200 text-xs font-semibold bg-white"
+                      className="px-3 py-2 rounded-md border border-slate-200 text-xs font-semibold bg-white cursor-pointer"
                     >
                       <option value="ALL">All Medical Outcomes</option>
                       <option value="APPROVED">Medical Passed</option>

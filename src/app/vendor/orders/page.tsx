@@ -1335,7 +1335,7 @@ function VendorOrdersContent() {
             <select
               value={vendorFilter}
               onChange={(e) => setVendorFilter(e.target.value)}
-              className="text-xs font-semibold px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+              className="text-xs font-semibold px-3 py-2 rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
             >
               <option value="ALL">All Breeder Facilities</option>
               {dynamicVendorOptions.map((v) => (

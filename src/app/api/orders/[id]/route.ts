@@ -693,6 +693,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
                 'DELIVERY_HANDOVER_PHOTO',
                 'DELIVERY_SIGNED_REPORT',
                 'DELIVERY_REPORT',
+                'BALANCE_PAYMENT_PROOF',
                 'CUSTOMER_REFUND_PROOF',
               ]
             : [
@@ -707,6 +708,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
                 'DELIVERY_HANDOVER_PHOTO',
                 'DELIVERY_SIGNED_REPORT',
                 'DELIVERY_REPORT',
+                'BALANCE_PAYMENT_PROOF',
                 'CUSTOMER_REFUND_PROOF',
               ];
         await tx.document.deleteMany({

@@ -852,7 +852,7 @@ export default function AdminInventoryPage() {
               setQuickFilter('ALL');
               setStatusFilter(e.target.value);
             }}
-            className="text-xs border border-slate-200 rounded-md px-2.5 py-1.5 bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900 cursor-pointer"
+            className="text-xs border border-slate-200 rounded-md px-3 py-2 bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="">All Statuses ({stats.total})</option>
             {ALL_STATUSES.map((st) => (
@@ -863,7 +863,7 @@ export default function AdminInventoryPage() {
           <select
             value={ownerFilter}
             onChange={(e) => setOwnerFilter(e.target.value)}
-            className="text-xs border border-slate-200 rounded-md px-2.5 py-1.5 bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900 cursor-pointer"
+            className="text-xs border border-slate-200 rounded-md px-3 py-2 bg-white font-semibold text-slate-700 focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="">All Ownerships</option>
             <option value="FURORA">Furora HQ</option>

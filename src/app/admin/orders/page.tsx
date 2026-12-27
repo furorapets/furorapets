@@ -1105,7 +1105,7 @@ function OrdersContent() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="border border-slate-200 rounded-md px-2.5 py-1.5 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900"
+              className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer"
             >
               <option value="ALL">All Statuses</option>
               <option value="ORDER_RECEIVED">ORDER RECEIVED</option>
@@ -1132,7 +1132,7 @@ function OrdersContent() {
             <select
               value={payoutFilter}
               onChange={(e: any) => setPayoutFilter(e.target.value)}
-              className="border border-slate-200 rounded-md px-2.5 py-1.5 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900"
+              className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer"
             >
               <option value="ALL">All Payouts</option>
               <option value="SETTLED">Settled / Paid (₹)</option>
@@ -1147,7 +1147,7 @@ function OrdersContent() {
             <select
               value={vendorFilter}
               onChange={(e) => setVendorFilter(e.target.value)}
-              className="border border-slate-200 rounded-md px-2.5 py-1.5 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900"
+              className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer"
             >
               <option value="ALL">All Breeders &amp; Sellers</option>
               {availableVendors.map((v) => (

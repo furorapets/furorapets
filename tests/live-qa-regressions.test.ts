@@ -1382,4 +1382,122 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       await prisma.user.delete({ where: { id: tempCust.id } }).catch(() => {});
     }
   });
+
+  it('records balance payment collection & payment proof during delivery, exposes to Customer QR & Admin, and hides from VENDOR', async () => {
+    const { submitDeliveryCompletion } = await import('../src/lib/delivery-service');
+    const { hashPassword } = await import('../src/lib/password');
+    const { sanitizeOrderForRole } = await import('../src/lib/order-sanitizer');
+
+    const balPet = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Male',
+      colour: 'Fawn',
+    });
+    const balOrder = await createOrder({
+      customerId: ctx.customer1.id,
+      customerName: 'Balance COD Buyer',
+      customerContact: '9876543219',
+      deliveryAddress: '10 Anna Nagar, Chennai',
+      categoryId: testOrder.categoryId,
+      breedId: testOrder.breedId,
+      productOrPackage: 'Companion Package',
+      totalAmount: 90000,
+      advancePaid: 45000,
+      paymentMode: 'ADVANCE_COD',
+    });
+    const otpHash = await hashPassword('654321');
+    await prisma.order.update({
+      where: { id: balOrder.id },
+      data: {
+        vendorId: ctx.vendor1.id,
+        vendorAccepted: true,
+        agentId: ctx.agent1.id,
+        petId: balPet.id,
+        status: 'READY_FOR_DELIVERY',
+        deliveryOtpHash: otpHash,
+        deliveryOtpExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+    });
+
+    try {
+      await expect(
+        submitDeliveryCompletion({
+          orderId: balOrder.id,
+          agentId: ctx.agent1.id,
+          photo: 'https://r2.example.com/pod-bal.jpg',
+          customerIdCaptured: 'Aadhaar: XXXX XXXX 4289',
+          signedDeliveryReport: 'https://r2.example.com/signed-bal.pdf',
+          customerAcknowledgement: 'Accepted cleanly',
+          deliveryOtp: '654321',
+          balanceCollectedAmount: 45000,
+          balancePaymentMethod: 'UPI',
+          balancePaymentProofUrl: '',
+        })
+      ).rejects.toThrow(/Balance Payment Proof/);
+
+      await expect(
+        submitDeliveryCompletion({
+          orderId: balOrder.id,
+          agentId: ctx.agent1.id,
+          photo: 'https://r2.example.com/pod-bal.jpg',
+          customerIdCaptured: 'Aadhaar: XXXX XXXX 4289',
+          signedDeliveryReport: 'https://r2.example.com/signed-bal.pdf',
+          customerAcknowledgement: 'Accepted cleanly',
+          deliveryOtp: '654321',
+          balanceCollectedAmount: 50000,
+          balancePaymentMethod: 'UPI',
+          balancePaymentProofUrl: 'https://r2.example.com/bal-proof.jpg',
+        })
+      ).rejects.toThrow(/exceed remaining balance/);
+
+      await submitDeliveryCompletion({
+        orderId: balOrder.id,
+        agentId: ctx.agent1.id,
+        photo: 'https://r2.example.com/pod-bal.jpg',
+        customerIdCaptured: 'Aadhaar: XXXX XXXX 4289',
+        signedDeliveryReport: 'https://r2.example.com/signed-bal.pdf',
+        customerAcknowledgement: 'Accepted cleanly',
+        deliveryOtp: '654321',
+        balanceCollectedAmount: 45000,
+        balancePaymentMethod: 'UPI',
+        balancePaymentRef: 'UTR998877',
+        balancePaymentProofUrl: 'https://r2.example.com/bal-proof.jpg',
+      });
+
+      const updated = await prisma.order.findUnique({
+        where: { id: balOrder.id },
+        include: { documents: true },
+      });
+      expect(updated?.advancePaid).toBe(90000);
+      expect(updated?.paymentStatus).toBe('PAID');
+      const proofDoc = updated?.documents.find((d) => d.type === 'BALANCE_PAYMENT_PROOF');
+      expect(proofDoc?.fileUrl).toBe('https://r2.example.com/bal-proof.jpg');
+      expect(proofDoc?.visibility).toBe('CUSTOMER_VISIBLE');
+
+      // VENDOR must NOT see BALANCE_PAYMENT_PROOF
+      const vendorSafe = sanitizeOrderForRole(updated, 'VENDOR');
+      expect((vendorSafe.documents || []).some((d: any) => d.type === 'BALANCE_PAYMENT_PROOF')).toBe(false);
+
+      // Customer QR record MUST include BALANCE_PAYMENT_PROOF and zero balanceDue
+      const qrToken = generateQrAccessToken(balOrder.orderId, 'RECORD');
+      const qrRes = await getRecordHandler(
+        ctx.authRequest(`http://localhost:3000/api/records/${balOrder.orderId}?t=${encodeURIComponent(qrToken)}`, 'GET'),
+        { params: { orderId: balOrder.orderId } }
+      );
+      expect(qrRes.status).toBe(200);
+      const qrData = (await qrRes.json()).data;
+      expect(qrData.balanceDue).toBe(0);
+      expect(qrData.advancePaid).toBe(90000);
+      expect(qrData.verifiedDocuments.some((d: any) => d.type === 'BALANCE_PAYMENT_PROOF')).toBe(true);
+    } finally {
+      resetRateLimit(`delivery_otp_verify:${balOrder.id}`);
+      await prisma.certificate.deleteMany({ where: { orderId: balOrder.id } }).catch(() => {});
+      await prisma.deliveryRecord.deleteMany({ where: { orderId: balOrder.id } }).catch(() => {});
+      await prisma.document.deleteMany({ where: { orderId: balOrder.id } }).catch(() => {});
+      await prisma.auditLog.deleteMany({ where: { orderId: balOrder.id } }).catch(() => {});
+      await prisma.order.delete({ where: { id: balOrder.id } }).catch(() => {});
+      await prisma.pet.delete({ where: { id: balPet.id } }).catch(() => {});
+    }
+  });
 });

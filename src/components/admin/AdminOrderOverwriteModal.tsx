@@ -1736,12 +1736,12 @@ export default function AdminOrderOverwriteModal({
                                 type="text"
                                 value={editDocName}
                                 onChange={(e) => setEditDocName(e.target.value)}
-                                className="border border-slate-200 rounded p-1.5 text-xs"
+                                className="border border-slate-200 rounded-md px-3 py-2 text-xs"
                               />
                               <select
                                 value={editDocType}
                                 onChange={(e) => setEditDocType(e.target.value)}
-                                className="border border-slate-200 rounded p-1.5 text-xs"
+                                className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white cursor-pointer"
                               >
                                 {DOC_TYPES.map((t) => (
                                   <option key={t} value={t}>{t}</option>
@@ -1750,7 +1750,7 @@ export default function AdminOrderOverwriteModal({
                               <select
                                 value={editDocVis}
                                 onChange={(e) => setEditDocVis(e.target.value)}
-                                className="border border-slate-200 rounded p-1.5 text-xs"
+                                className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white cursor-pointer"
                               >
                                 {VISIBILITY_OPTIONS.map((v) => (
                                   <option key={v} value={v}>{v}</option>

@@ -484,7 +484,7 @@ function VendorDashboardContent() {
             aria-label="Filter by month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="border border-slate-200 rounded-md px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
+            className="border border-slate-200 rounded-md px-3 py-2 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
           >
             <option value="ALL">Select Month</option>
             {monthDropdownOptions.map((m) => (

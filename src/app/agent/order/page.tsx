@@ -737,6 +737,12 @@ function AgentOrderWorkflowContent() {
   const [deliverySignatureName, setDeliverySignatureName] = useState('');
   const [signedDocInputMode, setSignedDocInputMode] = useState<'file' | 'camera'>('file');
   const [deliveryAck, setDeliveryAck] = useState('Customer verified pet health and accepted companion handover safely.');
+  const [balanceCollectedAmount, setBalanceCollectedAmount] = useState('');
+  const [balancePaymentMethod, setBalancePaymentMethod] = useState<'UPI' | 'CASH' | 'BANK_TRANSFER' | 'CARD'>('UPI');
+  const [balancePaymentRef, setBalancePaymentRef] = useState('');
+  const [balancePaymentProofUrl, setBalancePaymentProofUrl] = useState('');
+  const [balancePaymentProofName, setBalancePaymentProofName] = useState('');
+  const [balanceProofInputMode, setBalanceProofInputMode] = useState<'file' | 'camera'>('file');
   const [otpSending, setOtpSending] = useState(false);
   const [otpStatusMsg, setOtpStatusMsg] = useState('');
   const [deliveryError, setDeliveryError] = useState('');
@@ -988,6 +994,20 @@ function AgentOrderWorkflowContent() {
       setDeliverySignatureName('');
       setDeliveryAck('Customer inspected companion, verified microchip & medical records, and signed handover acknowledgement.');
     }
+
+    const orderBalanceDue =
+      Number(order?.totalAmount || 0) > 0
+        ? Math.max(0, Number(order.totalAmount) - Number(order?.advancePaid || 0))
+        : 0;
+    const savedBalProof = Array.isArray(order?.documents)
+      ? order.documents.find((d: any) => d.type === 'BALANCE_PAYMENT_PROOF')
+      : null;
+    setBalanceCollectedAmount(orderBalanceDue > 0 ? String(orderBalanceDue) : '');
+    setBalancePaymentMethod('UPI');
+    setBalancePaymentRef('');
+    setBalancePaymentProofUrl(savedBalProof?.fileUrl || '');
+    setBalancePaymentProofName(savedBalProof?.fileName || '');
+    setBalanceProofInputMode('file');
   };
 
   useEffect(() => {
@@ -1465,6 +1485,27 @@ function AgentOrderWorkflowContent() {
       return;
     }
 
+    const orderDueBalance =
+      Number(selectedOrder.totalAmount || 0) > 0
+        ? Math.max(0, Number(selectedOrder.totalAmount) - Number(selectedOrder.advancePaid || 0))
+        : 0;
+    const hasBalanceEntry = balanceCollectedAmount.trim() !== '';
+    const parsedBalance = hasBalanceEntry ? Number(balanceCollectedAmount) : 0;
+    if (hasBalanceEntry && (!Number.isFinite(parsedBalance) || parsedBalance < 0)) {
+      setDeliveryError('Enter a valid non-negative collected balance amount.');
+      return;
+    }
+    if (orderDueBalance > 0 && parsedBalance > orderDueBalance + 0.01) {
+      setDeliveryError(
+        `Collected amount (₹${parsedBalance.toLocaleString('en-IN')}) cannot exceed remaining balance due (₹${orderDueBalance.toLocaleString('en-IN')}).`
+      );
+      return;
+    }
+    if (parsedBalance > 0 && !balancePaymentProofUrl.trim()) {
+      setDeliveryError('Please upload or snap a Balance Payment Proof for the remaining payment collected.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch('/api/delivery', {
@@ -1479,6 +1520,15 @@ function AgentOrderWorkflowContent() {
           signedDeliveryReport: deliverySignature,
           customerAcknowledgement: deliveryAck.trim() || 'Customer verified companion and completed handover.',
           deliveryOtp: deliveryOtp.trim(),
+          ...(parsedBalance > 0
+            ? {
+                balanceCollectedAmount: parsedBalance,
+                balancePaymentMethod,
+                balancePaymentRef: balancePaymentRef.trim() || undefined,
+                balancePaymentProofUrl: balancePaymentProofUrl.trim() || undefined,
+                balancePaymentProofName: balancePaymentProofName.trim() || undefined,
+              }
+            : {}),
         }),
       });
 
@@ -1751,7 +1801,7 @@ function AgentOrderWorkflowContent() {
                   syncOrderState(found);
                 }
               }}
-              className="text-xs font-bold font-mono px-3 py-1.5 rounded-md border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
+              className="text-xs font-bold font-mono px-3 py-2 rounded-md border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
             >
               {assignedOrders.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -2600,7 +2650,7 @@ function AgentOrderWorkflowContent() {
                       <select
                         value={parvoTestResult}
                         onChange={(e) => setParvoTestResult(e.target.value as any)}
-                        className="w-full border border-slate-200 rounded p-1.5 text-xs font-bold text-slate-800 bg-white focus:outline-none"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                       >
                         <option value="NEGATIVE">NEGATIVE (Clear)</option>
                         <option value="POSITIVE">POSITIVE (Infected)</option>
@@ -2614,7 +2664,7 @@ function AgentOrderWorkflowContent() {
                       <select
                         value={distemperTestResult}
                         onChange={(e) => setDistemperTestResult(e.target.value as any)}
-                        className="w-full border border-slate-200 rounded p-1.5 text-xs font-bold text-slate-800 bg-white focus:outline-none"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                       >
                         <option value="NEGATIVE">NEGATIVE (Clear)</option>
                         <option value="POSITIVE">POSITIVE (Infected)</option>
@@ -2628,7 +2678,7 @@ function AgentOrderWorkflowContent() {
                       <select
                         value={coronaTestResult}
                         onChange={(e) => setCoronaTestResult(e.target.value as any)}
-                        className="w-full border border-slate-200 rounded p-1.5 text-xs font-bold text-slate-800 bg-white focus:outline-none"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                       >
                         <option value="NEGATIVE">NEGATIVE (Clear)</option>
                         <option value="POSITIVE">POSITIVE (Infected)</option>
@@ -3026,28 +3076,187 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
-                {(Number(selectedOrder.totalAmount || 0) > 0 || Number(selectedOrder.advancePaid || 0) > 0) && (
-                  <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex flex-wrap items-center gap-3 text-slate-700">
-                      {Number(selectedOrder.totalAmount || 0) > 0 && (
-                        <span>Full Amount: <strong className="font-mono text-slate-900">₹{Number(selectedOrder.totalAmount).toLocaleString('en-IN')}</strong></span>
+                {(Number(selectedOrder.totalAmount || 0) > 0 || Number(selectedOrder.advancePaid || 0) > 0) && (() => {
+                  const totalAmt = Number(selectedOrder.totalAmount || 0);
+                  const paidAmt = Number(selectedOrder.advancePaid || 0);
+                  const dueAmt = totalAmt > 0 ? Math.max(0, totalAmt - paidAmt) : 0;
+                  const savedBalProof = Array.isArray(selectedOrder.documents)
+                    ? selectedOrder.documents.find((d: any) => d.type === 'BALANCE_PAYMENT_PROOF')
+                    : null;
+                  return (
+                    <div className="space-y-3">
+                      <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-3 text-slate-700">
+                          {totalAmt > 0 && (
+                            <span>Full Amount: <strong className="font-mono text-slate-900">₹{totalAmt.toLocaleString('en-IN')}</strong></span>
+                          )}
+                          <span>Paid: <strong className="font-mono text-emerald-700">₹{paidAmt.toLocaleString('en-IN')}</strong></span>
+                          <span className="text-[10px] font-mono text-slate-500">({selectedOrder.paymentMode || 'FULL_PREPAID'})</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {savedBalProof?.fileUrl && (
+                            <a
+                              href={savedBalProof.fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-slate-200 text-slate-800 hover:bg-slate-100 text-[11px] font-semibold"
+                            >
+                              <FileText className="w-3 h-3 text-emerald-600" />
+                              <span>Payment Proof</span>
+                              <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                            </a>
+                          )}
+                          {totalAmt > 0 && (
+                            <span className={`px-2.5 py-1 rounded font-mono font-bold text-[11px] border ${
+                              dueAmt > 0
+                                ? 'bg-amber-50 text-amber-900 border-amber-200'
+                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            }`}>
+                              {dueAmt > 0
+                                ? `Collect Balance: ₹${dueAmt.toLocaleString('en-IN')}`
+                                : 'Fully Paid'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {selectedOrder.status === 'READY_FOR_DELIVERY' && dueAmt > 0 && (
+                        <div className="p-4 rounded-md border border-amber-200 bg-amber-50/40 space-y-3 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-amber-200/80">
+                            <div>
+                              <span className="block text-[11px] font-bold uppercase tracking-wider text-amber-950">
+                                Collect Remaining Balance Payment
+                              </span>
+                              <p className="text-[11px] text-amber-800 mt-0.5">
+                                Record the balance collected from the customer and attach payment proof (stored for Admin &amp; Customer QR).
+                              </p>
+                            </div>
+                            <span className="px-2 py-0.5 rounded bg-white border border-amber-300 font-mono text-[11px] font-bold text-amber-900">
+                              Due: ₹{dueAmt.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                                Amount Collected (₹)
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                max={dueAmt}
+                                step="any"
+                                value={balanceCollectedAmount}
+                                onChange={(e) => {
+                                  setBalanceCollectedAmount(e.target.value);
+                                  if (deliveryError) setDeliveryError('');
+                                }}
+                                placeholder={`0 – ${dueAmt}`}
+                                className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono font-bold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                                Payment Method
+                              </label>
+                              <select
+                                value={balancePaymentMethod}
+                                onChange={(e) => setBalancePaymentMethod(e.target.value as any)}
+                                className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
+                              >
+                                <option value="UPI">UPI / QR Transfer</option>
+                                <option value="CASH">Cash Handover</option>
+                                <option value="BANK_TRANSFER">Bank Transfer / NEFT / IMPS</option>
+                                <option value="CARD">Card / POS</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                                UTR / Ref # (Optional)
+                              </label>
+                              <input
+                                type="text"
+                                value={balancePaymentRef}
+                                onChange={(e) => setBalancePaymentRef(e.target.value)}
+                                placeholder="e.g. UTR423456789"
+                                className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono font-medium text-slate-800 bg-white focus:outline-none focus:border-slate-900"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="bg-white p-3.5 rounded-md border border-slate-200 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                              <span className="text-[11px] font-bold text-slate-700">
+                                Balance Payment Proof {Number(balanceCollectedAmount || 0) > 0 && <span className="text-rose-500">*</span>}
+                              </span>
+                              <div className="inline-flex bg-slate-100 p-0.5 rounded text-[11px] font-semibold">
+                                <button
+                                  type="button"
+                                  onClick={() => setBalanceProofInputMode('file')}
+                                  className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                                    balanceProofInputMode === 'file' ? 'bg-white text-slate-900' : 'text-slate-600'
+                                  }`}
+                                >
+                                  Upload PDF / Image
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setBalanceProofInputMode('camera')}
+                                  className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                                    balanceProofInputMode === 'camera' ? 'bg-white text-slate-900' : 'text-slate-600'
+                                  }`}
+                                >
+                                  Camera Scan
+                                </button>
+                              </div>
+                            </div>
+
+                            {balanceProofInputMode === 'file' ? (
+                              <AgentDocumentUpload
+                                label="Upload Payment Screenshot or Receipt"
+                                required={Number(balanceCollectedAmount || 0) > 0}
+                                value={balancePaymentProofUrl}
+                                fileName={balancePaymentProofName}
+                                onChange={(url, fname) => {
+                                  setBalancePaymentProofUrl(url);
+                                  setBalancePaymentProofName(fname || '');
+                                  if (url && deliveryError) setDeliveryError('');
+                                }}
+                                folder="orders/payments"
+                                description="UPI screenshot, bank transfer slip, or signed cash receipt (PDF, JPG, PNG)"
+                                acceptedTypes=".pdf,.jpg,.jpeg,.png,.webp"
+                              />
+                            ) : (
+                              <AgentCameraPhotoUpload
+                                label="Snap Photo of Payment Receipt / Cash Handover"
+                                required={Number(balanceCollectedAmount || 0) > 0}
+                                value={
+                                  balancePaymentProofUrl && !/\.pdf(\?|$)/i.test(balancePaymentProofUrl)
+                                    ? balancePaymentProofUrl
+                                    : ''
+                                }
+                                onChange={(url) => {
+                                  setBalancePaymentProofUrl(url);
+                                  setBalancePaymentProofName(url ? `Balance_Payment_Proof_${Date.now()}.jpg` : '');
+                                  if (url && deliveryError) setDeliveryError('');
+                                }}
+                                folder="orders/payments"
+                                description="Capture clear photo of UPI confirmation screen or signed cash receipt"
+                                badge="Camera Scan"
+                              />
+                            )}
+                          </div>
+
+                          {Number(balanceCollectedAmount || 0) > 0 && (
+                            <div className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-3 py-1.5">
+                              After delivery: Total Paid ₹{(paidAmt + Math.min(dueAmt, Math.max(0, Number(balanceCollectedAmount) || 0))).toLocaleString('en-IN')} · Remaining ₹{Math.max(0, dueAmt - Math.max(0, Number(balanceCollectedAmount) || 0)).toLocaleString('en-IN')}
+                            </div>
+                          )}
+                        </div>
                       )}
-                      <span>Advance Paid: <strong className="font-mono text-emerald-700">₹{Number(selectedOrder.advancePaid || 0).toLocaleString('en-IN')}</strong></span>
-                      <span className="text-[10px] font-mono text-slate-500">({selectedOrder.paymentMode || 'FULL_PREPAID'})</span>
                     </div>
-                    {Number(selectedOrder.totalAmount || 0) > 0 && (
-                      <span className={`px-2.5 py-1 rounded font-mono font-bold text-[11px] border ${
-                        Math.max(0, Number(selectedOrder.totalAmount) - Number(selectedOrder.advancePaid || 0)) > 0
-                          ? 'bg-amber-50 text-amber-900 border-amber-200'
-                          : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      }`}>
-                        {Math.max(0, Number(selectedOrder.totalAmount) - Number(selectedOrder.advancePaid || 0)) > 0
-                          ? `Collect Balance: ₹${Math.max(0, Number(selectedOrder.totalAmount) - Number(selectedOrder.advancePaid || 0)).toLocaleString('en-IN')}`
-                          : 'Fully Paid'}
-                      </span>
-                    )}
-                  </div>
-                )}
+                  );
+                })()}
 
                 {selectedOrder.status === 'DELIVERY_COMPLETED' ? (
                   <div className="p-5 rounded-md bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">

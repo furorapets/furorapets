@@ -22,6 +22,11 @@ export interface SubmitDeliveryInput {
   signedDeliveryReport: string;
   customerAcknowledgement: string;
   deliveryOtp: string;
+  balanceCollectedAmount?: number | string | null;
+  balancePaymentMethod?: string | null;
+  balancePaymentRef?: string | null;
+  balancePaymentProofUrl?: string | null;
+  balancePaymentProofName?: string | null;
 }
 
 export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
@@ -95,7 +100,40 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
   }
   resetRateLimit(`delivery_otp_verify:${order.id}`);
 
+  // Validate optional/remaining doorstep balance collection
+  const currentTotal = Number(order.totalAmount || 0);
+  const currentPaid = Number(order.advancePaid || 0);
+  const dueBalance = Math.max(0, currentTotal - currentPaid);
+  const hasBalanceAmount =
+    input.balanceCollectedAmount !== undefined &&
+    input.balanceCollectedAmount !== null &&
+    String(input.balanceCollectedAmount).trim() !== '';
+  const balanceCollected = hasBalanceAmount ? Number(input.balanceCollectedAmount) : 0;
+  const cleanBalanceProofUrl = String(input.balancePaymentProofUrl || '').trim();
+  const cleanBalanceMethod = String(input.balancePaymentMethod || 'UPI').trim().toUpperCase();
+  const cleanBalanceRef = String(input.balancePaymentRef || '').trim();
+
+  if (hasBalanceAmount && (!Number.isFinite(balanceCollected) || balanceCollected < 0)) {
+    throw new Error('Balance collected amount must be a valid non-negative number.');
+  }
+  if (dueBalance > 0 && balanceCollected > dueBalance + 0.01) {
+    throw new Error(
+      `Collected amount (₹${balanceCollected.toLocaleString('en-IN')}) cannot exceed remaining balance due (₹${dueBalance.toLocaleString('en-IN')}).`
+    );
+  }
+  if (balanceCollected > 0 && !cleanBalanceProofUrl) {
+    throw new Error(
+      'Balance Payment Proof upload or camera photo is required when recording a remaining balance payment.'
+    );
+  }
+
   const deliveryRecord = await prisma.$transaction(async (tx) => {
+    const newAdvancePaid = balanceCollected > 0 ? currentPaid + balanceCollected : currentPaid;
+    const nextPaymentStatus =
+      balanceCollected > 0 && currentTotal > 0 && newAdvancePaid + 0.01 >= currentTotal
+        ? 'PAID'
+        : undefined;
+
     // 0. Atomically claim the order and consume OTP inside the transaction to prevent double completion
     const claimed = await tx.order.updateMany({
       where: {
@@ -108,6 +146,8 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
         deliveryOtpVerifiedAt: new Date(),
         deliveryOtpHash: null,
         deliveryOtpExpiresAt: null,
+        ...(balanceCollected > 0 ? { advancePaid: newAdvancePaid } : {}),
+        ...(nextPaymentStatus ? { paymentStatus: nextPaymentStatus } : {}),
       },
     });
     if (claimed.count === 0) {
@@ -156,6 +196,24 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
       },
     });
 
+    if (cleanBalanceProofUrl) {
+      const defaultProofLabel = `Balance Payment Proof${balanceCollected > 0 ? ` — ₹${balanceCollected.toLocaleString('en-IN')}` : ''} (${cleanBalanceMethod}${cleanBalanceRef ? ` • Ref: ${cleanBalanceRef}` : ''})`;
+      await tx.document.deleteMany({
+        where: { orderId: order.id, type: 'BALANCE_PAYMENT_PROOF' },
+      });
+      await tx.document.create({
+        data: {
+          orderId: order.id,
+          petId: order.petId!,
+          type: 'BALANCE_PAYMENT_PROOF',
+          visibility: 'CUSTOMER_VISIBLE',
+          fileName: input.balancePaymentProofName?.trim() || defaultProofLabel,
+          fileUrl: cleanBalanceProofUrl,
+          uploadedById: input.agentId,
+        },
+      });
+    }
+
     // 3. Transition Pet to DELIVERED
     await tx.pet.update({
       where: { id: order.petId! },
@@ -185,6 +243,14 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
       orderId: order.orderId,
       petId: order.pet.petId,
       customerIdCaptured: input.customerIdCaptured,
+      ...(balanceCollected > 0
+        ? {
+            balanceCollectedAmount: balanceCollected,
+            balancePaymentMethod: cleanBalanceMethod,
+            balancePaymentRef: cleanBalanceRef || null,
+            hasBalancePaymentProof: Boolean(cleanBalanceProofUrl),
+          }
+        : {}),
     },
   });
 
@@ -221,6 +287,12 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
     changesSummary: [
       `Final Customer Delivery Completed for ${order.customerName} (Pet: ${order.pet.petId})`,
       `Customer Verification: ${input.customerIdCaptured}`,
+      ...(balanceCollected > 0
+        ? [
+            `Remaining Balance Collected: ₹${balanceCollected.toLocaleString('en-IN')} via ${cleanBalanceMethod}${cleanBalanceRef ? ` (Ref: ${cleanBalanceRef})` : ''}`,
+            ...(cleanBalanceProofUrl ? ['Balance Payment Proof attached & synced to Customer QR'] : []),
+          ]
+        : []),
     ],
   }).catch(() => {});
 

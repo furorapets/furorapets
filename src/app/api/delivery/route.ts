@@ -20,6 +20,11 @@ export async function POST(req: NextRequest) {
       signedDeliveryReport,
       customerAcknowledgement,
       deliveryOtp,
+      balanceCollectedAmount,
+      balancePaymentMethod,
+      balancePaymentRef,
+      balancePaymentProofUrl,
+      balancePaymentProofName,
     } = body;
 
     if (!orderId) {
@@ -37,6 +42,11 @@ export async function POST(req: NextRequest) {
       signedDeliveryReport,
       customerAcknowledgement,
       deliveryOtp,
+      balanceCollectedAmount,
+      balancePaymentMethod,
+      balancePaymentRef,
+      balancePaymentProofUrl,
+      balancePaymentProofName,
     });
 
     return NextResponse.json({ success: true, data: res }, { status: 201 });

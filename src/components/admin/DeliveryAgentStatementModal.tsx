@@ -139,7 +139,7 @@ export default function DeliveryAgentStatementModal({
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value || 'ALL')}
               aria-label="Filter delivery trips by month"
-              className="px-2.5 py-1 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-800 cursor-pointer"
+              className="px-3 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-800 cursor-pointer"
             >
               <option value="ALL">Select Month (All)</option>
               {Array.from({ length: 12 }, (_, idx) => {

@@ -313,6 +313,15 @@ export default function OrderDossierFullDetails({
   if (order.refundProofUrl) {
     deliveryDocs.push({ label: 'Customer Refund Payment Proof', url: order.refundProofUrl });
   }
+  (order.documents || [])
+    .filter((d: any) => d.type === 'BALANCE_PAYMENT_PROOF')
+    .forEach((d: any) => {
+      deliveryDocs.push({
+        label: d.fileName || 'Balance Payment Proof',
+        url: d.fileUrl,
+        meta: d.uploadedAt ? formatDate(d.uploadedAt) : undefined,
+      });
+    });
 
   const orderVaultDocs: DocItem[] = (order.documents || []).map((d: any) => ({
     label: d.fileName || String(d.type || 'Order Document').replace(/_/g, ' '),

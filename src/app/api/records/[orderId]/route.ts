@@ -435,6 +435,13 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
       deliveryAddress: canViewFullPii ? order.deliveryAddress : maskAddressForQr(order.deliveryAddress),
       productOrPackage: order.productOrPackage,
       paymentStatus: order.paymentStatus,
+      paymentMode: order.paymentMode ?? null,
+      totalAmount: order.totalAmount ?? null,
+      advancePaid: order.advancePaid ?? null,
+      balanceDue:
+        order.totalAmount !== null && order.totalAmount !== undefined
+          ? Math.max(0, Number(order.totalAmount) - Number(order.advancePaid || 0))
+          : null,
       refundAmount: order.refundAmount ?? null,
       refundRef: order.refundRef ?? null,
       refundReason: order.refundReason ?? null,
