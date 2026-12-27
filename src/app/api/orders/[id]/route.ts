@@ -62,6 +62,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const order = await prisma.order.findFirst({
       where: { OR: [{ id }, { orderId: id }] },
       include: {
+        customer: { select: { id: true, email: true } },
         category: true,
         breed: true,
         pet: true,

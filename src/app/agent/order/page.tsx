@@ -1263,9 +1263,11 @@ function AgentOrderWorkflowContent() {
                 : 'FAILED! Pet rejected and retained by vendor.'
             }`
       );
-      await loadData(false, { preserveStageTab: result === 'ACCEPT' });
       if (result === 'ACCEPT') {
         setActiveStageTab(3);
+        void loadData(true, { preserveStageTab: true });
+      } else {
+        await loadData(false);
       }
     } catch (err: any) {
       notifyAction('error', err.message || 'Request failed. Please check details and try again.');
@@ -1386,9 +1388,11 @@ function AgentOrderWorkflowContent() {
                 : 'FAILED! Pet quarantined and returned.'
             }`
       );
-      await loadData(false, { preserveStageTab: result === 'APPROVED' });
       if (result === 'APPROVED') {
         setActiveStageTab(4);
+        void loadData(true, { preserveStageTab: true });
+      } else {
+        await loadData(false);
       }
     } catch (err: any) {
       notifyAction('error', err.message || 'Request failed. Please check details and try again.');
@@ -1901,6 +1905,14 @@ function AgentOrderWorkflowContent() {
                   <div className="font-bold text-slate-900">{selectedOrder.customerName}</div>
                   <div className="text-slate-500 text-[11px]">{selectedOrder.deliveryAddress}</div>
                   <div className="text-slate-500 text-[11px]">{selectedOrder.customerContact}</div>
+                  <div className="text-[11px] flex items-center gap-1.5 min-w-0">
+                    <Mail className="w-3 h-3 text-indigo-600 shrink-0" />
+                    {selectedOrder.customerEmail ? (
+                      <span className="text-slate-700 font-medium truncate">{selectedOrder.customerEmail}</span>
+                    ) : (
+                      <span className="text-amber-700 font-medium">No email on file</span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -3020,6 +3032,18 @@ function AgentOrderWorkflowContent() {
                       <p className="text-[11px] text-indigo-800 mt-0.5">
                         Send a 6-digit confirmation OTP to the Customer&apos;s email AND HQ Admin fallback inbox before releasing the companion.
                       </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="font-semibold text-indigo-950">Customer Email:</span>
+                        {selectedOrder.customerEmail ? (
+                          <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 font-mono font-semibold text-slate-800">
+                            {selectedOrder.customerEmail}
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 font-semibold text-amber-800">
+                            Not on file — OTP goes to HQ Admin fallback only
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -3037,7 +3061,9 @@ function AgentOrderWorkflowContent() {
                   </div>
                   {(otpStatusMsg || selectedOrder?.hasActiveDeliveryOtp) && (
                     <div className="px-3 py-2 rounded-md bg-white border border-indigo-200 text-emerald-700 font-semibold text-[11px]">
-                      ✓ {otpStatusMsg || 'Active 6-digit OTP sent to Customer & HQ Admin fallback.'}
+                      ✓ {otpStatusMsg || (selectedOrder.customerEmail
+                        ? `Active 6-digit OTP sent to ${selectedOrder.customerEmail} & HQ Admin fallback.`
+                        : 'Active 6-digit OTP sent to HQ Admin fallback (no customer email on file).')}
                     </div>
                   )}
                 </div>

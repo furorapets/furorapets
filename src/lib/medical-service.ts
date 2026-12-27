@@ -7,6 +7,7 @@ import {
   sendCustomerOrderRefundEmail,
   sendCustomerPetReassignedEmail,
 } from './email';
+import { resolveOrderCustomerEmail } from './email-utils';
 import {
   assertBreederAssignable,
   notifyAdminAndBreederStage,
@@ -173,10 +174,7 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
   if (input.result === 'APPROVED') {
     await generatePetCertificate(order.id).catch(() => {});
   } else {
-    const targetCustomerEmail =
-      order.customerEmail ||
-      (order.customerContact?.includes('@') ? order.customerContact : null) ||
-      (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in') ? order.customer.email : null);
+    const targetCustomerEmail = resolveOrderCustomerEmail(order);
     if (targetCustomerEmail) {
       await sendCustomerPetReassignedEmail({
         customerEmail: targetCustomerEmail,
@@ -286,12 +284,7 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
     }
   }
 
-  const targetCustomerEmail =
-    order.customerEmail ||
-    (order.customerContact?.includes('@') ? order.customerContact : null) ||
-    (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in')
-      ? order.customer.email
-      : null);
+  const targetCustomerEmail = resolveOrderCustomerEmail(order);
 
   if (input.decision === 'REASSIGN') {
     if (!input.newPetId && !input.newVendorId) {

@@ -71,7 +71,7 @@ export function sanitizeOrderForRole(
 
   const baseOrder: any = {
     ...restBase,
-    customerEmail: getRealEmail(restBase.customerEmail),
+    customerEmail: getRealEmail(restBase.customerEmail) || getRealEmail(restBase.customer?.email),
     ...(restBase.customer
       ? { customer: { ...restBase.customer, email: getRealEmail(restBase.customer.email) } }
       : {}),
@@ -169,6 +169,7 @@ export function sanitizeOrderForRole(
     const isAtMedical = ['PICKUP_ACCEPTED', 'MEDICAL_CHECK'].includes(order.status);
 
     const {
+      customer: _cust,
       customerEmail: _ce,
       customerId: _cid,
       internalNotes: _in,

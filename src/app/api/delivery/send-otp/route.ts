@@ -7,6 +7,7 @@ import { sendDeliveryHandoverOtpEmail } from '@/lib/email';
 import { getActiveAdminEmails } from '@/lib/breeder-compliance';
 import { logAudit } from '@/lib/audit';
 import { checkOtpRateLimit, resetRateLimit } from '@/lib/rate-limiter';
+import { resolveOrderCustomerEmail } from '@/lib/email-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,12 +83,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const customerEmail =
-      order.customerEmail?.trim().toLowerCase() ||
-      (order.customerContact?.includes('@') ? order.customerContact.trim().toLowerCase() : null) ||
-      (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in')
-        ? order.customer.email.trim().toLowerCase()
-        : null);
+    const customerEmail = resolveOrderCustomerEmail(order);
 
     const adminEmails = await getActiveAdminEmails();
 
@@ -167,11 +163,12 @@ export async function POST(req: NextRequest) {
         expiresAt: expiresAt.toISOString(),
         emailDelivered,
         sentToCustomer: Boolean(customerEmail),
+        customerEmail: customerEmail || null,
         customerEmailMasked: customerEmail ? maskEmail(customerEmail) : null,
         adminRecipientsCount: adminEmails.length,
       },
       message: customerEmail
-        ? `6-digit Delivery Verification OTP sent to Customer (${maskEmail(customerEmail)}) and ${adminEmails.length} HQ Admin fallback inbox(es).`
+        ? `6-digit Delivery Verification OTP sent to Customer (${customerEmail}) and ${adminEmails.length} HQ Admin fallback inbox(es).`
         : `6-digit Delivery Verification OTP sent to ${adminEmails.length} HQ Admin fallback inbox(es) (no customer email on file).`,
     });
   } catch (error) {

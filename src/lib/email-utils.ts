@@ -17,3 +17,24 @@ export function getRealEmail(email?: string | null): string | null {
   if (isSyntheticPlaceholderEmail(clean)) return null;
   return clean;
 }
+
+/**
+ * Resolves the active deliverable customer email for an order, ignoring any
+ * synthetic placeholder on Order.customerEmail so synced User.email always wins.
+ */
+export function resolveOrderCustomerEmail(order?: {
+  customerEmail?: string | null;
+  customerContact?: string | null;
+  customer?: { email?: string | null } | null;
+} | null): string | null {
+  if (!order) return null;
+  const fromOrder = getRealEmail(order.customerEmail);
+  if (fromOrder) return fromOrder.toLowerCase();
+  const fromContact =
+    order.customerContact && order.customerContact.includes('@')
+      ? getRealEmail(order.customerContact)
+      : null;
+  if (fromContact) return fromContact.toLowerCase();
+  const fromUser = getRealEmail(order.customer?.email);
+  return fromUser ? fromUser.toLowerCase() : null;
+}

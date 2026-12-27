@@ -8,6 +8,7 @@ import { checkRateLimit, resetRateLimit } from './rate-limiter';
 import { generatePetCertificate } from './certificate-service';
 import { validateOrderTransition, mapOrderStatusToPetStatus } from './state-machine';
 import { validateGovId, type GovIdType } from './gov-id-validation';
+import { resolveOrderCustomerEmail } from './email-utils';
 import { OrderStatus } from '@/types';
 
 export interface SubmitDeliveryInput {
@@ -188,12 +189,7 @@ export async function submitDeliveryCompletion(input: SubmitDeliveryInput) {
   });
 
   // Notify Customer (white-label QR link) and HQ Admins ONLY (never breeder/vendor on delivery)
-  const targetEmail =
-    order.customerEmail ||
-    (order.customerContact?.includes('@') ? order.customerContact : null) ||
-    (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in')
-      ? order.customer.email
-      : null);
+  const targetEmail = resolveOrderCustomerEmail(order);
 
   if (targetEmail) {
     await sendCustomerDeliveryCompletedEmail({
@@ -384,12 +380,7 @@ export async function overwriteDeliveryCompletion(input: OverwriteDeliveryInput)
   }).catch(() => {});
 
   if (res.order.status === 'DELIVERY_COMPLETED') {
-    const targetEmail =
-      order.customerEmail ||
-      (order.customerContact?.includes('@') ? order.customerContact : null) ||
-      (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in')
-        ? order.customer.email
-        : null);
+    const targetEmail = resolveOrderCustomerEmail(order);
     if (targetEmail) {
       await sendCustomerDeliveryCompletedEmail({
         customerEmail: targetEmail,

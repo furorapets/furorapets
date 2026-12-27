@@ -3,6 +3,7 @@ import { logAudit } from './audit';
 import { assertAgentOrderAccess } from './rbac';
 import { notifyAdminAndBreederStage, notifyAdminOrderOverwrite } from './breeder-compliance';
 import { sendCustomerPetReassignedEmail } from './email';
+import { resolveOrderCustomerEmail } from './email-utils';
 
 export interface SubmitInspectionInput {
   orderId: string;
@@ -218,10 +219,7 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
   }
 
   if (input.result === 'FAIL') {
-    const customerEmail =
-      order.customerEmail ||
-      (order.customerContact?.includes('@') ? order.customerContact : null) ||
-      (order.customer?.email && !order.customer.email.endsWith('@customer.furora.in') ? order.customer.email : null);
+    const customerEmail = resolveOrderCustomerEmail(order);
     if (customerEmail) {
       await sendCustomerPetReassignedEmail({
         customerEmail,

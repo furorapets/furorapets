@@ -1287,4 +1287,99 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       }
     }
   });
+
+  it('syncs Admin customer updates across linked orders and ignores synthetic Order.customerEmail during OTP dispatch', async () => {
+    const { PUT: putUserHandler } = await import('../src/app/api/users/[id]/route');
+    const { resolveOrderCustomerEmail } = await import('../src/lib/email-utils');
+    const { sanitizeOrderForRole } = await import('../src/lib/order-sanitizer');
+
+    expect(
+      resolveOrderCustomerEmail({
+        customerEmail: 'legacy.123456@customer.furora.in',
+        customerContact: '9876543210',
+        customer: { email: 'real.buyer@example.com' },
+      })
+    ).toBe('real.buyer@example.com');
+
+    const tempCust = await prisma.user.create({
+      data: {
+        email: `sync-old-${Date.now()}@customer.furora.in`,
+        name: 'Old Sync Name',
+        role: 'CUSTOMER',
+        phone: '9000000001',
+        address: 'Old Street, Chennai',
+      },
+    });
+    const syncOrder = await createOrder({
+      customerId: tempCust.id,
+      customerName: tempCust.name,
+      customerContact: tempCust.phone || '9000000001',
+      deliveryAddress: tempCust.address || 'Old Street, Chennai',
+      categoryId: testOrder.categoryId,
+      breedId: testOrder.breedId,
+      productOrPackage: 'Companion Package',
+    });
+    await prisma.order.update({
+      where: { id: syncOrder.id },
+      data: {
+        agentId: ctx.agent1.id,
+        status: 'READY_FOR_DELIVERY',
+        customerEmail: 'stale.999999@customer.furora.in',
+      },
+    });
+
+    try {
+      const updatedEmail = `real-synced-${Date.now()}@example.com`;
+      const putRes = await putUserHandler(
+        ctx.authRequest(
+          `http://localhost:3000/api/users/${tempCust.id}`,
+          'PUT',
+          {
+            name: 'New Sync Name',
+            email: updatedEmail,
+            phone: '+919000000002',
+            address: 'New Street, Bengaluru',
+          },
+          ctx.admin
+        ),
+        { params: Promise.resolve({ id: tempCust.id }) }
+      );
+      expect(putRes.status).toBe(200);
+      const putBody = await putRes.json();
+      expect(putBody.syncedOrdersCount).toBe(1);
+
+      const dbOrder = await prisma.order.findUnique({ where: { id: syncOrder.id } });
+      expect(dbOrder?.customerName).toBe('New Sync Name');
+      expect(dbOrder?.customerEmail).toBe(updatedEmail);
+      expect(dbOrder?.customerContact).toBe('+919000000002');
+      expect(dbOrder?.deliveryAddress).toBe('New Street, Bengaluru');
+
+      const otpRes = await sendDeliveryOtpHandler(
+        ctx.authRequest(
+          'http://localhost:3000/api/delivery/send-otp',
+          'POST',
+          { orderId: syncOrder.id },
+          ctx.agent1
+        )
+      );
+      expect(otpRes.status).toBe(200);
+      const otpBody = await otpRes.json();
+      expect(otpBody.data.customerEmail).toBe(updatedEmail);
+
+      // Verify VENDOR role never receives customer object or customerEmail
+      const vendorSafe = sanitizeOrderForRole(
+        { ...dbOrder, customer: { id: tempCust.id, email: updatedEmail } },
+        'VENDOR'
+      );
+      expect(vendorSafe.customer).toBeUndefined();
+      expect(vendorSafe.customerEmail).toBeUndefined();
+    } finally {
+      resetRateLimit(`delivery_otp:${syncOrder.id}`);
+      resetRateLimit(`delivery_otp_verify:${syncOrder.id}`);
+      await prisma.auditLog.deleteMany({ where: { orderId: syncOrder.id } }).catch(() => {});
+      await prisma.order.delete({ where: { id: syncOrder.id } }).catch(() => {});
+      await prisma.auditLog.deleteMany({ where: { userId: tempCust.id } }).catch(() => {});
+      await prisma.user.delete({ where: { id: tempCust.id } }).catch(() => {});
+    }
+  });
 });

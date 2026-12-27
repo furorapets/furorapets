@@ -63,6 +63,7 @@ export async function GET(req: NextRequest) {
     const orders = await prisma.order.findMany({
       where,
       include: {
+        customer: { select: { id: true, email: true } },
         category: { select: { id: true, name: true } },
         breed: { select: { id: true, name: true } },
         pet: {

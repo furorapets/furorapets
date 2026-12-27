@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { hashPassword } from '@/lib/password';
 import { sendStaffAccountCreatedEmail } from '@/lib/email';
+import { getRealEmail } from '@/lib/email-utils';
 
 function parseDocs(raw: any) {
   if (!raw) return [];
@@ -208,6 +209,24 @@ export async function PUT(
       }
     }
 
+    // Propagate Admin customer profile overwrites across all linked Orders so Delivery OTP, emails, and portals stay in sync
+    let syncedOrdersCount = 0;
+    if (existing.role === 'CUSTOMER') {
+      const orderSyncData: Record<string, any> = {};
+      if (name && name.trim()) orderSyncData.customerName = updated.name;
+      if (email !== undefined) orderSyncData.customerEmail = getRealEmail(updated.email);
+      if (phone !== undefined && phone && phone.trim()) orderSyncData.customerContact = phone.trim();
+      if (address !== undefined && address && address.trim()) orderSyncData.deliveryAddress = address.trim();
+
+      if (Object.keys(orderSyncData).length > 0) {
+        const syncRes = await prisma.order.updateMany({
+          where: { customerId: updated.id },
+          data: orderSyncData,
+        });
+        syncedOrdersCount = syncRes.count;
+      }
+    }
+
     // Record audit log
     await prisma.auditLog.create({
       data: {
@@ -219,6 +238,7 @@ export async function PUT(
           email: updated.email,
           passwordChanged: Boolean(cleanPassword),
           twoFactorEnabled: updated.twoFactorEnabled,
+          ...(existing.role === 'CUSTOMER' ? { syncedOrdersCount } : {}),
         }),
       },
     });
@@ -247,6 +267,7 @@ export async function PUT(
     return NextResponse.json({
       success: true,
       emailSent,
+      syncedOrdersCount,
       data: {
         ...safeUpdated,
         hasPassword: Boolean(updated.password),
@@ -257,6 +278,8 @@ export async function PUT(
         ? emailSent
           ? `Password updated, encrypted, and emailed to ${updated.email}.`
           : 'Staff password encrypted & reset by Admin.'
+        : syncedOrdersCount > 0
+        ? `Customer updated and synced across ${syncedOrdersCount} linked order(s).`
         : 'User updated successfully.',
     });
   } catch (error: any) {
