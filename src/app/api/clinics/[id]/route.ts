@@ -195,6 +195,7 @@ export async function GET(
           'TEST_REPORT',
           'VET_MEDICAL_CERTIFICATE',
           'VET_VIRAL_TEST_REPORT',
+          'VET_EXTRA_DOCUMENT',
         ].includes(d.type)
       );
 

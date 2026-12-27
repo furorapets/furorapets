@@ -260,7 +260,10 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
           proofDocs: [
             'https://r2.example.com/med-cert-stage.pdf',
             'https://r2.example.com/antigen-stage.jpg',
+            'https://r2.example.com/blood-panel.pdf',
+            'https://r2.example.com/prescription.jpg',
           ],
+          syncExtraMedicalDocs: true,
           documents: [
             {
               type: 'VET_MEDICAL_CERTIFICATE',
@@ -272,7 +275,19 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
               type: 'VET_VIRAL_TEST_REPORT',
               visibility: 'CUSTOMER_VISIBLE',
               fileUrl: 'https://r2.example.com/antigen-stage.jpg',
-              fileName: 'antigen-stage.jpg',
+              fileName: 'Pickup Photo - Regression Vet Hospital.jpg',
+            },
+            {
+              type: 'VET_EXTRA_DOCUMENT',
+              visibility: 'CUSTOMER_VISIBLE',
+              fileUrl: 'https://r2.example.com/blood-panel.pdf',
+              fileName: 'CBC Blood Report',
+            },
+            {
+              type: 'VET_EXTRA_DOCUMENT',
+              visibility: 'CUSTOMER_VISIBLE',
+              fileUrl: 'https://r2.example.com/prescription.jpg',
+              fileName: 'Vet Prescription',
             },
           ],
         },
@@ -280,6 +295,12 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       )
     );
     expect(medOkRes.status).toBe(200);
+
+    const extraMedDocs = await prisma.document.findMany({
+      where: { orderId: stageOrder.id, type: 'VET_EXTRA_DOCUMENT' },
+      orderBy: { fileName: 'asc' },
+    });
+    expect(extraMedDocs.map((d) => d.fileName)).toEqual(['CBC Blood Report', 'Vet Prescription']);
 
     const medOtherRes = await putMedicalHandler(
       ctx.authRequest(

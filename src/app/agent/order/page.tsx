@@ -32,6 +32,8 @@ import {
   Copy,
   RotateCcw,
   Mail,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import PetSexBadge from '@/components/ui/PetSexBadge';
@@ -716,6 +718,7 @@ function AgentOrderWorkflowContent() {
   const [medicalCertUrl, setMedicalCertUrl] = useState('');
   const [medicalCertName, setMedicalCertName] = useState('');
   const [antigenPhotoUrl, setAntigenPhotoUrl] = useState('');
+  const [extraMedicalDocs, setExtraMedicalDocs] = useState<Array<{ id: string; name: string; url: string }>>([]);
   const [medicalNotes, setMedicalNotes] = useState('');
   const [medicalValidationError, setMedicalValidationError] = useState('');
 
@@ -888,6 +891,15 @@ function AgentOrderWorkflowContent() {
       } else {
         setAntigenPhotoUrl('');
       }
+
+      const extras = activeDocs
+        .filter((d: any) => d.type === 'VET_EXTRA_DOCUMENT' && String(d.fileUrl || '').trim())
+        .map((d: any, idx: number) => ({
+          id: d.id || `extra-${idx}-${Date.now()}`,
+          name: d.fileName || '',
+          url: d.fileUrl,
+        }));
+      setExtraMedicalDocs(extras);
     } else {
       setVaccinationCardUrl('');
       setVaccinationCardName('');
@@ -897,6 +909,7 @@ function AgentOrderWorkflowContent() {
       setPedigreeDocName('');
       setMedicalCertName('');
       setAntigenPhotoUrl('');
+      setExtraMedicalDocs([]);
     }
 
     setDeliveryOtp('');
@@ -1007,7 +1020,7 @@ function AgentOrderWorkflowContent() {
     );
     const missing: string[] = [];
     if (!hasMedCert) missing.push('Official Stamped Vet Fitness Certificate');
-    if (!hasAntigenPhoto) missing.push('Rapid Antigen Test Cassette Photo');
+    if (!hasAntigenPhoto) missing.push('Pickup Photo');
     return missing;
   }, [selectedOrder]);
 
@@ -1281,17 +1294,29 @@ function AgentOrderWorkflowContent() {
       if (!medicalCertUrl.trim() || !antigenPhotoUrl.trim()) {
         const missingLabels: string[] = [];
         if (!medicalCertUrl.trim()) missingLabels.push('Official Stamped Vet Fitness Certificate');
-        if (!antigenPhotoUrl.trim()) missingLabels.push('Rapid Antigen Test Cassette Photo');
+        if (!antigenPhotoUrl.trim()) missingLabels.push('Pickup Photo');
         const msg = `Mandatory upload required before proceeding: ${missingLabels.join(' and ')}.`;
         setMedicalValidationError(msg);
         notifyAction('error', msg);
         return;
       }
     }
+    const unnamedExtraDoc = extraMedicalDocs.find((d) => d.url.trim() && !d.name.trim());
+    if (unnamedExtraDoc) {
+      const msg = 'Please enter a name for every uploaded additional medical document before saving.';
+      setMedicalValidationError(msg);
+      notifyAction('error', msg);
+      return;
+    }
     setSubmitting(true);
     try {
       const failReason = customReason || medicalFailReason || 'Veterinary medical examination failed';
-      const proofDocs = [medicalCertUrl, antigenPhotoUrl].filter(Boolean);
+      const validExtraDocs = extraMedicalDocs.filter((d) => d.url.trim() && d.name.trim());
+      const proofDocs = [
+        medicalCertUrl,
+        antigenPhotoUrl,
+        ...validExtraDocs.map((d) => d.url),
+      ].filter(Boolean);
 
       const isStage3Update = ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(selectedOrder.status);
       const res = await fetch('/api/medical', {
@@ -1313,6 +1338,7 @@ function AgentOrderWorkflowContent() {
           vetDoctorName,
           medicalCertUrl: medicalCertUrl || undefined,
           antigenPhotoUrl: antigenPhotoUrl || undefined,
+          syncExtraMedicalDocs: true,
           documents: [
             ...(medicalCertUrl
               ? [
@@ -1330,12 +1356,18 @@ function AgentOrderWorkflowContent() {
                     type: 'VET_VIRAL_TEST_REPORT',
                     visibility: 'CUSTOMER_VISIBLE',
                     fileUrl: antigenPhotoUrl,
-                    fileName: `Rapid Viral Antigen Screening (Parvo: ${parvoTestResult}, Corona: ${coronaTestResult}, Distemper: ${distemperTestResult}) - ${vetClinicName}.${
+                    fileName: `Pickup Photo - ${vetClinicName}.${
                       antigenPhotoUrl.match(/\.([a-z0-9]+)(?:$|\?)/i)?.[1]?.toLowerCase() || 'jpg'
                     }`,
                   },
                 ]
               : []),
+            ...validExtraDocs.map((d) => ({
+              type: 'VET_EXTRA_DOCUMENT',
+              visibility: 'CUSTOMER_VISIBLE',
+              fileUrl: d.url,
+              fileName: d.name.trim(),
+            })),
           ],
         }),
       });
@@ -2384,7 +2416,7 @@ function AgentOrderWorkflowContent() {
                       Veterinary Medical Center Examination &amp; Clearance
                     </h2>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      Conduct mandatory viral antigen tests (Parvo, Corona, Distemper) and upload stamped Veterinary Fitness Certificate &amp; Antigen Cassette Photo.
+                      Conduct mandatory viral antigen tests (Parvo, Corona, Distemper) and upload stamped Veterinary Fitness Certificate &amp; Pickup Photo.
                     </p>
                   </div>
                   {tripMaxStage >= 2 && (
@@ -2624,7 +2656,7 @@ function AgentOrderWorkflowContent() {
                       }`}
                     >
                       <AgentCameraPhotoUpload
-                        label="Rapid Antigen Test Cassette Photo"
+                        label="Pickup Photo"
                         required
                         value={antigenPhotoUrl}
                         onChange={(url) => {
@@ -2632,10 +2664,127 @@ function AgentOrderWorkflowContent() {
                           if (url && medicalValidationError) setMedicalValidationError('');
                         }}
                         folder="orders/medical"
-                        description="Diagnostic test cassette showing negative result bands (CPV/CDV/CCV)"
+                        description="Photo of the pet at the veterinary clinic checkup / pickup"
                         badge="Camera / Photo"
                       />
                     </div>
+                  </div>
+
+                  {/* Additional Named Medical Documents (Unlimited Optional Uploads) */}
+                  <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50/60 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                          Additional Medical Documents (Optional)
+                        </span>
+                        <span className="text-[10px] text-slate-500">
+                          Upload extra lab reports, prescriptions, test kit photos, or X-rays with custom names.
+                        </span>
+                      </div>
+                      {selectedOrder.status !== 'DELIVERY_COMPLETED' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExtraMedicalDocs((prev) => [
+                              ...prev,
+                              { id: `extra-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: '', url: '' },
+                            ])
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Document</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {extraMedicalDocs.length === 0 ? (
+                      <p className="text-[11px] text-slate-400">
+                        No extra medical documents added yet. Click &ldquo;Add Document&rdquo; to attach more files with a name.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {extraMedicalDocs.map((docRow, index) => (
+                          <div
+                            key={docRow.id}
+                            className="p-3 rounded-md border border-slate-200 bg-white space-y-2.5"
+                          >
+                            <div className="flex items-end gap-2">
+                              <div className="flex-1 min-w-0">
+                                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                  Document Name #{index + 1} {docRow.url ? '*' : ''}
+                                </label>
+                                <input
+                                  type="text"
+                                  value={docRow.name}
+                                  readOnly={selectedOrder.status === 'DELIVERY_COMPLETED'}
+                                  onChange={(e) => {
+                                    const nextName = e.target.value;
+                                    setExtraMedicalDocs((prev) =>
+                                      prev.map((item) =>
+                                        item.id === docRow.id ? { ...item, name: nextName } : item
+                                      )
+                                    );
+                                    if (medicalValidationError) setMedicalValidationError('');
+                                  }}
+                                  placeholder="e.g. Blood Report, Parvo Test Photo, Vet Prescription"
+                                  className="w-full border border-slate-200 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900 bg-white"
+                                />
+                              </div>
+                              {selectedOrder.status !== 'DELIVERY_COMPLETED' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExtraMedicalDocs((prev) => prev.filter((item) => item.id !== docRow.id))
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold shrink-0 cursor-pointer"
+                                  title="Remove document"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span className="hidden sm:inline">Remove</span>
+                                </button>
+                              )}
+                            </div>
+
+                            {selectedOrder.status === 'DELIVERY_COMPLETED' ? (
+                              docRow.url ? (
+                                <a
+                                  href={docRow.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:underline"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>View {docRow.name || 'Document'}</span>
+                                </a>
+                              ) : null
+                            ) : (
+                              <AgentDocumentUpload
+                                label={docRow.name.trim() || `Extra Document #${index + 1}`}
+                                value={docRow.url}
+                                fileName={docRow.name.trim() || undefined}
+                                onChange={(url, uploadedName) => {
+                                  setExtraMedicalDocs((prev) =>
+                                    prev.map((item) =>
+                                      item.id === docRow.id
+                                        ? {
+                                            ...item,
+                                            url,
+                                            name: item.name.trim() ? item.name : uploadedName || '',
+                                          }
+                                        : item
+                                    )
+                                  );
+                                  if (medicalValidationError) setMedicalValidationError('');
+                                }}
+                                folder="orders/medical"
+                                description="PDF, JPG, PNG, or WebP up to 25MB"
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {medicalValidationError && (

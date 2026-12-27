@@ -30,6 +30,7 @@ export interface SubmitMedicalInput {
   distemperTestResult?: string | null;
   coronaTestResult?: string | null;
   medicalNotes?: string | null;
+  syncExtraMedicalDocs?: boolean;
   documents?: Array<{
     type: string;
     visibility: string;
@@ -91,18 +92,23 @@ export async function submitMedicalExamination(input: SubmitMedicalInput) {
     });
 
     // 2. Attach any uploaded documents with their visibility tags (deleting prior versions to prevent duplicates)
+    const typesToDelete = Array.from(
+      new Set([
+        ...((input.documents || []).map((d) => d.type).filter(Boolean)),
+        ...(input.syncExtraMedicalDocs ? ['VET_EXTRA_DOCUMENT'] : []),
+      ])
+    );
+    if (typesToDelete.length > 0) {
+      await tx.document.deleteMany({
+        where: {
+          orderId: order.id,
+          type: { in: typesToDelete },
+        },
+      });
+    }
     if (input.documents && input.documents.length > 0) {
-      const medDocTypes = input.documents.map((d) => d.type).filter(Boolean);
-      if (medDocTypes.length > 0) {
-        await tx.document.deleteMany({
-          where: {
-            orderId: order.id,
-            type: { in: medDocTypes },
-          },
-        });
-      }
-
       for (const doc of input.documents) {
+        if (!doc.fileUrl) continue;
         await tx.document.create({
           data: {
             orderId: order.id,
@@ -357,6 +363,7 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
                 'KENNEL_PEDIGREE_CERTIFICATE',
                 'VET_MEDICAL_CERTIFICATE',
                 'VET_VIRAL_TEST_REPORT',
+                'VET_EXTRA_DOCUMENT',
                 'DELIVERY_HANDOVER_PHOTO',
                 'DELIVERY_SIGNED_REPORT',
               ],
@@ -502,6 +509,7 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
               'KENNEL_PEDIGREE_CERTIFICATE',
               'VET_MEDICAL_CERTIFICATE',
               'VET_VIRAL_TEST_REPORT',
+              'VET_EXTRA_DOCUMENT',
               'DELIVERY_HANDOVER_PHOTO',
               'DELIVERY_SIGNED_REPORT',
             ],
@@ -641,6 +649,7 @@ export async function resolveMedicalFailure(input: ResolveMedicalFailureInput) {
               'KENNEL_PEDIGREE_CERTIFICATE',
               'VET_MEDICAL_CERTIFICATE',
               'VET_VIRAL_TEST_REPORT',
+              'VET_EXTRA_DOCUMENT',
               'DELIVERY_HANDOVER_PHOTO',
               'DELIVERY_SIGNED_REPORT',
             ],
@@ -745,6 +754,7 @@ export interface OverwriteMedicalInput {
   distemperTestResult?: string | null;
   coronaTestResult?: string | null;
   medicalNotes?: string | null;
+  syncExtraMedicalDocs?: boolean;
   documents?: Array<{
     type: string;
     visibility: string;
@@ -818,13 +828,18 @@ export async function overwriteMedicalExamination(input: OverwriteMedicalInput) 
     }
 
     // Replace/attach any structured medical documents
+    const overwriteDocTypes = Array.from(
+      new Set([
+        ...((input.documents || []).map((d) => d.type).filter(Boolean)),
+        ...(input.syncExtraMedicalDocs ? ['VET_EXTRA_DOCUMENT'] : []),
+      ])
+    );
+    if (overwriteDocTypes.length > 0 && order.petId) {
+      await tx.document.deleteMany({
+        where: { orderId: order.id, type: { in: overwriteDocTypes } },
+      });
+    }
     if (input.documents && input.documents.length > 0 && order.petId) {
-      const medDocTypes = input.documents.map((d) => d.type).filter(Boolean);
-      if (medDocTypes.length > 0) {
-        await tx.document.deleteMany({
-          where: { orderId: order.id, type: { in: medDocTypes } },
-        });
-      }
       for (const doc of input.documents) {
         if (!doc.fileUrl) continue;
         await tx.document.create({

@@ -31,13 +31,13 @@ function validateMandatoryMedicalDocs(params: {
     : proofs.length >= 2;
 
   if (!hasCert && !hasAntigen) {
-    return 'Both the stamped Veterinary Fitness Certificate and the Rapid Antigen Test Cassette Photo are mandatory before issuing Medical Clearance.';
+    return 'Both the stamped Veterinary Fitness Certificate and the Pickup Photo are mandatory before issuing Medical Clearance.';
   }
   if (!hasCert) {
     return 'Official Stamped Vet Fitness Certificate upload is mandatory before issuing Medical Clearance.';
   }
   if (!hasAntigen) {
-    return 'Rapid Antigen Test Cassette Photo upload is mandatory before issuing Medical Clearance.';
+    return 'Pickup Photo upload is mandatory before issuing Medical Clearance.';
   }
   return null;
 }
@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
       coronaTestResult,
       medicalNotes,
       notes,
+      syncExtraMedicalDocs,
     } = body;
 
     if (!orderId || !result) {
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
       reason,
       proofDocs,
       documents,
+      syncExtraMedicalDocs: Boolean(syncExtraMedicalDocs),
       vetClinicName,
       vetDoctorName,
       parvoTestResult,
@@ -133,6 +135,7 @@ export async function PUT(req: NextRequest) {
       coronaTestResult,
       medicalNotes,
       notes,
+      syncExtraMedicalDocs,
     } = body;
 
     if (!orderId || !result) {
@@ -180,6 +183,7 @@ export async function PUT(req: NextRequest) {
       reason,
       proofDocs,
       documents,
+      syncExtraMedicalDocs: Boolean(syncExtraMedicalDocs),
       vetClinicName,
       vetDoctorName,
       clinicId,
