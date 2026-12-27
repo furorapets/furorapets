@@ -1,5 +1,6 @@
 import { generateQrAccessToken } from './qr-auth';
 import { VENDOR_ALLOWED_AUDIT_ACTIONS } from './state-machine';
+import { getRealEmail } from './email-utils';
 
 export interface SanitizeOrderOptions {
   includeQrToken?: boolean;
@@ -70,6 +71,10 @@ export function sanitizeOrderForRole(
 
   const baseOrder: any = {
     ...restBase,
+    customerEmail: getRealEmail(restBase.customerEmail),
+    ...(restBase.customer
+      ? { customer: { ...restBase.customer, email: getRealEmail(restBase.customer.email) } }
+      : {}),
     hasActiveDeliveryOtp,
     vendor:
       role === 'ADMIN'

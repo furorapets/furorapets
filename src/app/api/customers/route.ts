@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { getRealEmail } from '@/lib/email-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -330,7 +331,7 @@ export async function GET(req: NextRequest) {
             profile: {
               id: `derived_${rawOrd.orderId}`,
               name: rawOrd.customerName,
-              email: rawOrd.customerEmail || (rawOrd.customerContact?.includes('@') ? rawOrd.customerContact : `${rawOrd.orderId.toLowerCase()}@customer.furora.in`),
+              email: getRealEmail(rawOrd.customerEmail) || getRealEmail(rawOrd.customerContact) || '',
               phone: rawOrd.customerContact,
               address: rawOrd.deliveryAddress,
               role: 'CUSTOMER',
@@ -345,25 +346,30 @@ export async function GET(req: NextRequest) {
 
     const buildCustomerRow = (userObj: any, custOrders: any[]) => {
       const { password: _pw, tempPassword: _tpw, ...safeUser } = userObj;
-      const totalSpend = custOrders.reduce(
+      safeUser.email = getRealEmail(safeUser.email) || '';
+      const cleanedOrders = custOrders.map((o) => ({
+        ...o,
+        customerEmail: getRealEmail(o.customerEmail),
+      }));
+      const totalSpend = cleanedOrders.reduce(
         (sum, o) => sum + (o.paymentStatus !== 'REFUNDED' ? Number(o.advancePaid || 0) : 0),
         0
       );
-      const activeOrders = custOrders.filter(
+      const activeOrders = cleanedOrders.filter(
         (o) => !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED'].includes(o.status)
       );
-      const failedOrders = custOrders.filter((o) =>
+      const failedOrders = cleanedOrders.filter((o) =>
         ['MEDICAL_FAILED', 'INSPECTION_FAILED'].includes(o.status)
       );
       return {
         ...safeUser,
-        customerOrders: custOrders,
-        _count: { customerOrders: custOrders.length },
+        customerOrders: cleanedOrders,
+        _count: { customerOrders: cleanedOrders.length },
         summary: {
-          totalOrders: custOrders.length,
+          totalOrders: cleanedOrders.length,
           activeOrdersCount: activeOrders.length,
-          deliveredOrdersCount: custOrders.filter((o) => o.status === 'DELIVERY_COMPLETED').length,
-          refundedOrdersCount: custOrders.filter((o) => o.status === 'CANCELLED_REFUNDED' || o.paymentStatus === 'REFUNDED').length,
+          deliveredOrdersCount: cleanedOrders.filter((o) => o.status === 'DELIVERY_COMPLETED').length,
+          refundedOrdersCount: cleanedOrders.filter((o) => o.status === 'CANCELLED_REFUNDED' || o.paymentStatus === 'REFUNDED').length,
           failedOrdersCount: failedOrders.length,
           isActiveBuyer: activeOrders.length > 0,
           totalSpend,

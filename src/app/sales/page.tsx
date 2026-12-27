@@ -90,6 +90,7 @@ function SalesCatalogContent() {
   const [bookingPet, setBookingPet] = useState<any | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [customerContact, setCustomerContact] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [paymentMode, setPaymentMode] = useState('ADVANCE_COD');
   const [totalAmount, setTotalAmount] = useState('');
@@ -121,7 +122,9 @@ function SalesCatalogContent() {
         petId: bookingPet.id,
         customerName: customerName.trim(),
         customerContact: customerContact.trim(),
+        ...(customerEmail.trim() ? { customerEmail: customerEmail.trim().toLowerCase() } : {}),
         deliveryAddress: deliveryAddress.trim(),
+        preferredGender: bookingPet.sex || undefined,
         productOrPackage: packageTitle,
         paymentStatus: 'PAID',
         paymentMode,
@@ -147,6 +150,7 @@ function SalesCatalogContent() {
       const targetBookedId = bookingPet.id;
       const targetBookedCode = bookingPet.petId;
       setBookingPet(null);
+      setCustomerEmail('');
       setTotalAmount('');
       setAdvancePaid('15000');
       setPaymentMode('ADVANCE_COD');
@@ -1162,6 +1166,20 @@ function SalesCatalogContent() {
                     required
                   />
                 </div>
+              </div>
+
+              {/* Customer Email (Optional) */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Customer Email (Optional)
+                </label>
+                <input
+                  type="email"
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  placeholder="customer@example.com (leave blank if none)"
+                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white font-medium text-slate-800 focus:outline-none focus:border-slate-900"
+                />
               </div>
 
               {/* Delivery Address */}

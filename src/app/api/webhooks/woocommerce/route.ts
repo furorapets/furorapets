@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { createOrder } from '@/lib/order-service';
 import { logAudit } from '@/lib/audit';
+import { getRealEmail } from '@/lib/email-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -276,7 +277,7 @@ export async function POST(req: NextRequest) {
       createdById: null,
       createdByName: 'WooCommerce Web Store',
       createdByRole: 'WOOCOMMERCE',
-      customerEmail: customerEmail || customer.email,
+      customerEmail: getRealEmail(customerEmail) || getRealEmail(customer.email) || null,
     });
 
     await logAudit({

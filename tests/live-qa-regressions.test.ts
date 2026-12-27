@@ -1097,4 +1097,54 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       await prisma.pet.deleteMany({ where: { id: { in: [malePet1.id, malePet2.id, femalePet.id] } } }).catch(() => {});
     }
   });
+
+  it('never writes or returns random/synthetic @customer.furora.in emails when order email is left blank', async () => {
+    const { POST: postOrderHandler } = await import('../src/app/api/orders/route');
+    const { GET: getCustomersHandler } = await import('../src/app/api/customers/route');
+    const { isSyntheticPlaceholderEmail } = await import('../src/lib/email-utils');
+
+    const res = await postOrderHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/orders',
+        'POST',
+        {
+          categoryId: testOrder.categoryId,
+          breedId: testOrder.breedId,
+          customerName: 'Blank Email Buyer',
+          customerContact: '9876001122',
+          deliveryAddress: 'No Email Test St',
+          customerEmail: '',
+        },
+        ctx.sales
+      )
+    );
+    expect(res.status).toBe(201);
+    const created = (await res.json()).data;
+
+    try {
+      expect(created.customerEmail).toBeNull();
+      const dbOrder = await prisma.order.findUnique({ where: { id: created.id } });
+      expect(dbOrder?.customerEmail).toBeNull();
+
+      const custRes = await getCustomersHandler(
+        ctx.authRequest('http://localhost:3000/api/customers', 'GET', undefined, ctx.admin)
+      );
+      expect(custRes.status).toBe(200);
+      const custList = (await custRes.json()).data || [];
+      for (const c of custList) {
+        expect(isSyntheticPlaceholderEmail(c.email)).toBe(false);
+        for (const o of c.customerOrders || []) {
+          expect(isSyntheticPlaceholderEmail(o.customerEmail)).toBe(false);
+        }
+      }
+    } finally {
+      await prisma.auditLog.deleteMany({ where: { orderId: created.id } }).catch(() => {});
+      await prisma.order.delete({ where: { id: created.id } }).catch(() => {});
+      const tempCust = await prisma.user.findUnique({ where: { id: created.customerId } });
+      if (tempCust && tempCust.email.endsWith('@customer.furora.in')) {
+        await prisma.auditLog.deleteMany({ where: { userId: tempCust.id } }).catch(() => {});
+        await prisma.user.delete({ where: { id: tempCust.id } }).catch(() => {});
+      }
+    }
+  });
 });

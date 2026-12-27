@@ -3,6 +3,7 @@ import { generateOrderId } from './id-generator';
 import { logAudit } from './audit';
 import { OrderStatus, PaymentStatus, PetStatus } from '@/types';
 import { validateOrderTransition, validatePetTransition } from './state-machine';
+import { getRealEmail, isSyntheticPlaceholderEmail } from './email-utils';
 
 export class OrderPetLinkImmutableError extends Error {
   constructor(orderId: string, currentPetId: string) {
@@ -26,8 +27,8 @@ export interface ResolveCustomerInput {
 export async function resolveOrCreateCustomerAccount(input: ResolveCustomerInput) {
   const cleanName = (input.customerName || 'Customer').trim() || 'Customer';
   const cleanContact = (input.customerContact || '').trim();
-  const explicitEmail = input.customerEmail?.trim().toLowerCase() || '';
-  const contactEmail = cleanContact.includes('@') ? cleanContact.toLowerCase() : '';
+  const explicitEmail = getRealEmail(input.customerEmail)?.toLowerCase() || '';
+  const contactEmail = cleanContact.includes('@') ? getRealEmail(cleanContact)?.toLowerCase() || '' : '';
   const targetEmail = explicitEmail || contactEmail;
 
   // 1. Verify explicit customerId ONLY if that user actually has role === 'CUSTOMER'
@@ -37,9 +38,16 @@ export async function resolveOrCreateCustomerAccount(input: ResolveCustomerInput
       select: { id: true, email: true, role: true },
     });
     if (candidate && candidate.role === 'CUSTOMER') {
+      const realCandidateEmail = getRealEmail(candidate.email);
+      if (targetEmail && isSyntheticPlaceholderEmail(candidate.email)) {
+        const taken = await prisma.user.findUnique({ where: { email: targetEmail }, select: { id: true } });
+        if (!taken) {
+          await prisma.user.update({ where: { id: candidate.id }, data: { email: targetEmail } });
+        }
+      }
       return {
         customerId: candidate.id,
-        customerEmail: targetEmail || candidate.email,
+        customerEmail: targetEmail || realCandidateEmail || null,
       };
     }
   }
@@ -51,7 +59,7 @@ export async function resolveOrCreateCustomerAccount(input: ResolveCustomerInput
       select: { id: true, email: true },
     });
     if (byEmail) {
-      return { customerId: byEmail.id, customerEmail: byEmail.email };
+      return { customerId: byEmail.id, customerEmail: getRealEmail(byEmail.email) || targetEmail };
     }
   }
 
@@ -61,29 +69,34 @@ export async function resolveOrCreateCustomerAccount(input: ResolveCustomerInput
       select: { id: true, email: true },
     });
     if (byPhone) {
+      if (targetEmail && isSyntheticPlaceholderEmail(byPhone.email)) {
+        const taken = await prisma.user.findUnique({ where: { email: targetEmail }, select: { id: true } });
+        if (!taken) {
+          await prisma.user.update({ where: { id: byPhone.id }, data: { email: targetEmail } });
+        }
+      }
       return {
         customerId: byPhone.id,
-        customerEmail: targetEmail || byPhone.email,
+        customerEmail: targetEmail || getRealEmail(byPhone.email) || null,
       };
     }
   }
 
   // 3. Create new dedicated CUSTOMER user record
   const customId = `usr_cust_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
-  const digits = cleanContact.replace(/[^0-9]/g, '');
-  const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'client';
 
-  // Ensure email uniqueness even if an internal staff email shares the contact address
-  let finalEmail = targetEmail || `${slug}.${digits.slice(-6) || customId.slice(-5)}@customer.furora.in`;
+  // SQLite requires User.email NOT NULL UNIQUE; when no email is entered, store an internal
+  // hidden DB key on User.email ONLY — NEVER on Order.customerEmail and NEVER exposed in APIs/UI.
+  let finalEmail = targetEmail || `no-email.${customId}@customer.furora.in`;
   const existingEmailOwner = await prisma.user.findUnique({
     where: { email: finalEmail },
     select: { id: true, role: true },
   });
   if (existingEmailOwner) {
     if (existingEmailOwner.role === 'CUSTOMER') {
-      return { customerId: existingEmailOwner.id, customerEmail: finalEmail };
+      return { customerId: existingEmailOwner.id, customerEmail: getRealEmail(finalEmail) };
     }
-    finalEmail = `${slug}.${digits.slice(-6) || customId.slice(-5)}@customer.furora.in`;
+    finalEmail = `no-email.${customId}@customer.furora.in`;
   }
 
   const createdCustomer = await prisma.user.create({
@@ -100,7 +113,8 @@ export async function resolveOrCreateCustomerAccount(input: ResolveCustomerInput
 
   return {
     customerId: createdCustomer.id,
-    customerEmail: targetEmail || createdCustomer.email,
+    // Strictly null when no email was provided — never copy a placeholder onto Order.customerEmail
+    customerEmail: targetEmail || null,
   };
 }
 

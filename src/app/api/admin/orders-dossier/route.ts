@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { assertRole, rbacErrorResponse } from '@/lib/rbac';
+import { getRealEmail } from '@/lib/email-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -254,8 +255,16 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
+    const sanitizedOrders = orders.map((o: any) => ({
+      ...o,
+      customerEmail: getRealEmail(o.customerEmail),
+      customer: o.customer
+        ? { ...o.customer, email: getRealEmail(o.customer.email) }
+        : null,
+    }));
+
     return NextResponse.json(
-      { success: true, data: orders },
+      { success: true, data: sanitizedOrders },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {

@@ -694,12 +694,12 @@ export default function OrderDossierFullDetails({
               <span className="text-slate-500 font-semibold">Phone:</span>
               <span className="font-mono text-slate-800">{order.customerContact}</span>
             </div>
-            {(order.customerEmail || order.customer?.email) && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Email:</span>
-                <span className="text-slate-800 break-all text-right">{order.customerEmail || order.customer?.email}</span>
-              </div>
-            )}
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500 font-semibold">Email:</span>
+              <span className="text-slate-800 break-all text-right">
+                {order.customerEmail || order.customer?.email || <span className="text-slate-400 italic">Not provided</span>}
+              </span>
+            </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500 font-semibold">Address:</span>
               <span className="text-right text-slate-800 max-w-[230px]">{order.deliveryAddress}</span>

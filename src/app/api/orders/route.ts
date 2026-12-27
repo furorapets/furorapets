@@ -6,6 +6,7 @@ import { createOrder, linkPetToOrder, resolveOrCreateCustomerAccount } from '@/l
 import { sendCustomerOrderConfirmationEmail } from '@/lib/email';
 import { assertBreederAssignable, notifyOrderAssignedDual, notifyAgentDispatchChange } from '@/lib/breeder-compliance';
 import { sanitizeOrderForRole } from '@/lib/order-sanitizer';
+import { getRealEmail } from '@/lib/email-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -406,17 +407,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Send customer order confirmation email with live tracking link (skip synthetic internal domains)
-    const rawTargetEmail =
-      customerEmail?.trim() ||
-      (customerContact && customerContact.includes('@') ? customerContact.trim() : null) ||
-      completedOrder?.customer?.email ||
+    // Send customer order confirmation email with live tracking link (skip when blank or internal placeholder)
+    const targetCustomerEmail =
+      getRealEmail(customerEmail) ||
+      (customerContact && customerContact.includes('@') ? getRealEmail(customerContact) : null) ||
+      getRealEmail(completedOrder?.customer?.email) ||
       null;
-    const isSyntheticEmail =
-      !rawTargetEmail ||
-      rawTargetEmail.endsWith('@customer.furora.in') ||
-      (rawTargetEmail.startsWith('customer_wc_') && rawTargetEmail.endsWith('@furora.in'));
-    const targetCustomerEmail = isSyntheticEmail ? null : rawTargetEmail;
 
     if (targetCustomerEmail && targetCustomerEmail.includes('@')) {
       try {
@@ -463,7 +459,7 @@ export async function POST(req: NextRequest) {
     const sanitizedCreated = sanitizeOrderForRole(
       {
         ...(completedOrder || finalOrder),
-        customerEmail: targetCustomerEmail || completedOrder?.customer?.email || null,
+        customerEmail: targetCustomerEmail || null,
       },
       user?.role || 'CUSTOMER',
       { includeQrToken: true }
