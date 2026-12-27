@@ -112,12 +112,15 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ error: 'Customer unauthorized to view other orders' }, { status: 403 });
     }
 
-    return NextResponse.json({
-      success: true,
-      data: sanitizeOrderForRole(order, user.role, {
-        includeQrToken: user.role === 'ADMIN' || user.role === 'CUSTOMER' || user.role === 'SALES' || user.role === 'DELIVERY_AGENT',
-      }),
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: sanitizeOrderForRole(order, user.role, {
+          includeQrToken: user.role === 'ADMIN' || user.role === 'CUSTOMER' || user.role === 'SALES' || user.role === 'DELIVERY_AGENT',
+        }),
+      },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   } catch (error) {
     return rbacErrorResponse(error);
   }

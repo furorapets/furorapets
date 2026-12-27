@@ -56,6 +56,88 @@ const INSPECTION_POINTS = [
   'Transport carrier sanitized, ventilated, and lined with clean pad',
 ];
 
+function getChecklistDraftKey(orderId?: string | null, petId?: string | null) {
+  if (!orderId) return '';
+  return `furora_stage2_checklist:${orderId}:${petId || 'none'}`;
+}
+
+function parseChecklistArray(raw: unknown): number[] {
+  let list: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  const nums = list
+    .map((item) => Number(item))
+    .filter((n) => Number.isInteger(n) && n >= 0 && n < INSPECTION_POINTS.length);
+  return Array.from(new Set(nums)).sort((a, b) => a - b);
+}
+
+function indicesToChecklistMap(indices: number[]): Record<number, boolean> {
+  const map: Record<number, boolean> = {};
+  INSPECTION_POINTS.forEach((_, idx) => {
+    map[idx] = false;
+  });
+  indices.forEach((idx) => {
+    if (Number.isInteger(idx) && idx >= 0 && idx < INSPECTION_POINTS.length) {
+      map[idx] = true;
+    }
+  });
+  return map;
+}
+
+function checklistMapToIndices(map: Record<number, boolean>): number[] {
+  return Object.entries(map)
+    .filter(([, checked]) => Boolean(checked))
+    .map(([idx]) => Number(idx))
+    .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < INSPECTION_POINTS.length)
+    .sort((a, b) => a - b);
+}
+
+function readChecklistDraft(
+  orderId?: string | null,
+  petId?: string | null
+): { indices: number[]; updatedAt: number } | null {
+  if (typeof window === 'undefined' || !orderId) return null;
+  try {
+    const raw = window.localStorage.getItem(getChecklistDraftKey(orderId, petId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      indices: parseChecklistArray(parsed.indices),
+      updatedAt: Number(parsed.updatedAt) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeChecklistDraft(orderId: string | undefined | null, petId: string | undefined | null, indices: number[]) {
+  if (typeof window === 'undefined' || !orderId) return;
+  try {
+    window.localStorage.setItem(
+      getChecklistDraftKey(orderId, petId),
+      JSON.stringify({ indices, updatedAt: Date.now() })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearChecklistDraft(orderId?: string | null, petId?: string | null) {
+  if (typeof window === 'undefined' || !orderId) return;
+  try {
+    window.localStorage.removeItem(getChecklistDraftKey(orderId, petId));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 interface AgentCameraPhotoUploadProps {
   label: string;
   required?: boolean;
@@ -685,7 +767,7 @@ function AgentOrderWorkflowContent() {
   const loadData = async (silent = false, options?: { preserveStageTab?: boolean }) => {
     if (!silent) setLoading(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await fetch('/api/orders', { cache: 'no-store' });
       const data = await res.json();
 
       if (data.success && Array.isArray(data.data)) {
@@ -862,44 +944,22 @@ function AgentOrderWorkflowContent() {
       if (inspPhotos.length > 0 && !order?.petPhotoAtPickup) {
         setPickupPhotoUrl(inspPhotos[0]);
       }
-      // Restore saved 10-point physical inspection checklist & microchip verification flag
-      const restoredChecklist: Record<number, boolean> = {};
-      INSPECTION_POINTS.forEach((_, idx) => {
-        restoredChecklist[idx] = false;
-      });
-      if (typeof latestInsp.checklist === 'string') {
-        try {
-          const parsedChecklist = JSON.parse(latestInsp.checklist);
-          if (Array.isArray(parsedChecklist)) {
-            parsedChecklist.forEach((item: any) => {
-              const num = Number(item);
-              if (Number.isInteger(num) && num >= 0 && num < INSPECTION_POINTS.length) {
-                restoredChecklist[num] = true;
-              }
-            });
-          }
-        } catch {
-          // ignore malformed checklist JSON
-        }
-      } else if (Array.isArray(latestInsp.checklist)) {
-        latestInsp.checklist.forEach((item: any) => {
-          const num = Number(item);
-          if (Number.isInteger(num) && num >= 0 && num < INSPECTION_POINTS.length) {
-            restoredChecklist[num] = true;
-          }
-        });
-      }
-      setChecklist(restoredChecklist);
+      // Restore saved 10-point physical inspection checklist (preferring any newer local draft so ticks never vanish on step switch/reload)
+      const dbIndices = parseChecklistArray(latestInsp.checklist);
+      const localDraft = readChecklistDraft(order?.id, order?.petId);
+      const inspTimestamp = latestInsp.timestamp ? new Date(latestInsp.timestamp).getTime() : 0;
+      const effectiveIndices =
+        localDraft && (localDraft.updatedAt > inspTimestamp || (dbIndices.length === 0 && localDraft.indices.length > 0))
+          ? localDraft.indices
+          : dbIndices;
+      setChecklist(indicesToChecklistMap(effectiveIndices));
       setMicrochipVerified(Boolean(latestInsp.microchipVerified || order?.pet?.microchipNumber));
     } else {
       setPhysicalCondition('');
       setPickupNotes('');
       setPickupFailureReason('');
-      const allUnchecked: Record<number, boolean> = {};
-      INSPECTION_POINTS.forEach((_, idx) => {
-        allUnchecked[idx] = false;
-      });
-      setChecklist(allUnchecked);
+      const localDraft = readChecklistDraft(order?.id, order?.petId);
+      setChecklist(indicesToChecklistMap(localDraft ? localDraft.indices : []));
     }
 
     if (order?.deliveryRecord) {
@@ -951,17 +1011,23 @@ function AgentOrderWorkflowContent() {
     return missing;
   }, [selectedOrder]);
 
-  // Checklist Helpers
+  // Checklist Helpers (persist draft locally immediately so ticked boxes never reset when moving across steps or reloading)
   const handleCheckAllPoints = () => {
-    const allChecked: Record<number, boolean> = {};
-    INSPECTION_POINTS.forEach((_, idx) => {
-      allChecked[idx] = true;
-    });
-    setChecklist(allChecked);
+    const allIndices = INSPECTION_POINTS.map((_, idx) => idx);
+    setChecklist(indicesToChecklistMap(allIndices));
+    if (selectedOrder) {
+      writeChecklistDraft(selectedOrder.id, selectedOrder.petId, allIndices);
+    }
   };
 
   const handleToggleChecklist = (idx: number) => {
-    setChecklist((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    setChecklist((prev) => {
+      const next = { ...prev, [idx]: !prev[idx] };
+      if (selectedOrder) {
+        writeChecklistDraft(selectedOrder.id, selectedOrder.petId, checklistMapToIndices(next));
+      }
+      return next;
+    });
   };
 
   // Stage 1 Action A: Accept Delivery Assignment (Keeps order in Stage 1 en route)
@@ -1135,11 +1201,7 @@ function AgentOrderWorkflowContent() {
         });
       }
 
-      const checkedIndices = Object.entries(checklist)
-        .filter(([, checked]) => Boolean(checked))
-        .map(([idx]) => Number(idx))
-        .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < INSPECTION_POINTS.length)
-        .sort((a, b) => a - b);
+      const checkedIndices = checklistMapToIndices(checklist);
 
       const isStage2Update = ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(
         selectedOrder.status
@@ -1163,6 +1225,20 @@ function AgentOrderWorkflowContent() {
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to submit inspection');
+
+      clearChecklistDraft(selectedOrder.id, selectedOrder.petId);
+      setChecklist(indicesToChecklistMap(checkedIndices));
+      if (data?.data) {
+        setSelectedOrder((prev: any) => {
+          if (!prev) return prev;
+          const prevInsps = Array.isArray(prev.inspections) ? prev.inspections : [];
+          const nextInsps =
+            prevInsps.length > 0 && prevInsps[0]?.id === data.data.id
+              ? [data.data, ...prevInsps.slice(1)]
+              : [data.data, ...prevInsps];
+          return { ...prev, inspections: nextInsps };
+        });
+      }
 
       notifyAction(
         'success',
@@ -2073,9 +2149,35 @@ function AgentOrderWorkflowContent() {
 
                 {/* 10-Point Interactive Health Screen */}
                 <div className="space-y-2">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    10-Point Physical Health Screening Checklist
-                  </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      10-Point Physical Health Screening Checklist
+                    </span>
+                    {(() => {
+                      const tickedIndices = checklistMapToIndices(checklist);
+                      const tickedCount = tickedIndices.length;
+                      const latestPetInsp = Array.isArray(selectedOrder?.inspections)
+                        ? selectedOrder.inspections.find(
+                            (i: any) => !selectedOrder?.petId || !i.petId || i.petId === selectedOrder.petId
+                          )
+                        : null;
+                      const savedIndices = latestPetInsp ? parseChecklistArray(latestPetInsp.checklist) : [];
+                      const isUnsaved = Boolean(latestPetInsp) && tickedIndices.join(',') !== savedIndices.join(',');
+                      return (
+                        <span
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                            isUnsaved
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : tickedCount > 0
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-slate-50 text-slate-500 border-slate-200'
+                          }`}
+                        >
+                          {tickedCount}/{INSPECTION_POINTS.length} ticked{isUnsaved ? ' · Tap Update to save' : ''}
+                        </span>
+                      );
+                    })()}
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {INSPECTION_POINTS.map((item, idx) => {
                       const isChecked = Boolean(checklist[idx]);

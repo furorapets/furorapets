@@ -180,7 +180,10 @@ export async function GET(req: NextRequest) {
         includeQrToken: user.role === 'ADMIN' || user.role === 'CUSTOMER' || user.role === 'SALES' || user.role === 'DELIVERY_AGENT',
       })
     );
-    return NextResponse.json({ success: true, data: sanitizedOrders });
+    return NextResponse.json(
+      { success: true, data: sanitizedOrders },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   } catch (error) {
     return rbacErrorResponse(error);
   }

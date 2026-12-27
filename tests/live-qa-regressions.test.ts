@@ -8,7 +8,7 @@ import { POST as sendDeliveryOtpHandler } from '../src/app/api/delivery/send-otp
 import { PUT as putInspectionHandler, POST as postInspectionHandler } from '../src/app/api/inspection/route';
 import { PUT as putMedicalHandler, POST as postMedicalHandler } from '../src/app/api/medical/route';
 import { PUT as putOrderHandler, DELETE as deleteOrderHandler } from '../src/app/api/orders/[id]/route';
-import { POST as postOrderHandler } from '../src/app/api/orders/route';
+import { POST as postOrderHandler, GET as getOrdersHandler } from '../src/app/api/orders/route';
 import { PUT as putPetHandler, DELETE as deletePetHandler } from '../src/app/api/pets/[id]/route';
 import { validateGovId, isValidVerhoeff } from '../src/lib/gov-id-validation';
 import { DELETE as deleteUserHandler } from '../src/app/api/users/[id]/route';
@@ -360,6 +360,17 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
     const postInspBody = await postInspRes.json();
     expect(JSON.parse(postInspBody.data.checklist)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(postInspBody.data.microchipVerified).toBe(true);
+
+    // Verify GET /api/orders returns checklist & microchipVerified with no-store header for DELIVERY_AGENT
+    const getOrdersRes = await getOrdersHandler(
+      ctx.authRequest('http://localhost:3000/api/orders', 'GET', undefined, ctx.agent1)
+    );
+    expect(getOrdersRes.status).toBe(200);
+    expect(getOrdersRes.headers.get('cache-control')).toContain('no-store');
+    const getOrdersBody = await getOrdersRes.json();
+    const freshFromApi = getOrdersBody.data.find((o: any) => o.id === freshOrder.id);
+    expect(JSON.parse(freshFromApi.inspections[0].checklist)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(freshFromApi.inspections[0].microchipVerified).toBe(true);
 
     await prisma.order.update({
       where: { id: stageOrder.id },
