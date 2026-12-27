@@ -54,7 +54,10 @@ import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStateme
 import TwoStepDeleteModal from '@/components/admin/TwoStepDeleteModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
 import FileUploadField from '@/components/FileUploadField';
-import OrderDossierFullDetails from '@/components/admin/OrderDossierFullDetails';
+import OrderDossierFullDetails, {
+  DOC_CATEGORY_META,
+  type DocCategoryKey,
+} from '@/components/admin/OrderDossierFullDetails';
 import PetSexBadge from '@/components/ui/PetSexBadge';
 import { hasSexMismatch } from '@/lib/pet-sex';
 import { isValidAccountNumber, isValidIfsc, normalizeIfsc } from '@/lib/bank-validation';
@@ -184,6 +187,79 @@ function OrdersContent() {
   const [deleteOrderError, setDeleteOrderError] = useState('');
   const [deleteOrderNotice, setDeleteOrderNotice] = useState('');
 
+  // Print Reports & Selective Document Export Modal
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printScope, setPrintScope] = useState<'completed' | 'all' | 'active' | 'failed'>('completed');
+  const [printMonth, setPrintMonth] = useState('');
+  const [printDocs, setPrintDocs] = useState<DocCategoryKey[]>(() => DOC_CATEGORY_META.map((c) => c.key));
+  const [printIncludeSummary, setPrintIncludeSummary] = useState(true);
+  const [printFullSizeDocs, setPrintFullSizeDocs] = useState(true);
+  const [printIncludeAudit, setPrintIncludeAudit] = useState(true);
+
+  const printAvailableMonths = useMemo(() => {
+    const months = new Set<string>();
+    orders.forEach((o) => {
+      const ref =
+        printScope === 'completed'
+          ? o.deliveryRecord?.dateTime || o.updatedAt || o.createdAt
+          : o.createdAt;
+      if (!ref) return;
+      const dt = new Date(ref);
+      if (Number.isNaN(dt.getTime())) return;
+      const key = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+      })
+        .format(dt)
+        .slice(0, 7);
+      if (key) months.add(key);
+    });
+    return Array.from(months).sort((a, b) => b.localeCompare(a));
+  }, [orders, printScope]);
+
+  const printMatchingCount = useMemo(() => {
+    return orders.filter((o) => {
+      const matchScope =
+        printScope === 'all'
+          ? true
+          : printScope === 'completed'
+          ? o.status === 'DELIVERY_COMPLETED'
+          : printScope === 'failed'
+          ? ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED', 'CANCELLED_REFUNDED'].includes(o.status)
+          : !['DELIVERY_COMPLETED', 'CANCELLED_REFUNDED', 'MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED'].includes(o.status);
+      if (!matchScope) return false;
+      if (!printMonth) return true;
+      const ref =
+        printScope === 'completed'
+          ? o.deliveryRecord?.dateTime || o.updatedAt || o.createdAt
+          : o.createdAt;
+      if (!ref) return false;
+      const dt = new Date(ref);
+      if (Number.isNaN(dt.getTime())) return false;
+      const key = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+      })
+        .format(dt)
+        .slice(0, 7);
+      return key === printMonth;
+    }).length;
+  }, [orders, printScope, printMonth]);
+
+  const buildPrintUrl = () => {
+    const p = new URLSearchParams();
+    p.set('scope', printScope);
+    if (printMonth) p.set('month', printMonth);
+    if (printDocs.length === 0) p.set('docs', 'none');
+    else if (printDocs.length < DOC_CATEGORY_META.length) p.set('docs', printDocs.join(','));
+    if (!printIncludeSummary) p.set('summary', '0');
+    if (!printFullSizeDocs) p.set('fullDocs', '0');
+    if (!printIncludeAudit) p.set('audit', '0');
+    return `/admin/orders/print?${p.toString()}`;
+  };
+
   useBodyScrollLock(
     Boolean(
       allocatingOrder ||
@@ -198,7 +274,8 @@ function OrdersContent() {
         revertingOrder ||
         inspectingAgent ||
         deletingOrder ||
-        quotingOrder
+        quotingOrder ||
+        isPrintModalOpen
     )
   );
 
@@ -1010,15 +1087,15 @@ function OrdersContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/admin/orders/print?scope=completed"
-            target="_blank"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-50 transition"
-            title="Print all completed orders with full documents"
+          <button
+            type="button"
+            onClick={() => setIsPrintModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+            title="Print completed, monthly, or custom order dossiers and documents"
           >
             <Printer className="w-3.5 h-3.5 text-slate-500" />
-            <span>Print Completed ({orders.filter((o) => o.status === 'DELIVERY_COMPLETED').length})</span>
-          </Link>
+            <span>Print Reports</span>
+          </button>
           <button
             onClick={() => loadData(false)}
             disabled={isRefreshing}
@@ -3228,6 +3305,187 @@ function OrdersContent() {
             }
           }}
         />
+      )}
+
+      {/* Print Reports & Selective Documents Modal */}
+      {isPrintModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          onClick={() => setIsPrintModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-white border border-slate-200 rounded-md p-5 space-y-4 text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <Printer className="w-4 h-4 text-slate-700" />
+                  Print Orders &amp; Documents
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Filter by status or month, choose exact documents, and print each document full-size on separate pages.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPrintModalOpen(false)}
+                className="p-1 rounded border border-slate-200 text-slate-500 hover:bg-slate-50 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Order Scope
+                </label>
+                <select
+                  value={printScope}
+                  onChange={(e) => {
+                    setPrintScope(e.target.value as any);
+                    setPrintMonth('');
+                  }}
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-semibold bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+                >
+                  <option value="completed">Completed Orders</option>
+                  <option value="all">All Orders</option>
+                  <option value="active">Active / In Progress</option>
+                  <option value="failed">Failed / Cancelled</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Month Filter
+                </label>
+                <select
+                  value={printMonth}
+                  onChange={(e) => setPrintMonth(e.target.value)}
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-semibold bg-white text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+                >
+                  <option value="">All Months</option>
+                  {printAvailableMonths.map((m) => {
+                    const [y, mo] = m.split('-').map(Number);
+                    const lbl = y && mo
+                      ? new Date(y, mo - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' })
+                      : m;
+                    return (
+                      <option key={m} value={m}>
+                        {lbl}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Documents to Include
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPrintDocs(
+                      printDocs.length === DOC_CATEGORY_META.length
+                        ? []
+                        : DOC_CATEGORY_META.map((c) => c.key)
+                    )
+                  }
+                  className="text-[10px] font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                >
+                  {printDocs.length === DOC_CATEGORY_META.length ? 'Clear all' : 'Select all'}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {DOC_CATEGORY_META.map(({ key, label }) => {
+                  const checked = printDocs.includes(key);
+                  return (
+                    <label
+                      key={key}
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                        checked
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setPrintDocs((prev) =>
+                            prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+                          )
+                        }
+                        className="rounded border-slate-300"
+                      />
+                      <span className="truncate">{label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="p-3 rounded-md bg-slate-50 border border-slate-200 flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-semibold text-slate-700">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={printIncludeSummary}
+                  onChange={(e) => setPrintIncludeSummary(e.target.checked)}
+                />
+                <span>Order Summary</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={printFullSizeDocs}
+                  onChange={(e) => setPrintFullSizeDocs(e.target.checked)}
+                />
+                <span>Separate Full-Size Doc Pages</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={printIncludeAudit}
+                  onChange={(e) => setPrintIncludeAudit(e.target.checked)}
+                />
+                <span>Audit Timeline</span>
+              </label>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+              <span className="text-[11px] font-semibold text-slate-600">
+                Matching Orders: <strong className="text-slate-900">{printMatchingCount}</strong>
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPrintModalOpen(false)}
+                  className="px-3 py-2 rounded-md border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <a
+                  href={buildPrintUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsPrintModalOpen(false)}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold ${
+                    printMatchingCount === 0 || (!printIncludeSummary && !printFullSizeDocs)
+                      ? 'pointer-events-none opacity-40'
+                      : ''
+                  }`}
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Open Print View</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {deleteOrderNotice && (

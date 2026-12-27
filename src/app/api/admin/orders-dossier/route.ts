@@ -5,7 +5,20 @@ import { getRealEmail } from '@/lib/email-utils';
 
 export const dynamic = 'force-dynamic';
 
-// GET /api/admin/orders-dossier?id=<orderIdOrCuid> OR ?scope=completed
+function toIstMonthKey(input: Date | string | null | undefined): string {
+  if (!input) return '';
+  const dt = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(dt.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+  })
+    .format(dt)
+    .slice(0, 7);
+}
+
+// GET /api/admin/orders-dossier?id=<orderIdOrCuid> OR ?ids=id1,id2 OR ?scope=completed|all|active|failed&month=YYYY-MM
 // Strictly ADMIN-only: returns complete order provenance with every user, breeder,
 // agent, clinic, pet, inspection, medical, delivery, and order document for inspection & printing.
 export async function GET(req: NextRequest) {
@@ -14,17 +27,41 @@ export async function GET(req: NextRequest) {
 
     const url = new URL(req.url);
     const id = url.searchParams.get('id')?.trim();
-    const scope = url.searchParams.get('scope')?.trim();
-
-    if (!id && scope !== 'completed') {
-      return NextResponse.json(
-        { error: 'Please specify either ?id=<orderId> or ?scope=completed.' },
-        { status: 400 }
-      );
-    }
+    const idsRaw = url.searchParams.get('ids')?.trim();
+    const ids = idsRaw
+      ? idsRaw
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .slice(0, 100)
+      : [];
+    const scope = (url.searchParams.get('scope')?.trim() || 'completed').toLowerCase();
+    const monthParam = url.searchParams.get('month')?.trim() || '';
 
     const where: any = id
       ? { OR: [{ id }, { orderId: id }] }
+      : ids.length > 0
+      ? { OR: [{ id: { in: ids } }, { orderId: { in: ids } }] }
+      : scope === 'all'
+      ? {}
+      : scope === 'active'
+      ? {
+          status: {
+            notIn: [
+              'DELIVERY_COMPLETED',
+              'CANCELLED_REFUNDED',
+              'MEDICAL_FAILED',
+              'INSPECTION_FAILED',
+              'VENDOR_REJECTED',
+            ],
+          },
+        }
+      : scope === 'failed'
+      ? {
+          status: {
+            in: ['MEDICAL_FAILED', 'INSPECTION_FAILED', 'VENDOR_REJECTED', 'CANCELLED_REFUNDED'],
+          },
+        }
       : { status: 'DELIVERY_COMPLETED' };
 
     const orders = await prisma.order.findMany({
@@ -255,16 +292,33 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    const sanitizedOrders = orders.map((o: any) => ({
-      ...o,
-      customerEmail: getRealEmail(o.customerEmail),
-      customer: o.customer
-        ? { ...o.customer, email: getRealEmail(o.customer.email) }
-        : null,
-    }));
+    const availableMonthsSet = new Set<string>();
+    const sanitizedOrdersAll = orders.map((o: any) => {
+      const refDate =
+        scope === 'completed'
+          ? o.deliveryRecord?.dateTime || o.updatedAt || o.createdAt
+          : o.createdAt;
+      const monthKey = toIstMonthKey(refDate);
+      if (monthKey) availableMonthsSet.add(monthKey);
+      return {
+        ...o,
+        _monthKey: monthKey,
+        customerEmail: getRealEmail(o.customerEmail),
+        customer: o.customer
+          ? { ...o.customer, email: getRealEmail(o.customer.email) }
+          : null,
+      };
+    });
+
+    const filteredOrders =
+      !id && ids.length === 0 && monthParam && /^\d{4}-\d{2}$/.test(monthParam)
+        ? sanitizedOrdersAll.filter((o: any) => o._monthKey === monthParam)
+        : sanitizedOrdersAll;
+
+    const availableMonths = Array.from(availableMonthsSet).sort((a, b) => b.localeCompare(a));
 
     return NextResponse.json(
-      { success: true, data: sanitizedOrders },
+      { success: true, data: filteredOrders, availableMonths },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {

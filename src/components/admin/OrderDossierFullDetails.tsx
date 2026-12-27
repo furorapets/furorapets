@@ -22,6 +22,33 @@ interface DocItem {
   meta?: string;
 }
 
+export type DocCategoryKey =
+  | 'breeder'
+  | 'pet'
+  | 'pickup'
+  | 'medical'
+  | 'delivery'
+  | 'payout'
+  | 'vault';
+
+export const DOC_CATEGORY_META: Array<{ key: DocCategoryKey; label: string }> = [
+  { key: 'breeder', label: 'Breeder Docs' },
+  { key: 'pet', label: 'Pet & Pedigree' },
+  { key: 'pickup', label: 'Agent & Pickup' },
+  { key: 'medical', label: 'Clinic & Medical' },
+  { key: 'delivery', label: 'Delivery & POD' },
+  { key: 'payout', label: 'Payment Proof' },
+  { key: 'vault', label: 'Vault / Customer' },
+];
+
+export interface CollectedDocItem extends DocItem {
+  category: DocCategoryKey;
+  categoryLabel: string;
+  isImage: boolean;
+  isVideo: boolean;
+  isPdf: boolean;
+}
+
 function safeParseList(val: any): any[] {
   if (Array.isArray(val)) return val;
   if (typeof val === 'string' && val.trim()) {
@@ -65,6 +92,152 @@ function isVideoUrl(url: string): boolean {
   const clean = String(url || '').split('?')[0].split('#')[0].toLowerCase();
   return /\.(mp4|webm|mov|m4v)$/.test(clean);
 }
+
+function isPdfUrl(url: string): boolean {
+  const clean = String(url || '').split('?')[0].split('#')[0].toLowerCase();
+  return /\.pdf$/.test(clean);
+}
+
+function collectOrderDocumentsByCategory(order: any): Record<DocCategoryKey, DocItem[]> {
+  const breeder: DocItem[] = [];
+  if (order.vendor) {
+    if (order.vendor.kennelRegDoc) breeder.push({ label: 'AWBI Registration Certificate', url: order.vendor.kennelRegDoc });
+    if (order.vendor.govIdDoc) breeder.push({ label: 'Breeder Government ID', url: order.vendor.govIdDoc });
+    if (order.vendor.tradeLicenseDoc) breeder.push({ label: 'Municipal / Trade License', url: order.vendor.tradeLicenseDoc });
+    if (order.vendor.vetAffiliationDoc) breeder.push({ label: 'Vet Doctor Affiliation Certificate', url: order.vendor.vetAffiliationDoc });
+    if (order.vendor.bankDetailsDoc) breeder.push({ label: 'Bank Passbook / Cancelled Cheque', url: order.vendor.bankDetailsDoc });
+    breeder.push(...normalizeDocItems(order.vendor.otherDocs, 'Additional Compliance Doc'));
+    breeder.push(...normalizeDocItems(order.vendor.staffDocs, 'Breeder Admin Doc'));
+  }
+
+  const pet: DocItem[] = [];
+  if (order.pet) {
+    safeParseList(order.pet.photos).forEach((u, i) => {
+      if (u) pet.push({ label: `Pet Photo #${i + 1}`, url: String(u) });
+    });
+    safeParseList(order.pet.videos).forEach((u, i) => {
+      if (u) pet.push({ label: `Pet Video #${i + 1}`, url: String(u) });
+    });
+    if (order.pet.fatherPhoto) pet.push({ label: 'Sire (Father) Photo', url: order.pet.fatherPhoto });
+    if (order.pet.fatherVideo) pet.push({ label: 'Sire (Father) Video', url: order.pet.fatherVideo });
+    pet.push(...normalizeDocItems(order.pet.fatherDocs, 'Sire Document'));
+    if (order.pet.motherPhoto) pet.push({ label: 'Dam (Mother) Photo', url: order.pet.motherPhoto });
+    if (order.pet.motherVideo) pet.push({ label: 'Dam (Mother) Video', url: order.pet.motherVideo });
+    pet.push(...normalizeDocItems(order.pet.motherDocs, 'Dam Document'));
+    pet.push(...normalizeDocItems(order.pet.kciDocuments, 'KCI Registration Doc'));
+  }
+
+  const pickup: DocItem[] = [];
+  if (order.agent) {
+    if (order.agent.govIdDoc) pickup.push({ label: 'Agent Government ID', url: order.agent.govIdDoc });
+    pickup.push(...normalizeDocItems(order.agent.staffDocs, 'Agent Compliance / Staff Doc'));
+  }
+  if (order.petPhotoAtPickup) {
+    pickup.push({ label: 'Kennel Pickup Photo Evidence', url: order.petPhotoAtPickup });
+  }
+  (order.inspections || []).forEach((insp: any, iIdx: number) => {
+    const photos = safeParseList(insp.photos);
+    photos.forEach((p, pIdx) => {
+      const url = typeof p === 'string' ? p : p?.url;
+      if (url && url !== order.petPhotoAtPickup) {
+        pickup.push({
+          label: `Inspection #${iIdx + 1} Photo #${pIdx + 1}`,
+          url,
+          meta: `${insp.result} • ${formatDate(insp.timestamp)}`,
+        });
+      }
+    });
+    if (insp.video) {
+      pickup.push({
+        label: `Inspection #${iIdx + 1} Video`,
+        url: insp.video,
+        meta: formatDate(insp.timestamp),
+      });
+    }
+  });
+
+  const medical: DocItem[] = [...normalizeDocItems(order.clinic?.documents, 'Clinic Compliance Doc')];
+  if (order.medicalCertUrl) {
+    medical.push({ label: 'Signed Vet Health Fitness Certificate', url: order.medicalCertUrl });
+  }
+  (order.medicalRecords || []).forEach((m: any, mIdx: number) => {
+    normalizeDocItems(m.proofDocs, `Medical Record #${mIdx + 1} Proof`).forEach((d) => {
+      if (d.url !== order.medicalCertUrl) {
+        medical.push({ ...d, meta: `${m.result} • ${formatDate(m.timestamp)}` });
+      }
+    });
+  });
+
+  const delivery: DocItem[] = [];
+  if (order.deliveryRecord) {
+    if (order.deliveryRecord.photo) delivery.push({ label: 'Handover Photo (POD)', url: order.deliveryRecord.photo });
+    if (order.deliveryRecord.photoWithCustomer) delivery.push({ label: 'Photo with Customer', url: order.deliveryRecord.photoWithCustomer });
+    if (order.deliveryRecord.video) delivery.push({ label: 'Delivery Handover Video', url: order.deliveryRecord.video });
+    if (order.deliveryRecord.signedDeliveryReport) delivery.push({ label: 'Signed Customer Delivery Document', url: order.deliveryRecord.signedDeliveryReport });
+  }
+  if (order.refundProofUrl) {
+    delivery.push({ label: 'Customer Refund Payment Proof', url: order.refundProofUrl });
+  }
+  (order.documents || [])
+    .filter((d: any) => d.type === 'BALANCE_PAYMENT_PROOF' || d.type === 'DELIVERY_EXTRA_DOCUMENT')
+    .forEach((d: any) => {
+      delivery.push({
+        label: d.fileName || (d.type === 'BALANCE_PAYMENT_PROOF' ? 'Balance Payment Proof' : 'Additional Handover Document'),
+        url: d.fileUrl,
+        meta: d.uploadedAt ? formatDate(d.uploadedAt) : undefined,
+      });
+    });
+
+  const payout: DocItem[] = [];
+  if (order.vendorPayoutProofUrl) {
+    payout.push({
+      label: 'Breeder Payout Payment Proof',
+      url: order.vendorPayoutProofUrl,
+      meta: order.vendorPayoutRef ? `UTR: ${order.vendorPayoutRef}` : undefined,
+    });
+  }
+
+  const vault: DocItem[] = [
+    ...normalizeDocItems(order.customer?.staffDocs, 'Customer Account Doc'),
+    ...(order.documents || []).map((d: any) => ({
+      label: d.fileName || String(d.type || 'Order Document').replace(/_/g, ' '),
+      url: d.fileUrl,
+      meta: `${String(d.type || 'DOC').replace(/_/g, ' ')} • ${String(d.visibility || 'INTERNAL').replace(/_/g, ' ')}${d.uploadedBy?.name ? ` • by ${d.uploadedBy.name}` : ''}`,
+    })),
+  ];
+
+  return { breeder, pet, pickup, medical, delivery, payout, vault };
+}
+
+export function collectOrderDocumentsFlat(
+  order: any,
+  allowedCategories?: DocCategoryKey[]
+): CollectedDocItem[] {
+  const byCat = collectOrderDocumentsByCategory(order);
+  const allowedSet = allowedCategories ? new Set(allowedCategories) : null;
+  const seenUrls = new Set<string>();
+  const flat: CollectedDocItem[] = [];
+  for (const { key, label: categoryLabel } of DOC_CATEGORY_META) {
+    if (allowedSet && !allowedSet.has(key)) continue;
+    for (const item of byCat[key]) {
+      const cleanUrl = String(item.url || '').trim();
+      if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+      seenUrls.add(cleanUrl);
+      flat.push({
+        ...item,
+        url: cleanUrl,
+        category: key,
+        categoryLabel,
+        isImage: isImageUrl(cleanUrl),
+        isVideo: isVideoUrl(cleanUrl),
+        isPdf: isPdfUrl(cleanUrl),
+      });
+    }
+  }
+  return flat;
+}
+
+export { countAllOrderDocuments, formatDate, isImageUrl, isVideoUrl, isPdfUrl };
 
 function formatDate(d: any, withTime = false): string {
   if (!d) return '—';
@@ -144,8 +317,6 @@ function countAllOrderDocuments(order: any): number {
   return seen.size;
 }
 
-export { countAllOrderDocuments, formatDate };
-
 function DocGallery({
   title,
   items,
@@ -187,7 +358,7 @@ function DocGallery({
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-bold text-slate-900 truncate">{doc.label}</div>
+                <div className={`text-[10px] font-bold text-slate-900 ${printMode ? 'break-words leading-snug' : 'truncate'}`}>{doc.label}</div>
                 <div className="text-[9px] text-slate-500 truncate">
                   {doc.meta ? `${doc.meta} • ` : ''}
                   {isVid ? 'Video File' : isImg ? 'Image' : 'Document / PDF'}
@@ -212,6 +383,7 @@ export interface OrderDossierFullDetailsProps {
   printMode?: boolean;
   includeAuditTimeline?: boolean;
   embedImages?: boolean;
+  selectedDocCategories?: DocCategoryKey[];
   copiedBankField?: string | null;
   onCopy?: (val: string, fieldKey: string) => void;
   onEditClinic?: (order: any) => void;
@@ -224,14 +396,18 @@ export default function OrderDossierFullDetails({
   printMode = false,
   includeAuditTimeline = true,
   embedImages = true,
+  selectedDocCategories,
   copiedBankField,
   onCopy,
   onEditClinic,
   onOpenQuote,
   onPayBreeder,
 }: OrderDossierFullDetailsProps) {
+  const allowCat = (k: DocCategoryKey) =>
+    !selectedDocCategories || selectedDocCategories.includes(k);
+
   const vendorDocs: DocItem[] = [];
-  if (order.vendor) {
+  if (order.vendor && allowCat('breeder')) {
     if (order.vendor.kennelRegDoc) vendorDocs.push({ label: 'AWBI Registration Certificate', url: order.vendor.kennelRegDoc });
     if (order.vendor.govIdDoc) vendorDocs.push({ label: 'Breeder Government ID', url: order.vendor.govIdDoc });
     if (order.vendor.tradeLicenseDoc) vendorDocs.push({ label: 'Municipal / Trade License', url: order.vendor.tradeLicenseDoc });
@@ -242,7 +418,7 @@ export default function OrderDossierFullDetails({
   }
 
   const petDocs: DocItem[] = [];
-  if (order.pet) {
+  if (order.pet && allowCat('pet')) {
     safeParseList(order.pet.photos).forEach((u, i) => {
       if (u) petDocs.push({ label: `Pet Photo #${i + 1}`, url: String(u) });
     });
@@ -259,16 +435,16 @@ export default function OrderDossierFullDetails({
   }
 
   const agentDocs: DocItem[] = [];
-  if (order.agent) {
+  if (order.agent && allowCat('pickup')) {
     if (order.agent.govIdDoc) agentDocs.push({ label: 'Agent Government ID', url: order.agent.govIdDoc });
     agentDocs.push(...normalizeDocItems(order.agent.staffDocs, 'Agent Compliance / Staff Doc'));
   }
 
   const inspectionDocs: DocItem[] = [];
-  if (order.petPhotoAtPickup) {
+  if (allowCat('pickup') && order.petPhotoAtPickup) {
     inspectionDocs.push({ label: 'Kennel Pickup Photo Evidence', url: order.petPhotoAtPickup });
   }
-  (order.inspections || []).forEach((insp: any, iIdx: number) => {
+  if (allowCat('pickup')) (order.inspections || []).forEach((insp: any, iIdx: number) => {
     const photos = safeParseList(insp.photos);
     photos.forEach((p, pIdx) => {
       const url = typeof p === 'string' ? p : p?.url;
@@ -289,12 +465,12 @@ export default function OrderDossierFullDetails({
     }
   });
 
-  const clinicDocs: DocItem[] = normalizeDocItems(order.clinic?.documents, 'Clinic Compliance Doc');
+  const clinicDocs: DocItem[] = allowCat('medical') ? normalizeDocItems(order.clinic?.documents, 'Clinic Compliance Doc') : [];
   const medicalDocs: DocItem[] = [];
-  if (order.medicalCertUrl) {
+  if (allowCat('medical') && order.medicalCertUrl) {
     medicalDocs.push({ label: 'Signed Vet Health Fitness Certificate', url: order.medicalCertUrl });
   }
-  (order.medicalRecords || []).forEach((m: any, mIdx: number) => {
+  if (allowCat('medical')) (order.medicalRecords || []).forEach((m: any, mIdx: number) => {
     normalizeDocItems(m.proofDocs, `Medical Record #${mIdx + 1} Proof`).forEach((d) => {
       if (d.url !== order.medicalCertUrl) {
         medicalDocs.push({ ...d, meta: `${m.result} • ${formatDate(m.timestamp)}` });
@@ -302,18 +478,18 @@ export default function OrderDossierFullDetails({
     });
   });
 
-  const customerDocs: DocItem[] = normalizeDocItems(order.customer?.staffDocs, 'Customer Account Doc');
+  const customerDocs: DocItem[] = allowCat('vault') ? normalizeDocItems(order.customer?.staffDocs, 'Customer Account Doc') : [];
   const deliveryDocs: DocItem[] = [];
-  if (order.deliveryRecord) {
+  if (allowCat('delivery') && order.deliveryRecord) {
     if (order.deliveryRecord.photo) deliveryDocs.push({ label: 'Handover Photo (POD)', url: order.deliveryRecord.photo });
     if (order.deliveryRecord.photoWithCustomer) deliveryDocs.push({ label: 'Photo with Customer', url: order.deliveryRecord.photoWithCustomer });
     if (order.deliveryRecord.video) deliveryDocs.push({ label: 'Delivery Handover Video', url: order.deliveryRecord.video });
     if (order.deliveryRecord.signedDeliveryReport) deliveryDocs.push({ label: 'Signed Customer Delivery Document', url: order.deliveryRecord.signedDeliveryReport });
   }
-  if (order.refundProofUrl) {
+  if (allowCat('delivery') && order.refundProofUrl) {
     deliveryDocs.push({ label: 'Customer Refund Payment Proof', url: order.refundProofUrl });
   }
-  (order.documents || [])
+  if (allowCat('delivery')) (order.documents || [])
     .filter((d: any) => d.type === 'BALANCE_PAYMENT_PROOF' || d.type === 'DELIVERY_EXTRA_DOCUMENT')
     .forEach((d: any) => {
       deliveryDocs.push({
@@ -323,11 +499,13 @@ export default function OrderDossierFullDetails({
       });
     });
 
-  const orderVaultDocs: DocItem[] = (order.documents || []).map((d: any) => ({
-    label: d.fileName || String(d.type || 'Order Document').replace(/_/g, ' '),
-    url: d.fileUrl,
-    meta: `${String(d.type || 'DOC').replace(/_/g, ' ')} • ${String(d.visibility || 'INTERNAL').replace(/_/g, ' ')}${d.uploadedBy?.name ? ` • by ${d.uploadedBy.name}` : ''}`,
-  }));
+  const orderVaultDocs: DocItem[] = allowCat('vault')
+    ? (order.documents || []).map((d: any) => ({
+        label: d.fileName || String(d.type || 'Order Document').replace(/_/g, ' '),
+        url: d.fileUrl,
+        meta: `${String(d.type || 'DOC').replace(/_/g, ' ')} • ${String(d.visibility || 'INTERNAL').replace(/_/g, ' ')}${d.uploadedBy?.name ? ` • by ${d.uploadedBy.name}` : ''}`,
+      }))
+    : [];
 
   const isPayoutReady =
     order.vendorId &&
@@ -859,7 +1037,7 @@ export default function OrderDossierFullDetails({
                   <span className="text-slate-800 italic text-right max-w-[230px] text-[10px]">{order.vendorPayoutNotes}</span>
                 </div>
               )}
-              {order.vendorPayoutProofUrl && (
+              {allowCat('payout') && order.vendorPayoutProofUrl && (
                 <DocGallery
                   title="Payment Proof"
                   items={[{ label: 'Breeder Payout Payment Proof', url: order.vendorPayoutProofUrl }]}
