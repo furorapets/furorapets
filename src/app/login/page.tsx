@@ -232,7 +232,7 @@ export default function LoginPage() {
                     setEmail(e.target.value);
                     if (errorMessage) setErrorMessage('');
                   }}
-                  placeholder="e.g. admin@furora.com"
+                  placeholder="e.g. breeder@furora.in"
                   autoComplete="email"
                   required
                   className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-50/60 border border-slate-200 rounded-md text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition"
@@ -323,9 +323,9 @@ export default function LoginPage() {
                   type="button"
                   disabled={isLoading}
                   onClick={() => {
-                    setEmail('admin@furora.com');
+                    setEmail('breeder@furora.in');
                     setPassword('admin123');
-                    handleLogin(undefined, 'admin@furora.com', 'admin123');
+                    handleLogin(undefined, 'breeder@furora.in', 'admin123');
                   }}
                   className="px-3 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >

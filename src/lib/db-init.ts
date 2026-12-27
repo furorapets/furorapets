@@ -371,7 +371,7 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         'usr_admin',
-        'admin@furora.com',
+        'breeder@furora.in',
         'admin',
         adminPasswordHash,
         null,

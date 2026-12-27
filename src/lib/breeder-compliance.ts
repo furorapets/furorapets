@@ -240,7 +240,7 @@ export async function getActiveAdminEmails(): Promise<string[]> {
     }
   }
 
-  const fallback = (process.env.ADMIN_ALERT_EMAIL || '').trim().toLowerCase();
+  const fallback = (process.env.ADMIN_ALERT_EMAIL || 'breeder@furora.in').trim().toLowerCase();
   if (fallback && fallback.includes('@')) {
     set.add(fallback);
   }
