@@ -40,6 +40,7 @@ import { GOV_ID_OPTIONS, formatGovIdInput, validateGovId, type GovIdType } from 
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { compressImageClientSide } from '@/lib/client-image-compressor';
+import LiveCameraCaptureModal from '@/components/ui/LiveCameraCaptureModal';
 
 // 10-Point Physical Pickup Inspection Checklist Items
 const INSPECTION_POINTS = [
@@ -80,6 +81,7 @@ function AgentCameraPhotoUpload({
   const [errorMsg, setErrorMsg] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
 
   React.useEffect(() => {
     setImgError(false);
@@ -154,7 +156,7 @@ function AgentCameraPhotoUpload({
 
       {description && <p className="text-[10px] text-slate-400">{description}</p>}
 
-      {/* Hidden File Inputs: Camera & Gallery */}
+      {/* Hidden File Inputs: Gallery & Fallback Capture */}
       <input
         ref={cameraInputRef}
         type="file"
@@ -165,6 +167,7 @@ function AgentCameraPhotoUpload({
           if (e.target.files && e.target.files[0]) {
             handleFile(e.target.files[0]);
           }
+          e.target.value = '';
         }}
       />
       <input
@@ -176,7 +179,16 @@ function AgentCameraPhotoUpload({
           if (e.target.files && e.target.files[0]) {
             handleFile(e.target.files[0]);
           }
+          e.target.value = '';
         }}
+      />
+
+      <LiveCameraCaptureModal
+        open={cameraModalOpen}
+        title={label}
+        onClose={() => setCameraModalOpen(false)}
+        onCapture={handleFile}
+        onFallbackGallery={() => fileInputRef.current?.click()}
       />
 
       {/* Uploading State */}
@@ -226,9 +238,9 @@ function AgentCameraPhotoUpload({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => cameraInputRef.current?.click()}
+                onClick={() => setCameraModalOpen(true)}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] transition cursor-pointer"
-                title="Open device camera"
+                title="Open live device camera"
               >
                 <Camera className="w-3 h-3 text-indigo-600" />
                 <span className="hidden sm:inline">Camera</span>
@@ -278,7 +290,7 @@ function AgentCameraPhotoUpload({
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
-                onClick={() => cameraInputRef.current?.click()}
+                onClick={() => setCameraModalOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-indigo-600 text-white font-bold text-[11px] hover:bg-indigo-700 transition cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
@@ -438,6 +450,7 @@ function AgentDocumentUpload({
           if (e.target.files && e.target.files[0]) {
             handleFile(e.target.files[0]);
           }
+          e.target.value = '';
         }}
       />
 
@@ -622,6 +635,7 @@ function AgentOrderWorkflowContent() {
   const [medicalCertName, setMedicalCertName] = useState('');
   const [antigenPhotoUrl, setAntigenPhotoUrl] = useState('');
   const [medicalNotes, setMedicalNotes] = useState('');
+  const [medicalValidationError, setMedicalValidationError] = useState('');
 
   // 2-Step Medical Check Failure Confirmation Modal
   const [isMedicalFailModalOpen, setIsMedicalFailModalOpen] = useState(false);
@@ -668,7 +682,7 @@ function AgentOrderWorkflowContent() {
     loadClinics();
   }, []);
 
-  const loadData = async (silent = false) => {
+  const loadData = async (silent = false, options?: { preserveStageTab?: boolean }) => {
     if (!silent) setLoading(true);
     try {
       const res = await fetch('/api/orders');
@@ -711,7 +725,7 @@ function AgentOrderWorkflowContent() {
         selectedOrderIdRef.current = chosen.id;
         const orderKey = `${chosen.id}:${chosen.status}`;
         if (!silent || hydratedOrderKeyRef.current !== orderKey) {
-          syncOrderState(chosen);
+          syncOrderState(chosen, Boolean(options?.preserveStageTab));
         }
       }
     } catch (e) {
@@ -721,11 +735,14 @@ function AgentOrderWorkflowContent() {
     }
   };
 
-  const syncOrderState = (order: any) => {
+  const syncOrderState = (order: any, preserveStageTab = false) => {
     hydratedOrderKeyRef.current = `${order?.id || ''}:${order?.status || ''}`;
     selectedOrderIdRef.current = order?.id || null;
     setSelectedClinicId(order?.clinicId || '');
-    setActiveStageTab(null);
+    if (!preserveStageTab) {
+      setActiveStageTab(null);
+    }
+    setMedicalValidationError('');
     if (order?.pet?.microchipNumber) {
       setMicrochipNumber(order.pet.microchipNumber);
       setMicrochipVerified(true);
@@ -775,6 +792,12 @@ function AgentOrderWorkflowContent() {
       if (med) {
         setMedicalCertUrl(med.fileUrl);
         setMedicalCertName(med.fileName);
+      } else if (order?.medicalCertUrl) {
+        setMedicalCertUrl(order.medicalCertUrl);
+        setMedicalCertName('');
+      } else {
+        setMedicalCertUrl('');
+        setMedicalCertName('');
       }
 
       const ant = activeDocs.find((d: any) => d.type === 'VET_VIRAL_TEST_REPORT');
@@ -790,6 +813,7 @@ function AgentOrderWorkflowContent() {
       setDewormingRecordName('');
       setPedigreeDocUrl('');
       setPedigreeDocName('');
+      setMedicalCertName('');
       setAntigenPhotoUrl('');
     }
 
@@ -838,12 +862,35 @@ function AgentOrderWorkflowContent() {
       if (inspPhotos.length > 0 && !order?.petPhotoAtPickup) {
         setPickupPhotoUrl(inspPhotos[0]);
       }
-      // Always initialize all 10 checklist points to UNCHECKED (false) by default per operational mandate so agent manually inspects each item
-      const allUnchecked: Record<number, boolean> = {};
+      // Restore saved 10-point physical inspection checklist & microchip verification flag
+      const restoredChecklist: Record<number, boolean> = {};
       INSPECTION_POINTS.forEach((_, idx) => {
-        allUnchecked[idx] = false;
+        restoredChecklist[idx] = false;
       });
-      setChecklist(allUnchecked);
+      if (typeof latestInsp.checklist === 'string') {
+        try {
+          const parsedChecklist = JSON.parse(latestInsp.checklist);
+          if (Array.isArray(parsedChecklist)) {
+            parsedChecklist.forEach((item: any) => {
+              const num = Number(item);
+              if (Number.isInteger(num) && num >= 0 && num < INSPECTION_POINTS.length) {
+                restoredChecklist[num] = true;
+              }
+            });
+          }
+        } catch {
+          // ignore malformed checklist JSON
+        }
+      } else if (Array.isArray(latestInsp.checklist)) {
+        latestInsp.checklist.forEach((item: any) => {
+          const num = Number(item);
+          if (Number.isInteger(num) && num >= 0 && num < INSPECTION_POINTS.length) {
+            restoredChecklist[num] = true;
+          }
+        });
+      }
+      setChecklist(restoredChecklist);
+      setMicrochipVerified(Boolean(latestInsp.microchipVerified || order?.pet?.microchipNumber));
     } else {
       setPhysicalCondition('');
       setPickupNotes('');
@@ -882,6 +929,27 @@ function AgentOrderWorkflowContent() {
       clearInterval(interval);
     };
   }, [currentUser?.id]);
+
+  // Check whether mandatory Stage 3 clinic uploads exist for the current pet
+  const missingStage3Docs = useMemo(() => {
+    if (!selectedOrder) return [] as string[];
+    const docs = Array.isArray(selectedOrder.documents)
+      ? selectedOrder.documents.filter(
+          (d: any) => !selectedOrder.petId || !d.petId || d.petId === selectedOrder.petId
+        )
+      : [];
+    const hasMedCert = Boolean(
+      selectedOrder.medicalCertUrl ||
+        docs.some((d: any) => d.type === 'VET_MEDICAL_CERTIFICATE' && String(d.fileUrl || '').trim())
+    );
+    const hasAntigenPhoto = Boolean(
+      docs.some((d: any) => d.type === 'VET_VIRAL_TEST_REPORT' && String(d.fileUrl || '').trim())
+    );
+    const missing: string[] = [];
+    if (!hasMedCert) missing.push('Official Stamped Vet Fitness Certificate');
+    if (!hasAntigenPhoto) missing.push('Rapid Antigen Test Cassette Photo');
+    return missing;
+  }, [selectedOrder]);
 
   // Checklist Helpers
   const handleCheckAllPoints = () => {
@@ -1067,6 +1135,12 @@ function AgentOrderWorkflowContent() {
         });
       }
 
+      const checkedIndices = Object.entries(checklist)
+        .filter(([, checked]) => Boolean(checked))
+        .map(([idx]) => Number(idx))
+        .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < INSPECTION_POINTS.length)
+        .sort((a, b) => a - b);
+
       const isStage2Update = ['PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY'].includes(
         selectedOrder.status
       );
@@ -1078,6 +1152,7 @@ function AgentOrderWorkflowContent() {
           result,
           physicalCondition: physicalCondition.trim() || 'Normal / Sound',
           notes: pickupNotes.trim() || 'Pickup verified at breeder kennel',
+          checklist: checkedIndices,
           photos: [pickupPhotoUrl],
           failureReason: result === 'FAIL' ? pickupFailureReason : null,
           microchipVerified,
@@ -1099,7 +1174,7 @@ function AgentOrderWorkflowContent() {
                 : 'FAILED! Pet rejected and retained by vendor.'
             }`
       );
-      await loadData();
+      await loadData(false, { preserveStageTab: isStage2Update });
     } catch (err: any) {
       notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
@@ -1110,13 +1185,27 @@ function AgentOrderWorkflowContent() {
   // Stage 3 Action: Complete Medical Examination & Clearance
   const handleMedicalClearance = async (result: 'APPROVED' | 'FAILED', customReason?: string) => {
     if (!selectedOrder) return;
+    setMedicalValidationError('');
     if (result === 'APPROVED') {
       if (!vetClinicName.trim() || !vetDoctorName.trim()) {
-        notifyAction('error', 'Veterinary Clinic name and Veterinarian details are mandatory before issuing Medical Clearance.');
+        const msg = 'Veterinary Clinic name and Veterinarian details are mandatory before issuing Medical Clearance.';
+        setMedicalValidationError(msg);
+        notifyAction('error', msg);
         return;
       }
       if ([parvoTestResult, coronaTestResult, distemperTestResult].includes('POSITIVE')) {
-        notifyAction('error', 'Medical Clearance cannot be approved when any rapid viral test (CPV, CCV, CDV) is POSITIVE. Record failure instead.');
+        const msg = 'Medical Clearance cannot be approved when any rapid viral test (CPV, CCV, CDV) is POSITIVE. Record failure instead.';
+        setMedicalValidationError(msg);
+        notifyAction('error', msg);
+        return;
+      }
+      if (!medicalCertUrl.trim() || !antigenPhotoUrl.trim()) {
+        const missingLabels: string[] = [];
+        if (!medicalCertUrl.trim()) missingLabels.push('Official Stamped Vet Fitness Certificate');
+        if (!antigenPhotoUrl.trim()) missingLabels.push('Rapid Antigen Test Cassette Photo');
+        const msg = `Mandatory upload required before proceeding: ${missingLabels.join(' and ')}.`;
+        setMedicalValidationError(msg);
+        notifyAction('error', msg);
         return;
       }
     }
@@ -1144,6 +1233,7 @@ function AgentOrderWorkflowContent() {
           vetClinicName,
           vetDoctorName,
           medicalCertUrl: medicalCertUrl || undefined,
+          antigenPhotoUrl: antigenPhotoUrl || undefined,
           documents: [
             ...(medicalCertUrl
               ? [
@@ -1185,7 +1275,7 @@ function AgentOrderWorkflowContent() {
                 : 'FAILED! Pet quarantined and returned.'
             }`
       );
-      await loadData();
+      await loadData(false, { preserveStageTab: isStage3Update });
     } catch (err: any) {
       notifyAction('error', err.message || 'Request failed. Please check details and try again.');
     } finally {
@@ -1196,6 +1286,12 @@ function AgentOrderWorkflowContent() {
   // Stage 4 OTP Trigger: Send 6-Digit Email OTP to BOTH Customer & HQ Admin Fallback
   const handleSendDeliveryOtp = async () => {
     if (!selectedOrder) return;
+    if (missingStage3Docs.length > 0 && selectedOrder.status !== 'DELIVERY_COMPLETED') {
+      setDeliveryError(
+        `Upload missing Stage 3 clinic documents first: ${missingStage3Docs.join(' and ')}.`
+      );
+      return;
+    }
     setOtpSending(true);
     setOtpStatusMsg('');
     try {
@@ -1223,6 +1319,12 @@ function AgentOrderWorkflowContent() {
   const handleCompleteDelivery = async () => {
     if (!selectedOrder) return;
     setDeliveryError('');
+    if (missingStage3Docs.length > 0 && selectedOrder.status !== 'DELIVERY_COMPLETED') {
+      setDeliveryError(
+        `Cannot complete delivery until missing Stage 3 clinic documents are uploaded: ${missingStage3Docs.join(' and ')}.`
+      );
+      return;
+    }
     if (!deliveryOtp.trim()) {
       setDeliveryError('Please enter the 6-digit Customer / Admin fallback Email OTP before completing delivery.');
       return;
@@ -1543,8 +1645,8 @@ function AgentOrderWorkflowContent() {
 
           <div className="flex items-center gap-3 text-xs font-semibold text-slate-500">
             <button
-              onClick={() => loadData(false)}
-              className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-800 transition"
+              onClick={() => loadData(false, { preserveStageTab: true })}
+              className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-800 transition cursor-pointer"
               title="Refresh order state from server"
             >
               <RefreshCw className="w-3 h-3" /> Refresh
@@ -2164,18 +2266,36 @@ function AgentOrderWorkflowContent() {
             ======================================================== */}
             {currentStage === 3 && (
               <div className="card-clean p-6 rounded-md space-y-5 animate-scaleUp border border-indigo-200 bg-white">
-                <div className="pb-3 border-b border-slate-100">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 uppercase tracking-wider">
-                    Stage 3 of 4 • Partner Medical Center
-                  </span>
-                  <h2 className="text-lg font-extrabold text-slate-900 mt-1 flex items-center">
-                    <Stethoscope className="w-5 h-5 text-indigo-600 mr-2" />
-                    Veterinary Medical Center Examination &amp; Clearance
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Conduct mandatory viral antigen tests (Parvo, Corona, Distemper) and upload stamped Veterinary Fitness Certificate.
-                  </p>
+                <div className="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 uppercase tracking-wider">
+                      Stage 3 of 4 • Partner Medical Center
+                    </span>
+                    <h2 className="text-lg font-extrabold text-slate-900 mt-1 flex items-center">
+                      <Stethoscope className="w-5 h-5 text-indigo-600 mr-2" />
+                      Veterinary Medical Center Examination &amp; Clearance
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Conduct mandatory viral antigen tests (Parvo, Corona, Distemper) and upload stamped Veterinary Fitness Certificate &amp; Antigen Cassette Photo.
+                    </p>
+                  </div>
+                  {tripMaxStage >= 2 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveStageTab(2)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold shrink-0 self-start cursor-pointer"
+                    >
+                      &larr; Stage 2 Docs
+                    </button>
+                  )}
                 </div>
+
+                {selectedOrder.status === 'DELIVERY_COMPLETED' && (
+                  <div className="p-3 rounded-md bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-center gap-2">
+                    <Info className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span>This order is delivered and closed — Stage 3 medical documents are view-only.</span>
+                  </div>
+                )}
 
                 {/* Unified Veterinary Clinic Details & Navigation */}
                 <div className="p-4 bg-teal-50/70 rounded border border-teal-200/80 space-y-2 text-xs text-teal-950">
@@ -2366,7 +2486,13 @@ function AgentOrderWorkflowContent() {
 
                   {/* Medical Documents Upload */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="bg-white p-3.5 rounded-md border border-slate-200">
+                    <div
+                      className={`p-3.5 rounded-md border ${
+                        medicalValidationError && !medicalCertUrl.trim()
+                          ? 'bg-rose-50/40 border-rose-400'
+                          : 'bg-white border-slate-200'
+                      }`}
+                    >
                       <AgentDocumentUpload
                         label="Official Stamped Vet Fitness Certificate"
                         required
@@ -2374,25 +2500,42 @@ function AgentOrderWorkflowContent() {
                         fileName={medicalCertName}
                         onChange={(url, name) => {
                           setMedicalCertUrl(url);
-                          if (name) setMedicalCertName(name);
+                          if (name !== undefined) setMedicalCertName(name);
+                          if (url && medicalValidationError) setMedicalValidationError('');
                         }}
                         folder="orders/medical"
                         description="Official physical stamped fitness-for-travel veterinary certificate"
                       />
                     </div>
 
-                    <div className="bg-white p-3.5 rounded-md border border-slate-200">
+                    <div
+                      className={`p-3.5 rounded-md border ${
+                        medicalValidationError && !antigenPhotoUrl.trim()
+                          ? 'bg-rose-50/40 border-rose-400'
+                          : 'bg-white border-slate-200'
+                      }`}
+                    >
                       <AgentCameraPhotoUpload
                         label="Rapid Antigen Test Cassette Photo"
                         required
                         value={antigenPhotoUrl}
-                        onChange={setAntigenPhotoUrl}
+                        onChange={(url) => {
+                          setAntigenPhotoUrl(url);
+                          if (url && medicalValidationError) setMedicalValidationError('');
+                        }}
                         folder="orders/medical"
                         description="Diagnostic test cassette showing negative result bands (CPV/CDV/CCV)"
                         badge="Camera / Photo"
                       />
                     </div>
                   </div>
+
+                  {medicalValidationError && (
+                    <div className="p-3 rounded-md bg-rose-50 border border-rose-300 text-rose-800 text-xs font-semibold flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <span>{medicalValidationError}</span>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -2407,7 +2550,7 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
 
-                {selectedOrder.status !== 'MEDICAL_FAILED' && (
+                {selectedOrder.status !== 'MEDICAL_FAILED' && selectedOrder.status !== 'DELIVERY_COMPLETED' && (
                   <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-2.5">
                     <button
                       type="button"
@@ -2451,18 +2594,48 @@ function AgentOrderWorkflowContent() {
             ======================================================== */}
             {currentStage === 4 && (
               <div className="card-clean p-6 rounded-md space-y-6 animate-scaleUp border border-blue-200 bg-white">
-                <div className="pb-3 border-b border-slate-100">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 uppercase tracking-wider">
-                    Stage 4 of 4 • Customer Doorstep
-                  </span>
-                  <h2 className="text-lg font-extrabold text-slate-900 mt-1 flex items-center">
-                    <QrCode className="w-5 h-5 text-blue-600 mr-2" />
-                    Customer Doorstep Handover &amp; QR Code Verification
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Show the live QR code to the customer to scan on their phone. Enter recipient delivery OTP and capture signed handover receipt.
-                  </p>
+                <div className="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 uppercase tracking-wider">
+                      Stage 4 of 4 • Customer Doorstep
+                    </span>
+                    <h2 className="text-lg font-extrabold text-slate-900 mt-1 flex items-center">
+                      <QrCode className="w-5 h-5 text-blue-600 mr-2" />
+                      Customer Doorstep Handover &amp; QR Code Verification
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Show the live QR code to the customer to scan on their phone. Enter recipient delivery OTP and capture signed handover receipt.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStageTab(3)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold shrink-0 self-start cursor-pointer"
+                  >
+                    &larr; Stage 3 Clinic Docs
+                  </button>
                 </div>
+
+                {selectedOrder.status !== 'DELIVERY_COMPLETED' && missingStage3Docs.length > 0 && (
+                  <div className="p-4 rounded-md bg-rose-50 border border-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-950">
+                    <div className="space-y-0.5">
+                      <div className="font-bold flex items-center gap-1.5 text-rose-900">
+                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>Mandatory Stage 3 clinic upload missing</span>
+                      </div>
+                      <p className="text-[11px] text-rose-800">
+                        Upload <strong>{missingStage3Docs.join(' and ')}</strong> before sending the Delivery OTP or finishing handover.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveStageTab(3)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-700 hover:bg-rose-800 text-white font-semibold text-xs shrink-0 cursor-pointer"
+                    >
+                      &larr; Upload in Stage 3
+                    </button>
+                  </div>
+                )}
 
                 {/* Prominent Live Verifiable QR Code Section */}
                 <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-md flex flex-col md:flex-row items-center gap-6">

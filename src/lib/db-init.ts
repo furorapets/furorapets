@@ -172,6 +172,8 @@ export const SCHEMA_DDL: string[] = [
     "video" TEXT,
     "notes" TEXT NOT NULL,
     "physicalCondition" TEXT NOT NULL,
+    "checklist" TEXT DEFAULT '[]',
+    "microchipVerified" BOOLEAN NOT NULL DEFAULT 0,
     "result" TEXT NOT NULL,
     "failureReason" TEXT,
     "timestamp" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -347,6 +349,8 @@ export async function ensureDatabaseSchema(libsqlClient: ReturnType<typeof creat
   try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnConfirmedAt" DATETIME`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnConfirmedBy" TEXT`); } catch {}
   try { await libsqlClient.execute(`ALTER TABLE "Pet" ADD COLUMN "returnNotes" TEXT`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "InspectionRecord" ADD COLUMN "checklist" TEXT DEFAULT '[]'`); } catch {}
+  try { await libsqlClient.execute(`ALTER TABLE "InspectionRecord" ADD COLUMN "microchipVerified" BOOLEAN DEFAULT 0`); } catch {}
 
   // Seed default clinics if not present
   try {

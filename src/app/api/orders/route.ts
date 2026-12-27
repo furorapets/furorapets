@@ -148,6 +148,8 @@ export async function GET(req: NextRequest) {
             failureReason: true,
             physicalCondition: true,
             notes: true,
+            checklist: true,
+            microchipVerified: true,
             photos: true,
             video: true,
             timestamp: true,

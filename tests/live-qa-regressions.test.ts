@@ -5,8 +5,8 @@ import { generateQrAccessToken } from '../src/lib/qr-auth';
 import { GET as getRecordHandler } from '../src/app/api/records/[orderId]/route';
 import { GET as getVendorQrHandler } from '../src/app/api/vendor/qr-record/[id]/route';
 import { POST as sendDeliveryOtpHandler } from '../src/app/api/delivery/send-otp/route';
-import { PUT as putInspectionHandler } from '../src/app/api/inspection/route';
-import { PUT as putMedicalHandler } from '../src/app/api/medical/route';
+import { PUT as putInspectionHandler, POST as postInspectionHandler } from '../src/app/api/inspection/route';
+import { PUT as putMedicalHandler, POST as postMedicalHandler } from '../src/app/api/medical/route';
 import { PUT as putOrderHandler, DELETE as deleteOrderHandler } from '../src/app/api/orders/[id]/route';
 import { POST as postOrderHandler } from '../src/app/api/orders/route';
 import { PUT as putPetHandler, DELETE as deletePetHandler } from '../src/app/api/pets/[id]/route';
@@ -206,12 +206,17 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
         orderId: stageOrder.id,
         result: 'ACCEPT',
         notes: 'Updated Stage 2 proof',
+        checklist: [0, 2, 5, 9],
+        microchipVerified: true,
         photos: ['https://r2.example.com/pickup2.png'],
       },
       ctx.agent1
     );
     const inspOkRes = await putInspectionHandler(inspOkReq);
     expect(inspOkRes.status).toBe(200);
+    const inspOkBody = await inspOkRes.json();
+    expect(JSON.parse(inspOkBody.data.checklist)).toEqual([0, 2, 5, 9]);
+    expect(inspOkBody.data.microchipVerified).toBe(true);
 
     const inspOtherRes = await putInspectionHandler(
       ctx.authRequest(
@@ -222,6 +227,22 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       )
     );
     expect(inspOtherRes.status).toBe(403);
+
+    const medMissingRes = await putMedicalHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/medical',
+        'PUT',
+        {
+          orderId: stageOrder.id,
+          result: 'APPROVED',
+          clinicId,
+          vetDoctorName: 'Dr. Stage Updated',
+          proofDocs: ['https://r2.example.com/med-cert-stage.pdf'],
+        },
+        ctx.agent1
+      )
+    );
+    expect(medMissingRes.status).toBe(400);
 
     const medOkRes = await putMedicalHandler(
       ctx.authRequest(
@@ -236,7 +257,24 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
           distemperTestResult: 'NEGATIVE',
           coronaTestResult: 'NEGATIVE',
           medicalNotes: 'All negative verified',
-          proofDocs: ['https://r2.example.com/med-cert-stage.pdf'],
+          proofDocs: [
+            'https://r2.example.com/med-cert-stage.pdf',
+            'https://r2.example.com/antigen-stage.jpg',
+          ],
+          documents: [
+            {
+              type: 'VET_MEDICAL_CERTIFICATE',
+              visibility: 'CUSTOMER_VISIBLE',
+              fileUrl: 'https://r2.example.com/med-cert-stage.pdf',
+              fileName: 'med-cert-stage.pdf',
+            },
+            {
+              type: 'VET_VIRAL_TEST_REPORT',
+              visibility: 'CUSTOMER_VISIBLE',
+              fileUrl: 'https://r2.example.com/antigen-stage.jpg',
+              fileName: 'antigen-stage.jpg',
+            },
+          ],
         },
         ctx.agent1
       )
@@ -252,6 +290,76 @@ describe('Live QA Wave 1-3 Regression Guards', () => {
       )
     );
     expect(medOtherRes.status).toBe(403);
+
+    const medPostMissingRes = await postMedicalHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/medical',
+        'POST',
+        {
+          orderId: stageOrder.id,
+          result: 'APPROVED',
+          vetClinicName: 'Regression Vet Hospital',
+          vetDoctorName: 'Dr. Stage Updated',
+          medicalCertUrl: 'https://r2.example.com/only-cert.pdf',
+        },
+        ctx.agent1
+      )
+    );
+    expect(medPostMissingRes.status).toBe(400);
+
+    const inspPersistCheck = await prisma.inspectionRecord.findFirst({
+      where: { orderId: stageOrder.id },
+      orderBy: { timestamp: 'desc' },
+    });
+    expect(JSON.parse(inspPersistCheck?.checklist || '[]')).toEqual([0, 2, 5, 9]);
+    expect(inspPersistCheck?.microchipVerified).toBe(true);
+
+    // Verify POST /api/inspection also stores checklist indices on initial pickup
+    const freshPet = await ctx.createTestPet({
+      vendorId: ctx.vendor1.id,
+      createdById: ctx.vendor1.id,
+      sex: 'Male',
+      colour: 'Black',
+    });
+    const freshOrder = await createOrder({
+      customerId: ctx.customer1.id,
+      customerName: 'QA Checklist Post',
+      customerContact: '9876500003',
+      deliveryAddress: '12 Adyar, Chennai',
+      categoryId: ctx.category.id,
+      breedId: ctx.breed.id,
+      productOrPackage: 'Companion Package',
+    });
+    ctx.trackOrder(freshOrder.id);
+    await prisma.order.update({
+      where: { id: freshOrder.id },
+      data: {
+        status: 'PICKUP_INSPECTION',
+        vendorId: ctx.vendor1.id,
+        vendorAccepted: true,
+        agentId: ctx.agent1.id,
+        petId: freshPet.id,
+      },
+    });
+    const postInspRes = await postInspectionHandler(
+      ctx.authRequest(
+        'http://localhost:3000/api/inspection',
+        'POST',
+        {
+          orderId: freshOrder.id,
+          result: 'ACCEPT',
+          notes: 'Checked all 10',
+          checklist: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+          microchipVerified: true,
+          photos: ['https://r2.example.com/fresh-pickup.jpg'],
+        },
+        ctx.agent1
+      )
+    );
+    expect(postInspRes.status).toBe(201);
+    const postInspBody = await postInspRes.json();
+    expect(JSON.parse(postInspBody.data.checklist)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(postInspBody.data.microchipVerified).toBe(true);
 
     await prisma.order.update({
       where: { id: stageOrder.id },

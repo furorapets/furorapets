@@ -5,6 +5,43 @@ import { submitMedicalExamination, overwriteMedicalExamination } from '@/lib/med
 
 export const dynamic = 'force-dynamic';
 
+function validateMandatoryMedicalDocs(params: {
+  documents?: any[];
+  proofDocs?: any[];
+  medicalCertUrl?: string;
+  antigenPhotoUrl?: string;
+}): string | null {
+  const docs = Array.isArray(params.documents) ? params.documents : [];
+  const proofs = Array.isArray(params.proofDocs)
+    ? params.proofDocs.filter((p) => typeof p === 'string' && p.trim().length > 0)
+    : [];
+  const hasExplicitStructured =
+    docs.length > 0 ||
+    Boolean(params.medicalCertUrl && String(params.medicalCertUrl).trim()) ||
+    Boolean(params.antigenPhotoUrl && String(params.antigenPhotoUrl).trim());
+
+  const hasCert = hasExplicitStructured
+    ? Boolean(params.medicalCertUrl && String(params.medicalCertUrl).trim()) ||
+      docs.some((d) => d?.type === 'VET_MEDICAL_CERTIFICATE' && String(d?.fileUrl || '').trim())
+    : proofs.length >= 1;
+
+  const hasAntigen = hasExplicitStructured
+    ? Boolean(params.antigenPhotoUrl && String(params.antigenPhotoUrl).trim()) ||
+      docs.some((d) => d?.type === 'VET_VIRAL_TEST_REPORT' && String(d?.fileUrl || '').trim())
+    : proofs.length >= 2;
+
+  if (!hasCert && !hasAntigen) {
+    return 'Both the stamped Veterinary Fitness Certificate and the Rapid Antigen Test Cassette Photo are mandatory before issuing Medical Clearance.';
+  }
+  if (!hasCert) {
+    return 'Official Stamped Vet Fitness Certificate upload is mandatory before issuing Medical Clearance.';
+  }
+  if (!hasAntigen) {
+    return 'Rapid Antigen Test Cassette Photo upload is mandatory before issuing Medical Clearance.';
+  }
+  return null;
+}
+
 // POST /api/medical - Submit medical examination results and documents
 export async function POST(req: NextRequest) {
   try {
@@ -21,6 +58,8 @@ export async function POST(req: NextRequest) {
       documents = [],
       vetClinicName,
       vetDoctorName,
+      medicalCertUrl,
+      antigenPhotoUrl,
       parvoTestResult,
       distemperTestResult,
       coronaTestResult,
@@ -30,6 +69,18 @@ export async function POST(req: NextRequest) {
 
     if (!orderId || !result) {
       return NextResponse.json({ error: 'orderId and result are required' }, { status: 400 });
+    }
+
+    if (result === 'APPROVED') {
+      const missingDocError = validateMandatoryMedicalDocs({
+        documents,
+        proofDocs,
+        medicalCertUrl,
+        antigenPhotoUrl,
+      });
+      if (missingDocError) {
+        return NextResponse.json({ error: missingDocError }, { status: 400 });
+      }
     }
 
     const res = await submitMedicalExamination({
@@ -75,6 +126,7 @@ export async function PUT(req: NextRequest) {
       vetDoctorName,
       clinicId,
       medicalCertUrl,
+      antigenPhotoUrl,
       targetOrderStatus,
       parvoTestResult,
       distemperTestResult,
@@ -106,6 +158,17 @@ export async function PUT(req: NextRequest) {
           { success: false, error: `Cannot update medical clearance once order is '${orderRecord.status}'.` },
           { status: 400 }
         );
+      }
+      if (result === 'APPROVED') {
+        const missingDocError = validateMandatoryMedicalDocs({
+          documents,
+          proofDocs,
+          medicalCertUrl,
+          antigenPhotoUrl,
+        });
+        if (missingDocError) {
+          return NextResponse.json({ success: false, error: missingDocError }, { status: 400 });
+        }
       }
     }
 

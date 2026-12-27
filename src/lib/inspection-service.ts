@@ -11,6 +11,7 @@ export interface SubmitInspectionInput {
   video?: string | null;
   notes: string;
   physicalCondition: string;
+  checklist?: number[];
   result: 'ACCEPT' | 'FAIL';
   failureReason?: string | null;
   microchipVerified?: boolean;
@@ -21,6 +22,14 @@ export interface SubmitInspectionInput {
     fileUrl: string;
     fileName: string;
   }>;
+}
+
+function normalizeChecklistIndices(input: unknown): number[] {
+  if (!Array.isArray(input)) return [];
+  const valid = input
+    .map((n) => Number(n))
+    .filter((n) => Number.isInteger(n) && n >= 0 && n < 20);
+  return Array.from(new Set(valid)).sort((a, b) => a - b);
 }
 
 export async function submitPickupInspection(input: SubmitInspectionInput) {
@@ -61,6 +70,8 @@ export async function submitPickupInspection(input: SubmitInspectionInput) {
         video: input.video || null,
         notes: input.notes,
         physicalCondition: input.physicalCondition,
+        checklist: JSON.stringify(normalizeChecklistIndices(input.checklist)),
+        microchipVerified: Boolean(input.microchipVerified),
         result: input.result,
         failureReason: input.result === 'FAIL' ? input.failureReason : null,
       },
@@ -232,6 +243,8 @@ export interface OverwriteInspectionInput {
   video?: string | null;
   notes?: string;
   physicalCondition?: string;
+  checklist?: number[];
+  microchipVerified?: boolean;
   result: 'ACCEPT' | 'FAIL';
   failureReason?: string | null;
   microchipNumber?: string | null;
@@ -276,6 +289,12 @@ export async function overwritePickupInspection(input: OverwriteInspectionInput)
           ...(input.physicalCondition !== undefined && {
             physicalCondition: input.physicalCondition.trim() || 'Normal / Sound',
           }),
+          ...(input.checklist !== undefined && {
+            checklist: JSON.stringify(normalizeChecklistIndices(input.checklist)),
+          }),
+          ...(input.microchipVerified !== undefined && {
+            microchipVerified: Boolean(input.microchipVerified),
+          }),
           result: input.result,
           failureReason: input.result === 'FAIL' ? input.failureReason?.trim() || null : null,
           timestamp: new Date(),
@@ -291,6 +310,8 @@ export async function overwritePickupInspection(input: OverwriteInspectionInput)
           video: input.video || null,
           notes: input.notes?.trim() || 'Pickup inspection logged by Admin',
           physicalCondition: input.physicalCondition?.trim() || 'Normal / Sound',
+          checklist: JSON.stringify(normalizeChecklistIndices(input.checklist)),
+          microchipVerified: Boolean(input.microchipVerified),
           result: input.result,
           failureReason: input.result === 'FAIL' ? input.failureReason?.trim() || null : null,
         },
