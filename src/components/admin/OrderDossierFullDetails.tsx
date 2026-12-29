@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { getOrderStatusMeta } from '@/lib/order-stages';
 import {
   Store,
@@ -13,8 +13,9 @@ import {
   MapPin,
   Copy,
   Check,
-  Clock,
   FolderOpen,
+  ArrowRight,
+  User,
 } from 'lucide-react';
 
 interface DocItem {
@@ -23,13 +24,22 @@ interface DocItem {
   meta?: string;
 }
 
-function getChronologicalInspections(inspections: any[] | undefined): any[] {
-  if (!Array.isArray(inspections)) return [];
-  return [...inspections].sort((a, b) => {
+function getChronologicalRecords(records: any[] | undefined): any[] {
+  if (!Array.isArray(records)) return [];
+  return [...records].sort((a, b) => {
     const tA = a?.timestamp ? new Date(a.timestamp).getTime() : 0;
     const tB = b?.timestamp ? new Date(b.timestamp).getTime() : 0;
     return tA - tB;
   });
+}
+
+function formatTitleCase(value: unknown, fallback = '—'): string {
+  const raw = String(value || '').trim();
+  if (!raw) return fallback;
+  return raw
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export type DocCategoryKey =
@@ -85,7 +95,7 @@ function normalizeDocItems(rawList: any, fallbackPrefix: string): DocItem[] {
       const meta = item.uploadedAt
         ? new Date(item.uploadedAt).toLocaleDateString('en-IN')
         : item.type
-        ? String(item.type).replace(/_/g, ' ')
+        ? formatTitleCase(item.type)
         : undefined;
       out.push({ label, url, meta });
     }
@@ -145,7 +155,7 @@ function collectOrderDocumentsByCategory(order: any): Record<DocCategoryKey, Doc
   if (order.petPhotoAtPickup) {
     pickup.push({ label: 'Kennel Pickup Photo Evidence', url: order.petPhotoAtPickup });
   }
-  getChronologicalInspections(order.inspections).forEach((insp: any, iIdx: number) => {
+  getChronologicalRecords(order.inspections).forEach((insp: any, iIdx: number) => {
     const photos = safeParseList(insp.photos);
     photos.forEach((p, pIdx) => {
       const url = typeof p === 'string' ? p : p?.url;
@@ -153,7 +163,7 @@ function collectOrderDocumentsByCategory(order: any): Record<DocCategoryKey, Doc
         pickup.push({
           label: `Inspection #${iIdx + 1} Photo #${pIdx + 1}`,
           url,
-          meta: `${insp.result} • ${formatDate(insp.timestamp)}`,
+          meta: `${insp.result === 'ACCEPT' ? 'Accepted' : 'Failed'} · ${formatDate(insp.timestamp)}`,
         });
       }
     });
@@ -170,10 +180,10 @@ function collectOrderDocumentsByCategory(order: any): Record<DocCategoryKey, Doc
   if (order.medicalCertUrl) {
     medical.push({ label: 'Signed Vet Health Fitness Certificate', url: order.medicalCertUrl });
   }
-  (order.medicalRecords || []).forEach((m: any, mIdx: number) => {
+  getChronologicalRecords(order.medicalRecords).forEach((m: any, mIdx: number) => {
     normalizeDocItems(m.proofDocs, `Medical Record #${mIdx + 1} Proof`).forEach((d) => {
       if (d.url !== order.medicalCertUrl) {
-        medical.push({ ...d, meta: `${m.result} • ${formatDate(m.timestamp)}` });
+        medical.push({ ...d, meta: `${m.result === 'APPROVED' ? 'Approved' : 'Failed'} · ${formatDate(m.timestamp)}` });
       }
     });
   });
@@ -210,9 +220,9 @@ function collectOrderDocumentsByCategory(order: any): Record<DocCategoryKey, Doc
   const vault: DocItem[] = [
     ...normalizeDocItems(order.customer?.staffDocs, 'Customer Account Doc'),
     ...(order.documents || []).map((d: any) => ({
-      label: d.fileName || String(d.type || 'Order Document').replace(/_/g, ' '),
+      label: d.fileName || formatTitleCase(d.type, 'Order Document'),
       url: d.fileUrl,
-      meta: `${String(d.type || 'DOC').replace(/_/g, ' ')} • ${String(d.visibility || 'INTERNAL').replace(/_/g, ' ')}${d.uploadedBy?.name ? ` • by ${d.uploadedBy.name}` : ''}`,
+      meta: `${formatTitleCase(d.type, 'Document')} · ${formatTitleCase(d.visibility, 'Internal')}${d.uploadedBy?.name ? ` · by ${d.uploadedBy.name}` : ''}`,
     })),
   ];
 
@@ -344,7 +354,7 @@ function DocGallery({
       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
         {title} ({items.length})
       </span>
-      <div className={`grid gap-1.5 ${printMode ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
+      <div className={`grid gap-1.5 ${printMode ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {items.map((doc, idx) => {
           const isImg = isImageUrl(doc.url);
           const isVid = isVideoUrl(doc.url);
@@ -354,24 +364,26 @@ function DocGallery({
               href={doc.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 p-1.5 rounded bg-white border border-slate-200 hover:border-slate-300 text-slate-800 transition break-inside-avoid"
+              className="flex items-center gap-2.5 p-2 rounded-md bg-white border border-slate-200 hover:border-slate-300 text-slate-800 transition break-inside-avoid"
             >
               {embedImages && isImg ? (
                 <img
                   src={doc.url}
                   alt={doc.label}
-                  className="w-11 h-11 rounded object-cover border border-slate-200 shrink-0 bg-slate-50"
+                  className="w-8 h-8 rounded object-cover border border-slate-200 shrink-0 bg-slate-50"
                 />
               ) : (
                 <div className="w-8 h-8 rounded bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
-                  <FileText className="w-3.5 h-3.5 text-slate-600" />
+                  <FileText className="w-3.5 h-3.5 text-slate-500" />
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <div className={`text-[10px] font-bold text-slate-900 ${printMode ? 'break-words leading-snug' : 'truncate'}`}>{doc.label}</div>
-                <div className="text-[9px] text-slate-500 truncate">
-                  {doc.meta ? `${doc.meta} • ` : ''}
-                  {isVid ? 'Video File' : isImg ? 'Image' : 'Document / PDF'}
+                <div className="text-[11px] font-semibold text-slate-900 break-words leading-snug">
+                  {doc.label}
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  {doc.meta ? `${doc.meta} · ` : ''}
+                  {isVid ? 'Video' : isImg ? 'Image' : 'PDF / Doc'}
                 </div>
                 {printMode && (
                   <div className="text-[8px] font-mono text-slate-400 break-all leading-tight mt-0.5 line-clamp-1">
@@ -379,7 +391,7 @@ function DocGallery({
                   </div>
                 )}
               </div>
-              <ExternalLink className="w-3 h-3 text-slate-400 shrink-0 print:hidden" />
+              <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0 print:hidden" />
             </a>
           );
         })}
@@ -388,6 +400,27 @@ function DocGallery({
   );
 }
 
+function InfoRow({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100 last:border-b-0">
+      <span className="text-[11px] text-slate-500 shrink-0">{label}</span>
+      <span className={`text-[11px] text-slate-900 text-right break-words min-w-0 ${mono ? 'font-mono font-medium' : 'font-medium'}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+type DossierTab = 'summary' | 'custody' | 'documents' | 'payments' | 'activity';
+
 export interface OrderDossierFullDetailsProps {
   order: any;
   printMode?: boolean;
@@ -395,7 +428,7 @@ export interface OrderDossierFullDetailsProps {
   embedImages?: boolean;
   selectedDocCategories?: DocCategoryKey[];
   copiedBankField?: string | null;
-  onCopy?: (val: string, fieldKey: string) => void;
+  onCopy?: (value: string, key: string) => void;
   onEditClinic?: (order: any) => void;
   onOpenQuote?: (order: any) => void;
   onPayBreeder?: (order: any) => void;
@@ -407,115 +440,94 @@ export default function OrderDossierFullDetails({
   includeAuditTimeline = true,
   embedImages = true,
   selectedDocCategories,
-  copiedBankField,
+  copiedBankField = null,
   onCopy,
   onEditClinic,
   onOpenQuote,
   onPayBreeder,
 }: OrderDossierFullDetailsProps) {
-  const allowCat = (k: DocCategoryKey) =>
-    !selectedDocCategories || selectedDocCategories.includes(k);
+  const [activeTab, setActiveTab] = useState<DossierTab>('summary');
+  const [docFilter, setDocFilter] = useState<'ALL' | DocCategoryKey>('ALL');
 
-  const vendorDocs: DocItem[] = [];
-  if (order.vendor && allowCat('breeder')) {
-    if (order.vendor.kennelRegDoc) vendorDocs.push({ label: 'AWBI Registration Certificate', url: order.vendor.kennelRegDoc });
-    if (order.vendor.govIdDoc) vendorDocs.push({ label: 'Breeder Government ID', url: order.vendor.govIdDoc });
-    if (order.vendor.tradeLicenseDoc) vendorDocs.push({ label: 'Municipal / Trade License', url: order.vendor.tradeLicenseDoc });
-    if (order.vendor.vetAffiliationDoc) vendorDocs.push({ label: 'Vet Doctor Affiliation Certificate', url: order.vendor.vetAffiliationDoc });
-    if (order.vendor.bankDetailsDoc) vendorDocs.push({ label: 'Bank Passbook / Cancelled Cheque', url: order.vendor.bankDetailsDoc });
-    vendorDocs.push(...normalizeDocItems(order.vendor.otherDocs, 'Additional Compliance Doc'));
-    vendorDocs.push(...normalizeDocItems(order.vendor.staffDocs, 'Breeder Admin Doc'));
-  }
+  const allDocsFlat = useMemo(
+    () => collectOrderDocumentsFlat(order, selectedDocCategories),
+    [order, selectedDocCategories]
+  );
 
-  const petDocs: DocItem[] = [];
-  if (order.pet && allowCat('pet')) {
-    safeParseList(order.pet.photos).forEach((u, i) => {
-      if (u) petDocs.push({ label: `Pet Photo #${i + 1}`, url: String(u) });
-    });
-    safeParseList(order.pet.videos).forEach((u, i) => {
-      if (u) petDocs.push({ label: `Pet Video #${i + 1}`, url: String(u) });
-    });
-    if (order.pet.fatherPhoto) petDocs.push({ label: 'Sire (Father) Photo', url: order.pet.fatherPhoto });
-    if (order.pet.fatherVideo) petDocs.push({ label: 'Sire (Father) Video', url: order.pet.fatherVideo });
-    petDocs.push(...normalizeDocItems(order.pet.fatherDocs, 'Sire Document'));
-    if (order.pet.motherPhoto) petDocs.push({ label: 'Dam (Mother) Photo', url: order.pet.motherPhoto });
-    if (order.pet.motherVideo) petDocs.push({ label: 'Dam (Mother) Video', url: order.pet.motherVideo });
-    petDocs.push(...normalizeDocItems(order.pet.motherDocs, 'Dam Document'));
-    petDocs.push(...normalizeDocItems(order.pet.kciDocuments, 'KCI Registration Doc'));
-  }
+  const docsByCategory = useMemo(() => collectOrderDocumentsByCategory(order), [order]);
+  const allowCat = (key: DocCategoryKey) => !selectedDocCategories || selectedDocCategories.includes(key);
 
+  const vendorDocs = allowCat('breeder') ? docsByCategory.breeder : [];
+  const petDocs = allowCat('pet') ? docsByCategory.pet : [];
   const agentDocs: DocItem[] = [];
-  if (order.agent && allowCat('pickup')) {
+  if (allowCat('pickup') && order.agent) {
     if (order.agent.govIdDoc) agentDocs.push({ label: 'Agent Government ID', url: order.agent.govIdDoc });
     agentDocs.push(...normalizeDocItems(order.agent.staffDocs, 'Agent Compliance / Staff Doc'));
   }
-
   const inspectionDocs: DocItem[] = [];
   if (allowCat('pickup') && order.petPhotoAtPickup) {
     inspectionDocs.push({ label: 'Kennel Pickup Photo Evidence', url: order.petPhotoAtPickup });
   }
-  if (allowCat('pickup')) getChronologicalInspections(order.inspections).forEach((insp: any, iIdx: number) => {
-    const photos = safeParseList(insp.photos);
-    photos.forEach((p, pIdx) => {
-      const url = typeof p === 'string' ? p : p?.url;
-      if (url && url !== order.petPhotoAtPickup) {
+  if (allowCat('pickup')) {
+    getChronologicalRecords(order.inspections).forEach((insp: any, iIdx: number) => {
+      const photos = safeParseList(insp.photos);
+      photos.forEach((p, pIdx) => {
+        const url = typeof p === 'string' ? p : p?.url;
+        if (url && url !== order.petPhotoAtPickup) {
+          inspectionDocs.push({
+            label: `Inspection #${iIdx + 1} Photo #${pIdx + 1}`,
+            url,
+            meta: `${insp.result === 'ACCEPT' ? 'Accepted' : 'Failed'} · ${formatDate(insp.timestamp)}`,
+          });
+        }
+      });
+      if (insp.video) {
         inspectionDocs.push({
-          label: `Inspection #${iIdx + 1} Photo #${pIdx + 1}`,
-          url,
-          meta: `${insp.result} • ${formatDate(insp.timestamp)}`,
+          label: `Inspection #${iIdx + 1} Video`,
+          url: insp.video,
+          meta: formatDate(insp.timestamp),
         });
       }
     });
-    if (insp.video) {
-      inspectionDocs.push({
-        label: `Inspection #${iIdx + 1} Video`,
-        url: insp.video,
-        meta: formatDate(insp.timestamp),
-      });
-    }
-  });
-
-  const clinicDocs: DocItem[] = allowCat('medical') ? normalizeDocItems(order.clinic?.documents, 'Clinic Compliance Doc') : [];
+  }
+  const clinicDocs: DocItem[] = allowCat('medical')
+    ? normalizeDocItems(order.clinic?.documents, 'Clinic Compliance Doc')
+    : [];
   const medicalDocs: DocItem[] = [];
   if (allowCat('medical') && order.medicalCertUrl) {
     medicalDocs.push({ label: 'Signed Vet Health Fitness Certificate', url: order.medicalCertUrl });
   }
-  if (allowCat('medical')) (order.medicalRecords || []).forEach((m: any, mIdx: number) => {
-    normalizeDocItems(m.proofDocs, `Medical Record #${mIdx + 1} Proof`).forEach((d) => {
-      if (d.url !== order.medicalCertUrl) {
-        medicalDocs.push({ ...d, meta: `${m.result} • ${formatDate(m.timestamp)}` });
-      }
-    });
-  });
-
-  const customerDocs: DocItem[] = allowCat('vault') ? normalizeDocItems(order.customer?.staffDocs, 'Customer Account Doc') : [];
-  const deliveryDocs: DocItem[] = [];
-  if (allowCat('delivery') && order.deliveryRecord) {
-    if (order.deliveryRecord.photo) deliveryDocs.push({ label: 'Handover Photo (POD)', url: order.deliveryRecord.photo });
-    if (order.deliveryRecord.photoWithCustomer) deliveryDocs.push({ label: 'Photo with Customer', url: order.deliveryRecord.photoWithCustomer });
-    if (order.deliveryRecord.video) deliveryDocs.push({ label: 'Delivery Handover Video', url: order.deliveryRecord.video });
-    if (order.deliveryRecord.signedDeliveryReport) deliveryDocs.push({ label: 'Signed Customer Delivery Document', url: order.deliveryRecord.signedDeliveryReport });
-  }
-  if (allowCat('delivery') && order.refundProofUrl) {
-    deliveryDocs.push({ label: 'Customer Refund Payment Proof', url: order.refundProofUrl });
-  }
-  if (allowCat('delivery')) (order.documents || [])
-    .filter((d: any) => d.type === 'BALANCE_PAYMENT_PROOF' || d.type === 'DELIVERY_EXTRA_DOCUMENT')
-    .forEach((d: any) => {
-      deliveryDocs.push({
-        label: d.fileName || (d.type === 'BALANCE_PAYMENT_PROOF' ? 'Balance Payment Proof' : 'Additional Handover Document'),
-        url: d.fileUrl,
-        meta: d.uploadedAt ? formatDate(d.uploadedAt) : undefined,
+  if (allowCat('medical')) {
+    getChronologicalRecords(order.medicalRecords).forEach((m: any, mIdx: number) => {
+      normalizeDocItems(m.proofDocs, `Medical Record #${mIdx + 1} Proof`).forEach((d) => {
+        if (d.url !== order.medicalCertUrl) {
+          medicalDocs.push({ ...d, meta: `${m.result === 'APPROVED' ? 'Approved' : 'Failed'} · ${formatDate(m.timestamp)}` });
+        }
       });
     });
-
+  }
+  const customerDocs: DocItem[] = allowCat('vault')
+    ? normalizeDocItems(order.customer?.staffDocs, 'Customer Account Doc')
+    : [];
+  const deliveryDocs: DocItem[] = allowCat('delivery') ? docsByCategory.delivery : [];
   const orderVaultDocs: DocItem[] = allowCat('vault')
     ? (order.documents || []).map((d: any) => ({
-        label: d.fileName || String(d.type || 'Order Document').replace(/_/g, ' '),
+        label: d.fileName || formatTitleCase(d.type, 'Order Document'),
         url: d.fileUrl,
-        meta: `${String(d.type || 'DOC').replace(/_/g, ' ')} • ${String(d.visibility || 'INTERNAL').replace(/_/g, ' ')}${d.uploadedBy?.name ? ` • by ${d.uploadedBy.name}` : ''}`,
+        meta: `${formatTitleCase(d.type, 'Document')} · ${formatTitleCase(d.visibility, 'Internal')}${d.uploadedBy?.name ? ` · by ${d.uploadedBy.name}` : ''}`,
       }))
     : [];
+
+  const chronologicalInspections = getChronologicalRecords(order.inspections);
+  const chronologicalMedical = getChronologicalRecords(order.medicalRecords);
+  const latestInspection =
+    chronologicalInspections.length > 0
+      ? chronologicalInspections[chronologicalInspections.length - 1]
+      : null;
+
+  const totalAmount = Number(order.totalAmount || 0);
+  const advancePaid = Number(order.advancePaid || 0);
+  const balanceDue = totalAmount > 0 ? Math.max(0, totalAmount - advancePaid) : 0;
 
   const isPayoutReady =
     order.vendorId &&
@@ -525,618 +537,225 @@ export default function OrderDossierFullDetails({
       order.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
       order.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT');
 
-  return (
-    <div className={`space-y-4 text-xs ${printMode ? 'text-[11px]' : ''}`}>
-      {/* Print Header Banner */}
-      {printMode && (
+  const payoutMeta =
+    order.vendorPayoutStatus === 'SETTLED'
+      ? { label: 'Settled', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      : isPayoutReady
+      ? { label: 'Ready for payout', cls: 'bg-amber-50 text-amber-800 border-amber-200' }
+      : order.vendorPayoutStatus === 'REFUNDED'
+      ? { label: 'Voided / Refunded', cls: 'bg-slate-100 text-slate-600 border-slate-200' }
+      : { label: 'In escrow', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+
+  const routeSteps = [
+    {
+      step: '1. Origin',
+      value: order.vendor?.name || 'Furora Direct HQ',
+      done: Boolean(order.vendorAccepted || order.petId || latestInspection),
+      icon: Store,
+    },
+    {
+      step: '2. Agent',
+      value: order.agent?.name || 'Unassigned',
+      done: Boolean(latestInspection?.result === 'ACCEPT'),
+      icon: Truck,
+    },
+    {
+      step: '3. Clinic',
+      value: order.vetClinicName || order.clinic?.name || 'Unassigned',
+      done: ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status),
+      icon: Stethoscope,
+    },
+    {
+      step: '4. Customer',
+      value: order.customerName || '—',
+      done: order.status === 'DELIVERY_COMPLETED',
+      icon: User,
+    },
+  ];
+
+  // =========================================================================
+  // PRINT MODE: Keep full stacked printable dossier layout intact
+  // =========================================================================
+  if (printMode) {
+    return (
+      <div className="space-y-4 text-[11px]">
         <div className="border-b-2 border-slate-900 pb-2.5 flex items-start justify-between gap-4">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-              Furora Admin HQ • Complete Companion Order Dossier
+              Furora Admin HQ · Complete Companion Order Dossier
             </div>
             <h2 className="text-lg font-extrabold text-slate-900 font-mono mt-0.5">
               {order.orderId}
             </h2>
             <p className="text-[10px] text-slate-600">
-              Created: {formatDate(order.createdAt, true)} • Updated: {formatDate(order.updatedAt, true)}
-              {order.certificate?.certificateId ? ` • Cert: ${order.certificate.certificateId}` : ''}
+              Created: {formatDate(order.createdAt, true)} · Updated: {formatDate(order.updatedAt, true)}
+              {order.certificate?.certificateId ? ` · Cert: ${order.certificate.certificateId}` : ''}
             </p>
           </div>
           <div className="text-right space-y-1">
-            <span className="inline-block px-2 py-0.5 rounded border border-slate-900 text-[10px] font-extrabold uppercase text-slate-900">
+            <span className="inline-block px-2 py-0.5 rounded border border-slate-900 text-[10px] font-extrabold text-slate-900">
               {getOrderStatusMeta(String(order.status || '')).label}
             </span>
             <div className="text-[10px] font-semibold text-slate-600">
-              {order.category?.name} • {order.breed?.name}
+              {order.category?.name} · {order.breed?.name}
             </div>
             <div className="text-[10px] text-slate-500">
               Total Attached Docs: <strong>{countAllOrderDocuments(order)}</strong>
             </div>
           </div>
         </div>
-      )}
 
-      {/* Stepper Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 p-2.5 rounded-md bg-slate-50 border border-slate-200 select-none">
-        <div className="p-2 rounded bg-white border border-slate-200">
-          <div className="flex items-center justify-between text-[10px] font-bold text-amber-700 uppercase">
-            <span>1. Origin</span>
-            <Store className="w-3 h-3 text-amber-600" />
-          </div>
-          <div className="font-extrabold text-slate-900 truncate mt-0.5">
-            {order.vendor?.name || 'Furora Direct HQ'}
-          </div>
-        </div>
-        <div className="p-2 rounded bg-white border border-slate-200">
-          <div className="flex items-center justify-between text-[10px] font-bold text-blue-700 uppercase">
-            <span>2. Agent Custody</span>
-            <Truck className="w-3 h-3 text-blue-600" />
-          </div>
-          <div className="font-extrabold text-slate-900 truncate mt-0.5">
-            {order.agent?.name || 'Agent Pending'}
-          </div>
-        </div>
-        <div className="p-2 rounded bg-white border border-slate-200">
-          <div className="flex items-center justify-between text-[10px] font-bold text-blue-700 uppercase">
-            <span>3. Medical Center</span>
-            <Stethoscope className="w-3 h-3 text-blue-600" />
-          </div>
-          <div className="font-extrabold text-slate-900 truncate mt-0.5">
-            {order.vetClinicName || order.clinic?.name || 'Clinic Pending'}
-          </div>
-        </div>
-        <div className="p-2 rounded bg-white border border-slate-200">
-          <div className="flex items-center justify-between text-[10px] font-bold text-emerald-700 uppercase">
-            <span>4. Destination</span>
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-          </div>
-          <div className="font-extrabold text-slate-900 truncate mt-0.5">
-            {order.customerName}
-          </div>
-        </div>
-      </div>
-
-      {/* 4 Detailed Custody Sections */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {/* 1. Origin: Breeder & Pet */}
-        <div className="p-3.5 rounded-md border border-amber-200 bg-amber-50/15 space-y-2.5 break-inside-avoid">
-          <div className="flex items-center justify-between border-b border-amber-100 pb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-              <Store className="w-3.5 h-3.5 text-amber-600" />
-              1. Origin: Breeder Kennel &amp; Pet Details
-            </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
-              {order.vendor ? 'Breeder Consignment' : 'HQ Stock'}
-            </span>
-          </div>
-
-          <div className="space-y-1.5 text-slate-700">
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Kennel / Breeder:</span>
-              <strong className="text-slate-900 text-right">{order.vendor?.name || 'Furora Direct HQ (In-House Stock)'}</strong>
+        <div className="grid grid-cols-2 gap-3.5">
+          {/* 1. Origin */}
+          <div className="p-3.5 rounded-md border border-slate-200 bg-white space-y-2 break-inside-avoid">
+            <div className="text-[11px] font-bold text-slate-900 border-b border-slate-100 pb-1.5">
+              1. Origin: Breeder &amp; Pet
             </div>
-            {order.vendor?.phone && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Phone:</span>
-                <span className="font-mono text-slate-800">{order.vendor.phone}</span>
-              </div>
-            )}
-            {order.vendor?.email && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Email:</span>
-                <span className="text-slate-800 break-all text-right">{order.vendor.email}</span>
-              </div>
-            )}
-            {order.vendor?.address && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Pickup Address:</span>
-                <div className="text-right max-w-[230px]">
-                  <span className="text-slate-800 block">{order.vendor.address}</span>
-                  {order.vendor.mapUrl && (
-                    <a href={order.vendor.mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline">
-                      <MapPin className="w-2.5 h-2.5" /> Map Link
-                    </a>
-                  )}
-                  {order.vendor.secondaryAddress && (
-                    <div className="text-[10px] text-slate-500 mt-0.5">Alt: {order.vendor.secondaryAddress}</div>
-                  )}
-                </div>
-              </div>
-            )}
-            {order.vendor?.kennelRegNumber && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">AWBI Reg #:</span>
-                <span className="font-mono text-slate-800 bg-amber-100/60 px-1.5 rounded text-[10px]">
-                  {order.vendor.kennelRegNumber}
-                  {order.vendor.kennelRegExpiry ? ` (Exp: ${formatDate(order.vendor.kennelRegExpiry)})` : ''}
-                </span>
-              </div>
-            )}
-            {order.vendor?.tradeLicenseNumber && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Municipal Lic #:</span>
-                <span className="font-mono text-slate-800 text-[10px]">
-                  {order.vendor.tradeLicenseNumber}
-                  {order.vendor.tradeLicenseExpiry ? ` (Exp: ${formatDate(order.vendor.tradeLicenseExpiry)})` : ''}
-                </span>
-              </div>
-            )}
-            {order.vendor?.onboardingStatus && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Compliance Status:</span>
-                <span className="text-[10px] font-bold text-slate-800">{order.vendor.onboardingStatus}</span>
-              </div>
-            )}
-          </div>
-
-          <DocGallery title="Breeder / Seller Documents" items={vendorDocs} embedImages={embedImages} printMode={printMode} />
-
-          {/* Allocated Pet */}
-          <div className="p-2.5 rounded bg-white border border-amber-200/70 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-slate-900">
-                {order.pet?.petId ? `Pet: ${order.pet.petId}` : 'Pet Allocation Pending'}
-              </span>
-              <span className="font-semibold text-slate-500">
-                {order.breed?.name || order.category?.name}
-              </span>
-            </div>
-            {order.pet && (
-              <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-600 pt-1 border-t border-slate-100">
-                <div>Sex: <strong>{order.pet.sex || 'N/A'}</strong></div>
-                <div>Colour: <strong>{order.pet.colour || 'N/A'}</strong></div>
-                <div>DOB: <strong>{formatDate(order.pet.dob)}</strong></div>
-                <div>KCI Reg: <strong>{order.pet.kciRegistered ? 'Yes' : 'No'}</strong></div>
-                <div className="col-span-2">
-                  Microchip: <strong className="font-mono text-emerald-700">{order.pet.microchipNumber || 'Pending'}</strong>
-                </div>
-                {order.pet.fatherName && <div className="col-span-2">Sire: <strong>{order.pet.fatherName}</strong></div>}
-                {order.pet.motherName && <div className="col-span-2">Dam: <strong>{order.pet.motherName}</strong></div>}
-                {order.pet.otherDetails && <div className="col-span-2">Notes: {order.pet.otherDetails}</div>}
-                {order.pet.returnConfirmedAt && (
-                  <div className="col-span-2 text-rose-700 font-semibold">
-                    Returned to Breeder: {formatDate(order.pet.returnConfirmedAt, true)}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <DocGallery title="Pet & Pedigree Documents / Media" items={petDocs} embedImages={embedImages} printMode={printMode} />
-        </div>
-
-        {/* 2. Transit: Agent & Pickup Inspection */}
-        <div className="p-3.5 rounded-md border border-blue-200 bg-blue-50/15 space-y-2.5 break-inside-avoid">
-          <div className="flex items-center justify-between border-b border-blue-100 pb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
-              <Truck className="w-3.5 h-3.5 text-blue-600" />
-              2. Transit &amp; Custody: Delivery Ops Agent
-            </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
-              {order.agent ? 'Agent Assigned' : 'Unassigned'}
-            </span>
-          </div>
-
-          <div className="space-y-1.5 text-slate-700">
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Agent Name:</span>
-              <strong className="text-slate-900">{order.agent?.name || 'Agent Not Assigned Yet'}</strong>
-            </div>
-            {order.agent?.phone && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Agent Phone:</span>
-                <span className="font-mono text-slate-800">{order.agent.phone}</span>
-              </div>
-            )}
-            {order.agent?.email && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Agent Email:</span>
-                <span className="text-slate-800 break-all text-right">{order.agent.email}</span>
-              </div>
-            )}
-            {order.agent?.assignedHub && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Assigned Hub:</span>
-                <span className="text-slate-800">{order.agent.assignedHub}</span>
-              </div>
-            )}
-            {order.agent?.address && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Address:</span>
-                <span className="text-slate-800 text-right max-w-[230px]">{order.agent.address}</span>
-              </div>
-            )}
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Last Updated:</span>
-              <span className="text-slate-700">{formatDate(order.updatedAt || order.createdAt, true)}</span>
-            </div>
-          </div>
-
-          <DocGallery title="Delivery Agent Profile & Compliance Docs" items={agentDocs} embedImages={embedImages} printMode={printMode} />
-
-          {/* All Pickup Inspection Records (oldest -> newest so #1 is first attempt) */}
-          <div className="space-y-1.5">
-            {(() => {
-              const chronologicalInspections = getChronologicalInspections(order.inspections);
-              if (chronologicalInspections.length === 0) {
-                return (
-                  <div className="p-2.5 rounded bg-white border border-blue-200/70 text-[10px] text-slate-500">
-                    Kennel Physical Pickup Check: <strong>{order.petPhotoAtPickup ? 'Photo Recorded' : 'Pending Check'}</strong>
-                  </div>
-                );
-              }
-              return chronologicalInspections.map((insp: any, idx: number) => {
-                const isLatest = idx === chronologicalInspections.length - 1;
-                return (
-                  <div key={insp.id || idx} className="p-2.5 rounded bg-white border border-blue-200/70 space-y-1">
-                    <div className="flex items-center justify-between gap-2 text-[10px]">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-bold text-slate-900">Pickup Inspection #{idx + 1}</span>
-                        {isLatest && chronologicalInspections.length > 1 && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-[9px] font-semibold leading-none">
-                            Latest
-                          </span>
-                        )}
-                      </div>
-                      <span className={`font-bold px-1.5 py-0.5 rounded ${insp.result === 'ACCEPT' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                        {insp.result}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      Condition: <strong className="text-slate-700">{insp.physicalCondition || '—'}</strong> • {formatDate(insp.timestamp, true)}
-                    </div>
-                    {insp.notes && <p className="text-[10px] text-slate-600 italic">&quot;{insp.notes}&quot;</p>}
-                    {insp.failureReason && <p className="text-[10px] text-rose-700 font-semibold">Failure: {insp.failureReason}</p>}
-                  </div>
-                );
-              });
-            })()}
-          </div>
-
-          <DocGallery title="Pickup Inspection Photos & Video" items={inspectionDocs} embedImages={embedImages} printMode={printMode} />
-        </div>
-
-        {/* 3. Veterinary Clinic & Medical Records */}
-        <div className="p-3.5 rounded-md border border-blue-200 bg-blue-50/15 space-y-2.5 break-inside-avoid">
-          <div className="flex items-center justify-between border-b border-blue-100 pb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
-              <Stethoscope className="w-3.5 h-3.5 text-blue-600" />
-              3. Medical Location: Veterinary Center
-            </span>
-            {!printMode && onEditClinic && (
-              <button
-                type="button"
-                onClick={() => onEditClinic(order)}
-                className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 hover:bg-blue-200 transition cursor-pointer print:hidden"
-              >
-                Edit Clinic
-              </button>
-            )}
-          </div>
-
-          <div className="space-y-1.5 text-slate-700">
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Designated Clinic:</span>
-              <strong className="text-slate-900 text-right">{order.vetClinicName || order.clinic?.name || 'Not assigned yet'}</strong>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Registered Doctor:</span>
-              <span className="font-semibold text-slate-800 text-right">{order.vetDoctorName || order.clinic?.doctorName || 'Not recorded'}</span>
-            </div>
-            {order.clinic?.licenseNumber && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Clinic License #:</span>
-                <span className="font-mono text-slate-800 text-[10px]">{order.clinic.licenseNumber}</span>
-              </div>
-            )}
-            {order.clinic?.phone && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Clinic Phone:</span>
-                <span className="font-mono text-slate-800">{order.clinic.phone}</span>
-              </div>
-            )}
-            {(order.clinicAddress || order.clinic?.address) && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Clinic Address:</span>
-                <span className="text-slate-800 text-right max-w-[230px]">{order.clinicAddress || order.clinic?.address}</span>
-              </div>
-            )}
-            {order.clinic?.notes && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Clinic Notes:</span>
-                <span className="text-slate-700 italic text-right max-w-[230px]">{order.clinic.notes}</span>
-              </div>
-            )}
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Viral Screening:</span>
-              {order.status === 'MEDICAL_FAILED' ? (
-                <span className="font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded text-[10px]">Failed Medical Screen</span>
-              ) : ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status) ? (
-                <span className="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">Parvo / Distemper Negative</span>
-              ) : (
-                <span className="font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded text-[10px]">Pending Veterinary Check</span>
-              )}
-            </div>
-          </div>
-
-          {(order.medicalRecords || []).length > 0 && (
-            <div className="space-y-1">
-              {order.medicalRecords.map((m: any, idx: number) => (
-                <div key={m.id || idx} className="p-2 rounded bg-white border border-blue-200/70 text-[10px] space-y-0.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900">Medical Screening #{idx + 1}</span>
-                    <span className={`font-bold px-1.5 py-0.5 rounded ${m.result === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                      {m.result}
-                    </span>
-                  </div>
-                  <div className="text-slate-500">{formatDate(m.timestamp, true)}</div>
-                  {m.reason && <div className="text-slate-700">{m.reason}</div>}
-                </div>
-              ))}
-            </div>
-          )}
-
-          <DocGallery title="Clinic Accreditation & Compliance Docs" items={clinicDocs} embedImages={embedImages} printMode={printMode} />
-          <DocGallery title="Vet Fitness Certificates & Medical Lab Proofs" items={medicalDocs} embedImages={embedImages} printMode={printMode} />
-        </div>
-
-        {/* 4. Destination: Customer & Handover POD */}
-        <div className="p-3.5 rounded-md border border-emerald-200 bg-emerald-50/15 space-y-2.5 break-inside-avoid">
-          <div className="flex items-center justify-between border-b border-emerald-100 pb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              4. Destination: Customer Delivery Handover
-            </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-              {order.status === 'DELIVERY_COMPLETED'
-                ? 'Delivered'
-                : order.paymentMode === 'ADVANCE_COD' && order.paymentStatus === 'PAID'
-                ? 'Advance Paid (COD Bal.)'
-                : order.paymentStatus}
-            </span>
-          </div>
-
-          <div className="space-y-1.5 text-slate-700">
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Customer Name:</span>
-              <strong className="text-slate-900 text-right">{order.customerName}</strong>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Phone:</span>
-              <span className="font-mono text-slate-800">{order.customerContact}</span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Email:</span>
-              <span className="text-slate-800 break-all text-right">
-                {order.customerEmail || order.customer?.email || <span className="text-slate-400 italic">Not provided</span>}
-              </span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Address:</span>
-              <span className="text-right text-slate-800 max-w-[230px]">{order.deliveryAddress}</span>
-            </div>
-            {(order.preferredGender || order.preferredColour) && (
-              <div className="flex justify-between items-center gap-2">
-                <span className="text-slate-500 font-semibold">Preferences:</span>
-                <div className="flex items-center gap-1">
-                  {order.preferredGender && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">{order.preferredGender}</span>}
-                  {order.preferredColour && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">{order.preferredColour}</span>}
-                </div>
-              </div>
-            )}
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Package:</span>
-              <span className="text-slate-800 text-right">{order.productOrPackage}</span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500 font-semibold">Mode / Source:</span>
-              <span className="font-mono text-[10px] text-slate-800">{order.paymentMode || 'FULL_PREPAID'} • {order.orderSource || 'WEBSITE'}</span>
-            </div>
-            {Number(order.totalAmount || 0) > 0 && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Full Order Amount:</span>
-                <span className="font-mono font-bold text-slate-900">₹{Number(order.totalAmount).toLocaleString('en-IN')}</span>
-              </div>
-            )}
-            {Number(order.advancePaid || 0) > 0 && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Advance Paid:</span>
-                <span className="font-mono font-bold text-emerald-700">₹{Number(order.advancePaid).toLocaleString('en-IN')}</span>
-              </div>
-            )}
-            {Number(order.totalAmount || 0) > 0 && (
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Balance Due:</span>
-                <span className={`font-mono font-bold ${Math.max(0, Number(order.totalAmount) - Number(order.advancePaid || 0)) > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
-                  ₹{Math.max(0, Number(order.totalAmount) - Number(order.advancePaid || 0)).toLocaleString('en-IN')}
-                </span>
-              </div>
-            )}
-            {order.refundAmount > 0 && (
-              <div className="p-2 rounded bg-rose-50 border border-rose-200 text-[10px] text-rose-900">
-                <strong>Refunded:</strong> ₹{Number(order.refundAmount).toLocaleString('en-IN')}
-                {order.refundRef ? ` • UTR: ${order.refundRef}` : ''}
-                {order.refundReason ? ` • ${order.refundReason}` : ''}
-              </div>
-            )}
-            {order.internalNotes && (
-              <div className="p-2 rounded bg-amber-50/70 border border-amber-200 text-[10px] text-amber-950">
-                <strong className="block text-amber-900">Admin HQ Notes:</strong>
-                <span>{order.internalNotes}</span>
-              </div>
-            )}
-          </div>
-
-          {order.deliveryRecord && (
-            <div className="p-2.5 rounded bg-white border border-emerald-200/70 text-[10px] space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900">Handover Proof (POD)</span>
-                <span className="text-emerald-700 font-mono font-bold">
-                  {order.deliveryOtpVerifiedAt ? 'OTP Verified' : order.deliveryRecord.status}
-                </span>
-              </div>
-              <div>Handover at: <strong>{formatDate(order.deliveryRecord.dateTime, true)}</strong></div>
-              <div>Recipient ID: <strong className="font-mono">{order.deliveryRecord.customerIdCaptured || '—'}</strong></div>
-              {order.deliveryRecord.customerAcknowledgement && (
-                <div>Acknowledgement: <span className="italic">{order.deliveryRecord.customerAcknowledgement}</span></div>
-              )}
-            </div>
-          )}
-
-          <DocGallery title="Customer Account Documents" items={customerDocs} embedImages={embedImages} printMode={printMode} />
-          <DocGallery title="Delivery Handover Proof & Signed Docs" items={deliveryDocs} embedImages={embedImages} printMode={printMode} />
-        </div>
-
-        {/* 5. Financial Settlement & Payment Proof */}
-        <div className="col-span-1 md:col-span-2 p-3.5 rounded-md border border-emerald-200 bg-emerald-50/20 space-y-2.5 break-inside-avoid">
-          <div className="flex items-center justify-between border-b border-emerald-100 pb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
-              <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-              5. Breeder / Seller Financial Settlement &amp; Payment Proof
-            </span>
-            <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded ${
-              order.vendorPayoutStatus === 'SETTLED'
-                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                : isPayoutReady
-                ? 'bg-amber-100 text-amber-900 border border-amber-200'
-                : 'bg-slate-100 text-slate-600 border border-slate-200'
-            }`}>
-              {order.vendorPayoutStatus === 'SETTLED'
-                ? 'SETTLED (Verified Transfer)'
-                : isPayoutReady
-                ? 'READY FOR PAYOUT'
-                : order.vendorPayoutStatus === 'REFUNDED'
-                ? 'VOIDED / REFUNDED'
-                : 'HELD IN ESCROW'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-slate-700">
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center gap-2">
-                <span className="text-slate-500 font-semibold">Agreed Procurement Cost:</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-slate-900 text-sm">
-                    {order.procurementCost ? `₹${Number(order.procurementCost).toLocaleString('en-IN')}` : 'Pending Admin Quote'}
-                  </span>
-                  {!printMode && onOpenQuote && order.vendorId && order.vendorPayoutStatus !== 'SETTLED' && order.status !== 'CANCELLED_REFUNDED' && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenQuote(order)}
-                      className="px-2 py-0.5 rounded text-[10px] font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer print:hidden"
-                    >
-                      {order.procurementCost ? 'Edit Quote' : 'Quote Price'}
-                    </button>
-                  )}
-                </div>
-              </div>
-              {order.vendorPayoutRef && (
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-semibold">Bank UTR / Ref:</span>
-                  <div className="flex items-center gap-1.5">
-                    <code className="font-mono font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded text-[10px]">
-                      {order.vendorPayoutRef}
-                    </code>
-                    {!printMode && onCopy && (
-                      <button
-                        type="button"
-                        onClick={() => onCopy(order.vendorPayoutRef, 'dossierUtr')}
-                        className="p-0.5 rounded hover:bg-emerald-100 text-emerald-700 cursor-pointer print:hidden"
-                      >
-                        {copiedBankField === 'dossierUtr' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-slate-500" />}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-              {order.vendorPayoutAt && (
-                <div className="flex justify-between">
-                  <span className="text-slate-500 font-semibold">Disbursal Timestamp:</span>
-                  <span className="font-mono text-[10px] text-slate-800">{formatDate(order.vendorPayoutAt, true)}</span>
-                </div>
-              )}
-              {order.vendorPayoutNotes && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-500 font-semibold">Settlement Notes:</span>
-                  <span className="text-slate-800 italic text-right max-w-[230px] text-[10px]">{order.vendorPayoutNotes}</span>
-                </div>
-              )}
-              {allowCat('payout') && order.vendorPayoutProofUrl && (
-                <DocGallery
-                  title="Payment Proof"
-                  items={[{ label: 'Breeder Payout Payment Proof', url: order.vendorPayoutProofUrl }]}
-                  embedImages={embedImages}
-                  printMode={printMode}
+            <div>
+              <InfoRow label="Kennel / Breeder" value={order.vendor?.name || 'Furora Direct HQ'} />
+              {order.vendor?.phone && <InfoRow label="Phone" value={order.vendor.phone} mono />}
+              {order.vendor?.email && <InfoRow label="Email" value={order.vendor.email} />}
+              {order.vendor?.address && <InfoRow label="Address" value={order.vendor.address} />}
+              {order.vendor?.kennelRegNumber && (
+                <InfoRow
+                  label="AWBI Reg #"
+                  value={`${order.vendor.kennelRegNumber}${order.vendor.kennelRegExpiry ? ` (Exp: ${formatDate(order.vendor.kennelRegExpiry)})` : ''}`}
+                  mono
                 />
               )}
+              {order.vendor?.tradeLicenseNumber && (
+                <InfoRow label="Municipal Lic #" value={order.vendor.tradeLicenseNumber} mono />
+              )}
+              {order.vendor?.onboardingStatus && (
+                <InfoRow label="Compliance" value={formatTitleCase(order.vendor.onboardingStatus)} />
+              )}
+              {order.pet && (
+                <>
+                  <InfoRow label="Pet ID" value={order.pet.petId} mono />
+                  <InfoRow label="Sex / Colour" value={`${order.pet.sex || '—'} · ${order.pet.colour || '—'}`} />
+                  <InfoRow label="Microchip" value={order.pet.microchipNumber || 'Pending'} mono />
+                </>
+              )}
             </div>
+            <DocGallery title="Breeder Documents" items={vendorDocs} embedImages={embedImages} printMode />
+            <DocGallery title="Pet & Pedigree" items={petDocs} embedImages={embedImages} printMode />
+          </div>
 
-            <div className="p-2.5 rounded bg-white border border-emerald-100 text-[10px] space-y-1">
-              <div className="font-bold text-slate-900 text-[11px] mb-1">Breeder Payout Bank Account</div>
-              <div className="flex justify-between"><span className="text-slate-500">Beneficiary:</span><span className="font-semibold text-slate-800">{order.vendor?.bankAccountName || order.vendor?.name || 'N/A'}</span></div>
-              <div className="flex justify-between"><span className="text-slate-500">Bank Name:</span><span className="text-slate-800">{order.vendor?.bankName || '—'}</span></div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Account #:</span>
-                <span className="font-mono text-slate-800">
-                  {order.vendor?.bankAccountNumber
-                    ? printMode
-                      ? order.vendor.bankAccountNumber
-                      : `••••${String(order.vendor.bankAccountNumber).slice(-4)}`
-                    : '—'}
-                </span>
+          {/* 2. Agent & Pickup */}
+          <div className="p-3.5 rounded-md border border-slate-200 bg-white space-y-2 break-inside-avoid">
+            <div className="text-[11px] font-bold text-slate-900 border-b border-slate-100 pb-1.5">
+              2. Agent &amp; Pickup Inspections
+            </div>
+            <div>
+              <InfoRow label="Agent" value={order.agent?.name || 'Unassigned'} />
+              {order.agent?.phone && <InfoRow label="Phone" value={order.agent.phone} mono />}
+              {order.agent?.assignedHub && <InfoRow label="Hub" value={order.agent.assignedHub} />}
+              <InfoRow label="Updated" value={formatDate(order.updatedAt || order.createdAt, true)} />
+            </div>
+            {chronologicalInspections.map((insp: any, idx: number) => (
+              <div key={insp.id || idx} className="p-2 rounded bg-slate-50 border border-slate-200 text-[10px]">
+                <div className="flex justify-between font-bold text-slate-900">
+                  <span>Pickup Inspection #{idx + 1}</span>
+                  <span>{insp.result === 'ACCEPT' ? 'Accepted' : 'Failed'}</span>
+                </div>
+                <div className="text-slate-600">{formatDate(insp.timestamp, true)}</div>
+                {insp.notes && <div className="italic text-slate-600">{insp.notes}</div>}
+                {insp.failureReason && <div className="text-rose-700 font-semibold">{insp.failureReason}</div>}
               </div>
-              <div className="flex justify-between"><span className="text-slate-500">IFSC:</span><span className="font-mono font-bold text-slate-800">{order.vendor?.bankIfsc || '—'}</span></div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Verification:</span>
-                <span className={order.vendor?.bankVerified ? 'font-bold text-emerald-700' : 'text-slate-500'}>
-                  {order.vendor?.bankVerified ? 'Admin Verified' : 'Unverified'}
-                </span>
+            ))}
+            <DocGallery title="Agent Docs" items={agentDocs} embedImages={embedImages} printMode />
+            <DocGallery title="Pickup Evidence" items={inspectionDocs} embedImages={embedImages} printMode />
+          </div>
+
+          {/* 3. Clinic & Medical */}
+          <div className="p-3.5 rounded-md border border-slate-200 bg-white space-y-2 break-inside-avoid">
+            <div className="text-[11px] font-bold text-slate-900 border-b border-slate-100 pb-1.5">
+              3. Vet Clinic &amp; Medical
+            </div>
+            <div>
+              <InfoRow label="Clinic" value={order.vetClinicName || order.clinic?.name || 'Unassigned'} />
+              <InfoRow label="Doctor" value={order.vetDoctorName || order.clinic?.doctorName || '—'} />
+              {order.clinic?.phone && <InfoRow label="Phone" value={order.clinic.phone} mono />}
+              {(order.clinicAddress || order.clinic?.address) && (
+                <InfoRow label="Address" value={order.clinicAddress || order.clinic?.address} />
+              )}
+            </div>
+            {chronologicalMedical.map((m: any, idx: number) => (
+              <div key={m.id || idx} className="p-2 rounded bg-slate-50 border border-slate-200 text-[10px]">
+                <div className="flex justify-between font-bold text-slate-900">
+                  <span>Medical Check #{idx + 1}</span>
+                  <span>{m.result === 'APPROVED' ? 'Approved' : 'Failed'}</span>
+                </div>
+                <div className="text-slate-600">{formatDate(m.timestamp, true)}</div>
+                {m.reason && <div className="text-slate-700">{m.reason}</div>}
+              </div>
+            ))}
+            <DocGallery title="Clinic Docs" items={clinicDocs} embedImages={embedImages} printMode />
+            <DocGallery title="Medical Proofs" items={medicalDocs} embedImages={embedImages} printMode />
+          </div>
+
+          {/* 4. Customer & POD */}
+          <div className="p-3.5 rounded-md border border-slate-200 bg-white space-y-2 break-inside-avoid">
+            <div className="text-[11px] font-bold text-slate-900 border-b border-slate-100 pb-1.5">
+              4. Customer &amp; Delivery POD
+            </div>
+            <div>
+              <InfoRow label="Customer" value={order.customerName} />
+              <InfoRow label="Phone" value={order.customerContact} mono />
+              <InfoRow label="Email" value={order.customerEmail || order.customer?.email || 'Not provided'} />
+              <InfoRow label="Address" value={order.deliveryAddress} />
+              <InfoRow label="Package" value={order.productOrPackage} />
+            </div>
+            {order.deliveryRecord && (
+              <div className="p-2 rounded bg-slate-50 border border-slate-200 text-[10px]">
+                <div className="font-bold text-slate-900">
+                  Handover: {formatDate(order.deliveryRecord.dateTime, true)}
+                </div>
+                <div>Recipient ID: {order.deliveryRecord.customerIdCaptured || '—'}</div>
+              </div>
+            )}
+            <DocGallery title="Customer Docs" items={customerDocs} embedImages={embedImages} printMode />
+            <DocGallery title="Delivery POD Docs" items={deliveryDocs} embedImages={embedImages} printMode />
+          </div>
+
+          {/* 5. Payments & Settlement */}
+          <div className="col-span-2 p-3.5 rounded-md border border-slate-200 bg-white space-y-2 break-inside-avoid">
+            <div className="flex justify-between items-center border-b border-slate-100 pb-1.5">
+              <span className="text-[11px] font-bold text-slate-900">5. Payment &amp; Breeder Settlement</span>
+              <span className="text-[10px] font-semibold text-slate-700">{payoutMeta.label}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <InfoRow label="Customer Payment" value={formatTitleCase(order.paymentStatus)} />
+                <InfoRow label="Full Amount" value={totalAmount > 0 ? `₹${totalAmount.toLocaleString('en-IN')}` : '—'} mono />
+                <InfoRow label="Advance Paid" value={advancePaid > 0 ? `₹${advancePaid.toLocaleString('en-IN')}` : '—'} mono />
+                <InfoRow label="Balance Due" value={`₹${balanceDue.toLocaleString('en-IN')}`} mono />
+              </div>
+              <div>
+                <InfoRow label="Breeder Quote" value={order.procurementCost ? `₹${Number(order.procurementCost).toLocaleString('en-IN')}` : 'Pending'} mono />
+                <InfoRow label="UTR / Ref" value={order.vendorPayoutRef || '—'} mono />
+                <InfoRow label="Bank Account" value={order.vendor?.bankAccountNumber || '—'} mono />
+                <InfoRow label="IFSC" value={order.vendor?.bankIfsc || '—'} mono />
               </div>
             </div>
           </div>
 
-          {!printMode && onPayBreeder && isPayoutReady && (
-            <div className="pt-2 border-t border-emerald-100 flex justify-end print:hidden">
-              <button
-                type="button"
-                onClick={() => onPayBreeder(order)}
-                className="px-3.5 py-1.5 rounded-md bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
-              >
-                <DollarSign className="w-3.5 h-3.5" />
-                <span>Disburse &amp; Record Payout Now</span>
-              </button>
+          {orderVaultDocs.length > 0 && (
+            <div className="col-span-2 p-3.5 rounded-md border border-slate-200 bg-white break-inside-avoid">
+              <DocGallery title="6. Attached Order Documents Vault" items={orderVaultDocs} embedImages={embedImages} printMode />
             </div>
           )}
-        </div>
 
-        {/* 6. Complete Order Documents Vault */}
-        {orderVaultDocs.length > 0 && (
-          <div className="col-span-1 md:col-span-2 p-3.5 rounded-md border border-slate-200 bg-slate-50/50 space-y-2 break-inside-avoid">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <FolderOpen className="w-3.5 h-3.5 text-slate-600" />
-                6. All Attached Order Documents Vault ({orderVaultDocs.length})
-              </span>
-            </div>
-            <DocGallery title="Uploaded Records" items={orderVaultDocs} embedImages={embedImages} printMode={printMode} />
-          </div>
-        )}
-
-        {/* 7. Audit Timeline */}
-        {includeAuditTimeline && (order.auditLogs || []).length > 0 && (
-          <div className="col-span-1 md:col-span-2 p-3.5 rounded-md border border-slate-200 bg-white space-y-2 break-inside-avoid">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-slate-500" />
-                {orderVaultDocs.length > 0 ? '7.' : '6.'} Order Event &amp; Custody Audit Timeline ({order.auditLogs.length})
-              </span>
-            </div>
-            <div className="overflow-x-auto">
+          {includeAuditTimeline && (order.auditLogs || []).length > 0 && (
+            <div className="col-span-2 p-3.5 rounded-md border border-slate-200 bg-white space-y-2 break-inside-avoid">
+              <div className="text-[11px] font-bold text-slate-900 border-b border-slate-100 pb-1.5">
+                Audit Timeline ({order.auditLogs.length})
+              </div>
               <table className="w-full text-left text-[10px]">
-                <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
                   <tr>
                     <th className="py-1 px-2">Timestamp</th>
-                    <th className="py-1 px-2">Action</th>
+                    <th className="py-1 px-2">Event</th>
                     <th className="py-1 px-2">Transition</th>
                     <th className="py-1 px-2">Actor</th>
                   </tr>
@@ -1145,17 +764,849 @@ export default function OrderDossierFullDetails({
                   {order.auditLogs.map((log: any) => (
                     <tr key={log.id}>
                       <td className="py-1 px-2 font-mono text-slate-500 whitespace-nowrap">{formatDate(log.timestamp, true)}</td>
-                      <td className="py-1 px-2 font-bold text-slate-800">{String(log.action || '').replace(/_/g, ' ')}</td>
+                      <td className="py-1 px-2 font-semibold text-slate-800">{formatTitleCase(log.action)}</td>
                       <td className="py-1 px-2 text-slate-600">{log.fromState || '—'} → {log.toState || '—'}</td>
-                      <td className="py-1 px-2 text-slate-700">{log.user?.name || 'System'} ({log.user?.role || 'SYS'})</td>
+                      <td className="py-1 px-2 text-slate-700">{log.user?.name || 'System'} ({formatTitleCase(log.user?.role, 'System')})</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+    );
+  }
+
+  // =========================================================================
+  // INTERACTIVE MODAL VIEW: Calm, flat 5-tab layout
+  // =========================================================================
+  const filteredDocs =
+    docFilter === 'ALL'
+      ? allDocsFlat
+      : allDocsFlat.filter((d) => d.category === docFilter);
+
+  const openDocsWithCategory = (cat: 'ALL' | DocCategoryKey) => {
+    setDocFilter(cat);
+    setActiveTab('documents');
+  };
+
+  const tabs: Array<{ key: DossierTab; label: string }> = [
+    { key: 'summary', label: 'Summary' },
+    { key: 'custody', label: 'Custody & Checks' },
+    { key: 'documents', label: `Documents (${allDocsFlat.length})` },
+    { key: 'payments', label: 'Payments' },
+    ...(includeAuditTimeline && (order.auditLogs || []).length > 0
+      ? [{ key: 'activity' as const, label: `Activity (${order.auditLogs.length})` }]
+      : []),
+  ];
+
+  return (
+    <div className="space-y-3.5 text-xs">
+      {/* Compact 4-Step Route Strip (clickable to jump to Custody & Checks) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        {routeSteps.map((s) => {
+          const Icon = s.icon;
+          return (
+            <button
+              key={s.step}
+              type="button"
+              onClick={() => setActiveTab('custody')}
+              className="text-left px-3 py-2 rounded-md bg-white border border-slate-200/80 hover:border-slate-300 transition cursor-pointer min-w-0"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      s.done ? 'bg-emerald-500' : 'bg-slate-300'
+                    }`}
+                  />
+                  {s.step}
+                </span>
+                <Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              </div>
+              <div className="text-xs font-bold text-slate-900 truncate mt-0.5" title={s.value}>
+                {s.value}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Clean Underline Tabs */}
+      <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto">
+        {tabs.map((t) => {
+          const active = activeTab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setActiveTab(t.key)}
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition whitespace-nowrap cursor-pointer -mb-px ${
+                active
+                  ? 'border-slate-900 text-slate-900'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: SUMMARY (Calm at-a-glance overview) */}
+      {activeTab === 'summary' && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {/* Order & Pet */}
+            <div className="card-clean p-4 space-y-2">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h4 className="text-xs font-bold text-slate-900">Order &amp; Pet</h4>
+                {order.pet?.petId && (
+                  <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                    {order.pet.petId}
+                  </span>
+                )}
+              </div>
+              <div>
+                <InfoRow label="Breed" value={order.breed?.name || order.category?.name || '—'} />
+                <InfoRow
+                  label="Sex / Colour"
+                  value={`${order.pet?.sex || order.preferredGender || 'Any'} · ${order.pet?.colour || order.preferredColour || '—'}`}
+                />
+                <InfoRow
+                  label="Microchip"
+                  value={order.pet?.microchipNumber || <span className="text-slate-400">Pending</span>}
+                  mono={Boolean(order.pet?.microchipNumber)}
+                />
+                <InfoRow label="Package" value={order.productOrPackage || '—'} />
+                <InfoRow label="Customer" value={order.customerName || '—'} />
+                <InfoRow label="Phone" value={order.customerContact || '—'} mono />
+                <InfoRow
+                  label="Email"
+                  value={order.customerEmail || order.customer?.email || <span className="text-slate-400 italic">Not provided</span>}
+                />
+                <InfoRow label="Delivery Address" value={order.deliveryAddress || '—'} />
+                <InfoRow
+                  label="Source / Mode"
+                  value={`${formatTitleCase(order.orderSource, 'Website')} · ${formatTitleCase(order.paymentMode, 'Full prepaid')}`}
+                />
+              </div>
+              {order.internalNotes && (
+                <div className="mt-2 p-2.5 rounded bg-amber-50/70 border border-amber-200 text-[11px] text-amber-950">
+                  <span className="font-semibold text-amber-900 block mb-0.5">Internal HQ Notes</span>
+                  <span>{order.internalNotes}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Custody & Payment Snapshot */}
+            <div className="card-clean p-4 space-y-2 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <h4 className="text-xs font-bold text-slate-900">Custody &amp; Payment Snapshot</h4>
+                  <span className="text-[10px] font-semibold text-slate-500">
+                    {formatDate(order.updatedAt || order.createdAt, true)}
+                  </span>
+                </div>
+
+                <div>
+                  <InfoRow
+                    label="Breeder"
+                    value={
+                      <span className="inline-flex items-center gap-1.5 justify-end flex-wrap">
+                        <span>{order.vendor?.name || 'Furora Direct HQ'}</span>
+                        {order.vendor?.onboardingStatus && (
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                            order.vendor.onboardingStatus === 'APPROVED'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}>
+                            {formatTitleCase(order.vendor.onboardingStatus)}
+                          </span>
+                        )}
+                      </span>
+                    }
+                  />
+                  <InfoRow
+                    label="Pickup Inspection"
+                    value={
+                      latestInspection ? (
+                        <span className="inline-flex items-center gap-1.5 justify-end">
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                            latestInspection.result === 'ACCEPT'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}>
+                            {latestInspection.result === 'ACCEPT' ? 'Accepted' : 'Failed'}
+                          </span>
+                          <span className="text-slate-500 text-[10px]">{formatDate(latestInspection.timestamp)}</span>
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Pending</span>
+                      )
+                    }
+                  />
+                  <InfoRow
+                    label="Vet Clinic"
+                    value={
+                      <span className="inline-flex items-center gap-1.5 justify-end flex-wrap">
+                        <span>{order.vetClinicName || order.clinic?.name || 'Unassigned'}</span>
+                        {order.status === 'MEDICAL_FAILED' ? (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            Failed
+                          </span>
+                        ) : ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status) ? (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Cleared
+                          </span>
+                        ) : null}
+                      </span>
+                    }
+                  />
+                  <InfoRow
+                    label="Handover POD"
+                    value={
+                      order.deliveryRecord ? (
+                        <span className="text-emerald-700 font-semibold">
+                          {order.deliveryOtpVerifiedAt ? 'OTP verified' : formatTitleCase(order.deliveryRecord.status)} · {formatDate(order.deliveryRecord.dateTime)}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Not delivered yet</span>
+                      )
+                    }
+                  />
+                  <InfoRow
+                    label="Customer Payment"
+                    value={
+                      <span className="inline-flex items-center gap-1.5 justify-end flex-wrap tabular-nums">
+                        <span className="font-semibold">{formatTitleCase(order.paymentStatus)}</span>
+                        {totalAmount > 0 && <span className="text-slate-500">· ₹{totalAmount.toLocaleString('en-IN')}</span>}
+                        {balanceDue > 0 && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            Bal ₹{balanceDue.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </span>
+                    }
+                  />
+                  <InfoRow
+                    label="Breeder Payout"
+                    value={
+                      <span className="inline-flex items-center gap-1.5 justify-end flex-wrap tabular-nums">
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${payoutMeta.cls}`}>
+                          {payoutMeta.label}
+                        </span>
+                        {order.procurementCost ? (
+                          <span className="font-semibold text-slate-900">
+                            ₹{Number(order.procurementCost).toLocaleString('en-IN')}
+                          </span>
+                        ) : null}
+                      </span>
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 mt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => openDocsWithCategory('ALL')}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                >
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  <span>View all {allDocsFlat.length} documents</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+                {onPayBreeder && isPayoutReady && (
+                  <button
+                    type="button"
+                    onClick={() => onPayBreeder(order)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition cursor-pointer"
+                  >
+                    <DollarSign className="w-3 h-3" />
+                    <span>Manage payout</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: CUSTODY & CHECKS (Uniform white cards, zero rainbow fills) */}
+      {activeTab === 'custody' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {/* Origin & Breeder */}
+          <div className="card-clean p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Store className="w-3.5 h-3.5 text-slate-500" />
+                1. Origin &amp; Breeder
+              </span>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                {order.vendor ? 'Breeder Consignment' : 'HQ Stock'}
+              </span>
+            </div>
+            <div>
+              <InfoRow label="Kennel / Breeder" value={order.vendor?.name || 'Furora Direct HQ'} />
+              {order.vendor?.phone && <InfoRow label="Phone" value={order.vendor.phone} mono />}
+              {order.vendor?.email && <InfoRow label="Email" value={order.vendor.email} />}
+              {order.vendor?.address && (
+                <InfoRow
+                  label="Pickup Address"
+                  value={
+                    <div className="space-y-0.5">
+                      <div>{order.vendor.address}</div>
+                      {order.vendor.mapUrl && (
+                        <a
+                          href={order.vendor.mapUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-blue-600 hover:underline"
+                        >
+                          <MapPin className="w-2.5 h-2.5" /> Open map
+                        </a>
+                      )}
+                      {order.vendor.secondaryAddress && (
+                        <div className="text-[10px] text-slate-500">Alt: {order.vendor.secondaryAddress}</div>
+                      )}
+                    </div>
+                  }
+                />
+              )}
+              {order.vendor?.kennelRegNumber && (
+                <InfoRow
+                  label="AWBI Reg #"
+                  value={`${order.vendor.kennelRegNumber}${order.vendor.kennelRegExpiry ? ` (Exp: ${formatDate(order.vendor.kennelRegExpiry)})` : ''}`}
+                  mono
+                />
+              )}
+              {order.vendor?.tradeLicenseNumber && (
+                <InfoRow
+                  label="Municipal Lic #"
+                  value={`${order.vendor.tradeLicenseNumber}${order.vendor.tradeLicenseExpiry ? ` (Exp: ${formatDate(order.vendor.tradeLicenseExpiry)})` : ''}`}
+                  mono
+                />
+              )}
+              {order.vendor?.onboardingStatus && (
+                <InfoRow label="Compliance" value={formatTitleCase(order.vendor.onboardingStatus)} />
+              )}
+              {order.pet && (
+                <>
+                  <InfoRow label="DOB" value={formatDate(order.pet.dob)} />
+                  <InfoRow label="KCI Registered" value={order.pet.kciRegistered ? 'Yes' : 'No'} />
+                  {order.pet.fatherName && <InfoRow label="Sire (Father)" value={order.pet.fatherName} />}
+                  {order.pet.motherName && <InfoRow label="Dam (Mother)" value={order.pet.motherName} />}
+                  {order.pet.otherDetails && <InfoRow label="Pet Notes" value={order.pet.otherDetails} />}
+                  {order.pet.returnConfirmedAt && (
+                    <InfoRow
+                      label="Returned"
+                      value={<span className="text-rose-700 font-semibold">{formatDate(order.pet.returnConfirmedAt, true)}</span>}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+            {(vendorDocs.length > 0 || petDocs.length > 0) && (
+              <div className="pt-2 border-t border-slate-100 flex items-center gap-3 text-[11px]">
+                {vendorDocs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => openDocsWithCategory('breeder')}
+                    className="font-semibold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    Breeder docs ({vendorDocs.length}) →
+                  </button>
+                )}
+                {petDocs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => openDocsWithCategory('pet')}
+                    className="font-semibold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    Pet &amp; pedigree ({petDocs.length}) →
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Agent & Pickup Inspections */}
+          <div className="card-clean p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5 text-slate-500" />
+                2. Agent &amp; Pickup Checks
+              </span>
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                order.agent
+                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}>
+                {order.agent ? 'Assigned' : 'Unassigned'}
+              </span>
+            </div>
+            <div>
+              <InfoRow label="Agent" value={order.agent?.name || 'Not assigned yet'} />
+              {order.agent?.phone && <InfoRow label="Phone" value={order.agent.phone} mono />}
+              {order.agent?.email && <InfoRow label="Email" value={order.agent.email} />}
+              {order.agent?.assignedHub && <InfoRow label="Assigned Hub" value={order.agent.assignedHub} />}
+              {order.agent?.address && <InfoRow label="Address" value={order.agent.address} />}
+            </div>
+
+            <div className="space-y-1.5 pt-1">
+              {chronologicalInspections.length === 0 ? (
+                <div className="p-2.5 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
+                  Pickup Check: <strong className="text-slate-700">{order.petPhotoAtPickup ? 'Photo recorded' : 'Pending check'}</strong>
+                </div>
+              ) : (
+                chronologicalInspections.map((insp: any, idx: number) => {
+                  const isLatest = idx === chronologicalInspections.length - 1;
+                  return (
+                    <div key={insp.id || idx} className="p-2.5 rounded bg-slate-50 border border-slate-200 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-slate-900 text-[11px]">Pickup Inspection #{idx + 1}</span>
+                          {isLatest && chronologicalInspections.length > 1 && (
+                            <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 text-[9px] font-semibold">
+                              Latest
+                            </span>
+                          )}
+                        </div>
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                          insp.result === 'ACCEPT'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}>
+                          {insp.result === 'ACCEPT' ? 'Accepted' : 'Failed'}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        Condition: <strong className="text-slate-700">{insp.physicalCondition || '—'}</strong> · {formatDate(insp.timestamp, true)}
+                      </div>
+                      {insp.notes && <p className="text-[10px] text-slate-600 italic">&ldquo;{insp.notes}&rdquo;</p>}
+                      {insp.failureReason && <p className="text-[10px] text-rose-700 font-semibold">Failure: {insp.failureReason}</p>}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {(agentDocs.length > 0 || inspectionDocs.length > 0) && (
+              <div className="pt-2 border-t border-slate-100 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => openDocsWithCategory('pickup')}
+                  className="font-semibold text-blue-600 hover:underline cursor-pointer"
+                >
+                  Agent &amp; pickup photos ({agentDocs.length + inspectionDocs.length}) →
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Vet Clinic & Medical */}
+          <div className="card-clean p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Stethoscope className="w-3.5 h-3.5 text-slate-500" />
+                3. Vet Clinic &amp; Medical
+              </span>
+              {onEditClinic && (
+                <button
+                  type="button"
+                  onClick={() => onEditClinic(order)}
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Edit clinic
+                </button>
+              )}
+            </div>
+            <div>
+              <InfoRow label="Clinic" value={order.vetClinicName || order.clinic?.name || 'Not assigned yet'} />
+              <InfoRow label="Doctor" value={order.vetDoctorName || order.clinic?.doctorName || 'Not recorded'} />
+              {order.clinic?.licenseNumber && <InfoRow label="License #" value={order.clinic.licenseNumber} mono />}
+              {order.clinic?.phone && <InfoRow label="Phone" value={order.clinic.phone} mono />}
+              {(order.clinicAddress || order.clinic?.address) && (
+                <InfoRow label="Address" value={order.clinicAddress || order.clinic?.address} />
+              )}
+              {order.clinic?.notes && <InfoRow label="Clinic Notes" value={order.clinic.notes} />}
+              <InfoRow
+                label="Viral Screening"
+                value={
+                  order.status === 'MEDICAL_FAILED' ? (
+                    <span className="font-semibold text-rose-700">Failed medical screen</span>
+                  ) : ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(order.status) ? (
+                    <span className="font-semibold text-emerald-700">Parvo / Distemper negative</span>
+                  ) : (
+                    <span className="text-slate-500">Pending veterinary check</span>
+                  )
+                }
+              />
+            </div>
+
+            {chronologicalMedical.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                {chronologicalMedical.map((m: any, idx: number) => {
+                  const isLatest = idx === chronologicalMedical.length - 1;
+                  return (
+                    <div key={m.id || idx} className="p-2.5 rounded bg-slate-50 border border-slate-200 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-slate-900 text-[11px]">Medical Check #{idx + 1}</span>
+                          {isLatest && chronologicalMedical.length > 1 && (
+                            <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 text-[9px] font-semibold">
+                              Latest
+                            </span>
+                          )}
+                        </div>
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                          m.result === 'APPROVED'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}>
+                          {m.result === 'APPROVED' ? 'Approved' : 'Failed'}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-500">{formatDate(m.timestamp, true)}</div>
+                      {m.reason && <div className="text-[10px] text-slate-700">{m.reason}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {(clinicDocs.length > 0 || medicalDocs.length > 0) && (
+              <div className="pt-2 border-t border-slate-100 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => openDocsWithCategory('medical')}
+                  className="font-semibold text-blue-600 hover:underline cursor-pointer"
+                >
+                  Clinic &amp; medical docs ({clinicDocs.length + medicalDocs.length}) →
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Customer & Handover POD */}
+          <div className="card-clean p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+                4. Customer &amp; Handover POD
+              </span>
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                order.status === 'DELIVERY_COMPLETED'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}>
+                {order.status === 'DELIVERY_COMPLETED' ? 'Delivered' : 'Pending delivery'}
+              </span>
+            </div>
+            <div>
+              <InfoRow label="Customer" value={order.customerName} />
+              <InfoRow label="Phone" value={order.customerContact} mono />
+              <InfoRow
+                label="Email"
+                value={order.customerEmail || order.customer?.email || <span className="text-slate-400 italic">Not provided</span>}
+              />
+              <InfoRow label="Address" value={order.deliveryAddress} />
+              <InfoRow label="Package" value={order.productOrPackage} />
+            </div>
+
+            {order.deliveryRecord ? (
+              <div className="p-2.5 rounded bg-slate-50 border border-slate-200 text-[11px] space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900">Handover Proof (POD)</span>
+                  <span className="text-emerald-700 font-semibold text-[10px]">
+                    {order.deliveryOtpVerifiedAt ? 'OTP verified' : formatTitleCase(order.deliveryRecord.status)}
+                  </span>
+                </div>
+                <div className="text-[10px] text-slate-600">
+                  Handed over: <strong className="text-slate-800">{formatDate(order.deliveryRecord.dateTime, true)}</strong>
+                </div>
+                <div className="text-[10px] text-slate-600">
+                  Recipient ID: <strong className="font-mono text-slate-800">{order.deliveryRecord.customerIdCaptured || '—'}</strong>
+                </div>
+                {order.deliveryRecord.customerAcknowledgement && (
+                  <div className="text-[10px] text-slate-600 italic">
+                    &ldquo;{order.deliveryRecord.customerAcknowledgement}&rdquo;
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-2.5 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
+                Handover proof will appear once the delivery agent completes doorstep confirmation.
+              </div>
+            )}
+
+            {deliveryDocs.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => openDocsWithCategory('delivery')}
+                  className="font-semibold text-blue-600 hover:underline cursor-pointer"
+                >
+                  Delivery &amp; POD files ({deliveryDocs.length}) →
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: DOCUMENTS (Single deduplicated list, full unclipped names) */}
+      {activeTab === 'documents' && (
+        <div className="card-clean p-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setDocFilter('ALL')}
+              className={`px-2.5 py-1 rounded text-[11px] font-semibold border transition cursor-pointer ${
+                docFilter === 'ALL'
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              All ({allDocsFlat.length})
+            </button>
+            {DOC_CATEGORY_META.map(({ key, label }) => {
+              const count = allDocsFlat.filter((d) => d.category === key).length;
+              if (count === 0) return null;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setDocFilter(key)}
+                  className={`px-2.5 py-1 rounded text-[11px] font-semibold border transition cursor-pointer ${
+                    docFilter === key
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {label} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredDocs.length === 0 ? (
+            <div className="py-10 text-center text-slate-400 text-xs">
+              No documents found in this category.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-md overflow-hidden">
+              {filteredDocs.map((doc, idx) => (
+                <a
+                  key={`${doc.url}-${idx}`}
+                  href={doc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 px-3.5 py-2.5 bg-white hover:bg-slate-50/80 transition"
+                >
+                  {embedImages && doc.isImage ? (
+                    <img
+                      src={doc.url}
+                      alt={doc.label}
+                      className="w-8 h-8 rounded object-cover border border-slate-200 shrink-0 bg-slate-50"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                      <FileText className="w-3.5 h-3.5 text-slate-500" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-slate-900 break-words leading-snug">
+                      {doc.label}
+                    </div>
+                    <div className="text-[10.5px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span>{doc.categoryLabel}</span>
+                      <span>· {doc.isVideo ? 'Video' : doc.isImage ? 'Image' : doc.isPdf ? 'PDF' : 'Document'}</span>
+                      {doc.meta && <span>· {doc.meta}</span>}
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 shrink-0">
+                    Open <ExternalLink className="w-3 h-3" />
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 4: PAYMENTS & PAYOUT */}
+      {activeTab === 'payments' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {/* Customer Payment & Refund */}
+          <div className="card-clean p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <h4 className="text-xs font-bold text-slate-900">Customer Payment</h4>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                {formatTitleCase(order.paymentStatus)}
+              </span>
+            </div>
+            <div>
+              <InfoRow label="Payment Mode" value={formatTitleCase(order.paymentMode, 'Full prepaid')} />
+              <InfoRow label="Full Order Amount" value={totalAmount > 0 ? `₹${totalAmount.toLocaleString('en-IN')}` : '—'} mono />
+              <InfoRow label="Advance / Paid" value={advancePaid > 0 ? `₹${advancePaid.toLocaleString('en-IN')}` : '—'} mono />
+              <InfoRow
+                label="Balance Due"
+                value={
+                  <span className={balanceDue > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold'}>
+                    ₹{balanceDue.toLocaleString('en-IN')}
+                  </span>
+                }
+                mono
+              />
+            </div>
+            {order.refundAmount > 0 && (
+              <div className="p-2.5 rounded bg-rose-50 border border-rose-200 text-[11px] text-rose-900 space-y-0.5">
+                <div className="font-bold">Refund Issued: ₹{Number(order.refundAmount).toLocaleString('en-IN')}</div>
+                {order.refundRef && <div className="font-mono text-[10px]">UTR: {order.refundRef}</div>}
+                {order.refundReason && <div className="text-[10px]">{order.refundReason}</div>}
+              </div>
+            )}
+          </div>
+
+          {/* Breeder Settlement & Bank */}
+          <div className="card-clean p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <h4 className="text-xs font-bold text-slate-900">Breeder Settlement</h4>
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${payoutMeta.cls}`}>
+                {payoutMeta.label}
+              </span>
+            </div>
+            <div>
+              <InfoRow
+                label="Agreed Quote"
+                value={
+                  <span className="inline-flex items-center gap-2 justify-end">
+                    <span className="font-bold text-slate-900 font-mono">
+                      {order.procurementCost ? `₹${Number(order.procurementCost).toLocaleString('en-IN')}` : 'Pending quote'}
+                    </span>
+                    {onOpenQuote && order.vendorId && order.vendorPayoutStatus !== 'SETTLED' && order.status !== 'CANCELLED_REFUNDED' && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenQuote(order)}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
+                      >
+                        {order.procurementCost ? 'Edit quote' : 'Quote price'}
+                      </button>
+                    )}
+                  </span>
+                }
+              />
+              {order.vendorPayoutRef && (
+                <InfoRow
+                  label="Bank UTR / Ref"
+                  value={
+                    <span className="inline-flex items-center gap-1.5 justify-end">
+                      <code className="font-mono font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded text-[10px]">
+                        {order.vendorPayoutRef}
+                      </code>
+                      {onCopy && (
+                        <button
+                          type="button"
+                          onClick={() => onCopy(order.vendorPayoutRef, 'dossierUtr')}
+                          className="p-0.5 rounded hover:bg-slate-100 text-slate-500 cursor-pointer"
+                          title="Copy UTR"
+                        >
+                          {copiedBankField === 'dossierUtr' ? (
+                            <Check className="w-3 h-3 text-emerald-600" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                        </button>
+                      )}
+                    </span>
+                  }
+                />
+              )}
+              {order.vendorPayoutAt && <InfoRow label="Disbursed At" value={formatDate(order.vendorPayoutAt, true)} mono />}
+              {order.vendorPayoutNotes && <InfoRow label="Notes" value={order.vendorPayoutNotes} />}
+              <InfoRow label="Beneficiary" value={order.vendor?.bankAccountName || order.vendor?.name || '—'} />
+              <InfoRow label="Bank" value={order.vendor?.bankName || '—'} />
+              <InfoRow
+                label="Account #"
+                value={order.vendor?.bankAccountNumber ? `••••${String(order.vendor.bankAccountNumber).slice(-4)}` : '—'}
+                mono
+              />
+              <InfoRow label="IFSC" value={order.vendor?.bankIfsc || '—'} mono />
+              <InfoRow
+                label="Verification"
+                value={
+                  order.vendor?.bankVerified ? (
+                    <span className="text-emerald-700 font-semibold">Admin verified</span>
+                  ) : (
+                    <span className="text-slate-500">Unverified</span>
+                  )
+                }
+              />
+            </div>
+
+            {allowCat('payout') && order.vendorPayoutProofUrl && (
+              <DocGallery
+                title="Payment Proof"
+                items={[{ label: 'Breeder Payout Payment Proof', url: order.vendorPayoutProofUrl }]}
+                embedImages={embedImages}
+              />
+            )}
+
+            {onPayBreeder && isPayoutReady && (
+              <div className="pt-2 border-t border-slate-100 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onPayBreeder(order)}
+                  className="px-3.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <DollarSign className="w-3.5 h-3.5" />
+                  <span>Manage payout in Breeders &amp; Sellers</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: ACTIVITY TIMELINE */}
+      {activeTab === 'activity' && includeAuditTimeline && (order.auditLogs || []).length > 0 && (
+        <div className="card-clean overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[11px] border-collapse">
+              <thead className="bg-slate-50/80 text-slate-500 text-[9.5px] font-bold uppercase tracking-wider border-b border-slate-200/80">
+                <tr>
+                  <th className="py-2 px-3">Timestamp</th>
+                  <th className="py-2 px-3">Event</th>
+                  <th className="py-2 px-3">Transition</th>
+                  <th className="py-2 px-3">Actor</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {order.auditLogs.map((log: any) => (
+                  <tr key={log.id} className="hover:bg-slate-50/70">
+                    <td className="py-2 px-3 font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                      {formatDate(log.timestamp, true)}
+                    </td>
+                    <td className="py-2 px-3 font-semibold text-slate-900">
+                      {formatTitleCase(log.action)}
+                    </td>
+                    <td className="py-2 px-3 text-slate-600">
+                      {log.fromState ? formatTitleCase(log.fromState) : '—'} → {log.toState ? formatTitleCase(log.toState) : '—'}
+                    </td>
+                    <td className="py-2 px-3 text-slate-700 whitespace-nowrap">
+                      {log.user?.name || 'System'}
+                      <span className="text-slate-400 ml-1 text-[10px]">({formatTitleCase(log.user?.role, 'System')})</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
