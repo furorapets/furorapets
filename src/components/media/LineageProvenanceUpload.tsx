@@ -150,7 +150,7 @@ export default function LineageProvenanceUpload({
               <span>Sire (Father)</span>
               <span className="text-[10px] font-semibold text-slate-500">Paternal Pedigree</span>
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-150">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-150">
               Male
             </span>
           </div>
@@ -360,7 +360,7 @@ export default function LineageProvenanceUpload({
               <span>Dam (Mother)</span>
               <span className="text-[10px] font-semibold text-slate-500">Maternal Pedigree</span>
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-150">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-150">
               Female
             </span>
           </div>

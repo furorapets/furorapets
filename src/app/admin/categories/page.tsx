@@ -127,6 +127,7 @@ function CategoriesContent() {
   const searchParams = useSearchParams();
   const queryParam = searchParams.get('q') || '';
   const vendorParam = searchParams.get('vendor') || '';
+  const statusParam = searchParams.get('status') || '';
 
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -184,8 +185,16 @@ function CategoriesContent() {
 
   // Filters for Module C: Inventory Management
   const [ownerFilter, setOwnerFilter] = useState<'ALL' | 'FURORA' | 'VENDOR'>('ALL');
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>(
+    ALL_PET_STATUSES.includes(statusParam as any) ? statusParam : 'ALL'
+  );
   const [petSearchQuery, setPetSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (statusParam && ALL_PET_STATUSES.includes(statusParam as any)) {
+      setStatusFilter(statusParam);
+    }
+  }, [statusParam]);
 
   // Modals: Move Inventory Ownership (Module C)
   const [transferringPet, setTransferringPet] = useState<any | null>(null);
@@ -816,7 +825,7 @@ function CategoriesContent() {
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
               Category & Pet Inventory
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
               <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
               {categories.length} Categories
             </span>
@@ -904,7 +913,7 @@ function CategoriesContent() {
               >
                 <span>{cat.name}</span>
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  className={`text-[10px] px-2 py-0.5 rounded font-bold ${
                     isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
                   }`}
                 >
@@ -1052,7 +1061,7 @@ function CategoriesContent() {
               <tr>
                 <th className="px-5 py-3 text-left">Breed Name</th>
                 <th className="px-5 py-3 text-center">Status</th>
-                <th className="px-5 py-3 text-center">Pets in Stock</th>
+                <th className="px-5 py-3 text-center">Available / Total</th>
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -1067,6 +1076,7 @@ function CategoriesContent() {
                 currentCategory.breeds.map((b: any) => {
                   const isEditing = editingBreedId === b.id;
                   const petCount = b._count?.pets || 0;
+                  const availableCount = b.availablePetsCount ?? 0;
                   const isExpanded = expandedBreedIds.includes(b.id);
                   const breedPets = petsByBreed[b.id] || [];
                   const isLoadingPets = loadingPetsBreedId === b.id;
@@ -1130,7 +1140,7 @@ function CategoriesContent() {
                           <button
                             onClick={() => toggleBreedActive(b)}
                             title="Click to toggle Active / Inactive"
-                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                            className={`inline-flex items-center px-2.5 py-1 rounded text-[11px] font-bold border transition ${
                               b.active
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                                 : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
@@ -1150,16 +1160,17 @@ function CategoriesContent() {
                           <button
                             type="button"
                             onClick={() => toggleExpandBreed(b.id)}
-                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition space-x-1.5 ${
+                            title={`${availableCount} available in stock of ${petCount} total pets (delivered & returned excluded)`}
+                            className={`inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold transition space-x-1.5 ${
                               isExpanded
                                 ? 'bg-slate-900 text-white font-bold'
-                                : petCount > 0
-                                ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/60 hover:bg-blue-100'
-                                : 'text-slate-400 bg-slate-100 font-medium hover:bg-slate-200'
+                                : availableCount > 0
+                                ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/70 hover:bg-emerald-100'
+                                : 'text-slate-600 bg-slate-100 font-medium hover:bg-slate-200'
                             }`}
                           >
-                            <span>
-                              {petCount} {petCount === 1 ? 'Pet' : 'Pets'}
+                            <span className="tabular-nums">
+                              {availableCount} / {petCount}
                             </span>
                             <span className="text-[10px]">
                               {isExpanded ? '▲' : '▼'}
@@ -1350,7 +1361,7 @@ function CategoriesContent() {
                                               ) : (
                                                 <Link
                                                   href={`/admin/vendors?q=${encodeURIComponent(pet.vendor?.name || '')}`}
-                                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 max-w-[140px]"
+                                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 max-w-[140px]"
                                                 >
                                                   <span className="truncate">{pet.vendor?.name || 'Breeder'}</span>
                                                 </Link>
@@ -1364,7 +1375,7 @@ function CategoriesContent() {
                                                 {pet.order?.orderId && (
                                                   <Link
                                                     href={`/admin/orders?q=${pet.order.orderId}`}
-                                                    className="text-[9px] font-mono font-bold text-purple-700 hover:underline w-fit"
+                                                    className="text-[9px] font-mono font-bold text-blue-700 hover:underline w-fit"
                                                   >
                                                     {pet.order.orderId}
                                                   </Link>
@@ -1390,7 +1401,7 @@ function CategoriesContent() {
                                                       ? [
                                                           {
                                                             label: 'Create Order for Pet',
-                                                            icon: <ShoppingBag className="w-3.5 h-3.5 text-purple-600" />,
+                                                            icon: <ShoppingBag className="w-3.5 h-3.5 text-blue-600" />,
                                                             href: `/admin/orders?q=${pet.petId}`,
                                                           },
                                                         ]
@@ -2191,7 +2202,7 @@ function CategoriesContent() {
           <div className="bg-white rounded-md max-w-md w-full p-6 border border-slate-200 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
                   <CheckCircle className="w-4 h-4" />
                 </div>
                 <div>

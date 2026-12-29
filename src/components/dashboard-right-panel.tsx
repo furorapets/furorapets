@@ -71,7 +71,7 @@ export default function DashboardRightPanel({ currentUser }: DashboardRightPanel
           </p>
 
           <div className="flex justify-center mt-3">
-            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${getRoleBadgeStyle(currentUser?.role)}`}>
+            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded border ${getRoleBadgeStyle(currentUser?.role)}`}>
               {currentUser?.role || 'ADMIN'}
             </span>
           </div>
@@ -83,7 +83,7 @@ export default function DashboardRightPanel({ currentUser }: DashboardRightPanel
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
               Live Activity
             </h4>
-            <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full border border-slate-100">
+            <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">
               Live Feed
             </span>
           </div>

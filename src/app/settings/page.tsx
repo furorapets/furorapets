@@ -377,7 +377,7 @@ export default function AccountSettingsPage() {
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <SettingsIcon className="w-5 h-5 text-slate-700" />
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
               {profile?.name || currentUser?.name || 'My Account'} — Settings
             </h1>
             <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold uppercase text-[10px] border border-slate-200">
@@ -785,7 +785,7 @@ export default function AccountSettingsPage() {
             <div className="bg-white rounded-md border border-slate-200 p-5 space-y-4">
               <div>
                 <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-indigo-600" /> Account Compliance &amp; HR Documents ({combinedDocs.length})
+                  <FileText className="w-4 h-4 text-blue-600" /> Account Compliance &amp; HR Documents ({combinedDocs.length})
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Verification, ID, or onboarding documents filed on your account.
@@ -798,17 +798,17 @@ export default function AccountSettingsPage() {
                     href={doc.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between p-3.5 rounded border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition group"
+                    className="flex items-center justify-between p-3.5 rounded border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition group"
                   >
                     <div className="min-w-0 pr-2">
-                      <div className="text-xs font-bold text-slate-800 truncate group-hover:text-indigo-700">
+                      <div className="text-xs font-bold text-slate-800 truncate group-hover:text-blue-700">
                         {doc.title}
                       </div>
                       <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">
                         {doc.category}
                       </div>
                     </div>
-                    <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0" />
+                    <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-blue-600 shrink-0" />
                   </a>
                 ))}
               </div>

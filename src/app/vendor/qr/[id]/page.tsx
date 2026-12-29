@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -130,17 +131,17 @@ export default function BreederQrRecordPage() {
       <div className="card-clean p-6 bg-white border border-slate-200 rounded-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2.5 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-extrabold text-[10px]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 text-blue-800 border border-blue-200 font-extrabold text-[10px]">
               <QrCode className="w-3.5 h-3.5" />
               BREEDER-SIDE VERIFICATION QR PASS
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">
               <ShieldCheck className="w-3 h-3 text-emerald-600" />
               Medical Area Cutoff • No Customer Data
             </span>
           </div>
 
-          <h1 className="text-xl font-black text-slate-900 font-mono">
+          <h1 className="text-xl font-extrabold text-slate-900 font-mono">
             {record.order?.orderId || record.code} {pet?.petId ? `• ${pet.petId}` : ''}
           </h1>
           <p className="text-slate-500">
@@ -162,19 +163,19 @@ export default function BreederQrRecordPage() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div className="card-clean p-4 bg-white border border-slate-200 rounded-md">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Agreed Pet Amount</span>
-          <strong className="text-lg font-black text-slate-900 mt-1 block">₹{Number(pay.discussedAmount || 0).toLocaleString('en-IN')}</strong>
-          <span className="text-[10px] text-slate-500">Order Status: {record.order?.status?.replace(/_/g, ' ') || 'N/A'}</span>
+          <strong className="text-lg font-extrabold text-slate-900 mt-1 block">₹{Number(pay.discussedAmount || 0).toLocaleString('en-IN')}</strong>
+          <span className="text-[10px] text-slate-500">Order Status: {record.order?.status ? getOrderStatusMeta(record.order.status).label : 'N/A'}</span>
         </div>
         <div className="card-clean p-4 bg-emerald-50/70 border border-emerald-200 rounded-md">
           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Payment Received</span>
-          <strong className="text-lg font-black text-emerald-800 mt-1 block">₹{Number(pay.receivedAmount || 0).toLocaleString('en-IN')}</strong>
+          <strong className="text-lg font-extrabold text-emerald-800 mt-1 block">₹{Number(pay.receivedAmount || 0).toLocaleString('en-IN')}</strong>
           <span className="text-[10px] text-emerald-700 font-semibold">
             {pay.ref ? `UTR: ${pay.ref}` : pay.status === 'SETTLED' ? 'Settled' : 'Not disbursed yet'}
           </span>
         </div>
         <div className="card-clean p-4 bg-amber-50/70 border border-amber-200 rounded-md">
           <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">Still Pending</span>
-          <strong className="text-lg font-black text-amber-900 mt-1 block">₹{Number(pay.pendingAmount || 0).toLocaleString('en-IN')}</strong>
+          <strong className="text-lg font-extrabold text-amber-900 mt-1 block">₹{Number(pay.pendingAmount || 0).toLocaleString('en-IN')}</strong>
           <span className="text-[10px] text-amber-800 font-semibold">
             {pay.isVoided ? 'Voided (Failed/Declined)' : pay.status?.replace(/_/g, ' ') || 'Escrow'}
           </span>
@@ -189,7 +190,7 @@ export default function BreederQrRecordPage() {
           }`}
         >
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Medical Result</span>
-          <strong className="text-lg font-black text-slate-900 mt-1 block">
+          <strong className="text-lg font-extrabold text-slate-900 mt-1 block">
             {med.outcome === 'APPROVED' ? 'COMPLETED / PASS' : med.outcome === 'FAILED' ? 'FAILED CHECK' : 'PENDING CHECK'}
           </strong>
           <span className="text-[10px] text-slate-600">{record.clinicInfo?.name || 'Awaiting Clinic Assignment'}</span>
@@ -240,7 +241,7 @@ export default function BreederQrRecordPage() {
         {/* Pet Specs */}
         <div className="card-clean p-4 bg-white border border-slate-200 rounded-md space-y-2">
           <div className="font-bold text-slate-900 flex items-center gap-1.5 border-b border-slate-100 pb-2">
-            <Layers className="w-4 h-4 text-indigo-600" />
+            <Layers className="w-4 h-4 text-blue-600" />
             <span>Pet Profile &amp; Microchip</span>
           </div>
           {pet ? (
@@ -250,7 +251,7 @@ export default function BreederQrRecordPage() {
               <p><span className="text-slate-500">Sex / Colour:</span> <strong>{pet.sex} • {pet.colour}</strong></p>
               <p><span className="text-slate-500">Age:</span> <strong>{pet.age || 'Recorded'}</strong></p>
               <p><span className="text-slate-500">Microchip:</span> <strong className="font-mono">{pet.microchipNumber || 'N/A'}</strong></p>
-              <p><span className="text-slate-500">Status (Medical Cap):</span> <strong className="text-indigo-700">{pet.status}</strong></p>
+              <p><span className="text-slate-500">Status (Medical Cap):</span> <strong className="text-blue-700">{pet.status}</strong></p>
             </div>
           ) : (
             <p className="text-slate-400 italic">No pet linked to this order yet.</p>
@@ -290,7 +291,7 @@ export default function BreederQrRecordPage() {
                   href={record.pickupInspection.petPhotoAtPickup}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-indigo-700 font-bold hover:underline"
+                  className="inline-flex items-center gap-1 text-blue-700 font-bold hover:underline"
                 >
                   View Pickup Photo <ExternalLink className="w-3 h-3" />
                 </a>
@@ -304,7 +305,7 @@ export default function BreederQrRecordPage() {
         {/* Medical Clinic */}
         <div className="card-clean p-4 bg-white border border-slate-200 rounded-md space-y-2">
           <div className="font-bold text-slate-900 flex items-center gap-1.5 border-b border-slate-100 pb-2">
-            <Stethoscope className="w-4 h-4 text-teal-600" />
+            <Stethoscope className="w-4 h-4 text-blue-600" />
             <span>Veterinary Medical Area</span>
           </div>
           <div className="space-y-1.5">
@@ -320,7 +321,7 @@ export default function BreederQrRecordPage() {
                 href={record.clinicInfo.mapUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-teal-700 font-bold hover:underline"
+                className="inline-flex items-center gap-1 text-blue-700 font-bold hover:underline"
               >
                 <MapPin className="w-3 h-3" /> Clinic Map <ExternalLink className="w-3 h-3" />
               </a>
@@ -333,7 +334,7 @@ export default function BreederQrRecordPage() {
                     href={url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10px]"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-800 border border-blue-200 font-bold text-[10px]"
                   >
                     <FileText className="w-3 h-3" /> Medical Proof {idx + 1}
                   </a>
@@ -355,9 +356,9 @@ export default function BreederQrRecordPage() {
                 href={doc.fileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-50 border border-slate-200 hover:bg-indigo-50 font-semibold text-slate-800"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-50 border border-slate-200 hover:bg-blue-50 font-semibold text-slate-800"
               >
-                <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                <FileText className="w-3.5 h-3.5 text-blue-600" />
                 <span>{doc.fileName || doc.type}</span>
                 <ExternalLink className="w-3 h-3 text-slate-400" />
               </a>

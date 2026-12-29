@@ -177,7 +177,7 @@ export default function PetMediaUpload({
           <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
             <ImageIcon className="w-4 h-4 text-slate-700" />
             <span>Pet Photos</span>
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
               High Resolution
             </span>
           </label>
@@ -270,7 +270,7 @@ export default function PetMediaUpload({
 
                 {/* Primary Cover Badge */}
                 {idx === 0 ? (
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white flex items-center gap-1">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-500 text-white flex items-center gap-1">
                     <Star className="w-3 h-3 fill-white" /> Primary Cover
                   </span>
                 ) : (
@@ -281,7 +281,7 @@ export default function PetMediaUpload({
                       setCoverPhoto(idx);
                     }}
                     title="Set as cover photo"
-                    className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold bg-black/60 hover:bg-black/90 text-white opacity-0 group-hover:opacity-100 transition flex items-center gap-1"
+                    className="absolute top-2 left-2 px-2 py-0.5 rounded text-[9px] font-bold bg-black/60 hover:bg-black/90 text-white opacity-0 group-hover:opacity-100 transition flex items-center gap-1"
                   >
                     <Star className="w-2.5 h-2.5" /> Set Cover
                   </button>

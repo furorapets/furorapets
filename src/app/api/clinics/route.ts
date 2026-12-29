@@ -120,6 +120,7 @@ export async function GET(req: NextRequest) {
         _count: { orders: matchedOrders.length },
         stats: {
           totalOrders: matchedOrders.length,
+          checkedOrders: passedCount + failedCount,
           totalMedicalChecks,
           passedCount,
           failedCount,

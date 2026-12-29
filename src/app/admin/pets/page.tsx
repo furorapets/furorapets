@@ -494,7 +494,7 @@ function AdminPetsContent() {
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
                           pet.inventoryOwner === 'FURORA'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                            : 'bg-blue-50 text-blue-700 border-blue-200'
                         }`}
                       >
                         {pet.inventoryOwner === 'FURORA' ? 'Furora HQ' : 'Vendor'}

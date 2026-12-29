@@ -245,7 +245,7 @@ export default function AdminVendorOverwriteModal({
               <RefreshCw className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900">
+              <h3 className="text-sm font-extrabold text-slate-900">
                 Admin Overwrite Breeder / Seller Profile &amp; Docs — {vendor.name}
               </h3>
               <p className="text-[11px] text-slate-500">
@@ -497,7 +497,7 @@ export default function AdminVendorOverwriteModal({
                     <button
                       type="button"
                       onClick={() => void handleLookupIfsc()}
-                      className="text-[10px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                      className="text-[10px] font-bold text-blue-700 hover:underline cursor-pointer"
                     >
                       Verify IFSC
                     </button>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import {
   Truck,
   ShieldAlert,
@@ -277,9 +278,9 @@ function AgentCameraPhotoUpload({
 
       {/* Uploading State */}
       {isUploading ? (
-        <div className="p-4 rounded-md border-2 border-dashed border-indigo-300 bg-indigo-50/50 text-center space-y-2 animate-pulse">
-          <div className="w-6 h-6 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin mx-auto"></div>
-          <p className="text-[11px] font-bold text-indigo-900">
+        <div className="p-4 rounded-md border-2 border-dashed border-blue-300 bg-blue-50/50 text-center space-y-2 animate-pulse">
+          <div className="w-6 h-6 rounded-full border-2 border-blue-600 border-t-transparent animate-spin mx-auto"></div>
+          <p className="text-[11px] font-bold text-blue-900">
             Compressing &amp; uploading photo...
           </p>
         </div>
@@ -300,7 +301,7 @@ function AgentCameraPhotoUpload({
                 <span className="text-[10px] font-semibold">Photo Uploaded</span>
               </div>
             )}
-            <div className="absolute top-2 left-2 bg-slate-900/80 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+            <div className="absolute top-2 left-2 bg-slate-900/80 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3 text-emerald-400" />
               <span>Uploaded</span>
             </div>
@@ -326,7 +327,7 @@ function AgentCameraPhotoUpload({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] transition cursor-pointer"
                 title="Open live device camera"
               >
-                <Camera className="w-3 h-3 text-indigo-600" />
+                <Camera className="w-3 h-3 text-blue-600" />
                 <span className="hidden sm:inline">Camera</span>
               </button>
               <button
@@ -363,19 +364,19 @@ function AgentCameraPhotoUpload({
           onDrop={handleDrop}
           className={`p-4 rounded-md border-2 border-dashed text-center transition ${
             isDragging
-              ? 'border-indigo-500 bg-indigo-50/50'
+              ? 'border-blue-500 bg-blue-50/50'
               : 'border-slate-300 hover:border-slate-400 bg-slate-50/50'
           }`}
         >
           <div className="w-10 h-10 rounded-full bg-white border border-slate-200 mx-auto flex items-center justify-center text-slate-600 mb-2">
-            <Camera className="w-5 h-5 text-indigo-600" />
+            <Camera className="w-5 h-5 text-blue-600" />
           </div>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => setCameraModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-indigo-600 text-white font-bold text-[11px] hover:bg-indigo-700 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 transition cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
                 <span>Snap Camera Photo</span>
@@ -540,9 +541,9 @@ function AgentDocumentUpload({
 
       {/* Uploading State */}
       {isUploading ? (
-        <div className="p-3.5 rounded-md border-2 border-dashed border-indigo-300 bg-indigo-50/50 text-center space-y-1.5 animate-pulse">
-          <div className="w-5 h-5 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin mx-auto"></div>
-          <p className="text-[11px] font-bold text-indigo-900">
+        <div className="p-3.5 rounded-md border-2 border-dashed border-blue-300 bg-blue-50/50 text-center space-y-1.5 animate-pulse">
+          <div className="w-5 h-5 rounded-full border-2 border-blue-600 border-t-transparent animate-spin mx-auto"></div>
+          <p className="text-[11px] font-bold text-blue-900">
             Uploading document...
           </p>
         </div>
@@ -623,12 +624,12 @@ function AgentDocumentUpload({
           onClick={() => fileInputRef.current?.click()}
           className={`p-3 rounded-md border-2 border-dashed text-center transition cursor-pointer flex items-center justify-center gap-2.5 ${
             isDragging
-              ? 'border-indigo-500 bg-indigo-50/50'
+              ? 'border-blue-500 bg-blue-50/50'
               : 'border-slate-300 hover:border-slate-400 bg-slate-50/50'
           }`}
         >
           <div className="w-8 h-8 rounded bg-white border border-slate-200 flex items-center justify-center text-slate-500 flex-shrink-0">
-            <Upload className="w-4 h-4 text-indigo-600" />
+            <Upload className="w-4 h-4 text-blue-600" />
           </div>
           <div className="text-left min-w-0">
             <p className="text-[11px] font-bold text-slate-800">
@@ -1660,7 +1661,7 @@ function AgentOrderWorkflowContent() {
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
               Field Logistics & Delivery Portal
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
               Live Dispatch Active
             </span>
@@ -1722,11 +1723,11 @@ function AgentOrderWorkflowContent() {
             onClick={() => setActiveStageTab(2)}
             className={`p-3 rounded-md border text-left transition ${
               tripMaxStage >= 2
-                ? 'cursor-pointer hover:border-purple-300'
+                ? 'cursor-pointer hover:border-blue-300'
                 : 'cursor-not-allowed opacity-60'
             } ${
               currentStage === 2
-                ? 'bg-purple-50/70 border-purple-300 border-2 border-purple-400'
+                ? 'bg-blue-50/70 border-blue-300 border-2 border-blue-400'
                 : tripMaxStage > 2
                 ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950 hover:bg-emerald-100/60'
                 : 'bg-slate-50 border-slate-200 text-slate-400'
@@ -1737,7 +1738,7 @@ function AgentOrderWorkflowContent() {
               {tripMaxStage > 2 ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               ) : tripMaxStage === 2 ? (
-                <span className="w-2 h-2 rounded-full bg-purple-500 animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
               ) : (
                 <Store className="w-3.5 h-3.5 text-slate-300" />
               )}
@@ -1753,11 +1754,11 @@ function AgentOrderWorkflowContent() {
             onClick={() => setActiveStageTab(3)}
             className={`p-3 rounded-md border text-left transition ${
               tripMaxStage >= 3
-                ? 'cursor-pointer hover:border-indigo-300'
+                ? 'cursor-pointer hover:border-blue-300'
                 : 'cursor-not-allowed opacity-60'
             } ${
               currentStage === 3
-                ? 'bg-indigo-50/70 border-indigo-300 border-2 border-indigo-400'
+                ? 'bg-blue-50/70 border-blue-300 border-2 border-blue-400'
                 : tripMaxStage > 3
                 ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950 hover:bg-emerald-100/60'
                 : 'bg-slate-50 border-slate-200 text-slate-400'
@@ -1768,7 +1769,7 @@ function AgentOrderWorkflowContent() {
               {tripMaxStage > 3 ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               ) : tripMaxStage === 3 ? (
-                <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
               ) : (
                 <Stethoscope className="w-3.5 h-3.5 text-slate-300" />
               )}
@@ -1831,7 +1832,7 @@ function AgentOrderWorkflowContent() {
             >
               {assignedOrders.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.orderId} — {o.breed?.name} ({o.status.replace(/_/g, ' ')})
+                  {o.orderId} — {o.breed?.name} ({getOrderStatusMeta(o.status).label})
                 </option>
               ))}
             </select>
@@ -1845,7 +1846,7 @@ function AgentOrderWorkflowContent() {
             >
               <RefreshCw className="w-3 h-3" /> Refresh
             </button>
-            <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 font-bold">
+            <span className="px-2.5 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">
               {assignedOrders.length} assigned trips
             </span>
           </div>
@@ -1878,20 +1879,20 @@ function AgentOrderWorkflowContent() {
                   </div>
                 </div>
                 <span
-                  className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                  className={`inline-flex items-center px-2.5 py-1 rounded text-[10px] font-bold ${
                     currentStage === 5
                       ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                       : currentStage === 4
                       ? 'bg-blue-50 text-blue-800 border border-blue-200'
                       : currentStage === 3
-                      ? 'bg-indigo-50 text-indigo-800 border border-indigo-200'
+                      ? 'bg-blue-50 text-blue-800 border border-blue-200'
                       : currentStage === 2
-                      ? 'bg-purple-50 text-purple-800 border border-purple-200'
+                      ? 'bg-blue-50 text-blue-800 border border-blue-200'
                       : 'bg-amber-50 text-amber-800 border border-amber-200'
                   }`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5 inline-block"></span>
-                  {selectedOrder.status.replace(/_/g, ' ')}
+                  {getOrderStatusMeta(selectedOrder.status).label}
                 </span>
               </div>
 
@@ -1962,7 +1963,7 @@ function AgentOrderWorkflowContent() {
                           href={selectedOrder.vendor.secondaryMapUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline"
                         >
                           <MapPin className="w-3 h-3" /> Alt Map <ExternalLink className="w-2.5 h-2.5" />
                         </a>
@@ -1982,7 +1983,7 @@ function AgentOrderWorkflowContent() {
                   <div className="text-slate-500 text-[11px]">{selectedOrder.deliveryAddress}</div>
                   <div className="text-slate-500 text-[11px]">{selectedOrder.customerContact}</div>
                   <div className="text-[11px] flex items-center gap-1.5 min-w-0">
-                    <Mail className="w-3 h-3 text-indigo-600 shrink-0" />
+                    <Mail className="w-3 h-3 text-blue-600 shrink-0" />
                     {selectedOrder.customerEmail ? (
                       <span className="text-slate-700 font-medium truncate">{selectedOrder.customerEmail}</span>
                     ) : (
@@ -1995,7 +1996,7 @@ function AgentOrderWorkflowContent() {
               {/* Compact Vet & Pass Row */}
               <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span className="text-slate-500 truncate max-w-[180px]" title={selectedOrder.vetClinicName || vetClinicName || 'Partner Vet Center'}>
-                  <Stethoscope className="w-3 h-3 inline mr-1 text-indigo-600" />
+                  <Stethoscope className="w-3 h-3 inline mr-1 text-blue-600" />
                   {selectedOrder.vetClinicName || vetClinicName || 'Clinic assigned Stage 3'}
                 </span>
                 <Link
@@ -2064,7 +2065,7 @@ function AgentOrderWorkflowContent() {
               <div className="card-clean p-6 rounded-md space-y-5 animate-scaleUp border border-amber-200 bg-amber-50/20">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-amber-100">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wider">
                       {isEnRouteToBreeder
                         ? 'Stage 1 of 4 • Assignment Accepted • En Route'
                         : 'Stage 1 of 4 • Assigned Order'}
@@ -2124,9 +2125,9 @@ function AgentOrderWorkflowContent() {
                               href={selectedOrder.vendor.secondaryMapUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-3 py-2 rounded bg-sky-50 text-sky-800 font-semibold text-xs border border-sky-200 hover:bg-sky-100 transition"
+                              className="inline-flex items-center gap-1 px-3 py-2 rounded bg-blue-50 text-blue-800 font-semibold text-xs border border-blue-200 hover:bg-blue-100 transition"
                             >
-                              <MapPin className="w-3 h-3 text-sky-600" />
+                              <MapPin className="w-3 h-3 text-blue-600" />
                               <span>Alt Maps</span>
                             </a>
                           )}
@@ -2206,14 +2207,14 @@ function AgentOrderWorkflowContent() {
                 STAGE 2: VENDOR AREA (PICKUP & DOCUMENT COLLECTION)
             ======================================================== */}
             {currentStage === 2 && (
-              <div className="card-clean p-6 rounded-md space-y-5 animate-scaleUp border border-purple-200 bg-white">
+              <div className="card-clean p-6 rounded-md space-y-5 animate-scaleUp border border-blue-200 bg-white">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 uppercase tracking-wider">
                       Stage 2 of 4 • Breeder Kennel Pickup
                     </span>
                     <h2 className="text-lg font-extrabold text-slate-900 mt-1 flex items-center">
-                      <Store className="w-5 h-5 text-purple-600 mr-2" />
+                      <Store className="w-5 h-5 text-blue-600 mr-2" />
                       Breeder Kennel Pickup & Document Collection
                     </h2>
                     <p className="text-xs text-slate-400 mt-0.5">
@@ -2335,7 +2336,7 @@ function AgentOrderWorkflowContent() {
                 <div className="p-4 bg-slate-50/70 rounded-md border border-slate-200/80 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                      <FileCheck2 className="w-4 h-4 text-indigo-600" />
+                      <FileCheck2 className="w-4 h-4 text-blue-600" />
                       Breeder Kennel Compliance Documents & Pickup Proof Upload
                     </span>
                     <div className="flex items-center gap-3">
@@ -2493,14 +2494,14 @@ function AgentOrderWorkflowContent() {
                 STAGE 3: MEDICAL CENTER (VET CLEARANCE & DOCUMENTS)
             ======================================================== */}
             {currentStage === 3 && (
-              <div className="card-clean p-6 rounded-md space-y-5 animate-scaleUp border border-indigo-200 bg-white">
+              <div className="card-clean p-6 rounded-md space-y-5 animate-scaleUp border border-blue-200 bg-white">
                 <div className="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 uppercase tracking-wider">
                       Stage 3 of 4 • Partner Medical Center
                     </span>
                     <h2 className="text-lg font-extrabold text-slate-900 mt-1 flex items-center">
-                      <Stethoscope className="w-5 h-5 text-indigo-600 mr-2" />
+                      <Stethoscope className="w-5 h-5 text-blue-600 mr-2" />
                       Veterinary Medical Center Examination &amp; Clearance
                     </h2>
                     <p className="text-xs text-slate-400 mt-0.5">
@@ -2526,10 +2527,10 @@ function AgentOrderWorkflowContent() {
                 )}
 
                 {/* Unified Veterinary Clinic Details & Navigation */}
-                <div className="p-4 bg-teal-50/70 rounded border border-teal-200/80 space-y-2 text-xs text-teal-950">
+                <div className="p-4 bg-blue-50/70 rounded border border-blue-200/80 space-y-2 text-xs text-blue-950">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
                         Assigned Veterinary Hospital & Medical Hub
                       </span>
                       <strong className="text-slate-900 text-sm block">
@@ -2554,7 +2555,7 @@ function AgentOrderWorkflowContent() {
                         }
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition shrink-0 self-start sm:self-auto cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition shrink-0 self-start sm:self-auto cursor-pointer"
                       >
                         <MapPin className="w-3.5 h-3.5" />
                         <span>Navigate in Google Maps 📍</span>
@@ -2565,12 +2566,12 @@ function AgentOrderWorkflowContent() {
                 </div>
 
                 {selectedOrder.status === 'PICKUP_ACCEPTED' && (
-                  <div className="p-4 rounded-md bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="p-4 rounded-md bg-blue-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div>
-                      <span className="font-extrabold text-indigo-950 block">
+                      <span className="font-extrabold text-blue-950 block">
                         Arrived at Veterinary Hospital?
                       </span>
-                      <span className="text-[11px] text-indigo-800">
+                      <span className="text-[11px] text-blue-800">
                         Check in the companion at the partner clinic before conducting medical screening.
                       </span>
                     </div>
@@ -2578,7 +2579,7 @@ function AgentOrderWorkflowContent() {
                       type="button"
                       onClick={handleArriveAtClinic}
                       disabled={submitting}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition shrink-0 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shrink-0 disabled:opacity-50 cursor-pointer"
                     >
                       <Stethoscope className="w-3.5 h-3.5" />
                       <span>{submitting ? 'Checking In...' : 'Confirm Check-In at Clinic →'}</span>
@@ -2634,7 +2635,7 @@ function AgentOrderWorkflowContent() {
                           Veterinary Clinic / Hospital Name *
                         </label>
                         {Boolean(selectedOrder?.clinicId || selectedOrder?.vetClinicName) && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                             Assigned by Admin HQ
                           </span>
                         )}
@@ -2840,7 +2841,7 @@ function AgentOrderWorkflowContent() {
                                   href={docRow.url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:underline"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline"
                                 >
                                   <ExternalLink className="w-3 h-3" />
                                   <span>View {docRow.name || 'Document'}</span>
@@ -2941,7 +2942,7 @@ function AgentOrderWorkflowContent() {
               <div className="card-clean p-6 rounded-md space-y-6 animate-scaleUp border border-blue-200 bg-white">
                 <div className="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 uppercase tracking-wider">
                       Stage 4 of 4 • Customer Doorstep
                     </span>
                     <h2 className="text-lg font-extrabold text-slate-900 mt-1 flex items-center">
@@ -2983,7 +2984,7 @@ function AgentOrderWorkflowContent() {
                 )}
 
                 {/* Prominent Live Verifiable QR Code Section */}
-                <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-md flex flex-col md:flex-row items-center gap-6">
+                <div className="p-5 bg-slate-900 text-white rounded-md flex flex-col md:flex-row items-center gap-6">
                   <div className="bg-white p-3 rounded-md flex-shrink-0 flex items-center justify-center w-44 h-44">
                     {qrImageUrl ? (
                       <img
@@ -3000,7 +3001,7 @@ function AgentOrderWorkflowContent() {
                   </div>
 
                   <div className="space-y-3 flex-1 text-center md:text-left">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
                       <Sparkles className="w-3 h-3 text-emerald-400" />
                       Live Verifiable QR Passport
                     </div>
@@ -3329,13 +3330,13 @@ function AgentOrderWorkflowContent() {
                     </button>
                   </div>
                 ) : selectedOrder.status === 'MEDICAL_APPROVED' ? (
-                  <div className="p-5 rounded-md bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                  <div className="p-5 rounded-md bg-blue-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
                     <div className="space-y-1">
-                      <span className="font-extrabold text-teal-950 text-sm flex items-center gap-1.5">
-                        <Truck className="w-4 h-4 text-teal-700" />
+                      <span className="font-extrabold text-blue-950 text-sm flex items-center gap-1.5">
+                        <Truck className="w-4 h-4 text-blue-700" />
                         Vet Clearance Approved — Ready to Depart Clinic
                       </span>
-                      <p className="text-[11px] text-teal-800 leading-relaxed">
+                      <p className="text-[11px] text-blue-800 leading-relaxed">
                         Confirm departure from the Veterinary Hospital to mark the companion out for customer delivery and enable doorstep Email OTP handover.
                       </p>
                     </div>
@@ -3352,20 +3353,20 @@ function AgentOrderWorkflowContent() {
                 ) : (
                   <>
                 {/* Doorstep Handover Email OTP Dispatch Box (Sent to Customer + HQ Admin Fallback) */}
-                <div className="p-4 rounded-md bg-indigo-50/70 border border-indigo-200 space-y-2.5 text-xs">
+                <div className="p-4 rounded-md bg-blue-50/70 border border-blue-200 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="font-extrabold text-indigo-950 flex items-center gap-1.5">
-                        <Mail className="w-4 h-4 text-indigo-600" />
+                      <div className="font-extrabold text-blue-950 flex items-center gap-1.5">
+                        <Mail className="w-4 h-4 text-blue-600" />
                         Doorstep Handover Email OTP Verification
                       </div>
-                      <p className="text-[11px] text-indigo-800 mt-0.5">
+                      <p className="text-[11px] text-blue-800 mt-0.5">
                         Send a 6-digit confirmation OTP to the Customer&apos;s email AND HQ Admin fallback inbox before releasing the companion.
                       </p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span className="font-semibold text-indigo-950">Customer Email:</span>
+                        <span className="font-semibold text-blue-950">Customer Email:</span>
                         {selectedOrder.customerEmail ? (
-                          <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 font-mono font-semibold text-slate-800">
+                          <span className="px-2 py-0.5 rounded bg-white border border-blue-200 font-mono font-semibold text-slate-800">
                             {selectedOrder.customerEmail}
                           </span>
                         ) : (
@@ -3379,7 +3380,7 @@ function AgentOrderWorkflowContent() {
                       type="button"
                       onClick={handleSendDeliveryOtp}
                       disabled={otpSending}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition disabled:opacity-50 cursor-pointer"
                     >
                       <Mail className="w-3.5 h-3.5" />
                       {otpSending
@@ -3390,7 +3391,7 @@ function AgentOrderWorkflowContent() {
                     </button>
                   </div>
                   {(otpStatusMsg || selectedOrder?.hasActiveDeliveryOtp) && (
-                    <div className="px-3 py-2 rounded-md bg-white border border-indigo-200 text-emerald-700 font-semibold text-[11px]">
+                    <div className="px-3 py-2 rounded-md bg-white border border-blue-200 text-emerald-700 font-semibold text-[11px]">
                       ✓ {otpStatusMsg || (selectedOrder.customerEmail
                         ? `Active 6-digit OTP sent to ${selectedOrder.customerEmail} & HQ Admin fallback.`
                         : 'Active 6-digit OTP sent to HQ Admin fallback (no customer email on file).')}
@@ -3741,7 +3742,7 @@ function AgentOrderWorkflowContent() {
                         : `/certificate/${selectedOrder.orderId}`
                     }
                     target="_blank"
-                    className="inline-flex items-center px-4 py-2.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 hover:bg-indigo-100 transition"
+                    className="inline-flex items-center px-4 py-2.5 rounded-md text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200/80 hover:bg-blue-100 transition"
                   >
                     <FileCheck2 className="w-3.5 h-3.5 mr-1.5" /> Printable Certificate &rarr;
                   </Link>

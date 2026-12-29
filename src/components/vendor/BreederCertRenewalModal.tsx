@@ -287,7 +287,7 @@ export default function BreederCertRenewalModal({
     expiredCerts.length > 0
       ? 'bg-rose-50 border-rose-200'
       : flaggedKeys.length > 0
-      ? 'bg-orange-50 border-orange-200'
+      ? 'bg-amber-50 border-amber-200'
       : onboardingStatus === 'PENDING'
       ? 'bg-amber-50 border-amber-200'
       : 'bg-slate-50 border-slate-200';
@@ -296,7 +296,7 @@ export default function BreederCertRenewalModal({
     expiredCerts.length > 0
       ? 'bg-rose-600 text-white'
       : flaggedKeys.length > 0
-      ? 'bg-orange-500 text-white'
+      ? 'bg-amber-500 text-white'
       : onboardingStatus === 'PENDING'
       ? 'bg-amber-500 text-white'
       : 'bg-emerald-600 text-white';
@@ -304,7 +304,7 @@ export default function BreederCertRenewalModal({
   const renderSectionBadge = (locked: boolean, expired: boolean, flagged: boolean, pending: boolean) => {
     if (flagged) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-orange-100 text-orange-800 border border-orange-200">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
           <AlertTriangle className="w-2.5 h-2.5" /> Action Required
         </span>
       );
@@ -436,7 +436,7 @@ export default function BreederCertRenewalModal({
 
               {expiredCerts.length > 0 && (
                 <div className="p-3 rounded-md bg-rose-50 border border-rose-200 space-y-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 block">
                     Expired Certificate(s) Blocking Account
                   </span>
                   {expiredCerts.map((c: any) => (
@@ -452,7 +452,7 @@ export default function BreederCertRenewalModal({
 
               {expiringCerts.length > 0 && (
                 <div className="p-3 rounded-md bg-amber-50 border border-amber-200 space-y-1">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 block">
                     Expiring Within 7 Days
                   </span>
                   {expiringCerts.map((c: any) => (
@@ -518,7 +518,7 @@ export default function BreederCertRenewalModal({
               <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50/50 space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <h4 className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-indigo-600" />
+                    <Calendar className="w-4 h-4 text-blue-600" />
                     <span>2. Municipal / AWBI Trade License</span>
                   </h4>
                   {renderSectionBadge(tradeLocked, tradeExpired, tradeFlagged, tradePending)}

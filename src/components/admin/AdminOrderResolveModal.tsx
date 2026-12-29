@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import {
   X,
   RefreshCw,
@@ -204,7 +205,7 @@ export default function AdminOrderResolveModal({
               Order {order.orderId} &bull; {order.customerName}
             </h3>
             <p className="text-xs text-slate-500">
-              Current Status: <strong className="text-slate-800">{order.status.replace(/_/g, ' ')}</strong> &bull; Requested: {order.breed?.name}
+              Current Status: <strong className="text-slate-800">{getOrderStatusMeta(order.status).label}</strong> &bull; Requested: {order.breed?.name}
             </p>
           </div>
           <button
@@ -371,7 +372,7 @@ export default function AdminOrderResolveModal({
                                 <div className="text-[11px] text-slate-500 truncate">
                                   {p.sex} &bull; {p.colour} &bull; Age: {p.age || 'N/A'}
                                 </div>
-                                <div className="text-[10px] font-semibold text-indigo-700 mt-0.5 flex items-center gap-1">
+                                <div className="text-[10px] font-semibold text-blue-700 mt-0.5 flex items-center gap-1">
                                   <Store className="w-3 h-3" />
                                   Vendor: {p.vendor?.name || 'Furora In-House Inventory'}
                                 </div>

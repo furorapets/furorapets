@@ -32,6 +32,7 @@ interface MultiDocumentUploadProps {
   defaultCategory?: string;
   disabled?: boolean;
   accept?: string;
+  compact?: boolean;
 }
 
 export default function MultiDocumentUpload({
@@ -51,6 +52,7 @@ export default function MultiDocumentUpload({
   defaultCategory,
   disabled = false,
   accept = '.pdf,.jpg,.jpeg,.png,.webp',
+  compact = false,
 }: MultiDocumentUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
@@ -224,16 +226,30 @@ export default function MultiDocumentUpload({
           e.preventDefault();
           setIsDragging(false);
         }}
-        className={`p-3.5 rounded-md border-2 border-dashed text-center transition cursor-pointer ${
+        className={`${compact ? 'px-3 py-2.5 border' : 'p-3.5 border-2'} rounded-md border-dashed text-center transition cursor-pointer ${
           isDragging
-            ? 'border-teal-600 bg-teal-50/70'
+            ? 'border-blue-600 bg-blue-50/70'
+            : compact
+            ? 'border-slate-300 bg-slate-50/50 hover:border-slate-400 hover:bg-slate-50'
             : 'border-slate-200 bg-slate-50/50 hover:border-slate-400 hover:bg-slate-50'
         } ${disabled ? 'opacity-50 pointer-events-none' : ''}`}
       >
         {isUploading ? (
-          <div className="flex items-center justify-center gap-2 py-1 text-slate-700 font-semibold">
+          <div className={`flex items-center justify-center gap-2 ${compact ? 'py-0.5' : 'py-1'} text-slate-700 font-semibold`}>
             <div className="w-4 h-4 rounded-full border-2 border-slate-900 border-t-transparent animate-spin" />
             <span>{uploadProgressText || 'Uploading documents...'}</span>
+          </div>
+        ) : compact ? (
+          <div className="flex items-center justify-center gap-2 py-0.5">
+            <Upload className="w-4 h-4 text-slate-500 shrink-0" />
+            <div className="text-left">
+              <p className="text-[11px] font-semibold text-slate-700">
+                Click to select multiple files or drag &amp; drop
+              </p>
+              <p className="text-[10px] text-slate-400">
+                PDF, JPG, PNG, WEBP up to 20MB each
+              </p>
+            </div>
           </div>
         ) : (
           <div className="space-y-1">
@@ -257,15 +273,15 @@ export default function MultiDocumentUpload({
 
       {/* Uploaded Documents List */}
       {documents.length > 0 && (
-        <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+        <div className={`${compact ? 'space-y-1.5 max-h-52' : 'space-y-2 max-h-60'} overflow-y-auto pr-1`}>
           {documents.map((doc, idx) => (
             <div
               key={doc.id || `${doc.url}-${idx}`}
-              className="p-2.5 rounded-md bg-white border border-slate-200 space-y-2"
+              className={`${compact ? 'p-2 space-y-1.5' : 'p-2.5 space-y-2'} rounded-md bg-white border border-slate-200`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <div className="w-7 h-7 rounded bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                  <div className={`${compact ? 'w-6 h-6 bg-emerald-50 text-emerald-700 border border-emerald-200/70' : 'w-7 h-7 bg-blue-50 text-blue-700'} rounded flex items-center justify-center shrink-0`}>
                     <FileText className="w-3.5 h-3.5" />
                   </div>
                   <input
@@ -274,7 +290,7 @@ export default function MultiDocumentUpload({
                     onChange={(e) => updateDocField(idx, { name: e.target.value })}
                     placeholder="Document title"
                     disabled={disabled}
-                    className="w-full text-[11px] font-bold text-slate-800 bg-slate-50/70 border border-slate-200 rounded px-2 py-1 focus:outline-none focus:border-slate-900"
+                    className={`w-full text-[11px] ${compact ? 'font-semibold' : 'font-bold'} text-slate-800 bg-slate-50/70 border border-slate-200 rounded px-2 py-1 focus:outline-none focus:border-slate-900`}
                   />
                 </div>
 
@@ -283,10 +299,10 @@ export default function MultiDocumentUpload({
                     href={doc.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition"
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded ${compact ? 'bg-white border border-slate-200 hover:bg-slate-50 font-semibold' : 'bg-slate-100 hover:bg-slate-200 font-bold'} text-slate-700 text-[10px] transition`}
                     title="Open document"
                   >
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className={`w-3 h-3 ${compact ? 'opacity-60' : ''}`} />
                     <span>View</span>
                   </a>
                   <button
@@ -296,7 +312,7 @@ export default function MultiDocumentUpload({
                       setReplacingIndex(idx);
                       replaceInputRef.current?.click();
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition cursor-pointer"
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border ${compact ? 'border-amber-200/80 font-semibold' : 'border-amber-200 font-bold'} text-[10px] transition cursor-pointer`}
                     title="Replace uploaded file"
                   >
                     <RefreshCw className="w-3 h-3" />
@@ -314,7 +330,7 @@ export default function MultiDocumentUpload({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pl-9 text-[10px]">
+              <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? 'pl-8' : 'pl-9'} text-[10px]`}>
                 {categories.length > 0 && (
                   <select
                     value={doc.category || categories[0]}

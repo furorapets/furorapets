@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import {
   Store,
   CheckCircle2,
@@ -1005,9 +1006,9 @@ function VendorOrdersContent() {
     }
     const config: Record<string, { dot: string; text: string; bg: string; label: string }> = {
       MEDICAL_CHECK: {
-        dot: 'bg-indigo-500 animate-pulse',
-        text: 'text-indigo-700',
-        bg: 'bg-indigo-50 border-indigo-200',
+        dot: 'bg-blue-500 animate-pulse',
+        text: 'text-blue-700',
+        bg: 'bg-blue-50 border-blue-200',
         label: 'At Clinic',
       },
       MEDICAL_APPROVED: {
@@ -1017,21 +1018,21 @@ function VendorOrdersContent() {
         label: 'Medical Cleared',
       },
       PICKUP_ACCEPTED: {
-        dot: 'bg-indigo-500',
-        text: 'text-indigo-700',
-        bg: 'bg-indigo-50 border-indigo-200',
+        dot: 'bg-blue-500',
+        text: 'text-blue-700',
+        bg: 'bg-blue-50 border-blue-200',
         label: 'Picked Up',
       },
       VENDOR_ASSIGNED: {
-        dot: 'bg-purple-500',
-        text: 'text-purple-700',
-        bg: 'bg-purple-50 border-purple-200',
+        dot: 'bg-blue-500',
+        text: 'text-blue-700',
+        bg: 'bg-blue-50 border-blue-200',
         label: 'Assigned',
       },
       VENDOR_ACCEPTED: {
-        dot: 'bg-indigo-500',
-        text: 'text-indigo-700',
-        bg: 'bg-indigo-50 border-indigo-200',
+        dot: 'bg-blue-500',
+        text: 'text-blue-700',
+        bg: 'bg-blue-50 border-blue-200',
         label: 'Accepted',
       },
       VENDOR_REJECTED: {
@@ -1041,9 +1042,9 @@ function VendorOrdersContent() {
         label: 'Declined',
       },
       PET_ASSIGNED: {
-        dot: 'bg-teal-500',
-        text: 'text-teal-700',
-        bg: 'bg-teal-50 border-teal-200',
+        dot: 'bg-blue-500',
+        text: 'text-blue-700',
+        bg: 'bg-blue-50 border-blue-200',
         label: 'Pet Allocated',
       },
       PICKUP_ASSIGNED: {
@@ -1088,7 +1089,7 @@ function VendorOrdersContent() {
       dot: 'bg-slate-400',
       text: 'text-slate-700',
       bg: 'bg-slate-50 border-slate-200',
-      label: status.replace(/_/g, ' '),
+      label: getOrderStatusMeta(status).label,
     };
 
     return (
@@ -1145,7 +1146,7 @@ function VendorOrdersContent() {
             isPending
               ? 'bg-amber-50 text-amber-600 border border-amber-200'
               : isChangesRequested
-              ? 'bg-orange-50 text-orange-600 border border-orange-200'
+              ? 'bg-amber-50 text-amber-600 border border-amber-200'
               : 'bg-rose-50 text-rose-600 border border-rose-200'
           }`}
         >
@@ -1160,11 +1161,11 @@ function VendorOrdersContent() {
 
         <div>
           <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-2 ${
+            className={`inline-flex items-center px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-2 ${
               isPending
                 ? 'bg-amber-100 text-amber-800'
                 : isChangesRequested
-                ? 'bg-orange-100 text-orange-800'
+                ? 'bg-amber-100 text-amber-800'
                 : 'bg-rose-100 text-rose-800'
             }`}
           >
@@ -1188,8 +1189,8 @@ function VendorOrdersContent() {
         </div>
 
         {isChangesRequested && currentUser.onboardingNotes && (
-          <div className="p-3.5 rounded-md bg-orange-50 border border-orange-200 text-left text-xs text-orange-950 space-y-1">
-            <span className="font-bold text-orange-800 block">Furora Admin Correction Notes:</span>
+          <div className="p-3.5 rounded-md bg-amber-50 border border-amber-200 text-left text-xs text-amber-950 space-y-1">
+            <span className="font-bold text-amber-800 block">Furora Admin Correction Notes:</span>
             <p className="italic">&ldquo;{currentUser.onboardingNotes}&rdquo;</p>
           </div>
         )}
@@ -1244,32 +1245,32 @@ function VendorOrdersContent() {
           onClick={() => setStatusFilter(statusFilter === 'ACTION_REQUIRED' ? 'ALL' : 'ACTION_REQUIRED')}
           className={`card-clean p-3.5 cursor-pointer transition border ${
             statusFilter === 'ACTION_REQUIRED'
-              ? 'border-2 border-purple-600 bg-purple-50/40'
+              ? 'border-2 border-blue-600 bg-blue-50/40'
               : 'border-slate-200 hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
             <span>Action Required</span>
-            <span className="w-2 h-2 rounded-full bg-purple-500" />
+            <span className="w-2 h-2 rounded-full bg-blue-500" />
           </div>
-          <div className="text-xl font-black text-slate-900 mt-1">{metrics.actionRequired}</div>
-          <div className="text-[10px] text-purple-700 font-semibold mt-0.5">Awaiting response</div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">{metrics.actionRequired}</div>
+          <div className="text-[10px] text-blue-700 font-semibold mt-0.5">Awaiting response</div>
         </div>
 
         <div
           onClick={() => setStatusFilter(statusFilter === 'PET_ASSIGNED' ? 'ALL' : 'PET_ASSIGNED')}
           className={`card-clean p-3.5 cursor-pointer transition border ${
             statusFilter === 'PET_ASSIGNED'
-              ? 'border-2 border-teal-600 bg-teal-50/40'
+              ? 'border-2 border-blue-600 bg-blue-50/40'
               : 'border-slate-200 hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
             <span>Accepted &amp; Staged</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-teal-600" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
           </div>
-          <div className="text-xl font-black text-slate-900 mt-1">{metrics.acceptedStaged}</div>
-          <div className="text-[10px] text-teal-700 font-semibold mt-0.5">Pet allocated</div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">{metrics.acceptedStaged}</div>
+          <div className="text-[10px] text-blue-700 font-semibold mt-0.5">Pet allocated</div>
         </div>
 
         <div
@@ -1284,7 +1285,7 @@ function VendorOrdersContent() {
             <span>Pickup &amp; Clinic</span>
             <Truck className="w-3.5 h-3.5 text-amber-600" />
           </div>
-          <div className="text-xl font-black text-slate-900 mt-1">{metrics.dispatched}</div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">{metrics.dispatched}</div>
           <div className="text-[10px] text-amber-700 font-semibold mt-0.5">Ends at medical clearance</div>
         </div>
 
@@ -1300,7 +1301,7 @@ function VendorOrdersContent() {
             <span>Settled Payouts</span>
             <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
           </div>
-          <div className="text-xl font-black text-emerald-700 mt-1">
+          <div className="text-xl font-extrabold text-emerald-700 mt-1">
             ₹{metrics.totalSettled.toLocaleString('en-IN')}
           </div>
           <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">
@@ -1350,7 +1351,7 @@ function VendorOrdersContent() {
               onClick={() => setStatusFilter('ALL')}
               className="text-xs font-bold text-rose-600 hover:text-rose-700 underline cursor-pointer"
             >
-              Reset filter ({statusFilter.replace(/_/g, ' ')})
+              Reset filter ({getOrderStatusMeta(statusFilter).label})
             </button>
           )}
         </div>
@@ -1426,7 +1427,7 @@ function VendorOrdersContent() {
                             setVaccinationCardUrl('');
                             setDewormingRecordUrl('');
                           }}
-                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-teal-600 text-white hover:bg-teal-700 transition cursor-pointer"
+                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
                         >
                           <CheckCircle2 className="w-3 h-3 mr-1" /> Allocate Pet
                         </button>
@@ -1446,7 +1447,7 @@ function VendorOrdersContent() {
                     return (
                       <Link
                         href={qrHref}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[11px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold text-[11px]"
                       >
                         <QrCode className="w-3 h-3" />
                         <span>Breeder QR</span>
@@ -1564,7 +1565,7 @@ function VendorOrdersContent() {
                                 ? [
                                     {
                                       label: 'Open Breeder QR Pass',
-                                      icon: <QrCode className="w-3.5 h-3.5 text-indigo-600" />,
+                                      icon: <QrCode className="w-3.5 h-3.5 text-blue-600" />,
                                       href: qrHref,
                                     },
                                   ]
@@ -1856,7 +1857,7 @@ function VendorOrdersContent() {
                     type="button"
                     disabled={isSubmittingAccept}
                     onClick={handleAcceptOrderSlotOnly}
-                    className="px-4 py-2 border border-indigo-200 bg-indigo-50 text-indigo-800 rounded-md text-xs font-bold hover:bg-indigo-100 disabled:opacity-50 transition cursor-pointer"
+                    className="px-4 py-2 border border-blue-200 bg-blue-50 text-blue-800 rounded-md text-xs font-bold hover:bg-blue-100 disabled:opacity-50 transition cursor-pointer"
                   >
                     {isSubmittingAccept ? 'Saving...' : 'Accept Order (Allocate Pet Next)'}
                   </button>
@@ -2155,7 +2156,7 @@ function VendorOrdersContent() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-base font-extrabold text-slate-900">Payment Settlement Advice</h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
                       SETTLED
                     </span>
                   </div>
@@ -2172,9 +2173,9 @@ function VendorOrdersContent() {
             </div>
 
             {/* Prominent Amount Box */}
-            <div className="p-5 rounded-md bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 text-white text-center space-y-1 relative overflow-hidden">
+            <div className="p-5 rounded-md bg-slate-900 text-white text-center space-y-1 relative overflow-hidden">
               <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Disbursed Procurement Amount</div>
-              <div className="text-3xl font-black tracking-tight">
+              <div className="text-3xl font-extrabold tracking-tight">
                 ₹{viewingSettlementVoucher.procurementCost ? Number(viewingSettlementVoucher.procurementCost).toLocaleString('en-IN') : '0'}
               </div>
               <div className="text-[11px] text-emerald-100 font-medium flex items-center justify-center gap-1.5 pt-1">

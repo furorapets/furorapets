@@ -30,6 +30,7 @@ export interface FileUploadFieldProps {
   complianceFeedback?: string;
   readOnly?: boolean;
   lockedBadgeLabel?: string;
+  compact?: boolean;
 }
 
 export default function FileUploadField({
@@ -48,6 +49,7 @@ export default function FileUploadField({
   complianceFeedback,
   readOnly = false,
   lockedBadgeLabel,
+  compact = false,
 }: FileUploadFieldProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -156,8 +158,8 @@ export default function FileUploadField({
         </label>
         <div className="flex items-center gap-1.5">
           {complianceStatus === 'NEEDS_UPDATE' ? (
-            <span className="px-2 py-0.5 rounded text-[9px] font-black bg-orange-100 text-orange-800 border border-orange-300 flex items-center gap-1">
-              <AlertTriangle className="w-2.5 h-2.5 text-orange-600" /> Action Required: Re-upload
+            <span className="px-2 py-0.5 rounded text-[9px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
+              <AlertTriangle className="w-2.5 h-2.5 text-amber-600" /> Action Required: Re-upload
             </span>
           ) : complianceStatus === 'PENDING_REVIEW' ? (
             <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1">
@@ -183,11 +185,11 @@ export default function FileUploadField({
 
       {/* Admin Specific Feedback Callout */}
       {complianceStatus === 'NEEDS_UPDATE' && complianceFeedback && (
-        <div className="p-2.5 rounded-md bg-orange-50 border border-orange-200 text-xs text-orange-950 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-orange-600 flex-shrink-0 mt-0.5" />
+        <div className="p-2.5 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1">
-            <span className="font-extrabold text-[11px] text-orange-900 block">Admin Document Feedback:</span>
-            <p className="text-[11px] font-medium text-orange-800 italic mt-0.5">&ldquo;{complianceFeedback}&rdquo;</p>
+            <span className="font-extrabold text-[11px] text-amber-900 block">Admin Document Feedback:</span>
+            <p className="text-[11px] font-medium text-amber-800 italic mt-0.5">&ldquo;{complianceFeedback}&rdquo;</p>
           </div>
         </div>
       )}
@@ -208,68 +210,75 @@ export default function FileUploadField({
       {/* State 1: Already Uploaded File Card */}
       {value && !isUploading ? (
         <div
-          className={`p-2.5 rounded-md border flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition ${
+          className={`${compact ? 'p-2' : 'p-2.5'} rounded-md border flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition ${
             complianceStatus === 'NEEDS_UPDATE'
-              ? 'border-orange-300 bg-orange-50/40 border-orange-200'
+              ? 'border-amber-300 bg-amber-50/40 border-amber-200'
+              : compact
+              ? 'border-slate-200 bg-white'
               : 'border-emerald-200 bg-emerald-50/50'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <div
-              className={`w-8 h-8 rounded flex items-center justify-center flex-shrink-0 ${
+              className={`${compact ? 'w-7 h-7' : 'w-8 h-8'} rounded flex items-center justify-center flex-shrink-0 ${
                 complianceStatus === 'NEEDS_UPDATE'
-                  ? 'bg-orange-100 text-orange-700'
+                  ? 'bg-amber-100 text-amber-700'
+                  : compact
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
                   : 'bg-emerald-100 text-emerald-700'
               }`}
             >
               {complianceStatus === 'NEEDS_UPDATE' ? (
-                <AlertTriangle className="w-4 h-4 stroke-[2.5]" />
+                <AlertTriangle className={compact ? 'w-3.5 h-3.5 stroke-[2.25]' : 'w-4 h-4 stroke-[2.5]'} />
               ) : (
-                <FileCheck className="w-4 h-4 stroke-[2.5]" />
+                <FileCheck className={compact ? 'w-3.5 h-3.5 stroke-[2.25]' : 'w-4 h-4 stroke-[2.5]'} />
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-bold text-xs text-slate-900 truncate">
+              <p className={`${compact ? 'font-semibold text-[11px]' : 'font-bold text-xs'} text-slate-900 truncate`}>
                 {currentFileName || 'Uploaded Document'}
               </p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                {complianceStatus === 'NEEDS_UPDATE' ? (
-                  <span className="text-[10px] text-orange-800 font-bold flex items-center gap-1 truncate">
-                    <AlertTriangle className="w-3 h-3 text-orange-600 shrink-0" /> Revision Needed
-                  </span>
-                ) : complianceStatus === 'PENDING_REVIEW' ? (
-                  <span className="text-[10px] text-amber-800 font-semibold flex items-center gap-1 truncate">
-                    <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" /> Awaiting manual Admin review
-                  </span>
-                ) : readOnly ? (
-                  <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 truncate">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Locked until expiry or Admin flag
-                  </span>
-                ) : (
-                  <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 truncate">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Document Uploaded
-                  </span>
-                )}
-              </div>
+              {!compact && (
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  {complianceStatus === 'NEEDS_UPDATE' ? (
+                    <span className="text-[10px] text-amber-800 font-bold flex items-center gap-1 truncate">
+                      <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" /> Revision Needed
+                    </span>
+                  ) : complianceStatus === 'PENDING_REVIEW' ? (
+                    <span className="text-[10px] text-amber-800 font-semibold flex items-center gap-1 truncate">
+                      <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" /> Awaiting manual Admin review
+                    </span>
+                  ) : readOnly ? (
+                    <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 truncate">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Locked until expiry or Admin flag
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 truncate">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Document Uploaded
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0 self-end sm:self-center">
+          <div className={`flex items-center ${compact ? 'gap-1' : 'gap-1.5'} flex-shrink-0 self-end sm:self-center`}>
             <a
               href={value}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[10px] transition"
+              className={`inline-flex items-center gap-1 ${compact ? 'px-2 font-semibold' : 'px-2.5 font-bold'} py-1 rounded bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[10px] transition`}
             >
+              {compact && <ExternalLink className="w-3 h-3 opacity-60" />}
               <span>View</span>
-              <ExternalLink className="w-3 h-3 opacity-60" />
+              {!compact && <ExternalLink className="w-3 h-3 opacity-60" />}
             </a>
             {!readOnly && (
               <>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-2.5 py-1 rounded bg-orange-600 hover:bg-orange-700 text-white font-bold text-[10px] transition flex items-center gap-1"
+                  className={`${compact ? 'px-2 font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80' : 'px-2.5 font-bold bg-amber-600 hover:bg-amber-700 text-white'} py-1 rounded text-[10px] transition flex items-center gap-1 cursor-pointer`}
                   title="Replace document with revised file"
                 >
                   <Upload className="w-3 h-3" />
@@ -278,7 +287,7 @@ export default function FileUploadField({
                 <button
                   type="button"
                   onClick={handleRemove}
-                  className="w-7 h-7 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition"
+                  className={`${compact ? 'w-6 h-6' : 'w-7 h-7'} rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer`}
                   title="Remove document"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -289,8 +298,8 @@ export default function FileUploadField({
         </div>
       ) : isUploading ? (
         /* State 2: Uploading Progress */
-        <div className="p-4 rounded-md border border-dashed border-slate-300 bg-slate-50/80 text-center space-y-2">
-          <div className="w-5 h-5 rounded-full border-2 border-slate-900 border-t-transparent animate-spin mx-auto"></div>
+        <div className={`${compact ? 'p-2.5 space-y-1.5 border' : 'p-4 space-y-2 border'} rounded-md border-dashed border-slate-300 bg-slate-50/80 text-center`}>
+          <div className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} rounded-full border-2 border-slate-900 border-t-transparent animate-spin mx-auto`}></div>
           <p className="text-[11px] font-semibold text-slate-700">Uploading and securing document...</p>
         </div>
       ) : (
@@ -302,22 +311,35 @@ export default function FileUploadField({
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
-          className={`p-4 rounded-md border-2 border-dashed transition text-center space-y-1.5 ${
+          className={`${compact ? 'px-3 py-2.5 border space-y-0.5' : 'p-4 border-2 space-y-1.5'} rounded-md border-dashed transition text-center ${
             readOnly
               ? 'border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed'
               : isDragging
               ? 'border-slate-900 bg-slate-100/80 cursor-pointer'
+              : compact
+              ? 'border-slate-300 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-400 cursor-pointer'
               : 'border-slate-200/90 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-400 cursor-pointer'
           }`}
         >
-          <div className="w-8 h-8 rounded-md bg-white border border-slate-200 text-slate-600 flex items-center justify-center mx-auto">
-            <Upload className="w-4 h-4 text-slate-700" />
+          <div className={`${compact ? 'w-6 h-6' : 'w-8 h-8'} rounded-md bg-white border border-slate-200 text-slate-600 flex items-center justify-center mx-auto`}>
+            <Upload className={compact ? 'w-3 h-3 text-slate-600' : 'w-4 h-4 text-slate-700'} />
           </div>
-          <div>
-            <span className="font-extrabold text-slate-900 text-xs">Click to browse file</span>{' '}
-            <span className="text-slate-500 font-normal text-xs">or drag and drop</span>
-          </div>
-          <p className="text-[10px] text-slate-400">PDF, JPG, PNG or WEBP (Max 15MB)</p>
+          {compact ? (
+            <>
+              <div>
+                <span className="font-semibold text-slate-800 text-[11px]">Browse or drop file</span>
+              </div>
+              <p className="text-[10px] text-slate-400">PDF, JPG, PNG, WEBP · Max 15MB</p>
+            </>
+          ) : (
+            <>
+              <div>
+                <span className="font-extrabold text-slate-900 text-xs">Click to browse file</span>{' '}
+                <span className="text-slate-500 font-normal text-xs">or drag and drop</span>
+              </div>
+              <p className="text-[10px] text-slate-400">PDF, JPG, PNG or WEBP (Max 15MB)</p>
+            </>
+          )}
         </div>
       )}
 

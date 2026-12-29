@@ -6,37 +6,79 @@ export interface SanitizeOrderOptions {
   includeQrToken?: boolean;
 }
 
+function isHiddenFromSalesAuditAction(action: unknown): boolean {
+  const normalized = String(action || '').toUpperCase();
+  return (
+    normalized === 'ORDER_PROCUREMENT_PRICE_QUOTED' ||
+    normalized === 'VENDOR_PAYOUT_SETTLED' ||
+    normalized.includes('PAYOUT') ||
+    normalized.includes('PROCUREMENT')
+  );
+}
+
+function isWholesaleChangeLine(entry: unknown): boolean {
+  const lower = String(entry || '').toLowerCase();
+  return (
+    lower.includes('breeder agreed payout') ||
+    lower.includes('breeder payout') ||
+    lower.includes('vendor payout') ||
+    lower.includes('procurement')
+  );
+}
+
 function sanitizeSalesTimeline(auditLogs: any[] | undefined) {
   if (!Array.isArray(auditLogs)) return [];
-  return auditLogs.map((log: any) => {
-    let parsedMeta: any = null;
-    if (log.metadata) {
-      try {
-        const m = typeof log.metadata === 'string' ? JSON.parse(log.metadata) : log.metadata;
-        if (m && typeof m === 'object') {
-          const {
-            procurementCost: _mpc,
-            vendorPayoutStatus: _mvps,
-            vendorPayoutRef: _mvpr,
-            ...restMeta
-          } = m;
-          parsedMeta = restMeta;
+  return auditLogs
+    .filter((log: any) => !isHiddenFromSalesAuditAction(log?.action))
+    .map((log: any) => {
+      let parsedMeta: any = null;
+      if (log.metadata) {
+        try {
+          const m = typeof log.metadata === 'string' ? JSON.parse(log.metadata) : log.metadata;
+          if (m && typeof m === 'object') {
+            const {
+              procurementCost: _mpc,
+              vendorPayoutStatus: _mvps,
+              vendorPayoutRef: _mvpr,
+              vendorPayoutAt: _mvpa,
+              vendorPayoutNotes: _mvpn,
+              vendorPayoutProofUrl: _mvppu,
+              amount: _mamt,
+              ref: _mref,
+              proofUrl: _mpurl,
+              notes: _mnotes,
+              newQuote: _mnq,
+              oldQuote: _moq,
+              changes: rawChanges,
+              changesSummary: rawChangesSummary,
+              ...restMeta
+            } = m;
+            const cleaned: any = { ...restMeta };
+            if (Array.isArray(rawChanges)) {
+              cleaned.changes = rawChanges.filter((c: unknown) => !isWholesaleChangeLine(c));
+            }
+            if (Array.isArray(rawChangesSummary)) {
+              cleaned.changesSummary = rawChangesSummary.filter(
+                (c: unknown) => !isWholesaleChangeLine(c)
+              );
+            }
+            parsedMeta = cleaned;
+          }
+        } catch {
+          parsedMeta = null;
         }
-      } catch {
-        parsedMeta = null;
       }
-    }
-    return {
-      id: log.id,
-      action: log.action,
-      fromState: log.fromState,
-      toState: log.toState,
-      timestamp: log.timestamp,
-      actorName: log.user?.name || null,
-      actorRole: log.user?.role || null,
-      meta: parsedMeta,
-    };
-  });
+      return {
+        id: log.id,
+        action: log.action,
+        fromState: log.fromState,
+        toState: log.toState,
+        timestamp: log.timestamp,
+        actorName: log.user?.name || null,
+        actorRole: log.user?.role || null,
+        meta: parsedMeta,
+      };
+    });
 }
 
 function stripSensitiveVendorFields(vendor: any) {

@@ -17,6 +17,9 @@ import {
   Plus,
   Upload,
   RotateCcw,
+  Check,
+  Info,
+  ShieldCheck,
 } from 'lucide-react';
 import FileUploadField from '@/components/FileUploadField';
 import MultiDocumentUpload, { UploadedDocItem } from '@/components/MultiDocumentUpload';
@@ -71,6 +74,53 @@ const VISIBILITY_OPTIONS = [
   'DELIVERY_AGENT_VISIBLE',
   'CUSTOMER_VISIBLE',
 ];
+
+const SPECIAL_ENUM_LABELS: Record<string, string> = {
+  COD: 'COD',
+  ADVANCE_COD: 'Advance COD',
+  FULL_PREPAID: 'Full prepaid',
+  WOOCOMMERCE: 'WooCommerce',
+  ADMIN: 'Admin',
+  SALES: 'Sales',
+  CUSTOMER: 'Customer',
+  WEBSITE: 'Website',
+  MALE: 'Male',
+  FEMALE: 'Female',
+  PET_PICKUP_PHOTO: 'Kennel pickup photo',
+  MEDICAL_HEALTH_CERT: 'Health fitness certificate',
+  MEDICAL_VIRAL_TEST_REPORT: 'Viral test report',
+  MEDICAL_FAILURE_PROOF: 'Medical failure proof',
+  DELIVERY_HANDOVER_PHOTO: 'Delivery handover photo',
+  DELIVERY_SIGNED_REPORT: 'Signed handover receipt',
+  OTHER_SUPPORTING_DOC: 'Other supporting doc',
+  SETTLED: 'Settled (Paid)',
+  ELIGIBLE_FOR_PAYOUT: 'Eligible for payout',
+  APPROVED_FOR_PAYOUT: 'Approved for payout',
+  HELD_IN_ESCROW: 'Held in escrow',
+  PENDING_PICKUP: 'Pending pickup',
+  READY_FOR_DELIVERY: 'Ready for delivery',
+  DELIVERY_COMPLETED: 'Delivered',
+  ORDER_RECEIVED: 'Order received',
+  VENDOR_ASSIGNED: 'Breeder assigned',
+  VENDOR_ACCEPTED: 'Breeder accepted',
+  VENDOR_REJECTED: 'Breeder declined',
+  PET_ASSIGNED: 'Pet assigned',
+  PICKUP_ASSIGNED: 'Pickup assigned',
+  PICKUP_INSPECTION: 'At kennel inspection',
+  INSPECTION_FAILED: 'Inspection failed',
+  PICKUP_ACCEPTED: 'Picked up',
+  MEDICAL_CHECK: 'At clinic',
+  MEDICAL_APPROVED: 'Medical cleared',
+  MEDICAL_FAILED: 'Medical failed',
+  CANCELLED_REFUNDED: 'Cancelled / refunded',
+};
+
+function formatEnumLabel(value?: string | null): string {
+  if (!value) return '';
+  if (SPECIAL_ENUM_LABELS[value]) return SPECIAL_ENUM_LABELS[value];
+  const lower = value.replace(/_/g, ' ').toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
 
 export default function AdminOrderOverwriteModal({
   orderId,
@@ -686,24 +736,24 @@ export default function AdminOrderOverwriteModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-fadeIn"
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-md w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
+        className="bg-white border border-slate-200 rounded-md w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="p-5 border-b border-slate-100 bg-amber-50/50 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-md bg-amber-500 text-white flex items-center justify-center">
-              <RefreshCw className="w-5 h-5" />
+        {/* Compact Header */}
+        <div className="px-4 py-3 border-b border-slate-200 bg-amber-50/40 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <RefreshCw className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-sm font-black text-slate-900">
+            <div className="min-w-0">
+              <h3 className="text-sm font-extrabold text-slate-900 truncate">
                 Admin Universal Overwrite Studio {order ? `— ${order.orderId}` : ''}
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 truncate">
                 Modify, replace, correct, or re-submit any mistaken upload, status, inspection, medical check, POD, or payout.
               </p>
             </div>
@@ -711,19 +761,20 @@ export default function AdminOrderOverwriteModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-300 text-slate-600 flex items-center justify-center cursor-pointer"
+            aria-label="Close overwrite studio"
+            className="w-7 h-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer shrink-0 transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="px-5 py-2.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
+        <div className="px-4 py-2 border-b border-slate-200 bg-slate-50/80 flex items-center gap-1.5 overflow-x-auto flex-nowrap shrink-0 text-[11px]">
           {[
             { id: 'ORDER' as TabKey, label: 'Order, Pet & Status', icon: ClipboardList },
             { id: 'INSPECTION' as TabKey, label: 'Pickup Inspection', icon: Camera },
             { id: 'MEDICAL' as TabKey, label: 'Clinic & Medical', icon: Stethoscope },
-            { id: 'DELIVERY' as TabKey, label: 'Payments, Refunds & Delivery POD', icon: Truck },
+            { id: 'DELIVERY' as TabKey, label: 'Payments, Refunds & POD', icon: Truck },
             { id: 'DOCUMENTS' as TabKey, label: `All Documents (${order?.documents?.length || 0})`, icon: FileText },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -737,34 +788,39 @@ export default function AdminOrderOverwriteModal({
                   setErrorMsg('');
                   setSuccessMsg('');
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold whitespace-nowrap transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold whitespace-nowrap transition cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-slate-900 text-white border border-slate-900'
+                    : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Modal Body */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-4 text-xs">
-          {errorMsg && (
-            <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-          {successMsg && (
-            <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{successMsg}</span>
-            </div>
-          )}
+        {/* Pinned Feedback Banner */}
+        {(errorMsg || successMsg) && (
+          <div className="px-4 pt-3 shrink-0 space-y-2">
+            {errorMsg && (
+              <div className="px-3 py-2 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+            {successMsg && (
+              <div className="px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{successMsg}</span>
+              </div>
+            )}
+          </div>
+        )}
 
+        {/* Modal Body */}
+        <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-xs">
           {loading ? (
             <div className="py-16 flex flex-col items-center justify-center text-slate-400 space-y-2">
               <div className="w-7 h-7 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
@@ -772,34 +828,37 @@ export default function AdminOrderOverwriteModal({
             </div>
           ) : !order ? null : activeTab === 'ORDER' ? (
             <form onSubmit={handleSaveOrderFields} className="space-y-4">
-              <div className="p-3 rounded-md bg-amber-50/70 border border-amber-200 text-amber-950 font-semibold text-[11px] space-y-2">
-                <div>
-                  Admin Force Override &amp; Synchronized Revert: Any change here immediately updates Pet, Breeder / Seller, Delivery Agent, Sales, and Customer portals and forwards appropriate email notifications.
+              <div className="p-3 rounded-md bg-amber-50/70 border border-amber-200/80 text-amber-950 text-[11px] space-y-2.5">
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>Reverts update linked portals immediately and send relevant emails.</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-200/70">
-                  <input
-                    type="text"
-                    value={revertReason}
-                    onChange={(e) => setRevertReason(e.target.value)}
-                    placeholder="Optional revert note (included in recall emails)..."
-                    className="flex-1 min-w-[200px] border border-amber-300 bg-white rounded px-2.5 py-1 text-[11px] font-normal"
-                  />
+                <input
+                  type="text"
+                  value={revertReason}
+                  onChange={(e) => setRevertReason(e.target.value)}
+                  placeholder="Optional revert note for recall emails..."
+                  className="w-full border border-amber-300/80 bg-white rounded-md px-3 py-1.5 text-xs font-normal focus:outline-none focus:border-amber-600"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => handleStageRevert('ORDER_RECEIVED')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px] cursor-pointer transition disabled:opacity-50"
                   >
-                    <RotateCcw className="w-3 h-3" /> Full Revert to Pool
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                    <span>Full Revert to Pool</span>
                   </button>
                   {order.vendorId && (
                     <button
                       type="button"
                       disabled={saving}
                       onClick={() => handleStageRevert('VENDOR_ASSIGNED')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] cursor-pointer transition disabled:opacity-50"
                     >
-                      <RotateCcw className="w-3 h-3" /> Reset to Breeder Assigned
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                      <span>Reset to Breeder Assigned</span>
                     </button>
                   )}
                   {order.petId && order.agentId && (
@@ -807,9 +866,10 @@ export default function AdminOrderOverwriteModal({
                       type="button"
                       disabled={saving}
                       onClick={() => handleStageRevert('PET_ASSIGNED')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold text-[10px] cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[11px] cursor-pointer transition disabled:opacity-50"
                     >
-                      <RotateCcw className="w-3 h-3" /> Recall Agent Only
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                      <span>Recall Agent Only</span>
                     </button>
                   )}
                 </div>
@@ -817,47 +877,47 @@ export default function AdminOrderOverwriteModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Force Order Status</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Force Order Status</label>
                   <select
                     value={orderStatus}
                     onChange={(e) => setOrderStatus(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-bold text-slate-900 bg-white"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
                     {ALL_ORDER_STATUSES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
+                      <option key={s} value={s}>{formatEnumLabel(s)}</option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Swap / Reassign / Unlink Pet</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Swap / Reassign / Unlink Pet</label>
                   <select
                     value={overwritePetId}
                     onChange={(e) => setOverwritePetId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-medium text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
-                    <option value="">-- Unlink Pet (No Pet Assigned) --</option>
+                    <option value="">— Unlink Pet (No Pet Assigned) —</option>
                     {allPets.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.petId} • {p.breed?.name} ({p.sex}, {p.colour}) [{p.status}]
+                        {p.petId} · {p.breed?.name} ({p.sex}, {p.colour}) [{formatEnumLabel(p.status)}]
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Breeder / Seller</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Assigned Breeder / Seller</label>
                   <select
                     value={vendorId}
                     onChange={(e) => setVendorId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-medium text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
-                    <option value="">-- Unassigned --</option>
+                    <option value="">— Unassigned —</option>
                     {vendors.map((v) => {
                       const isExp = Boolean(v.compliance?.hasExpiredCert);
                       return (
                         <option key={v.id} value={v.id} disabled={isExp && v.id !== order.vendorId}>
-                          {v.name}{isExp ? ' [EXPIRED CERT - BLOCKED]' : ''}
+                          {v.name}{isExp ? ' [Expired cert — blocked]' : ''}
                         </option>
                       );
                     })}
@@ -865,11 +925,11 @@ export default function AdminOrderOverwriteModal({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Breeder Acceptance Flag</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Breeder Acceptance Flag</label>
                   <select
                     value={vendorAcceptedOverride}
                     onChange={(e: any) => setVendorAcceptedOverride(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-medium text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
                     <option value="AUTO">Keep Existing / Reset on Breeder Change</option>
                     <option value="TRUE">Force Accepted (True)</option>
@@ -877,42 +937,49 @@ export default function AdminOrderOverwriteModal({
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Delivery Agent</label>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Assigned Delivery Agent</label>
                   <select
                     value={agentId}
                     onChange={(e) => setAgentId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-medium text-slate-800 bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
-                    <option value="">-- Unassigned --</option>
+                    <option value="">— Unassigned —</option>
                     {agents.map((a) => (
                       <option key={a.id} value={a.id}>{a.name} ({a.phone || a.email})</option>
                     ))}
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payment Status / Mode / Advance</label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                {/* Balanced 2x2 Customer Payment Grid (fixes orphan 4th input) */}
+                <div className="sm:col-span-2 p-3 rounded-md bg-slate-50/70 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Payment Status</label>
                     <select
                       value={paymentStatus}
                       onChange={(e) => setPaymentStatus(e.target.value)}
-                      className="border border-slate-200 rounded-md p-2 text-[11px] font-bold"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                     >
-                      <option value="PAID">PAID</option>
-                      <option value="PENDING">PENDING</option>
-                      <option value="FAILED">FAILED</option>
-                      <option value="REFUNDED">REFUNDED</option>
+                      <option value="PAID">Paid</option>
+                      <option value="PENDING">Pending</option>
+                      <option value="FAILED">Failed</option>
+                      <option value="REFUNDED">Refunded</option>
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Payment Mode</label>
                     <select
                       value={paymentMode}
                       onChange={(e) => setPaymentMode(e.target.value)}
-                      className="border border-slate-200 rounded-md p-2 text-[11px]"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                     >
-                      <option value="FULL_PREPAID">FULL_PREPAID</option>
-                      <option value="ADVANCE_COD">ADVANCE_COD</option>
+                      <option value="FULL_PREPAID">Full prepaid</option>
+                      <option value="ADVANCE_COD">Advance COD</option>
                       <option value="COD">COD</option>
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Amount (₹)</label>
                     <input
                       type="number"
                       step="any"
@@ -920,8 +987,11 @@ export default function AdminOrderOverwriteModal({
                       value={totalAmount}
                       onChange={(e) => setTotalAmount(e.target.value)}
                       placeholder="Full ₹"
-                      className="border border-slate-200 rounded-md p-2 text-[11px] font-mono"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:border-slate-900"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Paid / Advance (₹)</label>
                     <input
                       type="number"
                       step="any"
@@ -929,81 +999,81 @@ export default function AdminOrderOverwriteModal({
                       value={advancePaid}
                       onChange={(e) => setAdvancePaid(e.target.value)}
                       placeholder="Advance ₹"
-                      className="border border-slate-200 rounded-md p-2 text-[11px] font-mono"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:border-slate-900"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Full Name</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Customer Full Name</label>
                   <input
                     type="text"
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Contact</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Customer Contact</label>
                   <input
                     type="text"
                     required
                     value={customerContact}
                     onChange={(e) => setCustomerContact(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Email</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Customer Email</label>
                   <input
                     type="email"
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
                     placeholder="customer@email.com"
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Creator Role</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Creator Role</label>
                     <select
                       value={createdByRole}
                       onChange={(e) => setCreatedByRole(e.target.value)}
-                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                     >
-                      <option value="ADMIN">ADMIN</option>
-                      <option value="SALES">SALES</option>
-                      <option value="WOOCOMMERCE">WOOCOMMERCE</option>
-                      <option value="CUSTOMER">CUSTOMER</option>
-                      <option value="WEBSITE">WEBSITE</option>
+                      <option value="ADMIN">Admin</option>
+                      <option value="SALES">Sales</option>
+                      <option value="WOOCOMMERCE">WooCommerce</option>
+                      <option value="CUSTOMER">Customer</option>
+                      <option value="WEBSITE">Website</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Creator Name</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Creator Name</label>
                     <input
                       type="text"
                       value={createdByName}
                       onChange={(e) => setCreatedByName(e.target.value)}
                       placeholder="Staff / Source Name"
-                      className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                     />
                   </div>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Delivery Address</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Delivery Address</label>
                   <textarea
                     rows={2}
                     required
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Category</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Category</label>
                   <select
                     value={categoryId}
                     onChange={(e) => {
@@ -1012,7 +1082,7 @@ export default function AdminOrderOverwriteModal({
                       const c = categories.find((x) => x.id === nextCat);
                       if (c?.breeds?.[0]?.id) setBreedId(c.breeds[0].id);
                     }}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
@@ -1020,11 +1090,11 @@ export default function AdminOrderOverwriteModal({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Breed</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Breed</label>
                   <select
                     value={breedId}
                     onChange={(e) => setBreedId(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
                     {availableBreeds.map((b: any) => (
                       <option key={b.id} value={b.id}>{b.name}</option>
@@ -1032,43 +1102,43 @@ export default function AdminOrderOverwriteModal({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Preferred Gender</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Preferred Gender</label>
                   <select
                     value={preferredGender}
                     onChange={(e) => setPreferredGender(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
-                    <option value="">Any Gender</option>
+                    <option value="">Any gender</option>
                     <option value="MALE">Male</option>
                     <option value="FEMALE">Female</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Preferred Colour</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Preferred Colour</label>
                   <input
                     type="text"
                     value={preferredColour}
                     onChange={(e) => setPreferredColour(e.target.value)}
                     placeholder="e.g. Golden, Cream"
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Service Package</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Service Package</label>
                   <input
                     type="text"
                     value={productOrPackage}
                     onChange={(e) => setProductOrPackage(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Internal Admin / Sales Notes</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Internal Admin / Sales Notes</label>
                   <textarea
                     rows={2}
                     value={internalNotes}
                     onChange={(e) => setInternalNotes(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -1077,7 +1147,7 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer disabled:opacity-50 transition"
                 >
                   {saving ? 'Saving Overwrite...' : 'Overwrite Order Details & Status'}
                 </button>
@@ -1085,82 +1155,88 @@ export default function AdminOrderOverwriteModal({
             </form>
           ) : activeTab === 'INSPECTION' ? (
             <form onSubmit={handleSaveInspection} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setInspResult('ACCEPT')}
-                  className={`p-3 rounded-md border font-bold cursor-pointer ${
-                    inspResult === 'ACCEPT' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'
+                  className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md border font-semibold cursor-pointer transition ${
+                    inspResult === 'ACCEPT'
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  ACCEPT (Passed Kennel Inspection)
+                  <Check className="w-4 h-4" />
+                  <span>Accept (Passed Pickup)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setInspResult('FAIL')}
-                  className={`p-3 rounded-md border font-bold cursor-pointer ${
-                    inspResult === 'FAIL' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200'
+                  className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md border font-semibold cursor-pointer transition ${
+                    inspResult === 'FAIL'
+                      ? 'bg-rose-600 text-white border-rose-600'
+                      : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
                   }`}
                 >
-                  FAIL (Inspection Rejected)
+                  <X className="w-4 h-4" />
+                  <span>Fail (Rejected)</span>
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Physical Condition</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Physical Condition</label>
                   <input
                     type="text"
                     value={inspCondition}
                     onChange={(e) => setInspCondition(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Microchip Number (Syncs to Pet)</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Microchip Number (Syncs to Pet)</label>
                   <input
                     type="text"
                     value={inspMicrochip}
                     onChange={(e) => setInspMicrochip(e.target.value)}
                     placeholder="ISO 15-digit chip"
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-mono"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Sync Order Status (Optional)</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sync Order Status (Optional)</label>
                   <select
                     value={inspTargetStatus}
                     onChange={(e) => setInspTargetStatus(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-medium bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
-                    <option value="">Auto / Keep Existing</option>
+                    <option value="">Auto / Keep existing</option>
                     {ALL_ORDER_STATUSES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
+                      <option key={s} value={s}>{formatEnumLabel(s)}</option>
                     ))}
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Inspection Notes</label>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Inspection Notes</label>
                 <textarea
                   rows={2}
                   value={inspNotes}
                   onChange={(e) => setInspNotes(e.target.value)}
-                  className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                  className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                 />
               </div>
 
               {inspResult === 'FAIL' && (
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-rose-600 mb-1">Failure Reason *</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-rose-600 mb-1">Failure Reason *</label>
                   <input
                     type="text"
                     required
                     value={inspFailureReason}
                     onChange={(e) => setInspFailureReason(e.target.value)}
                     placeholder="Exact physical rejection reason..."
-                    className="w-full border border-rose-300 bg-rose-50/40 rounded-md p-2.5 text-xs"
+                    className="w-full border border-rose-300 bg-rose-50/40 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-rose-600"
                   />
                 </div>
               )}
@@ -1172,9 +1248,10 @@ export default function AdminOrderOverwriteModal({
                 onChange={setInspPhotos}
                 folder="inspections/photos"
                 categories={['Kennel Pickup Photo', 'Microchip Scanner Photo', 'Carrier / Tag Photo']}
+                compact
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
                 <FileUploadField
                   label="Vaccination Record"
                   required={false}
@@ -1182,6 +1259,7 @@ export default function AdminOrderOverwriteModal({
                   value={inspVaccDoc}
                   onChange={(u) => setInspVaccDoc(u)}
                   folder="inspections/docs"
+                  compact
                 />
                 <FileUploadField
                   label="Deworming Log"
@@ -1190,6 +1268,7 @@ export default function AdminOrderOverwriteModal({
                   value={inspDewormDoc}
                   onChange={(u) => setInspDewormDoc(u)}
                   folder="inspections/docs"
+                  compact
                 />
                 <FileUploadField
                   label="Pedigree Papers"
@@ -1198,6 +1277,7 @@ export default function AdminOrderOverwriteModal({
                   value={inspPedigreeDoc}
                   onChange={(u) => setInspPedigreeDoc(u)}
                   folder="inspections/docs"
+                  compact
                 />
               </div>
 
@@ -1205,16 +1285,16 @@ export default function AdminOrderOverwriteModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer disabled:opacity-50 transition"
                 >
-                  {saving ? 'Overwriting...' : 'Overwrite & Re-Submit Pickup Inspection'}
+                  {saving ? 'Overwriting...' : 'Overwrite & Re-submit Pickup'}
                 </button>
               </div>
             </form>
           ) : activeTab === 'MEDICAL' ? (
             <form onSubmit={handleSaveMedical} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold uppercase text-teal-700 mb-1">Quick Select Clinic Preset</label>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Clinic Preset</label>
                 <select
                   value={clinicId}
                   onChange={(e) => {
@@ -1228,9 +1308,9 @@ export default function AdminOrderOverwriteModal({
                       setClinicMapUrl(c.googleMapsUrl || '');
                     }
                   }}
-                  className="w-full border border-teal-200 bg-teal-50/40 rounded-md p-2.5 text-xs font-semibold"
+                  className="w-full border border-slate-200 bg-white rounded-md px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
                 >
-                  <option value="">-- Choose Clinic Preset (or edit manually) --</option>
+                  <option value="">— Choose clinic preset (or edit manually) —</option>
                   {clinics.map((c) => (
                     <option key={c.id} value={c.id}>{c.name} — {c.address}</option>
                   ))}
@@ -1239,49 +1319,55 @@ export default function AdminOrderOverwriteModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Vet Clinic Name</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Vet Clinic Name</label>
                   <input
                     type="text"
                     value={vetClinicName}
                     onChange={(e) => setVetClinicName(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Examining Doctor</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Examining Doctor</label>
                   <input
                     type="text"
                     value={vetDoctorName}
                     onChange={(e) => setVetDoctorName(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setMedResult('APPROVED')}
-                  className={`p-3 rounded-md border font-bold cursor-pointer ${
-                    medResult === 'APPROVED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'
+                  className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md border font-semibold cursor-pointer transition ${
+                    medResult === 'APPROVED'
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  APPROVED (Cleared Medical Check)
+                  <Check className="w-4 h-4" />
+                  <span>Approve (Cleared Medical)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMedResult('FAILED')}
-                  className={`p-3 rounded-md border font-bold cursor-pointer ${
-                    medResult === 'FAILED' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200'
+                  className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md border font-semibold cursor-pointer transition ${
+                    medResult === 'FAILED'
+                      ? 'bg-rose-600 text-white border-rose-600'
+                      : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
                   }`}
                 >
-                  FAILED (Medical Failure)
+                  <X className="w-4 h-4" />
+                  <span>Fail (Medical Failure)</span>
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                     {medResult === 'FAILED' ? 'Medical Failure Reason *' : 'Clinical Remarks'}
                   </label>
                   <input
@@ -1290,21 +1376,29 @@ export default function AdminOrderOverwriteModal({
                     value={medReason}
                     onChange={(e) => setMedReason(e.target.value)}
                     placeholder="Reason or viral screening notes..."
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                   />
                 </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Sync Order Status</label>
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Sync Order Status</label>
                   <select
                     value={medTargetStatus}
                     onChange={(e) => setMedTargetStatus(e.target.value)}
-                    className="w-full border border-slate-200 rounded-md p-2.5 text-xs font-semibold"
+                    className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-medium bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                   >
-                    <option value="">Auto ({medResult === 'APPROVED' ? 'READY_FOR_DELIVERY' : 'MEDICAL_FAILED'})</option>
+                    <option value="">Auto</option>
                     {ALL_ORDER_STATUSES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
+                      <option key={s} value={s}>{formatEnumLabel(s)}</option>
                     ))}
                   </select>
+                  {!medTargetStatus && (
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 border border-blue-200/80 text-[10.5px] font-medium text-blue-800">
+                      <Info className="w-3 h-3 shrink-0" />
+                      <span>
+                        On save → {medResult === 'APPROVED' ? 'Ready for delivery' : 'Medical failed'}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1315,6 +1409,7 @@ export default function AdminOrderOverwriteModal({
                 value={medHealthCertUrl}
                 onChange={(u) => setMedHealthCertUrl(u)}
                 folder="medical/certificates"
+                compact
               />
 
               <MultiDocumentUpload
@@ -1323,25 +1418,26 @@ export default function AdminOrderOverwriteModal({
                 onChange={setMedProofDocs}
                 folder="medical/proofs"
                 categories={['Viral Test Report', 'Health Certificate', 'Blood Report', 'Failure Proof']}
+                compact
               />
 
               <div className="flex justify-end pt-3 border-t border-slate-100">
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-md bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer disabled:opacity-50 transition"
                 >
-                  {saving ? 'Overwriting...' : 'Overwrite & Re-Submit Medical Record'}
+                  {saving ? 'Overwriting...' : 'Overwrite & Re-submit Medical Record'}
                 </button>
               </div>
             </form>
           ) : activeTab === 'DELIVERY' ? (
-            <div className="space-y-6">
-              {/* POD Overwrite Form */}
-              <form onSubmit={handleSaveDelivery} className="space-y-4 p-4 rounded-md border border-slate-200 bg-slate-50/40">
-                <div className="font-extrabold text-slate-900 flex items-center gap-2 border-b border-slate-200 pb-2">
+            <div className="space-y-4">
+              {/* Card A: Delivery POD */}
+              <form onSubmit={handleSaveDelivery} className="space-y-3.5 p-4 rounded-md border border-slate-200 bg-white">
+                <div className="text-xs font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2">
                   <Truck className="w-4 h-4 text-blue-600" />
-                  <span>Overwrite Doorstep Proof of Delivery (POD)</span>
+                  <span>A. Delivery POD</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1351,42 +1447,45 @@ export default function AdminOrderOverwriteModal({
                     value={delPhoto}
                     onChange={(u) => setDelPhoto(u)}
                     folder="deliveries"
+                    compact
                   />
                   <FileUploadField
-                    label="Photo with Customer"
+                    label="Customer Photo"
                     required={false}
                     badge="Optional"
                     value={delPhotoCustomer}
                     onChange={(u) => setDelPhotoCustomer(u)}
                     folder="deliveries"
+                    compact
                   />
                   <FileUploadField
-                    label="Signed Delivery Receipt / Report"
+                    label="Signed Receipt"
                     required={false}
                     badge="Optional"
                     value={delSignedReport}
                     onChange={(u) => setDelSignedReport(u)}
                     folder="deliveries"
+                    compact
                   />
                   <div className="space-y-2.5">
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer ID Captured / OTP</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Customer ID / OTP</label>
                       <input
                         type="text"
                         value={delCustomerIdCaptured}
                         onChange={(e) => setDelCustomerIdCaptured(e.target.value)}
                         placeholder="e.g. Aadhaar Last 4 / OTP"
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Acknowledgement</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Acknowledgement</label>
                       <input
                         type="text"
                         value={delAck}
                         onChange={(e) => setDelAck(e.target.value)}
-                        placeholder="Signed & verified"
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                        placeholder="Handover confirmed"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                   </div>
@@ -1394,79 +1493,79 @@ export default function AdminOrderOverwriteModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Handover Date &amp; Time</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Handover Time</label>
                     <input
                       type="datetime-local"
                       value={delDateTime}
                       onChange={(e) => setDelDateTime(e.target.value)}
-                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Order Status After Save</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status After Save</label>
                     <select
                       value={delTargetStatus}
                       onChange={(e) => setDelTargetStatus(e.target.value)}
-                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white font-semibold"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white font-semibold focus:outline-none focus:border-slate-900 cursor-pointer"
                     >
                       {ALL_ORDER_STATUSES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
+                        <option key={s} value={s}>{formatEnumLabel(s)}</option>
                       ))}
                     </select>
                   </div>
                 </div>
 
-                <div className="flex justify-end">
+                <div className="flex justify-end pt-1">
                   <button
                     type="submit"
                     disabled={saving || !delPhoto}
-                    className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer disabled:opacity-50 transition"
                   >
                     {saving ? 'Saving POD...' : 'Overwrite Delivery POD'}
                   </button>
                 </div>
               </form>
 
-              {/* Unified Financial Overwrite Form: Customer Payments, Refunds & Breeder / Seller Payouts */}
-              <form onSubmit={handleSaveFinancials} className="space-y-4 p-4 rounded-md border border-emerald-200 bg-emerald-50/20">
-                <div className="font-extrabold text-emerald-950 flex items-center gap-2 border-b border-emerald-200 pb-2">
+              {/* Card B: Financials */}
+              <form onSubmit={handleSaveFinancials} className="space-y-3.5 p-4 rounded-md border border-emerald-200/80 bg-emerald-50/20">
+                <div className="text-xs font-bold text-emerald-950 flex items-center gap-2 border-b border-emerald-200/70 pb-2">
                   <DollarSign className="w-4 h-4 text-emerald-600" />
-                  <span>Overwrite All Financials — Customer Payments, Refunds &amp; Breeder / Seller Payouts</span>
+                  <span>B. Financials — Customer Payments, Breeder Payout &amp; Refunds</span>
                 </div>
 
-                {/* Customer Billing Section */}
-                <div className="p-3 rounded-md bg-white border border-slate-200 space-y-2.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 block">
-                    1. Customer Payment &amp; Billing Overwrite
+                {/* 1. Customer Payment (balanced 2x2 grid) */}
+                <div className="space-y-2.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+                    Customer Payment
                   </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Payment Status</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Customer Payment Status</label>
                       <select
                         value={paymentStatus}
                         onChange={(e) => setPaymentStatus(e.target.value)}
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                       >
-                        <option value="PAID">PAID</option>
-                        <option value="PENDING">PENDING</option>
-                        <option value="FAILED">FAILED</option>
-                        <option value="REFUNDED">REFUNDED</option>
+                        <option value="PAID">Paid</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="FAILED">Failed</option>
+                        <option value="REFUNDED">Refunded</option>
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payment Mode</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Payment Mode</label>
                       <select
                         value={paymentMode}
                         onChange={(e) => setPaymentMode(e.target.value)}
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                       >
-                        <option value="FULL_PREPAID">FULL_PREPAID</option>
-                        <option value="ADVANCE_COD">ADVANCE_COD</option>
+                        <option value="FULL_PREPAID">Full prepaid</option>
+                        <option value="ADVANCE_COD">Advance COD</option>
                         <option value="COD">COD</option>
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Full Order Amount (₹)</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Full Order Amount (₹)</label>
                       <input
                         type="number"
                         step="any"
@@ -1474,11 +1573,11 @@ export default function AdminOrderOverwriteModal({
                         value={totalAmount}
                         onChange={(e) => setTotalAmount(e.target.value)}
                         placeholder="e.g. 45000"
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono font-semibold bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Customer Paid / Advance (₹)</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Paid / Advance (₹)</label>
                       <input
                         type="number"
                         step="any"
@@ -1486,29 +1585,29 @@ export default function AdminOrderOverwriteModal({
                         value={advancePaid}
                         onChange={(e) => setAdvancePaid(e.target.value)}
                         placeholder="e.g. 25000"
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono font-semibold bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                   </div>
-                  <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-[11px] font-medium text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={notifyCustomerPayment}
                       onChange={(e) => setNotifyCustomerPayment(e.target.checked)}
                       className="rounded text-emerald-600"
                     />
-                    <span>Send updated payment confirmation email to Customer (White-Label Furora)</span>
+                    <span>Email customer updated Furora payment confirmation</span>
                   </label>
                 </div>
 
-                {/* Breeder Payout Section */}
-                <div className="p-3 rounded-md bg-white border border-slate-200 space-y-2.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block">
-                    2. Breeder / Seller Procurement Cost &amp; Settlement UTR Overwrite
+                {/* 2. Breeder Payout */}
+                <div className="pt-3 border-t border-emerald-200/60 space-y-2.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
+                    Breeder / Seller Payout
                   </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Discussed Payout (₹)</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Agreed Payout (₹)</label>
                       <input
                         type="number"
                         step="any"
@@ -1516,83 +1615,84 @@ export default function AdminOrderOverwriteModal({
                         value={procurementCost}
                         onChange={(e) => setProcurementCost(e.target.value)}
                         placeholder="e.g. 25000"
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono font-semibold bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Payout Status</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Payout Status</label>
                       <select
                         value={vendorPayoutStatus}
                         onChange={(e) => setVendorPayoutStatus(e.target.value)}
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                       >
-                        <option value="UNASSIGNED">UNASSIGNED</option>
-                        <option value="PENDING_PICKUP">PENDING_PICKUP</option>
-                        <option value="HELD_IN_ESCROW">HELD_IN_ESCROW</option>
-                        <option value="ELIGIBLE_FOR_PAYOUT">ELIGIBLE_FOR_PAYOUT</option>
-                        <option value="APPROVED_FOR_PAYOUT">APPROVED_FOR_PAYOUT</option>
-                        <option value="SETTLED">SETTLED (Paid)</option>
-                        <option value="REFUNDED">REFUNDED</option>
+                        <option value="UNASSIGNED">Unassigned</option>
+                        <option value="PENDING_PICKUP">Pending pickup</option>
+                        <option value="HELD_IN_ESCROW">Held in escrow</option>
+                        <option value="ELIGIBLE_FOR_PAYOUT">Eligible for payout</option>
+                        <option value="APPROVED_FOR_PAYOUT">Approved for payout</option>
+                        <option value="SETTLED">Settled (Paid)</option>
+                        <option value="REFUNDED">Refunded</option>
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bank UTR / Ref #</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bank UTR / Ref #</label>
                       <input
                         type="text"
                         value={vendorPayoutRef}
                         onChange={(e) => setVendorPayoutRef(e.target.value)}
                         placeholder="e.g. UTR2026..."
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Settled Date &amp; Time</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Settled Date</label>
                       <input
                         type="datetime-local"
                         value={vendorPayoutAt}
                         onChange={(e) => setVendorPayoutAt(e.target.value)}
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Settlement Notes</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Settlement Notes</label>
                     <input
                       type="text"
                       value={vendorPayoutNotes}
                       onChange={(e) => setVendorPayoutNotes(e.target.value)}
-                      placeholder="Admin bank transfer memo..."
-                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                      placeholder="Enter settlement notes..."
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900"
                     />
                   </div>
                   <FileUploadField
-                    label="Breeder Payment Proof (Optional)"
+                    label="Breeder Payment Proof"
                     badge="Visible to Breeder"
                     badgeColor="bg-emerald-50 text-emerald-700 border border-emerald-200"
                     value={vendorPayoutProofUrl}
                     onChange={(url) => setVendorPayoutProofUrl(url)}
                     folder="orders/payouts"
                     required={false}
+                    compact
                   />
-                  <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-[11px] font-medium text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={resendPayoutEmail}
                       onChange={(e) => setResendPayoutEmail(e.target.checked)}
                       className="rounded text-emerald-600"
                     />
-                    <span>Send / Re-send Payout Disbursal Advice Email to Breeder / Seller (if Settled)</span>
+                    <span>Email breeder payout advice (if settled)</span>
                   </label>
                 </div>
 
-                {/* Customer Refund Overwrite Section */}
-                <div className="p-3 rounded-md bg-rose-50/40 border border-rose-200 space-y-2.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 block">
-                    3. Customer Refund Details Overwrite (Optional)
+                {/* 3. Customer Refund */}
+                <div className="p-3 rounded-md bg-rose-50/40 border border-rose-200/80 space-y-2.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-rose-800 block">
+                    Refund (Optional)
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Refund Amount (₹)</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Refund Amount (₹)</label>
                       <input
                         type="number"
                         step="any"
@@ -1600,55 +1700,57 @@ export default function AdminOrderOverwriteModal({
                         value={refundAmount}
                         onChange={(e) => setRefundAmount(e.target.value)}
                         placeholder="0"
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono font-bold bg-white"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono font-semibold bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Refund Bank / Gateway Ref</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bank / Gateway Ref</label>
                       <input
                         type="text"
                         value={refundRef}
                         onChange={(e) => setRefundRef(e.target.value)}
-                        placeholder="e.g. rfnd_..."
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs font-mono bg-white"
+                        placeholder="e.g. REF123"
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Refund Reason</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Reason</label>
                       <input
                         type="text"
                         value={refundReason}
                         onChange={(e) => setRefundReason(e.target.value)}
-                        placeholder="Reason if refunded..."
-                        className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                        placeholder="Enter reason..."
+                        className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                   </div>
                   <FileUploadField
-                    label="Customer Refund Payment Proof (Optional)"
+                    label="Refund Proof"
+                    badge="Optional"
                     required={false}
                     value={refundProofUrl}
                     onChange={setRefundProofUrl}
                     folder="refunds/proofs"
+                    compact
                   />
-                  <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-rose-900 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-[11px] font-medium text-rose-900 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={sendRefundEmail}
                       onChange={(e) => setSendRefundEmail(e.target.checked)}
                       className="rounded text-rose-600"
                     />
-                    <span>Send / Re-send Customer Refund Confirmation Email</span>
+                    <span>Email customer refund confirmation</span>
                   </label>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="flex justify-end pt-1">
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50 transition"
                   >
-                    {saving ? 'Updating All Financials...' : 'Overwrite Payment, Refund & Payout Records'}
+                    {saving ? 'Updating Financials...' : 'Overwrite Payment, Refund & Payout'}
                   </button>
                 </div>
               </form>
@@ -1656,45 +1758,45 @@ export default function AdminOrderOverwriteModal({
           ) : (
             /* TAB 5: ALL ORDER DOCUMENTS MANAGER */
             <div className="space-y-4">
-              {/* Add Document Form */}
+              {/* Attach New Document Card */}
               <form onSubmit={handleAddDocument} className="p-4 rounded-md border border-slate-200 bg-slate-50/60 space-y-3">
-                <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                   <Plus className="w-4 h-4 text-slate-700" />
-                  <span>Attach / Upload New Order Document</span>
+                  <span>Attach New Document</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Document Type</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Document Type</label>
                     <select
                       value={newDocType}
                       onChange={(e) => setNewDocType(e.target.value)}
-                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                     >
                       {DOC_TYPES.map((t) => (
-                        <option key={t} value={t}>{t}</option>
+                        <option key={t} value={t}>{formatEnumLabel(t)}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Visibility</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Visibility</label>
                     <select
                       value={newDocVis}
                       onChange={(e) => setNewDocVis(e.target.value)}
-                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                     >
                       {VISIBILITY_OPTIONS.map((v) => (
-                        <option key={v} value={v}>{v}</option>
+                        <option key={v} value={v}>{formatEnumLabel(v)}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Display Name</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Display Name (Optional)</label>
                     <input
                       type="text"
                       value={newDocName}
                       onChange={(e) => setNewDocName(e.target.value)}
-                      placeholder="Optional custom label"
-                      className="w-full border border-slate-200 rounded-md p-2 text-xs bg-white"
+                      placeholder="e.g. Health certificate"
+                      className="w-full border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900"
                     />
                   </div>
                 </div>
@@ -1708,28 +1810,33 @@ export default function AdminOrderOverwriteModal({
                     if (fname && !newDocName) setNewDocName(fname);
                   }}
                   folder="orders/documents"
+                  compact
                 />
                 <div className="flex justify-end">
                   <button
                     type="submit"
                     disabled={saving || !newDocUrl}
-                    className="px-4 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-40"
+                    className="px-4 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer disabled:opacity-40 transition"
                   >
                     Attach Document to Order
                   </button>
                 </div>
               </form>
 
-              {/* Existing Documents List with Inline Replace/Edit/Delete */}
+              {/* Existing Documents List */}
               <div className="space-y-2">
-                <h4 className="font-extrabold text-slate-900">Existing Order Documents ({order.documents?.length || 0})</h4>
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Existing Documents ({order.documents?.length || 0})
+                </h4>
                 {(!order.documents || order.documents.length === 0) ? (
-                  <p className="text-slate-400 italic p-4 border border-dashed rounded-md text-center">No documents attached yet.</p>
+                  <p className="text-slate-400 italic p-6 border border-dashed border-slate-200 rounded-md text-center">
+                    No documents attached yet.
+                  </p>
                 ) : (
                   order.documents.map((doc: any) => {
                     const isEditing = editingDocId === doc.id;
                     return (
-                      <div key={doc.id} className="p-3 rounded-md border border-slate-200 bg-white space-y-2.5">
+                      <div key={doc.id} className="p-2.5 rounded-md border border-slate-200 bg-white space-y-2.5">
                         {isEditing ? (
                           <div className="space-y-2.5">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1737,24 +1844,24 @@ export default function AdminOrderOverwriteModal({
                                 type="text"
                                 value={editDocName}
                                 onChange={(e) => setEditDocName(e.target.value)}
-                                className="border border-slate-200 rounded-md px-3 py-2 text-xs"
+                                className="border border-slate-200 rounded-md px-3 py-2 text-xs focus:outline-none focus:border-slate-900"
                               />
                               <select
                                 value={editDocType}
                                 onChange={(e) => setEditDocType(e.target.value)}
-                                className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white cursor-pointer"
+                                className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                               >
                                 {DOC_TYPES.map((t) => (
-                                  <option key={t} value={t}>{t}</option>
+                                  <option key={t} value={t}>{formatEnumLabel(t)}</option>
                                 ))}
                               </select>
                               <select
                                 value={editDocVis}
                                 onChange={(e) => setEditDocVis(e.target.value)}
-                                className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white cursor-pointer"
+                                className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
                               >
                                 {VISIBILITY_OPTIONS.map((v) => (
-                                  <option key={v} value={v}>{v}</option>
+                                  <option key={v} value={v}>{formatEnumLabel(v)}</option>
                                 ))}
                               </select>
                             </div>
@@ -1767,12 +1874,13 @@ export default function AdminOrderOverwriteModal({
                                 if (fn) setEditDocName(fn);
                               }}
                               folder="orders/documents"
+                              compact
                             />
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => setEditingDocId(null)}
-                                className="px-3 py-1 rounded border border-slate-200 text-slate-600 font-semibold"
+                                className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -1780,18 +1888,28 @@ export default function AdminOrderOverwriteModal({
                                 type="button"
                                 onClick={() => handleUpdateDocument(doc.id)}
                                 disabled={saving}
-                                className="px-3 py-1 rounded bg-amber-600 text-white font-bold cursor-pointer"
+                                className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer disabled:opacity-50"
                               >
                                 Save Overwrite
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="font-bold text-slate-900 truncate">{doc.fileName}</div>
-                              <div className="text-[10px] text-slate-400">
-                                {doc.type} • {doc.visibility} • {new Date(doc.uploadedAt).toLocaleString('en-IN')}
+                          <div className="flex items-center justify-between gap-2.5">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-8 h-8 rounded-md bg-emerald-50 border border-emerald-200/70 text-emerald-700 flex items-center justify-center shrink-0">
+                                <FileText className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="font-semibold text-slate-900 truncate">{doc.fileName}</div>
+                                <div className="text-[10.5px] text-slate-500 truncate">
+                                  {formatEnumLabel(doc.type)} · {formatEnumLabel(doc.visibility)} ·{' '}
+                                  {new Date(doc.uploadedAt).toLocaleDateString('en-IN', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })}
+                                </div>
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -1799,9 +1917,10 @@ export default function AdminOrderOverwriteModal({
                                 href={doc.fileUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] inline-flex items-center gap-1"
+                                className="px-2.5 py-1 rounded bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-[10.5px] inline-flex items-center gap-1 transition"
                               >
-                                <ExternalLink className="w-3 h-3" /> View
+                                <ExternalLink className="w-3 h-3 opacity-60" />
+                                <span>View</span>
                               </a>
                               <button
                                 type="button"
@@ -1812,15 +1931,16 @@ export default function AdminOrderOverwriteModal({
                                   setEditDocVis(doc.visibility);
                                   setEditDocUrl(doc.fileUrl);
                                 }}
-                                className="px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px] cursor-pointer"
+                                className="px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 font-semibold text-[10.5px] cursor-pointer transition"
                               >
                                 Replace / Edit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteDocument(doc.id)}
-                                className="p-1 rounded text-rose-500 hover:bg-rose-50 cursor-pointer"
+                                className="w-7 h-7 rounded flex items-center justify-center text-rose-500 hover:bg-rose-50 cursor-pointer transition"
                                 title="Delete document"
+                                aria-label={`Delete ${doc.fileName}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1836,13 +1956,16 @@ export default function AdminOrderOverwriteModal({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between shrink-0">
-          <span className="text-[11px] text-slate-400">All Admin overwrites are logged to the immutable system audit trail.</span>
+        {/* Compact Footer */}
+        <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 shrink-0">
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+            <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>All Admin overwrites are logged to the immutable system audit trail.</span>
+          </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+            className="px-4 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer transition"
           >
             Close Studio
           </button>

@@ -184,9 +184,9 @@ export default function TrackOrderPage() {
             </div>
 
             {/* Step 2 */}
-            <div className="p-4 rounded-md bg-teal-50/40 border border-teal-200/60 space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-teal-900">
-                <span className="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px]">
+            <div className="p-4 rounded-md bg-blue-50/40 border border-blue-200/60 space-y-1.5">
+              <div className="flex items-center gap-2 font-bold text-blue-900">
+                <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">
                   2
                 </span>
                 <span>Veterinary Hospital Check</span>
@@ -197,9 +197,9 @@ export default function TrackOrderPage() {
             </div>
 
             {/* Step 3 */}
-            <div className="p-4 rounded-md bg-indigo-50/40 border border-indigo-200/60 space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-indigo-900">
-                <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px]">
+            <div className="p-4 rounded-md bg-blue-50/40 border border-blue-200/60 space-y-1.5">
+              <div className="flex items-center gap-2 font-bold text-blue-900">
+                <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">
                   3
                 </span>
                 <span>Doorstep Live Delivery</span>

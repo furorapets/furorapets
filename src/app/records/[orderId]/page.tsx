@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import { useParams } from 'next/navigation';
 import {
   ShieldCheck,
@@ -110,7 +111,7 @@ function ImageLightboxModal({
               {title}
             </span>
           )}
-          <span className="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-white tracking-wide">
+          <span className="px-3 py-1 rounded bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-white tracking-wide">
             Photo {currentIndex + 1} of {photos.length}
           </span>
         </div>
@@ -264,35 +265,68 @@ export default function VerifiedCustomerRecordPage() {
 
   const { pet, certificate, latestInspection, deliveryRecord, vendor, agent } = record;
 
-  const kennelDocs = (record.verifiedDocuments || []).filter(
-    (d: any) =>
-      d.type?.startsWith('KENNEL') ||
-      d.type?.includes('REGISTRATION') ||
-      d.type?.includes('PEDIGREE') ||
-      d.type?.includes('DEWORM') ||
-      d.type?.includes('VACCIN') ||
-      d.type?.includes('PICKUP') ||
-      d.fileName?.toLowerCase().includes('vaccin') ||
-      d.fileName?.toLowerCase().includes('deworm') ||
-      d.fileName?.toLowerCase().includes('pedigree') ||
-      d.fileName?.toLowerCase().includes('pickup')
+  const rawDocs: any[] = Array.isArray(record.verifiedDocuments) ? record.verifiedDocuments : [];
+  const isDeliveryDoc = (d: any) =>
+    d.type?.startsWith('DELIVERY') ||
+    d.type === 'BALANCE_PAYMENT_PROOF' ||
+    d.type?.includes('PAYMENT_PROOF') ||
+    d.type?.includes('HANDOVER') ||
+    d.type?.includes('SIGNED');
+  const isVetDocByType = (d: any) =>
+    d.type?.startsWith('VET') ||
+    d.type?.includes('MEDICAL') ||
+    d.type?.includes('TEST');
+  const isKennelDocByType = (d: any) =>
+    d.type?.startsWith('KENNEL') ||
+    d.type?.includes('REGISTRATION') ||
+    d.type?.includes('PEDIGREE') ||
+    d.type?.includes('DEWORM') ||
+    d.type?.includes('VACCIN') ||
+    d.type?.includes('PICKUP');
+
+  // Strictly mutually exclusive buckets by type first so filenames (e.g., "Pickup Photo")
+  // never duplicate a VET_* record across Origin & Pedigree and Veterinary Medical Certificates.
+  const deliveryDocs: any[] = [];
+  const vetDocs: any[] = [];
+  const kennelDocs: any[] = [];
+  for (const d of rawDocs) {
+    if (isDeliveryDoc(d)) {
+      deliveryDocs.push(d);
+    } else if (isVetDocByType(d)) {
+      vetDocs.push(d);
+    } else if (isKennelDocByType(d)) {
+      kennelDocs.push(d);
+    } else {
+      const fn = String(d.fileName || '').toLowerCase();
+      if (fn.includes('vet') || fn.includes('clearance')) {
+        vetDocs.push(d);
+      } else if (
+        fn.includes('vaccin') ||
+        fn.includes('deworm') ||
+        fn.includes('pedigree') ||
+        fn.includes('pickup')
+      ) {
+        kennelDocs.push(d);
+      }
+    }
+  }
+
+  const isPetAllocated = Boolean(
+    pet?.petId &&
+    pet.petId !== 'ALLOCATION_IN_PROGRESS' &&
+    pet.petId !== 'CANCELLED_REFUNDED'
   );
-  const vetDocs = (record.verifiedDocuments || []).filter(
-    (d: any) =>
-      d.type?.startsWith('VET') ||
-      d.type?.includes('MEDICAL') ||
-      d.type?.includes('TEST') ||
-      d.fileName?.toLowerCase().includes('vet') ||
-      d.fileName?.toLowerCase().includes('clearance')
-  );
-  const deliveryDocs = (record.verifiedDocuments || []).filter(
-    (d: any) =>
-      d.type?.startsWith('DELIVERY') ||
-      d.type === 'BALANCE_PAYMENT_PROOF' ||
-      d.type?.includes('PAYMENT_PROOF') ||
-      d.type?.includes('HANDOVER') ||
-      d.type?.includes('SIGNED')
-  );
+  const displayPetId = isPetAllocated
+    ? pet.petId
+    : record.status === 'CANCELLED_REFUNDED'
+    ? 'Order Cancelled'
+    : 'Allocation Pending';
+  const originInspFailed =
+    latestInspection?.result === 'FAIL' || record.status === 'INSPECTION_FAILED';
+  const originInspPassed =
+    !originInspFailed &&
+    (latestInspection?.result === 'ACCEPT' ||
+      Boolean(record.liveTracking?.checkpoints?.kennel?.inspectionPassed));
 
   return (
     <div className="max-w-5xl mx-auto space-y-4 py-3 sm:py-5 px-3 sm:px-4 select-none">
@@ -323,7 +357,7 @@ export default function VerifiedCustomerRecordPage() {
                 className="h-8 w-auto object-contain transition-transform group-hover:scale-105"
               />
             </Link>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/10 backdrop-blur-sm border border-white/15 text-emerald-300">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-bold bg-white/10 backdrop-blur-sm border border-white/15 text-emerald-300">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Verified Pet Health & Provenance Record</span>
             </div>
@@ -334,7 +368,7 @@ export default function VerifiedCustomerRecordPage() {
               {pet.breed}
             </h1>
             <p className="text-xs text-slate-300 font-medium mt-1">
-              Order: <span className="font-mono font-bold text-white">{record.orderId}</span> &bull; Pet ID: <span className="font-mono font-bold text-emerald-400">{pet.petId}</span>
+              Order: <span className="font-mono font-bold text-white">{record.orderId}</span> &bull; Pet ID: <span className={`${isPetAllocated ? 'font-mono' : ''} font-bold text-emerald-400`}>{displayPetId}</span>
               {pet.microchipNumber && (
                 <> &bull; Microchip: <span className="font-mono font-bold text-amber-300">{pet.microchipNumber}</span></>
               )}
@@ -342,11 +376,11 @@ export default function VerifiedCustomerRecordPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-1 text-xs text-slate-300">
-            <span className="px-2.5 py-1 rounded-full bg-white/10 text-white font-semibold">
+            <span className="px-2.5 py-1 rounded bg-white/10 text-white font-semibold">
               Buyer: <strong>{record.customerName}</strong>
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
-              Status: <strong>{record.status.replace(/_/g, ' ')}</strong>
+            <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
+              Status: <strong>{getOrderStatusMeta(record.status).label}</strong>
             </span>
           </div>
         </div>
@@ -381,26 +415,26 @@ export default function VerifiedCustomerRecordPage() {
 
       {/* Customer Refund Banner if Cancelled / Refunded */}
       {(record.status === 'CANCELLED_REFUNDED' || record.paymentStatus === 'REFUNDED') && (
-          <div className="p-4 rounded-md bg-violet-50 border border-violet-200 text-violet-950 space-y-1.5">
+          <div className="p-4 rounded-md bg-blue-50 border border-blue-200 text-blue-950 space-y-1.5">
           <div className="font-extrabold text-sm flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-violet-700" />
+            <ShieldCheck className="w-4 h-4 text-blue-700" />
             <span>Order Cancelled &amp; Refund Issued by Furora</span>
           </div>
-          <p className="text-xs text-violet-900">
+          <p className="text-xs text-blue-900">
             Refund Amount:{' '}
             <strong>₹{Number(record.refundAmount || 0).toLocaleString('en-IN')}</strong>
             {record.refundRef ? ` • Transaction Ref: ${record.refundRef}` : ''}
             {record.refundedAt ? ` • Date: ${new Date(record.refundedAt).toLocaleString('en-IN')}` : ''}
           </p>
           {record.refundReason && (
-            <p className="text-xs text-violet-800">Reason: {record.refundReason}</p>
+            <p className="text-xs text-blue-800">Reason: {record.refundReason}</p>
           )}
         </div>
       )}
 
       {/* LIVE DELIVERY TRACKING DASHBOARD */}
       {record.liveTracking && (
-        <div className="card-clean p-6 bg-gradient-to-b from-white to-slate-50/70 border border-slate-200/90 rounded-md space-y-5">
+        <div className="card-clean p-6 bg-white border border-slate-200/90 rounded-md space-y-5">
           {/* Top Status & Live Pulse */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div className="flex items-start gap-3">
@@ -412,7 +446,7 @@ export default function VerifiedCustomerRecordPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
                     Live Pet Delivery Tracking
                   </span>
                   <span className="text-[11px] text-slate-400 font-mono">
@@ -447,7 +481,7 @@ export default function VerifiedCustomerRecordPage() {
             </div>
             <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
               <div
-                className="bg-gradient-to-r from-emerald-500 via-teal-500 to-slate-900 h-full rounded-full transition-all duration-700 ease-out"
+                className="bg-emerald-600 h-full rounded-full transition-all duration-700 ease-out"
                 style={{ width: `${record.liveTracking.progressPercentage}%` }}
               ></div>
             </div>
@@ -468,15 +502,21 @@ export default function VerifiedCustomerRecordPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {/* Point A: Kennel Pickup */}
               <div className={`p-3.5 rounded-md border transition ${
-                record.liveTracking.currentMilestone >= 1
+                originInspFailed
+                  ? 'bg-rose-50/50 border-rose-200 text-slate-800'
+                  : originInspPassed
                   ? 'bg-emerald-50/50 border-emerald-200 text-slate-800'
-                  : 'bg-slate-50 border-slate-200 text-slate-400'
+                  : 'bg-amber-50/40 border-amber-200/80 text-slate-800'
               }`}>
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                     Point A &bull; Origin
                   </span>
-                  {record.liveTracking.currentMilestone >= 2 ? (
+                  {originInspFailed ? (
+                    <span className="w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px]">
+                      <X className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                  ) : originInspPassed ? (
                     <span className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px]">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
@@ -490,28 +530,71 @@ export default function VerifiedCustomerRecordPage() {
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   {record.liveTracking.checkpoints.kennel.address}
                 </p>
-                <div className="mt-2 text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  Pet Collected & Inspected
+                <div className={`mt-2 text-[10px] font-semibold flex items-center gap-1 ${
+                  originInspFailed
+                    ? 'text-rose-700'
+                    : originInspPassed
+                    ? 'text-emerald-700'
+                    : record.status === 'CANCELLED_REFUNDED'
+                    ? 'text-slate-500'
+                    : 'text-amber-700'
+                }`}>
+                  {originInspFailed ? (
+                    <>
+                      <X className="w-3 h-3 text-rose-600" />
+                      Physical Inspection Failed
+                    </>
+                  ) : originInspPassed ? (
+                    <>
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                      Pet Collected &amp; Inspected
+                    </>
+                  ) : record.status === 'PICKUP_INSPECTION' ? (
+                    <>
+                      <Clock className="w-3 h-3 text-amber-600" />
+                      Inspection In Progress
+                    </>
+                  ) : record.status === 'PICKUP_ASSIGNED' ? (
+                    <>
+                      <Clock className="w-3 h-3 text-amber-600" />
+                      Specialist En Route
+                    </>
+                  ) : record.status === 'CANCELLED_REFUNDED' ? (
+                    <>
+                      <X className="w-3 h-3 text-slate-400" />
+                      Order Cancelled
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="w-3 h-3 text-amber-600" />
+                      Inspection Pending
+                    </>
+                  )}
                 </div>
               </div>
 
               {/* Point B: Medical Center */}
               <div className={`p-3.5 rounded-md border transition ${
-                record.liveTracking.currentMilestone >= 2
-                  ? 'bg-teal-50/50 border-teal-200 text-slate-800'
-                  : 'bg-slate-50 border-slate-200 text-slate-400'
+                record.medicalStatus === 'FAILED'
+                  ? 'bg-rose-50/50 border-rose-200 text-slate-800'
+                  : record.medicalStatus === 'APPROVED' || record.liveTracking.currentMilestone >= 2
+                  ? 'bg-blue-50/50 border-blue-200 text-slate-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
               }`}>
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                     Point B &bull; Vet Clinic
                   </span>
-                  {record.liveTracking.currentMilestone >= 3 ? (
+                  {record.medicalStatus === 'FAILED' ? (
+                    <span className="w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px]">
+                      <X className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                  ) : record.liveTracking.currentMilestone >= 3 ? (
                     <span className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px]">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
                   ) : (
-                    <span className="w-4 h-4 rounded-full bg-teal-500 text-white flex items-center justify-center text-[10px] font-bold">2</span>
+                    <span className="w-4 h-4 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] font-bold">2</span>
                   )}
                 </div>
                 <h4 className="font-bold text-xs text-slate-900 truncate">
@@ -529,14 +612,24 @@ export default function VerifiedCustomerRecordPage() {
                   record.medicalStatus === 'FAILED'
                     ? 'text-rose-700'
                     : record.medicalStatus === 'APPROVED'
-                    ? 'text-teal-700'
+                    ? 'text-blue-700'
+                    : record.status === 'MEDICAL_CHECK'
+                    ? 'text-blue-700'
                     : 'text-amber-700'
                 }`}>
-                  <ShieldCheck className="w-3 h-3" />
+                  {record.medicalStatus === 'FAILED' ? (
+                    <X className="w-3 h-3" />
+                  ) : record.medicalStatus === 'APPROVED' ? (
+                    <ShieldCheck className="w-3 h-3" />
+                  ) : (
+                    <Clock className="w-3 h-3" />
+                  )}
                   {record.medicalStatus === 'FAILED'
                     ? 'Clinical Screening Failed'
                     : record.medicalStatus === 'APPROVED'
                     ? 'Health & Viral Tests Passed'
+                    : record.status === 'MEDICAL_CHECK'
+                    ? 'Clinical Exam In Progress'
                     : 'Veterinary Clearance Pending'}
                 </div>
               </div>
@@ -546,8 +639,8 @@ export default function VerifiedCustomerRecordPage() {
                 record.liveTracking.currentMilestone === 4
                   ? 'bg-emerald-50 border-emerald-300 text-slate-800'
                   : record.liveTracking.currentMilestone === 3
-                  ? 'bg-purple-50/60 border-purple-300 text-slate-800 border-2 border-purple-400'
-                  : 'bg-slate-50 border-slate-200 text-slate-400'
+                  ? 'bg-blue-50/60 border-blue-300 text-slate-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
               }`}>
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
@@ -572,7 +665,7 @@ export default function VerifiedCustomerRecordPage() {
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   {record.deliveryAddress}
                 </p>
-                <div className="mt-2 text-[10px] font-bold flex items-center gap-1">
+                <div className="mt-2 text-[10px] font-semibold flex items-center gap-1">
                   {record.status === 'CANCELLED_REFUNDED' ? (
                     <span className="text-rose-700 flex items-center gap-1">
                       Cancelled &amp; Refunded
@@ -581,9 +674,21 @@ export default function VerifiedCustomerRecordPage() {
                     <span className="text-emerald-700 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> Handover Complete
                     </span>
-                  ) : (
-                    <span className="text-purple-700 flex items-center gap-1">
+                  ) : record.status === 'READY_FOR_DELIVERY' ? (
+                    <span className="text-blue-700 flex items-center gap-1">
                       <Truck className="w-3 h-3 animate-bounce" /> In Transit to You
+                    </span>
+                  ) : record.status === 'MEDICAL_APPROVED' ? (
+                    <span className="text-blue-700 flex items-center gap-1">
+                      <Truck className="w-3 h-3" /> Preparing for Dispatch
+                    </span>
+                  ) : record.liveTracking.currentMilestone === 2 ? (
+                    <span className="text-slate-500 flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> Awaiting Clinic Clearance
+                    </span>
+                  ) : (
+                    <span className="text-slate-500 flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> Awaiting Pickup &amp; Clearance
                     </span>
                   )}
                 </div>
@@ -591,62 +696,75 @@ export default function VerifiedCustomerRecordPage() {
             </div>
           </div>
 
-          {/* Delivery Partner Card */}
-          <div className="p-4 rounded-md bg-white border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="relative">
-                {record.liveTracking.deliveryPartner.avatar ? (
-                  <img
-                    src={record.liveTracking.deliveryPartner.avatar}
-                    alt={record.liveTracking.deliveryPartner.name}
-                    className="w-12 h-12 rounded-md object-cover border-2 border-white"
-                  />
-                ) : (
-                  <div className="w-12 h-12 rounded-md bg-slate-900 text-white font-bold text-sm flex items-center justify-center border-2 border-white">
-                    {(record.liveTracking.deliveryPartner.name || 'FD')
-                      .split(' ')
-                      .map((w: string) => w[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
-                  </div>
-                )}
-                <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center">
-                  <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
-                </span>
-              </div>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <h4 className="font-extrabold text-slate-900 text-sm">
-                    {record.liveTracking.deliveryPartner.name}
-                  </h4>
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-0.5">
-                    <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
-                    {record.liveTracking.deliveryPartner.rating}
+          {/* Delivery Partner Card (shown only once an agent is actually assigned) */}
+          {agent ? (
+            <div className="p-4 rounded-md bg-white border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="relative">
+                  {record.liveTracking.deliveryPartner.avatar ? (
+                    <img
+                      src={record.liveTracking.deliveryPartner.avatar}
+                      alt={record.liveTracking.deliveryPartner.name}
+                      className="w-12 h-12 rounded-md object-cover border-2 border-white"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-md bg-slate-900 text-white font-bold text-sm flex items-center justify-center border-2 border-white">
+                      {(record.liveTracking.deliveryPartner.name || 'FD')
+                        .split(' ')
+                        .map((w: string) => w[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </div>
+                  )}
+                  <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center">
+                    <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 font-medium">
-                  {record.liveTracking.deliveryPartner.role} &bull; {record.liveTracking.deliveryPartner.vehicle}
-                </p>
-                <div className="flex flex-wrap gap-1 pt-1">
-                  {record.liveTracking.deliveryPartner.safetyBadges.map((badge: string, i: number) => (
-                    <span key={i} className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600">
-                      {badge}
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-extrabold text-slate-900 text-sm">
+                      {record.liveTracking.deliveryPartner.name}
+                    </h4>
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-0.5">
+                      <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
+                      {record.liveTracking.deliveryPartner.rating}
                     </span>
-                  ))}
+                  </div>
+                  <p className="text-xs text-slate-500 font-medium">
+                    {record.liveTracking.deliveryPartner.role} &bull; {record.liveTracking.deliveryPartner.vehicle}
+                  </p>
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {record.liveTracking.deliveryPartner.safetyBadges.map((badge: string, i: number) => (
+                      <span key={i} className="px-2 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-600">
+                        {badge}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <a
-                href={`tel:${record.liveTracking.deliveryPartner.phone}`}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold transition"
-              >
-                <Phone className="w-3.5 h-3.5" /> Call Delivery Partner
-              </a>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {record.liveTracking.deliveryPartner.phone ? (
+                  <a
+                    href={`tel:${record.liveTracking.deliveryPartner.phone}`}
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold transition"
+                  >
+                    <Phone className="w-3.5 h-3.5" /> Call Delivery Partner
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-semibold">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" /> Contact Pending
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="px-4 py-3 rounded-md bg-slate-50 border border-slate-200/80 flex items-center gap-2.5 text-xs text-slate-600">
+              <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Delivery specialist will be assigned after verification.</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -681,11 +799,13 @@ export default function VerifiedCustomerRecordPage() {
                   </div>
                 </>
               ) : (
-                <div className="text-xs text-slate-400 font-semibold">Verified Photo Registered</div>
+                <div className="text-xs text-slate-400 font-semibold px-4 text-center">
+                  {isPetAllocated ? 'Photo Available After Pickup' : 'Photo Pending Allocation'}
+                </div>
               )}
               <div className="absolute top-2.5 left-2.5 z-10">
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-xs font-mono">
-                  {pet.petId}
+                <span className={`px-2.5 py-1 rounded text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-xs ${isPetAllocated ? 'font-mono' : ''}`}>
+                  {displayPetId}
                 </span>
               </div>
             </div>
@@ -765,7 +885,7 @@ export default function VerifiedCustomerRecordPage() {
                   Verified updates and documents recorded at each physical fulfillment location.
                 </p>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                 End-to-End
               </span>
             </div>
@@ -784,17 +904,23 @@ export default function VerifiedCustomerRecordPage() {
                     </h4>
                   </div>
                 </div>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
-                  latestInspection?.result === 'FAIL'
+                <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 ${
+                  originInspFailed
                     ? 'bg-rose-50 text-rose-700 border-rose-200'
-                    : latestInspection?.result === 'ACCEPT' || record.liveTracking.checkpoints.kennel.inspectionPassed
+                    : originInspPassed
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200'
                 }`}>
-                  <Check className="w-3 h-3" />{' '}
-                  {latestInspection?.result === 'FAIL'
+                  {originInspFailed ? (
+                    <X className="w-3 h-3" />
+                  ) : originInspPassed ? (
+                    <Check className="w-3 h-3" />
+                  ) : (
+                    <Clock className="w-3 h-3" />
+                  )}{' '}
+                  {originInspFailed
                     ? 'Inspection Failed'
-                    : latestInspection?.result === 'ACCEPT' || record.liveTracking.checkpoints.kennel.inspectionPassed
+                    : originInspPassed
                     ? 'Origin Verified'
                     : 'Inspection Pending'}
                 </span>
@@ -873,11 +999,11 @@ export default function VerifiedCustomerRecordPage() {
             <div className="p-4 rounded-md border border-slate-200/80 bg-white space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-md bg-teal-50 text-teal-700 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-md bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                     <Stethoscope className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700">Location 2: Veterinary Medical Clinic</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Location 2: Veterinary Medical Clinic</span>
                     <h4 className="text-xs font-bold text-slate-900">
                       {record.liveTracking.checkpoints.medical.clinicName || 'Furora Partner Veterinary Clinic'}
                     </h4>
@@ -889,7 +1015,7 @@ export default function VerifiedCustomerRecordPage() {
                             href={record.liveTracking.checkpoints.medical.clinicMapUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-teal-700 font-bold hover:underline inline-flex items-center gap-0.5 ml-1"
+                            className="text-blue-700 font-bold hover:underline inline-flex items-center gap-0.5 ml-1"
                           >
                             Map <ExternalLink className="w-2.5 h-2.5" />
                           </a>
@@ -898,11 +1024,11 @@ export default function VerifiedCustomerRecordPage() {
                     )}
                   </div>
                 </div>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
+                <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 ${
                   record.medicalStatus === 'FAILED'
                     ? 'bg-rose-50 text-rose-700 border-rose-200'
                     : record.medicalStatus === 'APPROVED'
-                    ? 'bg-teal-50 text-teal-700 border-teal-200'
+                    ? 'bg-blue-50 text-blue-700 border-blue-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200'
                 }`}>
                   <ShieldCheck className="w-3 h-3" /> {record.medicalStatus || 'PENDING'}
@@ -926,7 +1052,7 @@ export default function VerifiedCustomerRecordPage() {
                       className="p-2.5 rounded-md border border-slate-100 bg-slate-50/80 flex items-center justify-between text-xs hover:bg-slate-100/60 transition"
                     >
                       <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-teal-600 flex-shrink-0" />
+                        <FileText className="w-4 h-4 text-blue-600 flex-shrink-0" />
                         <div>
                           <p className="font-bold text-slate-900 leading-tight">{doc.fileName}</p>
                           <p className="text-[10px] text-slate-400">{doc.type.replace(/_/g, ' ')}</p>
@@ -954,20 +1080,20 @@ export default function VerifiedCustomerRecordPage() {
             <div className="p-4 rounded-md border border-slate-200/80 bg-white space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-md bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                     <Truck className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">Location 3: Customer Residence</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Location 3: Customer Residence</span>
                     <h4 className="text-xs font-bold text-slate-900">
                       Final Handover & Proof of Delivery (POD)
                     </h4>
                   </div>
                 </div>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
+                <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 ${
                   record.status === 'CANCELLED_REFUNDED'
                     ? 'bg-rose-50 text-rose-700 border-rose-200'
-                    : 'bg-purple-50 text-purple-700 border-purple-200'
+                    : 'bg-blue-50 text-blue-700 border-blue-200'
                 }`}>
                   <HeartHandshake className="w-3 h-3" />{' '}
                   {record.status === 'CANCELLED_REFUNDED'
@@ -1051,7 +1177,7 @@ export default function VerifiedCustomerRecordPage() {
                           className="p-2 rounded-md border border-slate-100 bg-white flex items-center justify-between text-xs"
                         >
                           <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-purple-600 flex-shrink-0" />
+                            <FileText className="w-4 h-4 text-blue-600 flex-shrink-0" />
                             <div>
                               <p className="font-bold text-slate-900 leading-tight">{doc.fileName}</p>
                               <p className="text-[10px] text-slate-400">{doc.type.replace(/_/g, ' ')}</p>

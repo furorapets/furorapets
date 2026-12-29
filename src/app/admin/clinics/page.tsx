@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import {
   Stethoscope,
   Plus,
@@ -41,6 +42,7 @@ import RowActionMenu from '@/components/ui/RowActionMenu';
 
 interface ClinicStats {
   totalOrders: number;
+  checkedOrders?: number;
   totalMedicalChecks: number;
   passedCount: number;
   failedCount: number;
@@ -416,6 +418,19 @@ function AdminClinicsContent() {
     () => clinics.reduce((acc, c) => acc + (c.stats?.totalOrders ?? c._count?.orders ?? 0), 0),
     [clinics]
   );
+  const totalCheckedAll = useMemo(
+    () =>
+      clinics.reduce(
+        (acc, c) =>
+          acc + (c.stats?.checkedOrders ?? (c.stats?.passedCount ?? 0) + (c.stats?.failedCount ?? 0)),
+        0
+      ),
+    [clinics]
+  );
+  const totalPendingAll = useMemo(
+    () => clinics.reduce((acc, c) => acc + (c.stats?.pendingCount ?? 0), 0),
+    [clinics]
+  );
   const totalPassedAll = useMemo(
     () => clinics.reduce((acc, c) => acc + (c.stats?.passedCount ?? 0), 0),
     [clinics]
@@ -566,7 +581,7 @@ function AdminClinicsContent() {
   const getOutcomeBadge = (outcome: 'PASSED' | 'FAILED' | 'PENDING') => {
     if (outcome === 'PASSED') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
           PASSED
         </span>
@@ -574,14 +589,14 @@ function AdminClinicsContent() {
     }
     if (outcome === 'FAILED') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
           <XCircle className="w-3 h-3 text-rose-600" />
           FAILED
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
         <Clock className="w-3 h-3 text-amber-600" />
         PENDING
       </span>
@@ -631,19 +646,21 @@ function AdminClinicsContent() {
         <div className="card-clean p-3.5">
           <div className="flex items-center justify-between text-slate-500 mb-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider">Registered Clinics</span>
-            <Building2 className="w-4 h-4 text-teal-600" />
+            <Building2 className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="text-xl font-black text-slate-900">{clinics.length}</div>
+          <div className="text-xl font-extrabold text-slate-900">{clinics.length}</div>
           <div className="text-[10px] text-slate-400 mt-0.5">{activeCount} active presets</div>
         </div>
 
         <div className="card-clean p-3.5">
           <div className="flex items-center justify-between text-slate-500 mb-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Orders Checked</span>
-            <ClipboardList className="w-4 h-4 text-indigo-600" />
+            <span className="text-[10px] font-bold uppercase tracking-wider">Orders Assigned</span>
+            <ClipboardList className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="text-xl font-black text-slate-900">{totalOrdersAssigned}</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Across all clinic hubs</div>
+          <div className="text-xl font-extrabold text-slate-900">{totalOrdersAssigned}</div>
+          <div className="text-[10px] text-slate-400 mt-0.5 tabular-nums">
+            {totalCheckedAll} checked &bull; {totalPendingAll} pending
+          </div>
         </div>
 
         <div className="bg-emerald-50/70 p-3.5 rounded-md border border-emerald-200">
@@ -651,7 +668,7 @@ function AdminClinicsContent() {
             <span className="text-[10px] font-bold uppercase tracking-wider">Medical Passed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-xl font-black text-emerald-700">{totalPassedAll}</div>
+          <div className="text-xl font-extrabold text-emerald-700">{totalPassedAll}</div>
           <div className="text-[10px] text-emerald-700/80 mt-0.5">Cleared for delivery</div>
         </div>
 
@@ -660,7 +677,7 @@ function AdminClinicsContent() {
             <span className="text-[10px] font-bold uppercase tracking-wider">Medical Failed</span>
             <XCircle className="w-4 h-4 text-rose-600" />
           </div>
-          <div className="text-xl font-black text-rose-700">{totalFailedAll}</div>
+          <div className="text-xl font-extrabold text-rose-700">{totalFailedAll}</div>
           <div className="text-[10px] text-rose-700/80 mt-0.5">Quarantined / flagged</div>
         </div>
       </div>
@@ -731,8 +748,8 @@ function AdminClinicsContent() {
                           onClick={() => openStatementModal(clinic)}
                           className="text-left group cursor-pointer"
                         >
-                          <div className="font-bold text-slate-900 group-hover:text-teal-700 leading-tight flex items-center gap-1.5 transition">
-                            <Building2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                          <div className="font-bold text-slate-900 group-hover:text-blue-700 leading-tight flex items-center gap-1.5 transition">
+                            <Building2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                             <span>{clinic.name}</span>
                           </div>
                           {clinic.doctorName ? (
@@ -783,7 +800,7 @@ function AdminClinicsContent() {
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
                           <span className="font-bold text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
-                            {totalOrd} Order{totalOrd === 1 ? '' : 's'}
+                            {totalOrd} Assigned
                           </span>
                           {(stats?.passedCount ?? 0) > 0 && (
                             <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
@@ -793,6 +810,11 @@ function AdminClinicsContent() {
                           {(stats?.failedCount ?? 0) > 0 && (
                             <span className="font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">
                               {stats?.failedCount} Fail
+                            </span>
+                          )}
+                          {(stats?.pendingCount ?? 0) > 0 && (
+                            <span className="font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                              {stats?.pendingCount} Pending
                             </span>
                           )}
                         </div>
@@ -832,7 +854,7 @@ function AdminClinicsContent() {
                             items={[
                               {
                                 label: 'Inspect Statement',
-                                icon: <ClipboardList className="w-3.5 h-3.5 text-teal-600" />,
+                                icon: <ClipboardList className="w-3.5 h-3.5 text-blue-600" />,
                                 onClick: () => openStatementModal(clinic),
                               },
                               {
@@ -873,7 +895,7 @@ function AdminClinicsContent() {
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
                   <Stethoscope className="w-5 h-5" />
                 </div>
                 <div>
@@ -1018,7 +1040,7 @@ function AdminClinicsContent() {
                     id="clinicActive"
                     checked={formIsActive}
                     onChange={(e) => setFormIsActive(e.target.checked)}
-                    className="w-4 h-4 rounded text-teal-600 cursor-pointer"
+                    className="w-4 h-4 rounded text-blue-600 cursor-pointer"
                   />
                   <label htmlFor="clinicActive" className="text-xs font-semibold text-slate-700 cursor-pointer">
                     Active in Admin Order Dispatch Presets
@@ -1084,15 +1106,15 @@ function AdminClinicsContent() {
             {/* Header */}
             <div className="p-5 border-b border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-md bg-teal-600 text-white flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0">
                   <Stethoscope className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-black text-slate-900 truncate">
+                    <h2 className="text-base font-extrabold text-slate-900 truncate">
                       {statementData?.clinic?.name || statementClinic.name}
                     </h2>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200">
                       Complete Clinic Data Statement
                     </span>
                     {statementClinic.certificateNum && (
@@ -1167,7 +1189,7 @@ function AdminClinicsContent() {
                       <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
                         {statementData.clinic.phone && (
                           <span className="flex items-center gap-1 font-mono font-semibold text-slate-800">
-                            <Phone className="w-3.5 h-3.5 text-teal-600" />
+                            <Phone className="w-3.5 h-3.5 text-blue-600" />
                             {statementData.clinic.phone}
                           </span>
                         )}
@@ -1199,9 +1221,9 @@ function AdminClinicsContent() {
                             href={doc.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-800 transition"
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 text-slate-800 transition"
                           >
-                            <FileText className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                            <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                             <div className="text-left">
                               <span className="font-bold text-[11px] block leading-tight">{doc.name}</span>
                               {doc.category && (
@@ -1236,7 +1258,7 @@ function AdminClinicsContent() {
                       <span className="text-[10px] font-bold uppercase tracking-wider opacity-70 block">
                         Total Assigned
                       </span>
-                      <span className="text-xl font-black mt-0.5 block">{statementData.summary.totalOrders}</span>
+                      <span className="text-xl font-extrabold mt-0.5 block">{statementData.summary.totalOrders}</span>
                       <span className="text-[10px] opacity-75">
                         {statementData.summary.totalMedicalChecks} logged check{statementData.summary.totalMedicalChecks === 1 ? '' : 's'}
                       </span>
@@ -1257,7 +1279,7 @@ function AdminClinicsContent() {
                       <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 block">
                         Orders Passed
                       </span>
-                      <span className="text-xl font-black mt-0.5 block">{statementData.summary.passedCount}</span>
+                      <span className="text-xl font-extrabold mt-0.5 block">{statementData.summary.passedCount}</span>
                       <span className="text-[10px] opacity-85">
                         {statementData.summary.passRate !== null ? `${statementData.summary.passRate}% Pass Rate` : 'Verified Cleared'}
                       </span>
@@ -1278,7 +1300,7 @@ function AdminClinicsContent() {
                       <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 block">
                         Orders Failed
                       </span>
-                      <span className="text-xl font-black mt-0.5 block">{statementData.summary.failedCount}</span>
+                      <span className="text-xl font-extrabold mt-0.5 block">{statementData.summary.failedCount}</span>
                       <span className="text-[10px] opacity-85">Click to view why</span>
                     </button>
 
@@ -1297,7 +1319,7 @@ function AdminClinicsContent() {
                       <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 block">
                         Pending Checks
                       </span>
-                      <span className="text-xl font-black mt-0.5 block">{statementData.summary.pendingCount}</span>
+                      <span className="text-xl font-extrabold mt-0.5 block">{statementData.summary.pendingCount}</span>
                       <span className="text-[10px] opacity-85">Awaiting vet result</span>
                     </button>
 
@@ -1331,7 +1353,7 @@ function AdminClinicsContent() {
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        All Checked Orders ({statementData.orders.length})
+                        Assigned Orders ({statementData.orders.length})
                       </button>
                       <button
                         type="button"
@@ -1350,8 +1372,8 @@ function AdminClinicsContent() {
                         onClick={() => setStmtTab('TIMELINE')}
                         className={`px-3.5 py-2 rounded-md text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                           stmtTab === 'TIMELINE'
-                            ? 'bg-teal-600 text-white'
-                            : 'bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200'
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200'
                         }`}
                       >
                         <Clock className="w-3.5 h-3.5" />
@@ -1530,7 +1552,7 @@ function AdminClinicsContent() {
                                             {ord.breed?.name} ({ord.category?.name})
                                           </div>
                                           {ord.pet && (
-                                            <div className="text-[10px] font-mono text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded w-fit mt-1">
+                                            <div className="text-[10px] font-mono text-blue-700 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded w-fit mt-1">
                                               {ord.pet.petId} • {ord.pet.sex} • {ord.pet.colour}
                                             </div>
                                           )}
@@ -1604,7 +1626,7 @@ function AdminClinicsContent() {
 
                                         <td className="py-3 px-3.5">
                                           <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                                            {ord.status.replace(/_/g, ' ')}
+                                            {getOrderStatusMeta(ord.status).label}
                                           </span>
                                           <div className="flex flex-wrap gap-1 mt-1.5">
                                             {ord.medicalCertUrl && (
@@ -1612,7 +1634,7 @@ function AdminClinicsContent() {
                                                 href={ord.medicalCertUrl}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold hover:underline"
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold hover:underline"
                                               >
                                                 <FileText className="w-2.5 h-2.5" /> Health Cert ↗
                                               </a>
@@ -1762,7 +1784,7 @@ function AdminClinicsContent() {
                                                   <Link
                                                     href={`/records/${ord.orderId}`}
                                                     target="_blank"
-                                                    className="text-teal-700 font-bold hover:underline"
+                                                    className="text-blue-700 font-bold hover:underline"
                                                   >
                                                     View /records/{ord.orderId} ↗
                                                   </Link>
@@ -1802,14 +1824,14 @@ function AdminClinicsContent() {
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <span className="font-mono font-black text-rose-900 bg-white border border-rose-200 px-2.5 py-0.5 rounded">
+                                <span className="font-mono font-extrabold text-rose-900 bg-white border border-rose-200 px-2.5 py-0.5 rounded">
                                   {fOrd.orderId}
                                 </span>
                                 <span className="font-bold text-slate-900">
                                   {fOrd.breedName} {fOrd.petId ? `• ${fOrd.petId}` : ''}
                                 </span>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white">
-                                  FAILED ({fOrd.currentStatus.replace(/_/g, ' ')})
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white">
+                                  FAILED ({getOrderStatusMeta(fOrd.currentStatus).label})
                                 </span>
                               </div>
                               <span className="text-[11px] font-mono text-rose-800 font-semibold">
@@ -1877,7 +1899,7 @@ function AdminClinicsContent() {
                           >
                             <div className="space-y-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${evt.result === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${evt.result === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                                   {evt.result}
                                 </span>
                                 <span className="font-mono font-bold text-slate-900">{evt.orderId}</span>

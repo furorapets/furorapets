@@ -197,7 +197,7 @@ export default function AgentDashboardPage() {
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active Trips</span>
             <Truck className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="mt-1.5 text-2xl font-black text-slate-900">
+          <div className="mt-1.5 text-2xl font-extrabold text-slate-900">
             {loading ? <span className="inline-block w-7 h-6 rounded bg-slate-200 animate-pulse" /> : activeOrders.length}
           </div>
           <p className="text-[10px] text-slate-500 mt-0.5">Requiring field action</p>
@@ -208,7 +208,7 @@ export default function AgentDashboardPage() {
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Pending Pickups</span>
             <Store className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="mt-1.5 text-2xl font-black text-amber-600">
+          <div className="mt-1.5 text-2xl font-extrabold text-amber-600">
             {loading ? <span className="inline-block w-7 h-6 rounded bg-amber-100 animate-pulse" /> : pendingPickups.length}
           </div>
           <p className="text-[10px] text-slate-500 mt-0.5">At breeder kennels</p>
@@ -217,10 +217,10 @@ export default function AgentDashboardPage() {
         <div className="card-clean p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Vet Clearances</span>
-            <FileCheck2 className="w-4 h-4 text-indigo-600" />
+            <FileCheck2 className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="mt-1.5 text-2xl font-black text-indigo-600">
-            {loading ? <span className="inline-block w-7 h-6 rounded bg-indigo-100 animate-pulse" /> : pendingMedical.length}
+          <div className="mt-1.5 text-2xl font-extrabold text-blue-600">
+            {loading ? <span className="inline-block w-7 h-6 rounded bg-blue-100 animate-pulse" /> : pendingMedical.length}
           </div>
           <p className="text-[10px] text-slate-500 mt-0.5">At clinic checks</p>
         </div>
@@ -230,7 +230,7 @@ export default function AgentDashboardPage() {
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Completed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="mt-1.5 text-2xl font-black text-emerald-600">
+          <div className="mt-1.5 text-2xl font-extrabold text-emerald-600">
             {loading ? <span className="inline-block w-7 h-6 rounded bg-emerald-100 animate-pulse" /> : completedDeliveries.length}
           </div>
           <p className="text-[10px] text-slate-500 mt-0.5">OTP handed over</p>
@@ -371,17 +371,17 @@ export default function AgentDashboardPage() {
                                 : isFailed
                                 ? 'bg-rose-50 border-rose-200 text-rose-700'
                                 : isCancelled
-                                ? 'bg-violet-50 border-violet-200 text-violet-700'
+                                ? 'bg-blue-50 border-blue-200 text-blue-700'
                                 : isReadyForDelivery
                                 ? 'bg-blue-50 border-blue-200 text-blue-700'
                                 : isMedicalApproved
-                                ? 'bg-teal-50 border-teal-200 text-teal-700'
+                                ? 'bg-blue-50 border-blue-200 text-blue-700'
                                 : isMedical
-                                ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                                ? 'bg-blue-50 border-blue-200 text-blue-700'
                                 : isInspection
-                                ? 'bg-purple-50 border-purple-200 text-purple-700'
+                                ? 'bg-blue-50 border-blue-200 text-blue-700'
                                 : isAgentAccepted
-                                ? 'bg-sky-50 border-sky-200 text-sky-700'
+                                ? 'bg-blue-50 border-blue-200 text-blue-700'
                                 : 'bg-amber-50 border-amber-200 text-amber-800'
                             }`}
                           >
@@ -406,7 +406,7 @@ export default function AgentDashboardPage() {
                               : 'Awaiting Accept'}
                           </span>
                           {order.isFailedThenRedelivered && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
                               Failed &rarr; Re-delivered
                             </span>
                           )}
@@ -462,15 +462,15 @@ export default function AgentDashboardPage() {
                                 : isFailed
                                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
                                 : isReadyForDelivery
-                                ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                                ? 'bg-slate-900 hover:bg-slate-800 text-white'
                                 : isMedicalApproved
-                                ? 'bg-teal-600 hover:bg-teal-700 text-white'
+                                ? 'bg-slate-900 hover:bg-slate-800 text-white'
                                 : isMedical
-                                ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                                ? 'bg-slate-900 hover:bg-slate-800 text-white'
                                 : isInspection
-                                ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                                ? 'bg-slate-900 hover:bg-slate-800 text-white'
                                 : isAgentAccepted
-                                ? 'bg-sky-600 hover:bg-sky-700 text-white'
+                                ? 'bg-slate-900 hover:bg-slate-800 text-white'
                                 : 'bg-emerald-600 hover:bg-emerald-700 text-white animate-pulse'
                             }`}
                           >

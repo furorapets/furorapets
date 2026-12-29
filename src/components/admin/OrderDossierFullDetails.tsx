@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import {
   Store,
   Truck,
@@ -20,6 +21,15 @@ interface DocItem {
   label: string;
   url: string;
   meta?: string;
+}
+
+function getChronologicalInspections(inspections: any[] | undefined): any[] {
+  if (!Array.isArray(inspections)) return [];
+  return [...inspections].sort((a, b) => {
+    const tA = a?.timestamp ? new Date(a.timestamp).getTime() : 0;
+    const tB = b?.timestamp ? new Date(b.timestamp).getTime() : 0;
+    return tA - tB;
+  });
 }
 
 export type DocCategoryKey =
@@ -135,7 +145,7 @@ function collectOrderDocumentsByCategory(order: any): Record<DocCategoryKey, Doc
   if (order.petPhotoAtPickup) {
     pickup.push({ label: 'Kennel Pickup Photo Evidence', url: order.petPhotoAtPickup });
   }
-  (order.inspections || []).forEach((insp: any, iIdx: number) => {
+  getChronologicalInspections(order.inspections).forEach((insp: any, iIdx: number) => {
     const photos = safeParseList(insp.photos);
     photos.forEach((p, pIdx) => {
       const url = typeof p === 'string' ? p : p?.url;
@@ -444,7 +454,7 @@ export default function OrderDossierFullDetails({
   if (allowCat('pickup') && order.petPhotoAtPickup) {
     inspectionDocs.push({ label: 'Kennel Pickup Photo Evidence', url: order.petPhotoAtPickup });
   }
-  if (allowCat('pickup')) (order.inspections || []).forEach((insp: any, iIdx: number) => {
+  if (allowCat('pickup')) getChronologicalInspections(order.inspections).forEach((insp: any, iIdx: number) => {
     const photos = safeParseList(insp.photos);
     photos.forEach((p, pIdx) => {
       const url = typeof p === 'string' ? p : p?.url;
@@ -524,7 +534,7 @@ export default function OrderDossierFullDetails({
             <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
               Furora Admin HQ • Complete Companion Order Dossier
             </div>
-            <h2 className="text-lg font-black text-slate-900 font-mono mt-0.5">
+            <h2 className="text-lg font-extrabold text-slate-900 font-mono mt-0.5">
               {order.orderId}
             </h2>
             <p className="text-[10px] text-slate-600">
@@ -534,7 +544,7 @@ export default function OrderDossierFullDetails({
           </div>
           <div className="text-right space-y-1">
             <span className="inline-block px-2 py-0.5 rounded border border-slate-900 text-[10px] font-extrabold uppercase text-slate-900">
-              {String(order.status || '').replace(/_/g, ' ')}
+              {getOrderStatusMeta(String(order.status || '')).label}
             </span>
             <div className="text-[10px] font-semibold text-slate-600">
               {order.category?.name} • {order.breed?.name}
@@ -567,9 +577,9 @@ export default function OrderDossierFullDetails({
           </div>
         </div>
         <div className="p-2 rounded bg-white border border-slate-200">
-          <div className="flex items-center justify-between text-[10px] font-bold text-teal-700 uppercase">
+          <div className="flex items-center justify-between text-[10px] font-bold text-blue-700 uppercase">
             <span>3. Medical Center</span>
-            <Stethoscope className="w-3 h-3 text-teal-600" />
+            <Stethoscope className="w-3 h-3 text-blue-600" />
           </div>
           <div className="font-extrabold text-slate-900 truncate mt-0.5">
             {order.vetClinicName || order.clinic?.name || 'Clinic Pending'}
@@ -744,46 +754,60 @@ export default function OrderDossierFullDetails({
 
           <DocGallery title="Delivery Agent Profile & Compliance Docs" items={agentDocs} embedImages={embedImages} printMode={printMode} />
 
-          {/* All Pickup Inspection Records */}
+          {/* All Pickup Inspection Records (oldest -> newest so #1 is first attempt) */}
           <div className="space-y-1.5">
-            {(order.inspections || []).length === 0 ? (
-              <div className="p-2.5 rounded bg-white border border-blue-200/70 text-[10px] text-slate-500">
-                Kennel Physical Pickup Check: <strong>{order.petPhotoAtPickup ? 'Photo Recorded' : 'Pending Check'}</strong>
-              </div>
-            ) : (
-              (order.inspections || []).map((insp: any, idx: number) => (
-                <div key={insp.id || idx} className="p-2.5 rounded bg-white border border-blue-200/70 space-y-1">
-                  <div className="flex items-center justify-between text-[10px]">
-                    <span className="font-bold text-slate-900">Pickup Inspection #{idx + 1}</span>
-                    <span className={`font-bold px-1.5 py-0.5 rounded ${insp.result === 'ACCEPT' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                      {insp.result}
-                    </span>
+            {(() => {
+              const chronologicalInspections = getChronologicalInspections(order.inspections);
+              if (chronologicalInspections.length === 0) {
+                return (
+                  <div className="p-2.5 rounded bg-white border border-blue-200/70 text-[10px] text-slate-500">
+                    Kennel Physical Pickup Check: <strong>{order.petPhotoAtPickup ? 'Photo Recorded' : 'Pending Check'}</strong>
                   </div>
-                  <div className="text-[10px] text-slate-500">
-                    Condition: <strong className="text-slate-700">{insp.physicalCondition || '—'}</strong> • {formatDate(insp.timestamp, true)}
+                );
+              }
+              return chronologicalInspections.map((insp: any, idx: number) => {
+                const isLatest = idx === chronologicalInspections.length - 1;
+                return (
+                  <div key={insp.id || idx} className="p-2.5 rounded bg-white border border-blue-200/70 space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-[10px]">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-bold text-slate-900">Pickup Inspection #{idx + 1}</span>
+                        {isLatest && chronologicalInspections.length > 1 && (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-[9px] font-semibold leading-none">
+                            Latest
+                          </span>
+                        )}
+                      </div>
+                      <span className={`font-bold px-1.5 py-0.5 rounded ${insp.result === 'ACCEPT' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                        {insp.result}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Condition: <strong className="text-slate-700">{insp.physicalCondition || '—'}</strong> • {formatDate(insp.timestamp, true)}
+                    </div>
+                    {insp.notes && <p className="text-[10px] text-slate-600 italic">&quot;{insp.notes}&quot;</p>}
+                    {insp.failureReason && <p className="text-[10px] text-rose-700 font-semibold">Failure: {insp.failureReason}</p>}
                   </div>
-                  {insp.notes && <p className="text-[10px] text-slate-600 italic">&quot;{insp.notes}&quot;</p>}
-                  {insp.failureReason && <p className="text-[10px] text-rose-700 font-semibold">Failure: {insp.failureReason}</p>}
-                </div>
-              ))
-            )}
+                );
+              });
+            })()}
           </div>
 
           <DocGallery title="Pickup Inspection Photos & Video" items={inspectionDocs} embedImages={embedImages} printMode={printMode} />
         </div>
 
         {/* 3. Veterinary Clinic & Medical Records */}
-        <div className="p-3.5 rounded-md border border-teal-200 bg-teal-50/15 space-y-2.5 break-inside-avoid">
-          <div className="flex items-center justify-between border-b border-teal-100 pb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
-              <Stethoscope className="w-3.5 h-3.5 text-teal-600" />
+        <div className="p-3.5 rounded-md border border-blue-200 bg-blue-50/15 space-y-2.5 break-inside-avoid">
+          <div className="flex items-center justify-between border-b border-blue-100 pb-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+              <Stethoscope className="w-3.5 h-3.5 text-blue-600" />
               3. Medical Location: Veterinary Center
             </span>
             {!printMode && onEditClinic && (
               <button
                 type="button"
                 onClick={() => onEditClinic(order)}
-                className="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-800 hover:bg-teal-200 transition cursor-pointer print:hidden"
+                className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 hover:bg-blue-200 transition cursor-pointer print:hidden"
               >
                 Edit Clinic
               </button>
@@ -838,7 +862,7 @@ export default function OrderDossierFullDetails({
           {(order.medicalRecords || []).length > 0 && (
             <div className="space-y-1">
               {order.medicalRecords.map((m: any, idx: number) => (
-                <div key={m.id || idx} className="p-2 rounded bg-white border border-teal-200/70 text-[10px] space-y-0.5">
+                <div key={m.id || idx} className="p-2 rounded bg-white border border-blue-200/70 text-[10px] space-y-0.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900">Medical Screening #{idx + 1}</span>
                     <span className={`font-bold px-1.5 py-0.5 rounded ${m.result === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
@@ -895,7 +919,7 @@ export default function OrderDossierFullDetails({
               <div className="flex justify-between items-center gap-2">
                 <span className="text-slate-500 font-semibold">Preferences:</span>
                 <div className="flex items-center gap-1">
-                  {order.preferredGender && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">{order.preferredGender}</span>}
+                  {order.preferredGender && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">{order.preferredGender}</span>}
                   {order.preferredColour && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">{order.preferredColour}</span>}
                 </div>
               </div>

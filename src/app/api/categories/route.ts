@@ -37,6 +37,24 @@ export async function GET(req: NextRequest) {
       orderBy: { name: 'asc' },
     });
 
+    if (!compact) {
+      const availableGroups = await prisma.pet.groupBy({
+        by: ['breedId'],
+        where: { status: 'AVAILABLE' },
+        _count: { _all: true },
+      });
+      const availableMap = new Map<string, number>(
+        availableGroups.map((g) => [g.breedId, g._count._all])
+      );
+      categories = categories.map((cat) => ({
+        ...cat,
+        breeds: cat.breeds.map((b: any) => ({
+          ...b,
+          availablePetsCount: availableMap.get(b.id) || 0,
+        })),
+      }));
+    }
+
     // Check if filtering for a vendor (either logged-in vendor or explicit ?vendorId parameter)
     const targetVendorId = user?.role === 'VENDOR' ? user.id : vendorId;
     if (targetVendorId && !all) {

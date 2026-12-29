@@ -329,7 +329,7 @@ export default function LoginPage() {
                   }}
                   className="px-3 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md transition flex items-center gap-2 cursor-pointer active:scale-95"
                 >
-                  <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                  <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
                   <span className="truncate">HQ Admin</span>
                 </button>
                 <button

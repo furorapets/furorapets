@@ -362,7 +362,7 @@ function SalesCatalogContent() {
             <span>Available Stock</span>
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
           </div>
-          <div className="text-xl font-black text-slate-900 mt-1">{filteredPets.length}</div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">{filteredPets.length}</div>
           <div className="text-[10px] text-emerald-700 font-medium mt-0.5">Ready for booking</div>
         </div>
 
@@ -371,16 +371,16 @@ function SalesCatalogContent() {
             <span>Categories</span>
             <Layers className="w-3.5 h-3.5 text-blue-600" />
           </div>
-          <div className="text-xl font-black text-slate-900 mt-1">{categories.length}</div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">{categories.length}</div>
           <div className="text-[10px] text-slate-500 mt-0.5">Active pet types</div>
         </div>
 
         <div className="card-clean p-3.5">
           <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
             <span>KCI Pedigree</span>
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
           </div>
-          <div className="text-xl font-black text-slate-900 mt-1">
+          <div className="text-xl font-extrabold text-slate-900 mt-1">
             {pets.filter((p) => p.kciRegistered).length}
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">Certified lineage</div>
@@ -390,14 +390,14 @@ function SalesCatalogContent() {
           href={orderSummary.failed > 0 ? '/sales/orders?status=ATTENTION_FAILED' : '/sales/orders'}
           className="card-clean card-clean-hover p-3.5 block"
         >
-          <div className="flex items-center justify-between text-[11px] text-purple-700 font-semibold">
+          <div className="flex items-center justify-between text-[11px] text-blue-700 font-semibold">
             <span>Bookings &amp; Refunds</span>
-            <ClipboardList className="w-3.5 h-3.5 text-purple-600" />
+            <ClipboardList className="w-3.5 h-3.5 text-blue-600" />
           </div>
           <div className="text-sm font-extrabold text-slate-900 mt-1">
             {orderSummary.total} Orders &bull; {orderSummary.refunded} Refunded
           </div>
-          <div className="text-[10px] font-semibold mt-0.5 text-purple-700">
+          <div className="text-[10px] font-semibold mt-0.5 text-blue-700">
             {orderSummary.failed > 0 ? `${orderSummary.failed} failed need follow-up →` : 'View orders →'}
           </div>
         </Link>
@@ -455,7 +455,7 @@ function SalesCatalogContent() {
             onClick={() => setKciFilter(!kciFilter)}
             className={`text-xs font-bold px-3 py-1.5 rounded-md border transition cursor-pointer flex items-center gap-1.5 ${
               kciFilter
-                ? 'bg-indigo-600 text-white border-indigo-600'
+                ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -521,7 +521,7 @@ function SalesCatalogContent() {
                     <span className="bg-slate-900/90 backdrop-blur-xs text-white font-mono text-[11px] font-bold px-2.5 py-1 rounded">
                       {pet.petId}
                     </span>
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-500 text-white shrink-0">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-extrabold bg-emerald-500 text-white shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-white mr-1.5 inline-block"></span>
                       AVAILABLE
                     </span>
@@ -541,7 +541,7 @@ function SalesCatalogContent() {
                     </div>
 
                     {pet.kciRegistered && (
-                      <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-600/90 backdrop-blur-xs text-white">
+                      <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-600/90 backdrop-blur-xs text-white">
                         <ShieldCheck className="w-3 h-3 mr-1" /> KCI Pedigree
                       </span>
                     )}
@@ -561,7 +561,7 @@ function SalesCatalogContent() {
                     {/* Concise Ownership Source */}
                     <div className="mt-1.5 text-[11px] font-semibold">
                       {pet.inventoryOwner === 'VENDOR' ? (
-                        <span className="text-indigo-700">Partner Breeder Stock</span>
+                        <span className="text-blue-700">Partner Breeder Stock</span>
                       ) : (
                         <span className="text-emerald-700">Furora HQ Stock</span>
                       )}
@@ -637,7 +637,7 @@ function SalesCatalogContent() {
                         setDeliveryAddress('');
                         setBookingError('');
                       }}
-                      className="flex-1 inline-flex items-center justify-center text-xs font-bold px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md transition cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center text-xs font-bold px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md transition cursor-pointer"
                       title="Book this Pet for Customer"
                     >
                       <ShoppingBag className="w-3.5 h-3.5 mr-1.5" /> Book Pet
@@ -689,12 +689,12 @@ function SalesCatalogContent() {
                   <span className="font-mono font-bold text-xs bg-slate-900 text-white px-2.5 py-0.5 rounded">
                     {selectedPet.petId}
                   </span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 inline-block"></span>
                     AVAILABLE INVENTORY
                   </span>
                 </div>
-                <h3 className="text-lg font-black text-slate-900 mt-1">
+                <h3 className="text-lg font-extrabold text-slate-900 mt-1">
                   {selectedPet.breed?.name}
                 </h3>
                 <p className="text-xs text-slate-400">
@@ -929,7 +929,7 @@ function SalesCatalogContent() {
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                       Origin & Breeder Partner
                     </span>
-                    <span className="font-bold text-indigo-700 text-xs">
+                    <span className="font-bold text-blue-700 text-xs">
                       {selectedPet.inventoryOwner === 'VENDOR' ? (selectedPet.vendor?.name || 'Partner Breeder Consignment') : 'Furora HQ Direct Stock'}
                     </span>
                   </div>
@@ -973,12 +973,12 @@ function SalesCatalogContent() {
             {/* Tab 4: RBAC Privacy Guard */}
             {activeTab === 'PRIVACY' && (
               <div className="space-y-4">
-                <div className="p-4 rounded-md border border-purple-200 bg-purple-50/40 text-purple-950 space-y-2">
+                <div className="p-4 rounded-md border border-blue-200 bg-blue-50/40 text-blue-950 space-y-2">
                   <div className="font-bold text-xs flex items-center">
-                    <ShieldCheck className="w-4 h-4 text-purple-700 mr-1.5" />
+                    <ShieldCheck className="w-4 h-4 text-blue-700 mr-1.5" />
                     Strict Server-Side Access Controls
                   </div>
-                  <p className="text-xs text-purple-800 leading-relaxed">
+                  <p className="text-xs text-blue-800 leading-relaxed">
                     Under Furora security policy, the Sales persona operates with read-only access to customer-facing attributes. Private vendor business records and medical documents are completely redacted by the backend server:
                   </p>
                 </div>
@@ -986,31 +986,31 @@ function SalesCatalogContent() {
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Vendor Purchase & Procurement Costs</span>
-                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                       REDACTED (Inaccessible)
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Private Breeder Contracts & Documents</span>
-                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                       REDACTED (Inaccessible)
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Internal Veterinary Clinical Reports</span>
-                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                       REDACTED (Inaccessible)
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Customer Booking & Order Creation</span>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                       ENABLED (Full Booking Access)
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-md border border-slate-100 bg-white">
                     <span className="text-slate-600 font-semibold">Audit Logs & Admin Infrastructure</span>
-                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                       BLOCKED (Admin Restricted)
                     </span>
                   </div>
@@ -1067,7 +1067,7 @@ function SalesCatalogContent() {
                       setDeliveryAddress('');
                       setBookingError('');
                     }}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-md text-xs transition cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-md text-xs transition cursor-pointer flex items-center gap-1.5"
                   >
                     <ShoppingBag className="w-3.5 h-3.5" />
                     <span>Book this Pet for Customer</span>
@@ -1281,7 +1281,7 @@ function SalesCatalogContent() {
                 <button
                   type="submit"
                   disabled={bookingSubmitting}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-bold transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-bold transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
                   {bookingSubmitting ? (
                     <>

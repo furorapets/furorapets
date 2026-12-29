@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState, Suspense } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
@@ -434,7 +435,7 @@ function PrintOrdersContent() {
                 <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
                   Furora Admin HQ • Batch Archival Report
                 </div>
-                <h2 className="text-xl font-black text-slate-900 mt-0.5">{reportTitle}</h2>
+                <h2 className="text-xl font-extrabold text-slate-900 mt-0.5">{reportTitle}</h2>
                 <p className="text-[11px] text-slate-500">
                   Generated: {formatDate(new Date(), true)} • Filter: {SCOPE_LABELS[scopeFilter] || scopeFilter}
                   {monthFilter ? ` • Month: ${formatMonthLabel(monthFilter)}` : ''}
@@ -472,7 +473,7 @@ function PrintOrdersContent() {
                         {formatDate(o.deliveryRecord?.dateTime || o.createdAt)}
                       </td>
                       <td className="py-1.5 px-2 text-[9px] font-semibold text-slate-700 whitespace-nowrap">
-                        {String(o.status || '').replace(/_/g, ' ')}
+                        {getOrderStatusMeta(String(o.status || '')).label}
                       </td>
                       <td className="py-1.5 px-2">
                         <div className="font-semibold text-slate-900">{o.customerName}</div>

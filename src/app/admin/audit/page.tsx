@@ -65,7 +65,7 @@ export default function AdminAuditPage() {
 
   const getActionBadge = (action: string) => {
     return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-slate-100 text-slate-800 border-slate-200">
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold border bg-slate-100 text-slate-800 border-slate-200">
         <span className="w-1.5 h-1.5 rounded-full bg-slate-900 mr-1.5 inline-block"></span>
         {action.replace(/_/g, ' ')}
       </span>
@@ -159,7 +159,7 @@ export default function AdminAuditPage() {
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
               System Activity
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
               <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
               Live Feed
             </span>

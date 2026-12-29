@@ -186,7 +186,7 @@ export default function PerformanceChart() {
                 </div>
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="flex items-center space-x-1.5 text-slate-300">
-                    <span className="w-1.5 h-3 rounded-full bg-orange-500 inline-block"></span>
+                    <span className="w-1.5 h-3 rounded-full bg-amber-500 inline-block"></span>
                     <span>Delivered</span>
                   </span>
                   <span className="font-bold text-white">{activePoint.delivery}</span>

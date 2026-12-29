@@ -653,10 +653,10 @@ export default function AdminInventoryPage() {
       AVAILABLE: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Available' },
       RESERVED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Reserved' },
       ASSIGNED_TO_ORDER: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Assigned' },
-      PICKUP_PENDING: { dot: 'bg-cyan-500', text: 'text-cyan-700', bg: 'bg-cyan-50 border-cyan-200', label: 'Pickup Pending' },
-      IN_TRANSIT: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'In Transit' },
+      PICKUP_PENDING: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Pickup Pending' },
+      IN_TRANSIT: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'In Transit' },
       MEDICAL_PENDING: { dot: 'bg-amber-400', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-200', label: 'Medical Pending' },
-      MEDICAL_APPROVED: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50 border-teal-200', label: 'Medical Cleared' },
+      MEDICAL_APPROVED: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Medical Cleared' },
       MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Medical Failed' },
       DELIVERED: { dot: 'bg-emerald-600', text: 'text-emerald-800', bg: 'bg-emerald-50 border-emerald-200', label: 'Delivered' },
       RETURNED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Returned' },
@@ -743,7 +743,7 @@ export default function AdminInventoryPage() {
         >
           <span>All Pets</span>
           <span
-            className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+            className={`text-[10px] px-2 py-0.5 rounded font-bold ${
               !categoryFilter ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
             }`}
           >
@@ -770,7 +770,7 @@ export default function AdminInventoryPage() {
             >
               <span>{cat.name}</span>
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                className={`text-[10px] px-2 py-0.5 rounded font-bold ${
                   isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
                 }`}
               >
@@ -812,7 +812,7 @@ export default function AdminInventoryPage() {
               >
                 <span>{b.name}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${
                     isSelected ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-500'
                   }`}
                 >
@@ -956,7 +956,7 @@ export default function AdminInventoryPage() {
                       <td className="px-3 py-2 text-slate-600">
                         <div className="flex items-center gap-1.5 font-medium">
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            pet.sex === 'Male' ? 'bg-blue-50 text-blue-700' : 'bg-pink-50 text-pink-700'
+                            pet.sex === 'Male' ? 'bg-blue-50 text-blue-700' : 'bg-blue-50 text-blue-700'
                           }`}>
                             {pet.sex === 'Male' ? '♂ M' : '♀ F'}
                           </span>
@@ -974,11 +974,11 @@ export default function AdminInventoryPage() {
                       {/* 3. Ownership */}
                       <td className="px-3 py-2 whitespace-nowrap">
                         {pet.inventoryOwner === 'FURORA' ? (
-                          <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+                          <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
                             Furora HQ
                           </span>
                         ) : (
-                          <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 truncate max-w-[150px]">
+                          <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 truncate max-w-[150px]">
                             {pet.vendor?.name || 'Vendor Kennel'}
                           </span>
                         )}
@@ -1014,7 +1014,7 @@ export default function AdminInventoryPage() {
                               },
                               {
                                 label: 'Move Ownership',
-                                icon: <ArrowRightLeft className="w-3.5 h-3.5 text-purple-600" />,
+                                icon: <ArrowRightLeft className="w-3.5 h-3.5 text-blue-600" />,
                                 onClick: () => {
                                   const nextOwner = pet.inventoryOwner === 'FURORA' ? 'VENDOR' : 'FURORA';
                                   setTransferringPet(pet);
@@ -1232,7 +1232,7 @@ export default function AdminInventoryPage() {
                     nextOwner === 'VENDOR' ? pet.vendorId || vendors[0]?.id || '' : ''
                   );
                 }}
-                className="text-xs font-bold text-purple-700 hover:text-purple-800 bg-purple-50 px-2.5 py-1 rounded border border-purple-200"
+                className="text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 px-2.5 py-1 rounded border border-blue-200"
               >
                 Transfer →
               </button>
@@ -1253,7 +1253,7 @@ export default function AdminInventoryPage() {
               </div>
               <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between">
                 <span className="font-semibold text-slate-700">KCI Registered:</span>
-                <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${
+                <span className={`font-bold px-2 py-0.5 rounded text-[10px] ${
                   viewingPet.kciRegistered ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'
                 }`}>
                   {viewingPet.kciRegistered ? 'YES (Certified)' : 'NO'}
@@ -1401,7 +1401,7 @@ export default function AdminInventoryPage() {
                     <span>Pet Photo</span>
                   </label>
                   {editForm.photoUrl && (
-                    <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                    <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
                       <CheckCircle className="w-2.5 h-2.5" /> Photo Saved
                     </span>
                   )}

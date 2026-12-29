@@ -89,7 +89,7 @@ export default function ActiveTasksList() {
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <h3 className="text-sm font-bold text-slate-900 tracking-tight">Active Operations</h3>
-          <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full border border-slate-100">
+          <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">
             Live Pipeline
           </span>
         </div>

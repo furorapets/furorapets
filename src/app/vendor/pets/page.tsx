@@ -25,7 +25,7 @@ function getSpeciesRegistrationConfig(categoryName?: string) {
       docTitle: 'Feline Pedigree & Lineage Document',
       docLabel: 'Feline Pedigree Document',
       badgeLabel: 'TICA/CFA Certified',
-      badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+      badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
     };
   }
   if (norm.includes('bird')) {
@@ -96,9 +96,9 @@ function getBreederPetStatusStyle(status: string): { pill: string; dot: string }
     return { pill: 'bg-emerald-50 border-emerald-200 text-emerald-700', dot: 'bg-emerald-500' };
   }
   if (display === 'MEDICAL_APPROVED') {
-    return { pill: 'bg-teal-50 border-teal-200 text-teal-700', dot: 'bg-teal-500' };
+    return { pill: 'bg-blue-50 border-blue-200 text-blue-700', dot: 'bg-blue-500' };
   }
-  return { pill: 'bg-indigo-50 border-indigo-200 text-indigo-700', dot: 'bg-indigo-500' };
+  return { pill: 'bg-blue-50 border-blue-200 text-blue-700', dot: 'bg-blue-500' };
 }
 
 export default function VendorPetsPage() {
@@ -346,7 +346,7 @@ export default function VendorPetsPage() {
             isPending
               ? 'bg-amber-50 text-amber-600 border border-amber-200'
               : isChangesRequested
-              ? 'bg-orange-50 text-orange-600 border border-orange-200'
+              ? 'bg-amber-50 text-amber-600 border border-amber-200'
               : 'bg-rose-50 text-rose-600 border border-rose-200'
           }`}
         >
@@ -361,11 +361,11 @@ export default function VendorPetsPage() {
 
         <div>
           <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-2 ${
+            className={`inline-flex items-center px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-2 ${
               isPending
                 ? 'bg-amber-100 text-amber-800'
                 : isChangesRequested
-                ? 'bg-orange-100 text-orange-800'
+                ? 'bg-amber-100 text-amber-800'
                 : 'bg-rose-100 text-rose-800'
             }`}
           >
@@ -389,8 +389,8 @@ export default function VendorPetsPage() {
         </div>
 
         {isChangesRequested && currentUser.onboardingNotes && (
-          <div className="p-3.5 rounded-md bg-orange-50 border border-orange-200 text-left text-xs text-orange-950 space-y-1">
-            <span className="font-bold text-orange-800 block">Furora Admin Correction Notes:</span>
+          <div className="p-3.5 rounded-md bg-amber-50 border border-amber-200 text-left text-xs text-amber-950 space-y-1">
+            <span className="font-bold text-amber-800 block">Furora Admin Correction Notes:</span>
             <p className="italic">&ldquo;{currentUser.onboardingNotes}&rdquo;</p>
           </div>
         )}
@@ -424,7 +424,7 @@ export default function VendorPetsPage() {
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
               Kennel Pet Inventory
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
               <span className="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
               Facility Stock
             </span>
@@ -455,13 +455,13 @@ export default function VendorPetsPage() {
             categories.map((c) => (
               <span
                 key={c.id}
-                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
               >
                 ✓ {c.name}
               </span>
             ))
           ) : (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
               ⚠️ No Categories Assigned by Admin
             </span>
           )}
@@ -523,7 +523,7 @@ export default function VendorPetsPage() {
                           </div>
                         )}
                         <div>
-                          <span className="block leading-tight group-hover:text-indigo-600 transition">{p.petId}</span>
+                          <span className="block leading-tight group-hover:text-blue-600 transition">{p.petId}</span>
                           {p.microchipNumber && (
                             <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1 mt-0.5" title="RFID Microchip">
                               <span>Chip: {p.microchipNumber}</span>
@@ -546,7 +546,7 @@ export default function VendorPetsPage() {
                       {p.kciRegistered && (() => {
                         const regBadge = getSpeciesRegistrationConfig(p.category?.name);
                         return (
-                          <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${regBadge.badgeClass}`}>
+                          <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded border ${regBadge.badgeClass}`}>
                             {regBadge.badgeLabel}
                           </span>
                         );
@@ -854,13 +854,13 @@ export default function VendorPetsPage() {
           <div className="bg-white rounded-md max-w-xl w-full p-6 space-y-5 border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                <span className="w-8 h-8 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs">
                   <QrCode className="w-4 h-4" />
                 </span>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <span>{selectedPet.petId}</span>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getBreederPetStatusStyle(selectedPet.status).pill}`}>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getBreederPetStatusStyle(selectedPet.status).pill}`}>
                       {getBreederPetStatusLabel(selectedPet.status)}
                     </span>
                   </h3>
@@ -894,7 +894,7 @@ export default function VendorPetsPage() {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
                   15-Digit RFID Microchip Number
                 </span>
-                <span className="font-mono font-black text-sm text-emerald-950">
+                <span className="font-mono font-extrabold text-sm text-emerald-950">
                   {selectedPet.microchipNumber || 'Pending Implantation'}
                 </span>
               </div>

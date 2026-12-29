@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import Link from 'next/link';
 import {
   X,
@@ -93,7 +94,7 @@ export default function DeliveryAgentStatementModal({
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">
                 Delivery Agent Complete History &amp; Monthly Ledger
               </span>
               <h2 className="text-lg font-extrabold text-slate-900">
@@ -182,7 +183,7 @@ export default function DeliveryAgentStatementModal({
                 onClick={() => setOutcomeFilter(f.id as any)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
                   outcomeFilter === f.id
-                    ? 'bg-sky-700 text-white'
+                    ? 'bg-slate-900 text-white'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -206,28 +207,28 @@ export default function DeliveryAgentStatementModal({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Trips</div>
-                <div className="text-xl font-black text-slate-900 mt-1">{summary.totalTrips ?? 0}</div>
+                <div className="text-xl font-extrabold text-slate-900 mt-1">{summary.totalTrips ?? 0}</div>
               </div>
               <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Delivered</div>
-                <div className="text-xl font-black text-emerald-900 mt-1">{summary.deliveredCount ?? 0}</div>
+                <div className="text-xl font-extrabold text-emerald-900 mt-1">{summary.deliveredCount ?? 0}</div>
               </div>
               <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-rose-700">Current Failed</div>
-                <div className="text-xl font-black text-rose-900 mt-1">
+                <div className="text-xl font-extrabold text-rose-900 mt-1">
                   {(summary.pickupFailedCount || 0) + (summary.medicalFailedCount || 0)}
                 </div>
                 <div className="text-[10px] text-rose-700">
                   {summary.medicalFailedCount || 0} Medical • {summary.pickupFailedCount || 0} Pickup
                 </div>
               </div>
-              <div className="p-3.5 rounded-md bg-indigo-50 border border-indigo-200">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Failed &rarr; Re-delivered</div>
-                <div className="text-xl font-black text-indigo-900 mt-1">{summary.failedThenRedeliveredCount ?? 0}</div>
+              <div className="p-3.5 rounded-md bg-blue-50 border border-blue-200">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Failed &rarr; Re-delivered</div>
+                <div className="text-xl font-extrabold text-blue-900 mt-1">{summary.failedThenRedeliveredCount ?? 0}</div>
               </div>
               <div className="p-3.5 rounded-md bg-amber-50 border border-amber-200">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Active / Transit</div>
-                <div className="text-xl font-black text-amber-900 mt-1">{summary.inProgressCount ?? 0}</div>
+                <div className="text-xl font-extrabold text-amber-900 mt-1">{summary.inProgressCount ?? 0}</div>
               </div>
             </div>
 
@@ -246,7 +247,7 @@ export default function DeliveryAgentStatementModal({
                         <th className="py-2.5 px-3 text-center text-emerald-700">Delivered</th>
                         <th className="py-2.5 px-3 text-center text-rose-700">Pickup Fail</th>
                         <th className="py-2.5 px-3 text-center text-rose-700">Medical Fail</th>
-                        <th className="py-2.5 px-3 text-center text-indigo-700">Re-Delivered</th>
+                        <th className="py-2.5 px-3 text-center text-blue-700">Re-Delivered</th>
                         <th className="py-2.5 px-3 text-center">In Progress</th>
                       </tr>
                     </thead>
@@ -256,7 +257,7 @@ export default function DeliveryAgentStatementModal({
                           key={m.month}
                           onClick={() => setSelectedMonth(selectedMonth === m.month ? 'ALL' : m.month)}
                           className={`cursor-pointer transition ${
-                            selectedMonth === m.month ? 'bg-sky-50 font-bold' : 'hover:bg-slate-50'
+                            selectedMonth === m.month ? 'bg-blue-50 font-bold' : 'hover:bg-slate-50'
                           }`}
                         >
                           <td className="py-2 px-3 font-semibold text-slate-900">{m.label}</td>
@@ -264,7 +265,7 @@ export default function DeliveryAgentStatementModal({
                           <td className="py-2 px-3 text-center font-mono text-emerald-700 font-bold">{m.delivered}</td>
                           <td className="py-2 px-3 text-center font-mono text-rose-700">{m.pickupFailed}</td>
                           <td className="py-2 px-3 text-center font-mono text-rose-700">{m.medicalFailed}</td>
-                          <td className="py-2 px-3 text-center font-mono text-indigo-700 font-bold">{m.failedThenRedelivered}</td>
+                          <td className="py-2 px-3 text-center font-mono text-blue-700 font-bold">{m.failedThenRedelivered}</td>
                           <td className="py-2 px-3 text-center font-mono text-amber-700">{m.inProgress}</td>
                         </tr>
                       ))}
@@ -281,7 +282,7 @@ export default function DeliveryAgentStatementModal({
                   Detailed Trip History ({filteredOrders.length})
                 </h3>
                 {selectedMonth !== 'ALL' && (
-                  <span className="text-[11px] font-bold text-sky-700">Filtered Month: {selectedMonth}</span>
+                  <span className="text-[11px] font-bold text-blue-700">Filtered Month: {selectedMonth}</span>
                 )}
               </div>
 
@@ -320,10 +321,10 @@ export default function DeliveryAgentStatementModal({
                           <td className="py-2.5 px-3">
                             <div className="font-bold text-slate-800">{o.breed?.name || 'Pet'}</div>
                             {o.pet?.petId && (
-                              <div className="text-[10px] font-mono text-indigo-700">{o.pet.petId}</div>
+                              <div className="text-[10px] font-mono text-blue-700">{o.pet.petId}</div>
                             )}
                             {o.vetClinicName && (
-                              <div className="text-[10px] text-teal-700 flex items-center gap-1 mt-0.5">
+                              <div className="text-[10px] text-blue-700 flex items-center gap-1 mt-0.5">
                                 <Stethoscope className="w-3 h-3" /> {o.vetClinicName}
                               </div>
                             )}
@@ -336,21 +337,21 @@ export default function DeliveryAgentStatementModal({
 
                           <td className="py-2.5 px-3 space-y-1">
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border ${
                                 o.status === 'DELIVERY_COMPLETED'
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                   : o.status === 'MEDICAL_FAILED' || o.status === 'INSPECTION_FAILED'
                                   ? 'bg-rose-50 text-rose-700 border-rose-200'
                                   : o.status === 'CANCELLED_REFUNDED'
-                                  ? 'bg-violet-50 text-violet-700 border-violet-200'
+                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
                                   : 'bg-amber-50 text-amber-800 border-amber-200'
                               }`}
                             >
-                              {o.status.replace(/_/g, ' ')}
+                              {getOrderStatusMeta(o.status).label}
                             </span>
 
                             {o.isFailedThenRedelivered && (
-                              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 ml-1">
+                              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 ml-1">
                                 <RotateCcw className="w-2.5 h-2.5" /> Failed &rarr; Re-delivered
                               </div>
                             )}

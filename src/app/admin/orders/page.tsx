@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ShieldAlert,
   Truck,
@@ -21,6 +21,7 @@ import {
   MapPin,
   Clock,
   ArrowUpDown,
+  ArrowUpRight,
   Layers,
   ExternalLink,
   ShoppingBag,
@@ -29,6 +30,7 @@ import {
   QrCode,
   Stethoscope,
   AlertCircle,
+  AlertTriangle,
   Eye,
   FileText,
   Printer,
@@ -53,20 +55,102 @@ import AdminOrderResolveModal from '@/components/admin/AdminOrderResolveModal';
 import DeliveryAgentStatementModal from '@/components/admin/DeliveryAgentStatementModal';
 import TwoStepDeleteModal from '@/components/admin/TwoStepDeleteModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
-import FileUploadField from '@/components/FileUploadField';
 import OrderDossierFullDetails, {
   DOC_CATEGORY_META,
   type DocCategoryKey,
 } from '@/components/admin/OrderDossierFullDetails';
 import PetSexBadge from '@/components/ui/PetSexBadge';
-import { hasSexMismatch } from '@/lib/pet-sex';
-import { isValidAccountNumber, isValidIfsc, normalizeIfsc } from '@/lib/bank-validation';
+import { hasSexMismatch, normalizePetSex } from '@/lib/pet-sex';
+import {
+  type StageBucket,
+  PICKED_UP_STATUSES,
+  getOrderStageBucket,
+  getOrderStatusMeta,
+  isActiveOrder,
+  isReadyForAgentDispatch,
+} from '@/lib/order-stages';
+
+type PickupState = 'PENDING' | 'PICKED_UP' | 'FAILED';
+
+const VALID_STAGE_PARAMS = new Set<StageBucket>([
+  'ACTIVE',
+  'AWAITING_PICKUP',
+  'AT_CLINIC',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'NEEDS_ATTENTION',
+]);
+
+function getOrderPickupInfo(order: any): { state: PickupState; timestamp: string | null } {
+  const inspections = Array.isArray(order?.inspections) ? order.inspections : [];
+  const forCurrentPet = order?.petId
+    ? inspections.filter((ins: any) => ins?.petId === order.petId)
+    : [];
+  const pool = forCurrentPet.length > 0 ? forCurrentPet : inspections;
+  const latest = pool[0];
+  const latestAccept =
+    forCurrentPet.find((ins: any) => ins?.result === 'ACCEPT') ||
+    inspections.find((ins: any) => ins?.result === 'ACCEPT');
+  const latestReject =
+    forCurrentPet.find((ins: any) => ins?.result === 'REJECT') ||
+    inspections.find((ins: any) => ins?.result === 'REJECT');
+
+  if (order?.status === 'INSPECTION_FAILED') {
+    return { state: 'FAILED', timestamp: latestReject?.timestamp || latest?.timestamp || null };
+  }
+  if (PICKED_UP_STATUSES.has(order?.status)) {
+    return { state: 'PICKED_UP', timestamp: latestAccept?.timestamp || null };
+  }
+  if (latest?.result === 'ACCEPT') {
+    return { state: 'PICKED_UP', timestamp: latest.timestamp || null };
+  }
+  if (latest?.result === 'REJECT') {
+    return { state: 'FAILED', timestamp: latest.timestamp || null };
+  }
+  return { state: 'PENDING', timestamp: null };
+}
+
+function formatPickupTimeIst(iso?: string | null): string | null {
+  if (!iso) return null;
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return null;
+  const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  const dtKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(dt);
+  const timeStr = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
+    .format(dt)
+    .toUpperCase();
+  if (dtKey === todayKey) return timeStr;
+  const dateStr = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+  }).format(dt);
+  return `${dateStr} · ${timeStr}`;
+}
+
+function formatSexText(value?: string | null, emptyLabel = 'Any sex'): string {
+  const normalized = normalizePetSex(value);
+  if (normalized === 'MALE') return 'Male';
+  if (normalized === 'FEMALE') return 'Female';
+  return emptyLabel;
+}
+
+const LAZY_BATCH_SIZE = 15;
 
 function OrdersContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const queryParam = searchParams.get('q') || '';
   const vendorParam = searchParams.get('vendor') || '';
   const agentParam = searchParams.get('agent') || '';
+  const stageParam = (searchParams.get('stage') || '').toUpperCase() as StageBucket;
+  const statusParam = searchParams.get('status') || '';
+  const dispatchParam = (searchParams.get('dispatch') || '').toUpperCase();
 
   const { currentUser } = useSession();
   const [orders, setOrders] = useState<any[]>([]);
@@ -75,12 +159,16 @@ function OrdersContent() {
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState(queryParam || agentParam);
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [stageFilter, setStageFilter] = useState<StageBucket>(
+    VALID_STAGE_PARAMS.has(stageParam) ? stageParam : 'ALL'
+  );
+  const [statusFilter, setStatusFilter] = useState(statusParam || 'ALL');
+  const [pickupFilter, setPickupFilter] = useState<'ALL' | PickupState>('ALL');
   const [vendorFilter, setVendorFilter] = useState(vendorParam || 'ALL');
+  const [dispatchOnly, setDispatchOnly] = useState(dispatchParam === 'READY');
 
-  // Infinite Scroll Loading State
-  const [visibleCount, setVisibleCount] = useState(25);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  // Lazy Loading State (only limits rendered rows — search & filters always run over all orders)
+  const [visibleCount, setVisibleCount] = useState(LAZY_BATCH_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   // Assign Vendor Modal
@@ -121,18 +209,8 @@ function OrdersContent() {
   const [revertReason, setRevertReason] = useState('');
   const [revertSubmitting, setRevertSubmitting] = useState(false);
 
-  // Vendor Quoted Payout & Settlement Modal (Non-Automatic Razorpay / UTR)
-  const [payoutFilter, setPayoutFilter] = useState<'ALL' | 'SETTLED' | 'READY' | 'ESCROW'>('ALL');
+  // Breeder quote input & dossier bank-copy state (payout settlement lives in Breeders & Sellers)
   const [quotedPriceInput, setQuotedPriceInput] = useState<string>('');
-  const [settlingPayoutOrder, setSettlingPayoutOrder] = useState<any | null>(null);
-  const [payoutAmountInput, setPayoutAmountInput] = useState<string>('');
-  const [payoutRefInput, setPayoutRefInput] = useState<string>('');
-  const [payoutNotesInput, setPayoutNotesInput] = useState<string>('');
-  const [payoutProofUrlInput, setPayoutProofUrlInput] = useState<string>('');
-  const [payoutMode, setPayoutMode] = useState<'RECORD_UTR'>('RECORD_UTR');
-  const [payoutSubmitting, setPayoutSubmitting] = useState(false);
-  const [payoutError, setPayoutError] = useState('');
-  const [payoutBankConfirmed, setPayoutBankConfirmed] = useState(false);
   const [copiedBankField, setCopiedBankField] = useState<string | null>(null);
 
   const handleCopyBankDetail = (text: string, fieldKey: string) => {
@@ -268,7 +346,6 @@ function OrdersContent() {
         assigningAgentOrder ||
         assigningClinicOrder ||
         inspectingOrderDossier ||
-        settlingPayoutOrder ||
         overwritingOrderId ||
         resolvingOrder ||
         revertingOrder ||
@@ -369,7 +446,10 @@ function OrdersContent() {
     if (queryParam) setSearchQuery(queryParam);
     if (agentParam) setSearchQuery(agentParam);
     if (vendorParam) setVendorFilter(vendorParam);
-  }, [queryParam, agentParam, vendorParam]);
+    if (VALID_STAGE_PARAMS.has(stageParam)) setStageFilter(stageParam);
+    if (statusParam) setStatusFilter(statusParam);
+    if (dispatchParam === 'READY') setDispatchOnly(true);
+  }, [queryParam, agentParam, vendorParam, stageParam, statusParam, dispatchParam]);
 
   const fetchAvailablePetsForCreate = async (breedId: string) => {
     if (!breedId) {
@@ -733,55 +813,6 @@ function OrdersContent() {
     }
   };
 
-  const handleSettlePayout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!settlingPayoutOrder) return;
-    setPayoutSubmitting(true);
-    setPayoutError('');
-
-    try {
-      const finalRef = payoutRefInput.trim();
-      if (!finalRef) {
-        setPayoutError('Please enter the Bank UTR or Payment Transaction Reference from your netbanking or payment proof');
-        setPayoutSubmitting(false);
-        return;
-      }
-      const existingQuotedCost =
-        settlingPayoutOrder.procurementCost !== null &&
-        settlingPayoutOrder.procurementCost !== undefined &&
-        Number(settlingPayoutOrder.procurementCost) > 0
-          ? Number(settlingPayoutOrder.procurementCost)
-          : 0;
-      const res = await fetch(`/api/orders/${settlingPayoutOrder.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(existingQuotedCost === 0 && payoutAmountInput
-            ? { procurementCost: Number(payoutAmountInput) }
-            : {}),
-          vendorPayoutStatus: 'SETTLED',
-          vendorPayoutRef: finalRef,
-          vendorPayoutNotes: payoutNotesInput.trim() || undefined,
-          vendorPayoutProofUrl: payoutProofUrlInput.trim() || undefined,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to settle vendor payout');
-
-      setSettlingPayoutOrder(null);
-      setPayoutRefInput('');
-      setPayoutNotesInput('');
-      setPayoutProofUrlInput('');
-      setPayoutBankConfirmed(false);
-      await loadData();
-    } catch (err: any) {
-      setPayoutError(err.message);
-    } finally {
-      setPayoutSubmitting(false);
-    }
-  };
-
   const openAssignAgentModal = (order: any) => {
     setAssigningAgentOrder(order);
     setSelectedAgentId(order?.agentId || availableAgents[0]?.id || '');
@@ -826,132 +857,40 @@ function OrdersContent() {
   };
 
   const getOrderStatusBadge = (status: string, order?: any) => {
-    const isEnRoute =
-      status === 'PICKUP_ASSIGNED' &&
-      order?.estimatedDeliveryTime === 'EN_ROUTE_TO_BREEDER';
-    const isAtKennel =
-      status === 'PICKUP_INSPECTION' ||
-      order?.estimatedDeliveryTime === 'ARRIVED_AT_KENNEL';
-
-    const config: Record<string, { dot: string; text: string; bg: string; label?: string }> = {
-      DELIVERY_COMPLETED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Delivered' },
-      INSPECTION_PASSED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Pickup Passed' },
-      MEDICAL_APPROVED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Medical Cleared' },
-      CANCELLED_REFUNDED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Refunded' },
-      INSPECTION_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Pickup Failed' },
-      MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Medical Failed' },
-      VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Declined' },
-      ORDER_RECEIVED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Order Received' },
-      PICKUP_ASSIGNED: {
-        dot: isEnRoute ? 'bg-amber-600 animate-pulse' : 'bg-amber-500',
-        text: 'text-amber-800',
-        bg: 'bg-amber-50 border-amber-200',
-        label: isEnRoute ? 'Agent En Route' : 'Pickup Assigned',
-      },
-      PICKUP_INSPECTION: {
-        dot: 'bg-purple-500',
-        text: 'text-purple-700',
-        bg: 'bg-purple-50 border-purple-200',
-        label: isAtKennel ? 'At Kennel' : 'Pickup Check',
-      },
-      PICKUP_ACCEPTED: { dot: 'bg-purple-500', text: 'text-purple-700', bg: 'bg-purple-50 border-purple-200', label: 'Picked Up' },
-      PICKUP_INSPECTION_PENDING: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Pickup Pending' },
-      MEDICAL_PENDING: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Medical Pending' },
-      MEDICAL_CHECK: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'At Clinic' },
-      CHANGES_REQUESTED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Changes Requested' },
-      PET_ASSIGNED:
-        order?.vendorId && !order?.vendorAccepted
-          ? { dot: 'bg-amber-500 animate-pulse', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-300', label: 'Awaiting Breeder' }
-          : { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Pet Assigned' },
-      IN_TRANSIT: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'In Transit' },
-      READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50 border-sky-200', label: 'Ready for Delivery' },
-      VENDOR_ASSIGNED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'Breeder Assigned' },
-      VENDOR_ACCEPTED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'Breeder Accepted' },
-    };
-
-    const cfg = config[status] || { dot: 'bg-slate-400', text: 'text-slate-700', bg: 'bg-slate-100 border-slate-200', label: status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) };
-
+    const cfg = getOrderStatusMeta(status, order);
     return (
-      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border whitespace-nowrap ${cfg.bg} ${cfg.text}`}>
-        <span className={`w-1.5 h-1.5 rounded-full mr-1 flex-shrink-0 ${cfg.dot}`}></span>
+      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight border max-w-full truncate ${cfg.bg} ${cfg.text}`} title={cfg.label}>
         {cfg.label}
       </span>
     );
   };
 
-  // Financial Payouts Summary
-  const financialSummary = useMemo(() => {
-    let totalProcurement = 0;
-    let settledPayout = 0;
-    let settledCount = 0;
-    let readyPayout = 0;
-    let readyCount = 0;
-    let escrowHold = 0;
-    let escrowCount = 0;
-    let assignedCount = 0;
-
-    orders.forEach((o) => {
-      const cost = o.procurementCost ? Number(o.procurementCost) : 0;
-      if (o.vendorId) assignedCount += 1;
-      const isVoided =
-        o.vendorPayoutStatus === 'REFUNDED' ||
-        ['INSPECTION_FAILED', 'MEDICAL_FAILED', 'CANCELLED_REFUNDED', 'VENDOR_REJECTED'].includes(o.status);
-      if (cost > 0 && !isVoided) {
-        totalProcurement += cost;
-        if (o.vendorPayoutStatus === 'SETTLED') {
-          settledPayout += cost;
-          settledCount += 1;
-        } else if (
-          ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
-          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
-          o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT'
-        ) {
-          readyPayout += cost;
-          readyCount += 1;
-        } else {
-          escrowHold += cost;
-          escrowCount += 1;
-        }
-      }
-    });
-
-    return {
-      totalProcurement,
-      settledPayout,
-      settledCount,
-      readyPayout,
-      readyCount,
-      escrowHold,
-      escrowCount,
-      assignedCount,
+  // Clickable Operational Stage Summary Counts
+  const stageCounts = useMemo(() => {
+    const counts = {
+      AWAITING_PICKUP: 0,
+      AT_CLINIC: 0,
+      OUT_FOR_DELIVERY: 0,
+      DELIVERED: 0,
+      NEEDS_ATTENTION: 0,
     };
+    orders.forEach((o) => {
+      const bucket = getOrderStageBucket(o.status);
+      if (bucket) counts[bucket] += 1;
+    });
+    return counts;
   }, [orders]);
 
   // Filtered orders calculation
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
+      if (dispatchOnly && !isReadyForAgentDispatch(o)) return false;
+      if (stageFilter === 'ACTIVE' && !isActiveOrder(o.status)) return false;
+      if (stageFilter !== 'ALL' && stageFilter !== 'ACTIVE' && getOrderStageBucket(o.status) !== stageFilter) return false;
       if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
+      if (pickupFilter !== 'ALL' && getOrderPickupInfo(o).state !== pickupFilter) return false;
       if (vendorFilter === 'UNASSIGNED' && o.vendorId) return false;
       if (vendorFilter !== 'ALL' && vendorFilter !== 'UNASSIGNED' && o.vendorId !== vendorFilter) return false;
-
-      // Payout Filter
-      if (payoutFilter === 'SETTLED' && o.vendorPayoutStatus !== 'SETTLED') return false;
-      if (payoutFilter === 'READY') {
-        const isReady = o.vendorPayoutStatus !== 'SETTLED' && (
-          ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
-          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
-          o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT'
-        );
-        if (!isReady) return false;
-      }
-      if (payoutFilter === 'ESCROW') {
-        const isEscrow = o.procurementCost && o.vendorPayoutStatus !== 'SETTLED' && !(
-          ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
-          o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
-          o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT'
-        );
-        if (!isEscrow) return false;
-      }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -985,7 +924,7 @@ function OrdersContent() {
 
       return true;
     });
-  }, [orders, statusFilter, vendorFilter, payoutFilter, searchQuery]);
+  }, [orders, dispatchOnly, stageFilter, statusFilter, pickupFilter, vendorFilter, searchQuery]);
 
   // Load complete admin dossier (all user, breeder, agent, clinic & order documents) when modal opens
   useEffect(() => {
@@ -1010,30 +949,24 @@ function OrdersContent() {
     return () => { cancelled = true; };
   }, [inspectingOrderDossier?.id]);
 
-  // Reset visibleCount on filter or search changes
+  // Reset lazy-load window when any filter or search changes (search always matches full orders list)
   useEffect(() => {
-    setVisibleCount(25);
-  }, [statusFilter, vendorFilter, payoutFilter, searchQuery]);
+    setVisibleCount(LAZY_BATCH_SIZE);
+  }, [dispatchOnly, stageFilter, statusFilter, pickupFilter, vendorFilter, searchQuery]);
 
-  // Slice orders for infinite scrolling
   const displayedOrders = useMemo(() => {
     return filteredOrders.slice(0, visibleCount);
   }, [filteredOrders, visibleCount]);
 
-  // IntersectionObserver for Infinite Load
+  // Automatically reveal next batch as the user scrolls near the bottom
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel) return;
+    if (!sentinel || visibleCount >= filteredOrders.length) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const first = entries[0];
-        if (first.isIntersecting && visibleCount < filteredOrders.length && !isLoadingMore) {
-          setIsLoadingMore(true);
-          setTimeout(() => {
-            setVisibleCount((prev) => Math.min(prev + 25, filteredOrders.length));
-            setIsLoadingMore(false);
-          }, 200);
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + LAZY_BATCH_SIZE, filteredOrders.length));
         }
       },
       { threshold: 0.1, rootMargin: '250px' }
@@ -1041,7 +974,24 @@ function OrdersContent() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [visibleCount, filteredOrders.length, isLoadingMore]);
+  }, [visibleCount, filteredOrders.length, loading]);
+
+  const hasActiveFilters =
+    dispatchOnly ||
+    stageFilter !== 'ALL' ||
+    statusFilter !== 'ALL' ||
+    pickupFilter !== 'ALL' ||
+    vendorFilter !== 'ALL' ||
+    Boolean(searchQuery.trim());
+
+  const resetAllFilters = () => {
+    setDispatchOnly(false);
+    setStageFilter('ALL');
+    setStatusFilter('ALL');
+    setPickupFilter('ALL');
+    setVendorFilter('ALL');
+    setSearchQuery('');
+  };
 
   if (loading) {
     return (
@@ -1082,7 +1032,7 @@ function OrdersContent() {
             Orders &amp; Dispatch
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Track order fulfillment, assign breeders or stock pets, and manage dispatch &amp; payouts.
+            Track pickups, clinic visits, and deliveries.
           </p>
         </div>
 
@@ -1090,244 +1040,306 @@ function OrdersContent() {
           <button
             type="button"
             onClick={() => setIsPrintModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
             title="Print completed, monthly, or custom order dossiers and documents"
           >
             <Printer className="w-3.5 h-3.5 text-slate-500" />
             <span>Print Reports</span>
           </button>
           <button
+            type="button"
             onClick={() => loadData(false)}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-50 transition active:scale-95 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-semibold hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
             title="Refresh orders list"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
           <button
+            type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-semibold hover:bg-slate-800 transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Create Order
           </button>
         </div>
       </div>
 
-      {/* Financial Payouts & Settlement Executive Ribbon */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="p-3.5 bg-white border border-slate-200/80 rounded-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Procurement</span>
-            <DollarSign className="w-3.5 h-3.5 text-slate-400" />
-          </div>
-          <div className="text-xl font-black text-slate-900 mt-1">
-            ₹{financialSummary.totalProcurement.toLocaleString('en-IN')}
-          </div>
-          <span className="text-[10px] text-slate-500 font-medium">{financialSummary.assignedCount} breeder orders assigned</span>
-        </div>
-
-        <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Settled to Breeders</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-          </div>
-          <div className="text-xl font-black text-emerald-700 mt-1">
-            ₹{financialSummary.settledPayout.toLocaleString('en-IN')}
-          </div>
-          <span className="text-[10px] text-emerald-700 font-semibold">{financialSummary.settledCount} orders paid with Bank UTR</span>
-        </div>
-
-        <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Ready for Disbursal</span>
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
-          </div>
-          <div className="text-xl font-black text-amber-800 mt-1">
-            ₹{financialSummary.readyPayout.toLocaleString('en-IN')}
-          </div>
-          <span className="text-[10px] text-amber-700 font-semibold">{financialSummary.readyCount} orders at clinic / ready</span>
-        </div>
-
-        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">In Escrow Hold</span>
-            <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
-          </div>
-          <div className="text-xl font-black text-slate-700 mt-1">
-            ₹{financialSummary.escrowHold.toLocaleString('en-IN')}
-          </div>
-          <span className="text-[10px] text-slate-500 font-medium">{financialSummary.escrowCount} orders awaiting pickup</span>
-        </div>
+      {/* 5 Clickable Operational Stage Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        {(
+          [
+            {
+              key: 'AWAITING_PICKUP' as const,
+              label: 'Awaiting Pickup',
+              count: stageCounts.AWAITING_PICKUP,
+              icon: Clock,
+              iconBox: 'bg-amber-50 border-amber-200/70 text-amber-700',
+            },
+            {
+              key: 'AT_CLINIC' as const,
+              label: 'At Clinic',
+              count: stageCounts.AT_CLINIC,
+              icon: Stethoscope,
+              iconBox: 'bg-blue-50 border-blue-200/70 text-blue-700',
+            },
+            {
+              key: 'OUT_FOR_DELIVERY' as const,
+              label: 'Out for Delivery',
+              count: stageCounts.OUT_FOR_DELIVERY,
+              icon: Truck,
+              iconBox: 'bg-blue-50 border-blue-200/70 text-blue-700',
+            },
+            {
+              key: 'DELIVERED' as const,
+              label: 'Delivered',
+              count: stageCounts.DELIVERED,
+              icon: CheckCircle2,
+              iconBox: 'bg-emerald-50 border-emerald-200/70 text-emerald-700',
+            },
+            {
+              key: 'NEEDS_ATTENTION' as const,
+              label: 'Needs Attention',
+              count: stageCounts.NEEDS_ATTENTION,
+              icon: AlertTriangle,
+              iconBox: 'bg-rose-50 border-rose-200/70 text-rose-700',
+            },
+          ]
+        ).map((card) => {
+          const Icon = card.icon;
+          const isActive = stageFilter === card.key;
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => {
+                setStageFilter((prev) => (prev === card.key ? 'ALL' : card.key));
+                setStatusFilter('ALL');
+              }}
+              aria-pressed={isActive}
+              className={`group text-left p-3 rounded-md border transition cursor-pointer ${
+                isActive
+                  ? 'bg-slate-50/90 border-slate-900'
+                  : 'bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/40'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-700 leading-tight">
+                  {card.label}
+                </span>
+                <span className={`w-6 h-6 rounded border flex items-center justify-center shrink-0 ${card.iconBox}`}>
+                  <Icon className="w-3.5 h-3.5" strokeWidth={1.9} />
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center justify-between">
+                <span className="text-xl font-extrabold text-slate-900 leading-none tabular-nums">
+                  {card.count}
+                </span>
+                <ArrowRight
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    isActive ? 'text-slate-900 translate-x-0.5' : 'text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5'
+                  }`}
+                />
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Clean Filter Toolbar */}
-      <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search by Order ID, customer, breed, vendor, or pet ID..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Status Filter */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="ORDER_RECEIVED">ORDER RECEIVED</option>
-              <option value="VENDOR_ASSIGNED">VENDOR ASSIGNED</option>
-              <option value="VENDOR_ACCEPTED">VENDOR ACCEPTED</option>
-              <option value="VENDOR_REJECTED">VENDOR REJECTED</option>
-              <option value="PET_ASSIGNED">PET ASSIGNED</option>
-              <option value="PICKUP_ASSIGNED">PICKUP ASSIGNED</option>
-              <option value="PICKUP_INSPECTION">PICKUP INSPECTION (AT KENNEL)</option>
-              <option value="INSPECTION_FAILED">INSPECTION FAILED</option>
-              <option value="PICKUP_ACCEPTED">PICKUP ACCEPTED (EN ROUTE CLINIC)</option>
-              <option value="MEDICAL_CHECK">MEDICAL CHECK (AT CLINIC)</option>
-              <option value="MEDICAL_APPROVED">MEDICAL APPROVED</option>
-              <option value="MEDICAL_FAILED">MEDICAL FAILED</option>
-              <option value="READY_FOR_DELIVERY">READY FOR DELIVERY</option>
-              <option value="DELIVERY_COMPLETED">DELIVERY COMPLETED</option>
-              <option value="CANCELLED_REFUNDED">CANCELLED REFUNDED</option>
-            </select>
-          </div>
-
-          {/* Payout Filter */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Payout:</span>
-            <select
-              value={payoutFilter}
-              onChange={(e: any) => setPayoutFilter(e.target.value)}
-              className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer"
-            >
-              <option value="ALL">All Payouts</option>
-              <option value="SETTLED">Settled / Paid (₹)</option>
-              <option value="READY">Ready for Payout</option>
-              <option value="ESCROW">In Escrow Hold</option>
-            </select>
-          </div>
-
-          {/* Breeder / Seller Filter */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Breeder / Seller:</span>
-            <select
-              value={vendorFilter}
-              onChange={(e) => setVendorFilter(e.target.value)}
-              className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer"
-            >
-              <option value="ALL">All Breeders &amp; Sellers</option>
-              {availableVendors.map((v) => (
-                <option key={v.id} value={v.id}>{v.name}</option>
-              ))}
-              <option value="UNASSIGNED">Unassigned Only</option>
-            </select>
-          </div>
-
-          {(statusFilter !== 'ALL' || vendorFilter !== 'ALL' || payoutFilter !== 'ALL' || searchQuery) && (
+      {/* Single-Row Clean Filter Toolbar */}
+      <div className="card-clean p-2 flex flex-wrap items-center gap-2 text-xs">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search order, customer, breed, seller or pet ID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-8 pr-7 py-2 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
+          />
+          {searchQuery && (
             <button
-              onClick={() => {
-                setStatusFilter('ALL');
-                setVendorFilter('ALL');
-                setPayoutFilter('ALL');
-                setSearchQuery('');
-              }}
-              className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 underline px-1 cursor-pointer"
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
-              Reset filters
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        {/* Count indicator */}
-        <div className="text-[11px] text-slate-500 font-medium shrink-0">
-          Showing <strong className="text-slate-900">{Math.min(visibleCount, filteredOrders.length)}</strong> of{' '}
-          <strong className="text-slate-900">{filteredOrders.length}</strong> orders
-        </div>
+        <select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => {
+            const val = e.target.value;
+            setStatusFilter(val);
+            if (val !== 'ALL') {
+              setStageFilter('ALL');
+              setDispatchOnly(false);
+            }
+          }}
+          className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer shrink-0"
+        >
+          <option value="ALL">All statuses</option>
+          <option value="ORDER_RECEIVED">Order Received</option>
+          <option value="VENDOR_ASSIGNED">Breeder Assigned</option>
+          <option value="VENDOR_ACCEPTED">Breeder Accepted</option>
+          <option value="VENDOR_REJECTED">Breeder Declined</option>
+          <option value="PET_ASSIGNED">Pet Assigned</option>
+          <option value="PICKUP_ASSIGNED">Pickup Assigned</option>
+          <option value="PICKUP_INSPECTION">At Kennel</option>
+          <option value="INSPECTION_FAILED">Check Failed</option>
+          <option value="PICKUP_ACCEPTED">Picked Up</option>
+          <option value="MEDICAL_CHECK">At Clinic</option>
+          <option value="MEDICAL_APPROVED">Medical Cleared</option>
+          <option value="MEDICAL_FAILED">Medical Failed</option>
+          <option value="READY_FOR_DELIVERY">Out for Delivery</option>
+          <option value="DELIVERY_COMPLETED">Delivered</option>
+          <option value="CANCELLED_REFUNDED">Refunded</option>
+        </select>
+
+        <select
+          aria-label="Filter by pickup state"
+          value={pickupFilter}
+          onChange={(e) => setPickupFilter(e.target.value as 'ALL' | PickupState)}
+          className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer shrink-0"
+        >
+          <option value="ALL">All pickups</option>
+          <option value="PENDING">Pending</option>
+          <option value="PICKED_UP">Picked up</option>
+          <option value="FAILED">Failed</option>
+        </select>
+
+        <select
+          aria-label="Filter by breeder or seller"
+          value={vendorFilter}
+          onChange={(e) => setVendorFilter(e.target.value)}
+          className="border border-slate-200 rounded-md px-3 py-2 text-xs bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer shrink-0 max-w-[165px]"
+        >
+          <option value="ALL">All breeders</option>
+          {availableVendors.map((v) => (
+            <option key={v.id} value={v.id}>{v.name}</option>
+          ))}
+          <option value="UNASSIGNED">Unassigned only</option>
+        </select>
+
+        {stageFilter === 'ACTIVE' && (
+          <button
+            type="button"
+            onClick={() => setStageFilter('ALL')}
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-md border border-blue-200 bg-blue-50 text-[11px] font-semibold text-blue-800 hover:bg-blue-100 transition cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <span>Active orders</span>
+            <X className="w-3 h-3" />
+          </button>
+        )}
+
+        {dispatchOnly && (
+          <button
+            type="button"
+            onClick={() => setDispatchOnly(false)}
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-md border border-blue-200 bg-blue-50 text-[11px] font-semibold text-blue-800 hover:bg-blue-100 transition cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <span>Ready for dispatch</span>
+            <X className="w-3 h-3" />
+          </button>
+        )}
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-md border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <X className="w-3 h-3" /> Reset
+          </button>
+        )}
       </div>
 
-      {/* Clean 6-Column Zero-Overflow Orders Table */}
+      {/* Compact 7-Column Orders Table (Zero horizontal scroll on laptop/desktop >= 1024px) */}
       <div className="card-clean overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="overflow-x-auto lg:overflow-x-visible">
+          <table className="w-full min-w-[680px] lg:min-w-0 lg:table-fixed text-left border-collapse text-[11px]">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500 select-none">
-                <th className="py-2.5 px-2.5 whitespace-nowrap">Order &amp; Customer</th>
-                <th className="py-2.5 px-2.5 whitespace-nowrap">Breed &amp; Pet</th>
-                <th className="py-2.5 px-2.5 whitespace-nowrap">Breeder</th>
-                <th className="py-2.5 px-2.5 whitespace-nowrap">Agent &amp; Clinic</th>
-                <th className="py-2.5 px-2.5 whitespace-nowrap">Status &amp; Payout</th>
-                <th className="py-2.5 px-2.5 whitespace-nowrap text-right">Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-[9.5px] font-bold uppercase tracking-wider text-slate-500 select-none">
+                <th className="py-2 pl-3 pr-1.5 w-[15%] whitespace-nowrap">Order</th>
+                <th className="py-2 px-1.5 w-[16%] whitespace-nowrap">Pet</th>
+                <th className="py-2 px-1.5 w-[15.5%] whitespace-nowrap">Breeder</th>
+                <th className="py-2 px-1.5 w-[15.5%] whitespace-nowrap">Agent &amp; Clinic</th>
+                <th className="py-2 px-1.5 w-[15%] whitespace-nowrap">Status</th>
+                <th className="py-2 px-1.5 w-[11%] whitespace-nowrap">Next Step</th>
+                <th className="py-2 pl-1.5 pr-3 w-[12%] whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {displayedOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
                     No orders match your filter criteria.
                   </td>
                 </tr>
               ) : (
                 displayedOrders.map((o) => {
-                  const canPayBreeder =
-                    Boolean(o.vendorId) &&
-                    o.vendorPayoutStatus !== 'SETTLED' &&
+                  const hasRefundRequest =
                     o.status !== 'CANCELLED_REFUNDED' &&
-                    (['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ||
-                      o.vendorPayoutStatus === 'ELIGIBLE_FOR_PAYOUT' ||
-                      o.vendorPayoutStatus === 'APPROVED_FOR_PAYOUT');
+                    o.paymentStatus !== 'REFUNDED' &&
+                    Array.isArray(o.auditLogs) &&
+                    o.auditLogs.some((l: any) => l?.action === 'SALES_REFUND_REQUESTED');
+                  const managePayoutHref = `/admin/vendors?q=${encodeURIComponent(
+                    o.vendor?.name || ''
+                  )}&payoutOrder=${encodeURIComponent(o.orderId)}#payouts`;
                   const recordHref = `/records/${o.orderId}${o.qrAccessToken ? `?t=${encodeURIComponent(o.qrAccessToken)}` : ''}`;
+                  const pickupInfo = getOrderPickupInfo(o);
+                  const pickupTime = formatPickupTimeIst(pickupInfo.timestamp);
+                  const balanceDue =
+                    Number(o.totalAmount || 0) > 0
+                      ? Math.max(0, Number(o.totalAmount) - Number(o.advancePaid || 0))
+                      : 0;
+                  const sexMismatch = o.pet ? hasSexMismatch(o.preferredGender, o.pet.sex) : false;
+                  const petSexLabel = o.pet
+                    ? formatSexText(o.pet.sex, 'Sex unset')
+                    : formatSexText(o.preferredGender, 'Any sex');
 
-                  const renderPrimaryAction = () => {
+                  const openAssignBreeder = () => {
+                    const firstValid = availableVendors.find(
+                      (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
+                    );
+                    setSelectedVendorId(firstValid?.id || '');
+                    setQuotedPriceInput(o.procurementCost ? String(o.procurementCost) : '');
+                    setAssigningVendorOrder(o);
+                  };
+
+                  const renderNextStep = () => {
+                    const linkCls = 'text-[10.5px] font-semibold hover:underline cursor-pointer text-left leading-tight max-w-full truncate block';
+
                     if (o.status === 'ORDER_RECEIVED' && !o.petId) {
                       return (
-                        <button
-                          onClick={() => {
-                            const firstValid = availableVendors.find(
-                              (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
-                            );
-                            setSelectedVendorId(firstValid?.id || '');
-                            setQuotedPriceInput(o.procurementCost ? String(o.procurementCost) : '');
-                            setAssigningVendorOrder(o);
-                          }}
-                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
-                        >
-                          <Store className="w-3 h-3 mr-1" /> Assign Breeder
+                        <button type="button" onClick={openAssignBreeder} className={`${linkCls} text-blue-600 hover:text-blue-800`}>
+                          Assign breeder
                         </button>
                       );
                     }
                     if (o.status === 'VENDOR_REJECTED') {
                       return (
-                        <button
-                          onClick={() => {
-                            const firstValid = availableVendors.find(
-                              (v: any) => v.onboardingStatus === 'APPROVED' && !v.compliance?.hasExpiredCert
-                            );
-                            setSelectedVendorId(firstValid?.id || '');
-                            setQuotedPriceInput(o.procurementCost ? String(o.procurementCost) : '');
-                            setAssigningVendorOrder(o);
-                          }}
-                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100 transition cursor-pointer"
-                        >
-                          <Store className="w-3 h-3 mr-1" /> Reassign
+                        <button type="button" onClick={openAssignBreeder} className={`${linkCls} text-rose-600 hover:text-rose-800`}>
+                          Reassign breeder
+                        </button>
+                      );
+                    }
+                    if (o.status === 'VENDOR_ASSIGNED') {
+                      return (
+                        <button type="button" onClick={() => setInspectingOrderDossier(o)} className={`${linkCls} text-amber-700 hover:text-amber-900`}>
+                          Awaiting breeder
+                        </button>
+                      );
+                    }
+                    if (o.status === 'VENDOR_ACCEPTED' && !o.petId && !o.agentId) {
+                      return (
+                        <button type="button" onClick={() => openAllocateModal(o)} className={`${linkCls} text-blue-600 hover:text-blue-800`}>
+                          Allocate pet
                         </button>
                       );
                     }
@@ -1337,69 +1349,76 @@ function OrdersContent() {
                           <button
                             type="button"
                             onClick={() => setInspectingOrderDossier(o)}
-                            className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 transition cursor-pointer"
-                            title="Waiting for Breeder to accept this pre-linked pet order before dispatching an agent"
+                            className={`${linkCls} text-amber-700 hover:text-amber-900`}
+                            title="Waiting for breeder to accept this pet order before dispatching an agent"
                           >
-                            <Clock className="w-3 h-3 mr-1" /> Awaiting Breeder
+                            Awaiting breeder
                           </button>
                         );
                       }
                       return (
-                        <button
-                          onClick={() => openAssignAgentModal(o)}
-                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
-                        >
-                          <Truck className="w-3 h-3 mr-1" /> Assign Agent
-                        </button>
-                      );
-                    }
-                    if (o.status === 'VENDOR_ACCEPTED' && !o.petId && !o.agentId) {
-                      return (
-                        <button
-                          onClick={() => openAllocateModal(o)}
-                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
-                        >
-                          <Layers className="w-3 h-3 mr-1" /> Allocate Pet
+                        <button type="button" onClick={() => openAssignAgentModal(o)} className={`${linkCls} text-blue-600 hover:text-blue-800`}>
+                          Assign agent
                         </button>
                       );
                     }
                     if (o.status === 'INSPECTION_FAILED' || o.status === 'MEDICAL_FAILED') {
                       return (
-                        <button
-                          type="button"
-                          onClick={() => setResolvingOrder(o)}
-                          className="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
-                        >
-                          <AlertCircle className="w-3 h-3 mr-1" /> Resolve
+                        <button type="button" onClick={() => setResolvingOrder(o)} className={`${linkCls} text-rose-600 hover:text-rose-800`}>
+                          Review failure
                         </button>
                       );
                     }
-                    if (canPayBreeder) {
+                    if (o.status === 'PICKUP_ASSIGNED' || o.status === 'PICKUP_INSPECTION_PENDING') {
                       return (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettlingPayoutOrder(o);
-                            setPayoutAmountInput(o.procurementCost ? String(o.procurementCost) : '');
-                            setPayoutRefInput('');
-                            setPayoutNotesInput('');
-                            setPayoutProofUrlInput(o.vendorPayoutProofUrl || '');
-                            setPayoutError('');
-                            setPayoutBankConfirmed(false);
-                          }}
-                          className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer"
+                        <button type="button" onClick={() => setInspectingOrderDossier(o)} className={`${linkCls} text-blue-600 hover:text-blue-800`}>
+                          Confirm pickup
+                        </button>
+                      );
+                    }
+                    if (o.status === 'PICKUP_INSPECTION') {
+                      return (
+                        <button type="button" onClick={() => setInspectingOrderDossier(o)} className={`${linkCls} text-blue-600 hover:text-blue-800`}>
+                          View pickup
+                        </button>
+                      );
+                    }
+                    if (o.status === 'PICKUP_ACCEPTED' || o.status === 'IN_TRANSIT' || o.status === 'MEDICAL_PENDING' || o.status === 'MEDICAL_CHECK') {
+                      return (
+                        <button type="button" onClick={() => setInspectingOrderDossier(o)} className={`${linkCls} text-blue-600 hover:text-blue-800`}>
+                          Review checks
+                        </button>
+                      );
+                    }
+                    if (o.status === 'MEDICAL_APPROVED' || o.status === 'READY_FOR_DELIVERY') {
+                      return (
+                        <a
+                          href={recordHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`${linkCls} text-blue-600 hover:text-blue-800 inline-block`}
                         >
-                          <DollarSign className="w-3 h-3 mr-0.5" /> Pay Breeder
+                          Track delivery
+                        </a>
+                      );
+                    }
+                    if (o.status === 'DELIVERY_COMPLETED') {
+                      return (
+                        <button type="button" onClick={() => setInspectingOrderDossier(o)} className={`${linkCls} text-blue-600 hover:text-blue-800`}>
+                          View proof
+                        </button>
+                      );
+                    }
+                    if (o.status === 'CANCELLED_REFUNDED') {
+                      return (
+                        <button type="button" onClick={() => setInspectingOrderDossier(o)} className={`${linkCls} text-slate-600 hover:text-slate-900`}>
+                          View refund
                         </button>
                       );
                     }
                     return (
-                      <button
-                        type="button"
-                        onClick={() => setInspectingOrderDossier(o)}
-                        className="inline-flex items-center text-[11px] font-semibold px-2.5 py-1 rounded bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition cursor-pointer"
-                      >
-                        <Eye className="w-3 h-3 mr-1 text-slate-500" /> Dossier
+                      <button type="button" onClick={() => setInspectingOrderDossier(o)} className={`${linkCls} text-blue-600 hover:text-blue-800`}>
+                        View details
                       </button>
                     );
                   };
@@ -1407,173 +1426,189 @@ function OrdersContent() {
                   return (
                     <tr key={o.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* 1. Order & Customer */}
-                      <td className="py-2.5 px-2.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                      <td className="py-2 pl-3 pr-1.5 align-middle min-w-0">
+                        <div className="flex items-center gap-1 min-w-0">
                           <button
                             type="button"
                             onClick={() => setInspectingOrderDossier(o)}
-                            className="font-mono font-bold text-slate-900 text-[11px] hover:text-blue-700 hover:underline cursor-pointer"
+                            className="font-mono font-bold text-slate-900 text-[10.5px] tracking-tight hover:text-blue-700 hover:underline cursor-pointer truncate"
+                            title={o.orderId}
                           >
                             {o.orderId}
                           </button>
                           {o.orderSource === 'WOOCOMMERCE' && (
-                            <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+                            <span className="text-[8.5px] font-semibold px-1 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 leading-none shrink-0">
                               Web
                             </span>
                           )}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-                          <Link
-                            href={`/admin/customers?q=${encodeURIComponent(o.customerName)}`}
-                            className="font-semibold text-slate-800 hover:underline truncate max-w-[130px]"
-                          >
-                            {o.customerName}
-                          </Link>
-                          <span className="text-slate-400 font-mono text-[10px]">{o.customerContact}</span>
-                        </div>
-                        {(Number(o.totalAmount || 0) > 0 || Number(o.advancePaid || 0) > 0) && (
-                          <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] font-mono">
-                            {Number(o.totalAmount || 0) > 0 && (
-                              <span className="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
-                                Full ₹{Number(o.totalAmount).toLocaleString('en-IN')}
-                              </span>
-                            )}
-                            {Number(o.advancePaid || 0) > 0 && (
-                              <span className="px-1 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
-                                Paid ₹{Number(o.advancePaid).toLocaleString('en-IN')}
-                              </span>
-                            )}
-                            {Number(o.totalAmount || 0) > 0 && Math.max(0, Number(o.totalAmount) - Number(o.advancePaid || 0)) > 0 && (
-                              <span className="px-1 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">
-                                Bal ₹{Math.max(0, Number(o.totalAmount) - Number(o.advancePaid || 0)).toLocaleString('en-IN')}
-                              </span>
-                            )}
+                        <Link
+                          href={`/admin/customers?q=${encodeURIComponent(o.customerName)}`}
+                          className="mt-0.5 block text-[10.5px] text-slate-500 hover:text-slate-900 hover:underline truncate"
+                          title={o.customerName}
+                        >
+                          {o.customerName}
+                        </Link>
+                        {balanceDue > 0 && (
+                          <div className="text-[9.5px] font-medium text-amber-700 font-mono leading-tight truncate">
+                            Bal ₹{balanceDue.toLocaleString('en-IN')}
                           </div>
+                        )}
+                        {hasRefundRequest && (
+                          <button
+                            type="button"
+                            onClick={() => setInspectingOrderDossier(o)}
+                            className="mt-0.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-semibold leading-none hover:bg-amber-100 transition cursor-pointer"
+                            title="Sales requested a refund review — open Dossier notes for details"
+                          >
+                            Refund requested
+                          </button>
                         )}
                       </td>
 
-                      {/* 2. Breed & Pet */}
-                      <td className="py-2.5 px-2.5">
-                        <div className="flex flex-wrap items-center gap-1">
-                          <Link
-                            href={`/admin/categories?q=${encodeURIComponent(o.breed?.name || '')}`}
-                            className="font-semibold text-slate-800 hover:underline truncate max-w-[130px]"
-                          >
-                            {o.breed?.name || '—'}
-                          </Link>
-                          <PetSexBadge sex={o.preferredGender} showAny />
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                      {/* 2. Pet */}
+                      <td className="py-2 px-1.5 align-middle min-w-0">
+                        <Link
+                          href={`/admin/categories?q=${encodeURIComponent(o.breed?.name || '')}`}
+                          className="text-[11px] font-semibold text-slate-900 hover:underline truncate block"
+                          title={o.breed?.name || ''}
+                        >
+                          {o.breed?.name || '—'}
+                        </Link>
+                        <div
+                          className="mt-0.5 text-[10px] text-slate-500 truncate"
+                          title={
+                            o.pet
+                              ? `${o.pet.petId} · ${petSexLabel}${sexMismatch ? ' (Mismatch)' : ''}`
+                              : `Unallocated · ${petSexLabel}`
+                          }
+                        >
                           {o.pet ? (
                             <>
                               <Link
-                                href={`/admin/categories?q=${o.pet.petId}`}
-                                className="font-mono font-semibold text-slate-600 hover:text-slate-900 text-[10px] bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded inline-block"
+                                href={`/admin/categories?q=${encodeURIComponent(o.pet.petId)}`}
+                                className="hover:text-slate-800 hover:underline font-mono text-[9.5px]"
                               >
                                 {o.pet.petId}
                               </Link>
-                              <PetSexBadge
-                                sex={o.pet.sex}
-                                mismatch={hasSexMismatch(o.preferredGender, o.pet.sex)}
-                              />
+                              <span className="mx-1 text-slate-300">·</span>
+                              <span className={sexMismatch ? 'text-rose-600 font-semibold' : ''}>
+                                {petSexLabel}
+                                {sexMismatch ? ' (!)' : ''}
+                              </span>
                             </>
                           ) : (
-                            <span className="text-[10px] text-slate-400 italic">No pet linked</span>
+                            <span>Unallocated · {petSexLabel}</span>
                           )}
                         </div>
                       </td>
 
                       {/* 3. Breeder */}
-                      <td className="py-2.5 px-2.5">
+                      <td className="py-2 px-1.5 align-middle min-w-0">
                         {o.vendor ? (
                           <Link
                             href={`/admin/vendors?q=${encodeURIComponent(o.vendor.name)}`}
-                            className="text-[11px] font-semibold text-slate-800 hover:underline truncate block max-w-[140px]"
+                            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-blue-600 hover:text-blue-800 hover:underline max-w-full"
+                            title={o.vendor.name}
                           >
-                            {o.vendor.name}
+                            <span className="truncate">{o.vendor.name}</span>
+                            <ArrowUpRight className="w-2.5 h-2.5 shrink-0" />
                           </Link>
                         ) : (
-                          <span className="text-[11px] text-slate-400 italic">Unassigned</span>
+                          <span className="text-[11px] text-slate-400 italic block truncate">Unassigned</span>
                         )}
                         {o.procurementCost ? (
                           o.vendorId && o.vendorPayoutStatus !== 'SETTLED' && o.status !== 'CANCELLED_REFUNDED' ? (
                             <button
                               type="button"
                               onClick={() => openQuoteModal(o)}
-                              className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-semibold block mt-0.5 cursor-pointer text-left"
-                              title="Edit Admin-quoted breeder price"
+                              className="block mt-0.5 text-[10px] text-slate-500 hover:text-slate-900 hover:underline cursor-pointer text-left tabular-nums truncate max-w-full"
+                              title="Edit quoted breeder price"
                             >
-                              Quote: ₹{Number(o.procurementCost).toLocaleString('en-IN')}
+                              ₹{Number(o.procurementCost).toLocaleString('en-IN')}
                             </button>
                           ) : (
-                            <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
-                              Quote: ₹{Number(o.procurementCost).toLocaleString('en-IN')}
-                            </span>
+                            <div className="mt-0.5 text-[10px] text-slate-500 tabular-nums truncate">
+                              ₹{Number(o.procurementCost).toLocaleString('en-IN')}
+                            </div>
                           )
                         ) : o.vendorId && o.status !== 'CANCELLED_REFUNDED' ? (
                           <button
                             type="button"
                             onClick={() => openQuoteModal(o)}
-                            className="text-[10px] text-amber-700 hover:text-amber-900 font-bold hover:underline block mt-0.5 cursor-pointer text-left"
-                            title="Quote procurement price for this breeder pet order"
+                            className="block mt-0.5 text-[10px] text-amber-700 hover:text-amber-900 font-medium hover:underline cursor-pointer text-left"
+                            title="Quote procurement price for this breeder order"
                           >
-                            + Quote Price
+                            + Quote
                           </button>
                         ) : null}
                       </td>
 
                       {/* 4. Agent & Clinic */}
-                      <td className="py-2.5 px-2.5">
-                        <div className="space-y-0.5 text-[11px]">
-                          {o.agent ? (
-                            <button
-                              type="button"
-                              onClick={() => setInspectingAgent({ id: o.agent.id, name: o.agent.name })}
-                              className="font-semibold text-slate-800 hover:text-sky-700 hover:underline truncate block max-w-[140px] text-left cursor-pointer"
-                            >
-                              {o.agent.name}
-                            </button>
-                          ) : (
-                            <span className="text-slate-400 italic block">No agent</span>
-                          )}
+                      <td className="py-2 px-1.5 align-middle min-w-0">
+                        {o.agent ? (
                           <button
                             type="button"
-                            onClick={() => openClinicModal(o)}
-                            className="text-[10px] text-teal-700 hover:underline truncate block max-w-[145px] text-left cursor-pointer"
+                            onClick={() => setInspectingAgent({ id: o.agent.id, name: o.agent.name })}
+                            className="text-[11px] font-semibold text-slate-800 hover:text-blue-700 hover:underline truncate block max-w-full text-left cursor-pointer"
+                            title={o.agent.name}
                           >
-                            {o.vetClinicName || '+ Assign clinic'}
+                            {o.agent.name}
                           </button>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic block truncate">Unassigned</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openClinicModal(o)}
+                          className={`mt-0.5 text-[10px] hover:underline truncate block max-w-full text-left cursor-pointer ${
+                            o.vetClinicName ? 'text-slate-500 hover:text-slate-800' : 'text-blue-700 font-medium'
+                          }`}
+                          title={o.vetClinicName || 'Assign vet clinic'}
+                        >
+                          {o.vetClinicName || '+ Assign clinic'}
+                        </button>
+                      </td>
+
+                      {/* 5. Status (+ compact pickup timestamp once completed or failed) */}
+                      <td className="py-2 px-1.5 align-middle min-w-0">
+                        <div className="min-w-0">
+                          {getOrderStatusBadge(o.status, o)}
+                          {pickupInfo.state !== 'PENDING' && pickupTime && (
+                            <div
+                              className={`mt-0.5 text-[9.5px] tabular-nums truncate ${
+                                pickupInfo.state === 'FAILED' ? 'text-rose-600' : 'text-slate-500'
+                              }`}
+                              title={
+                                pickupInfo.state === 'FAILED'
+                                  ? `Pickup failed ${pickupTime}`
+                                  : `Picked up ${pickupTime}`
+                              }
+                            >
+                              {pickupInfo.state === 'FAILED' ? 'Failed' : 'Picked up'} · {pickupTime}
+                            </div>
+                          )}
                         </div>
                       </td>
 
-                      {/* 5. Status & Milestones */}
-                      <td className="py-2.5 px-2.5">
-                        <div className="space-y-1">
-                          <div>{getOrderStatusBadge(o.status, o)}</div>
-                          <div className="flex items-center gap-1.5 text-[10px]">
-                            <span className="text-slate-500">
-                              K:{(o.petId && o.status !== 'ORDER_RECEIVED') || o.documents?.some((d: any) => d.type?.startsWith('KENNEL')) ? '✓' : '·'}{' '}
-                              V:{o.medicalRecords?.some((m: any) => m.result === 'APPROVED') || ['MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status) ? '✓' : '·'}{' '}
-                              P:{o.deliveryRecord || o.status === 'DELIVERY_COMPLETED' ? '✓' : '·'}
-                            </span>
-                            {o.vendorId && o.vendorPayoutStatus === 'SETTLED' && (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
-                                Paid
-                              </span>
-                            )}
-                            {o.vendorId && o.vendorPayoutStatus !== 'SETTLED' && o.procurementCost && o.status !== 'CANCELLED_REFUNDED' && o.paymentStatus !== 'REFUNDED' && !canPayBreeder && (
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-medium">
-                                Escrow
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                      {/* 6. Next Step */}
+                      <td className="py-2 px-1.5 align-middle min-w-0">
+                        {renderNextStep()}
                       </td>
 
-                      {/* 6. Clean Primary Action + Overflow Menu */}
-                      <td className="py-2.5 px-2.5 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5">
-                          {renderPrimaryAction()}
+                      {/* 7. Uniform Actions: Dossier + Overflow Menu */}
+                      <td className="py-2 pl-1.5 pr-3 align-middle whitespace-nowrap text-right">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setInspectingOrderDossier(o)}
+                            title="View Order Dossier"
+                            aria-label={`View dossier for ${o.orderId}`}
+                            className="inline-flex items-center justify-center gap-1 h-7 px-2 rounded bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[10.5px] font-semibold transition cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3 text-slate-500 shrink-0" />
+                            <span className="hidden xl:inline">Dossier</span>
+                          </button>
                           <RowActionMenu
                             label={`Actions for ${o.orderId}`}
                             items={[
@@ -1600,27 +1635,18 @@ function OrdersContent() {
                                     },
                                   ]
                                 : []),
-                              ...(canPayBreeder
+                              ...(o.vendorId && o.status !== 'CANCELLED_REFUNDED' && o.procurementCost
                                 ? [
                                     {
-                                      label: 'Pay Breeder (UTR)',
+                                      label: 'Manage payout',
                                       icon: <DollarSign className="w-3.5 h-3.5 text-amber-600" />,
-                                      tone: 'amber' as const,
-                                      onClick: () => {
-                                        setSettlingPayoutOrder(o);
-                                        setPayoutAmountInput(o.procurementCost ? String(o.procurementCost) : '');
-                                        setPayoutRefInput('');
-                                        setPayoutNotesInput('');
-                                        setPayoutProofUrlInput(o.vendorPayoutProofUrl || '');
-                                        setPayoutError('');
-                                        setPayoutBankConfirmed(false);
-                                      },
+                                      href: managePayoutHref,
                                     },
                                   ]
                                 : []),
                               {
                                 label: 'Assign / Edit Clinic',
-                                icon: <Stethoscope className="w-3.5 h-3.5 text-teal-600" />,
+                                icon: <Stethoscope className="w-3.5 h-3.5 text-blue-600" />,
                                 onClick: () => openClinicModal(o),
                               },
                               ...(['PET_ASSIGNED', 'PICKUP_ASSIGNED', 'PICKUP_INSPECTION', 'PICKUP_ACCEPTED', 'MEDICAL_CHECK', 'MEDICAL_APPROVED', 'READY_FOR_DELIVERY', 'DELIVERY_COMPLETED'].includes(o.status)
@@ -1674,26 +1700,39 @@ function OrdersContent() {
           </table>
         </div>
 
-        {/* Clean Infinite Scroll Footer Sentinel */}
-        <div ref={sentinelRef} className="py-3.5 border-t border-slate-100 bg-slate-50/50 text-center select-none">
-          {visibleCount < filteredOrders.length ? (
-            <div className="flex items-center justify-center gap-3">
-              <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-900 border-t-transparent animate-spin inline-block"></span>
-              <span className="text-xs font-semibold text-slate-500">
-                Loading more orders automatically...
+        {/* Lazy-Load Footer Sentinel */}
+        <div
+          ref={sentinelRef}
+          className="px-3 py-2 border-t border-slate-100 bg-slate-50/40 flex items-center justify-center text-[11px]"
+        >
+          <div className="flex items-center gap-2 text-slate-500 tabular-nums">
+            {visibleCount < filteredOrders.length ? (
+              <>
+                <span className="w-3 h-3 rounded-full border-2 border-slate-400 border-t-transparent animate-spin inline-block" />
+                <span>
+                  Showing <strong className="text-slate-800">{displayedOrders.length}</strong> of{' '}
+                  <strong className="text-slate-800">{filteredOrders.length}</strong> orders
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((prev) => Math.min(prev + LAZY_BATCH_SIZE, filteredOrders.length))
+                  }
+                  className="px-2 py-0.5 rounded border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Load {Math.min(LAZY_BATCH_SIZE, filteredOrders.length - visibleCount)} more
+                </button>
+              </>
+            ) : filteredOrders.length === 0 ? (
+              <span>No orders found</span>
+            ) : (
+              <span>
+                Showing all <strong className="text-slate-800">{filteredOrders.length}</strong>{' '}
+                {filteredOrders.length === 1 ? 'order' : 'orders'}
+                {orders.length !== filteredOrders.length ? ` (filtered from ${orders.length})` : ''}
               </span>
-              <button
-                onClick={() => setVisibleCount((prev) => Math.min(prev + 25, filteredOrders.length))}
-                className="ml-2 px-3 py-1 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-50 transition"
-              >
-                Load next 25 ({filteredOrders.length - visibleCount} more)
-              </button>
-            </div>
-          ) : (
-            <div className="text-xs font-semibold text-slate-400">
-              ✓ All {filteredOrders.length} orders loaded
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
@@ -1710,7 +1749,7 @@ function OrdersContent() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-purple-600" />
+                  <Layers className="w-4 h-4 text-blue-600" />
                   Allocate In-Stock Pet to Order
                 </h3>
                 <p className="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
@@ -1734,11 +1773,11 @@ function OrdersContent() {
             )}
 
             <form onSubmit={handleAllocatePet} className="space-y-4 text-xs">
-              <div className="p-3 rounded-md bg-purple-50/60 border border-purple-100 space-y-1.5 text-purple-900 text-xs">
+              <div className="p-3 rounded-md bg-blue-50/60 border border-blue-100 space-y-1.5 text-blue-900 text-xs">
                 <div className="font-bold flex items-center gap-1.5">
-                  <Info className="w-3.5 h-3.5 text-purple-600" /> Permanent Order-to-Pet Allocation
+                  <Info className="w-3.5 h-3.5 text-blue-600" /> Permanent Order-to-Pet Allocation
                 </div>
-                <p className="text-[11px] text-purple-700">
+                <p className="text-[11px] text-blue-700">
                   Allocating a pet permanently locks this pet to the customer order. The pet will transition to <strong>ASSIGNED TO ORDER</strong> and the order transitions to <strong>PET ASSIGNED</strong>, making it immediately ready for ops agent inspection dispatch.
                 </p>
               </div>
@@ -1820,7 +1859,7 @@ function OrdersContent() {
                   <button
                     type="submit"
                     disabled={allocateSubmitting || !selectedPetToAllocate}
-                    className="px-5 py-2 bg-purple-700 text-white rounded-md text-xs font-bold hover:bg-purple-800 transition disabled:opacity-50 flex items-center gap-1.5"
+                    className="px-5 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 flex items-center gap-1.5"
                   >
                     {allocateSubmitting ? (
                       <>
@@ -2190,7 +2229,7 @@ function OrdersContent() {
               {/* Medical Examination Location (Physical Checkpoint 2) */}
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="flex items-center gap-1.5 text-slate-700 font-bold text-xs">
-                  <Stethoscope className="w-3.5 h-3.5 text-teal-600" />
+                  <Stethoscope className="w-3.5 h-3.5 text-blue-600" />
                   <span>Medical Examination Location (Physical Checkpoint 2)</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2391,7 +2430,7 @@ function OrdersContent() {
                           href={assigningAgentOrder.vendor.secondaryMapUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sky-700 underline font-semibold ml-1"
+                          className="text-blue-700 underline font-semibold ml-1"
                         >
                           Alt Maps 📍
                         </a>
@@ -2413,13 +2452,13 @@ function OrdersContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-teal-700 mb-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-blue-700 mb-1.5">
                   2. Pre-Assign Veterinary Clinic (Optional 1-Step Routing)
                 </label>
                 <select
                   value={agentModalClinicId}
                   onChange={(e) => setAgentModalClinicId(e.target.value)}
-                  className="w-full border border-teal-200 rounded-md p-2.5 text-xs bg-teal-50/30 font-semibold text-slate-800 focus:outline-none"
+                  className="w-full border border-blue-200 rounded-md p-2.5 text-xs bg-blue-50/30 font-semibold text-slate-800 focus:outline-none"
                 >
                   <option value="">-- Keep Current / Assign Clinic Later --</option>
                   {availableClinics.map((c: any) => (
@@ -2464,7 +2503,7 @@ function OrdersContent() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <Stethoscope className="w-4 h-4 text-teal-600" />
+                  <Stethoscope className="w-4 h-4 text-blue-600" />
                   Assign / Edit Veterinary Clinic
                 </h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
@@ -2487,27 +2526,27 @@ function OrdersContent() {
             )}
 
             <form onSubmit={handleAssignClinic} className="space-y-4 text-xs">
-              <div className="p-3 rounded-md bg-teal-50/70 border border-teal-100 space-y-1 text-teal-900 text-xs">
+              <div className="p-3 rounded-md bg-blue-50/70 border border-blue-100 space-y-1 text-blue-900 text-xs">
                 <div className="font-bold flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 text-teal-600" /> Mandatory 30-Point Medical Protocol
+                    <Info className="w-3.5 h-3.5 text-blue-600" /> Mandatory 30-Point Medical Protocol
                   </span>
                   <Link
                     href="/admin/clinics"
                     target="_blank"
-                    className="text-[10px] text-teal-700 hover:text-teal-900 font-bold underline inline-flex items-center gap-1"
+                    className="text-[10px] text-blue-700 hover:text-blue-900 font-bold underline inline-flex items-center gap-1"
                   >
                     Manage Clinics Tab ↗
                   </Link>
                 </div>
-                <p className="text-[11px] text-teal-700 leading-relaxed">
+                <p className="text-[11px] text-blue-700 leading-relaxed">
                   Designate the authorized veterinary hospital and examining doctor. Delivery agents transport the pet here after kennel pickup for physical inspection, viral screening, and fitness certification before customer handover.
                 </p>
               </div>
 
               {/* 1. Preset Selector Dropdown */}
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-teal-700 mb-1.5 flex items-center justify-between">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-blue-700 mb-1.5 flex items-center justify-between">
                   <span>Select From Certified Veterinary Clinics (Presets)</span>
                   {availableClinics.length > 0 && (
                     <span className="text-[10px] font-normal text-slate-400">({availableClinics.length} hubs available)</span>
@@ -2516,7 +2555,7 @@ function OrdersContent() {
                 <select
                   value={selectedClinicPresetId}
                   onChange={(e) => handleSelectClinicPreset(e.target.value)}
-                  className="w-full border border-teal-200 rounded-md p-2.5 text-xs bg-teal-50/30 font-medium text-slate-800 focus:outline-none"
+                  className="w-full border border-blue-200 rounded-md p-2.5 text-xs bg-blue-50/30 font-medium text-slate-800 focus:outline-none"
                 >
                   <option value="">-- Choose Clinic Preset (or enter manually below) --</option>
                   {availableClinics.map((clinic) => (
@@ -2609,7 +2648,7 @@ function OrdersContent() {
                 <button
                   type="submit"
                   disabled={clinicSubmitting || !clinicNameInput.trim()}
-                  className="px-5 py-2 bg-teal-600 text-white rounded-md text-xs font-bold hover:bg-teal-700 transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                 >
                   {clinicSubmitting ? (
                     <>
@@ -2722,13 +2761,12 @@ function OrdersContent() {
                 }}
                 onOpenQuote={(target) => openQuoteModal(target)}
                 onPayBreeder={(target) => {
-                  setSettlingPayoutOrder(target);
-                  setPayoutAmountInput(target.procurementCost ? String(target.procurementCost) : '');
-                  setPayoutRefInput('');
-                  setPayoutNotesInput('');
-                  setPayoutProofUrlInput(target.vendorPayoutProofUrl || '');
-                  setPayoutError('');
-                  setPayoutBankConfirmed(false);
+                  setInspectingOrderDossier(null);
+                  router.push(
+                    `/admin/vendors?q=${encodeURIComponent(
+                      target.vendor?.name || ''
+                    )}&payoutOrder=${encodeURIComponent(target.orderId)}#payouts`
+                  );
                 }}
               />
             </div>
@@ -2795,324 +2833,6 @@ function OrdersContent() {
       )}
 
       {/* ========================================================
-          VENDOR PAYOUT SETTLEMENT MODAL (NON-AUTOMATIC RAZORPAY / UTR)
-      ======================================================== */}
-      {settlingPayoutOrder && (() => {
-        const payoutVendor = settlingPayoutOrder.vendor;
-        const payoutIfscInvalid = Boolean(payoutVendor?.bankIfsc && !isValidIfsc(payoutVendor.bankIfsc));
-        const payoutAccInvalid = Boolean(payoutVendor?.bankAccountNumber && !isValidAccountNumber(payoutVendor.bankAccountNumber));
-        const payoutBankVerified = Boolean(payoutVendor?.bankVerified) && !payoutIfscInvalid && !payoutAccInvalid;
-        const payoutRequiresConfirm = !payoutBankVerified;
-
-        return (
-        <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto overscroll-contain modal-backdrop animate-fadeIn"
-          onClick={() => setSettlingPayoutOrder(null)}
-        >
-          <div
-            className="card-clean max-w-lg w-full p-6 space-y-4 rounded-md max-h-[90vh] overflow-y-auto overscroll-contain my-auto modal-content-scroll animate-scaleUp bg-white border border-slate-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
-                  <DollarSign className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">Settle Breeder / Seller Procurement Payout</h3>
-                  <p className="text-[11px] text-slate-400">
-                    Order <span className="font-mono font-bold text-slate-800">{settlingPayoutOrder.orderId}</span> • Delivered to Medical Hub
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setSettlingPayoutOrder(null)}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {payoutError && (
-              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                <span>{payoutError}</span>
-              </div>
-            )}
-
-            {/* Vendor Beneficiary Bank Details Card with One-Click Copy */}
-            <div className="p-4 rounded-md bg-slate-50 border border-slate-200 space-y-3 text-xs">
-              <div className="flex items-center justify-between gap-2 flex-wrap font-bold text-slate-900 border-b border-slate-200 pb-2.5">
-                <span className="flex items-center gap-1.5 text-slate-900">
-                  <Building2 className="w-4 h-4 text-indigo-600" />
-                  <span className="font-extrabold">Breeder / Seller Beneficiary Bank Account</span>
-                </span>
-                {payoutBankVerified ? (
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                    Bank Verified
-                  </span>
-                ) : payoutIfscInvalid || payoutAccInvalid ? (
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3 text-rose-600" />
-                    Invalid Format
-                  </span>
-                ) : (
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3 text-amber-600" />
-                    Unverified Bank
-                  </span>
-                )}
-              </div>
-
-              {payoutRequiresConfirm && (
-                <div className={`p-2.5 rounded-md border text-[11px] flex items-start gap-2 ${
-                  payoutIfscInvalid || payoutAccInvalid
-                    ? 'bg-rose-50 border-rose-200 text-rose-800'
-                    : 'bg-amber-50 border-amber-200 text-amber-900'
-                }`}>
-                  <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${payoutIfscInvalid || payoutAccInvalid ? 'text-rose-600' : 'text-amber-600'}`} />
-                  <div className="space-y-0.5">
-                    {payoutIfscInvalid && (
-                      <p className="font-bold">
-                        Invalid IFSC: &ldquo;{payoutVendor.bankIfsc}&rdquo; ({normalizeIfsc(payoutVendor.bankIfsc).length} chars — must be 11 characters).
-                      </p>
-                    )}
-                    {payoutAccInvalid && (
-                      <p className="font-bold">
-                        Invalid Account Number: must be 9–18 numeric digits.
-                      </p>
-                    )}
-                    {!payoutVendor?.bankVerified && (
-                      <p>
-                        This breeder&apos;s bank details have not yet been verified against their cancelled cheque / passbook.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Grid of Bank Details with One-Click Copy Buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {/* 1. Beneficiary Name */}
-                <div className="p-2.5 rounded-md bg-white border border-slate-200/80 flex items-center justify-between">
-                  <div className="min-w-0 pr-2">
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">Beneficiary Name</span>
-                    <span className="font-bold text-slate-900 text-xs truncate block" title={settlingPayoutOrder.vendor?.bankAccountName || settlingPayoutOrder.vendor?.name}>
-                      {settlingPayoutOrder.vendor?.bankAccountName || settlingPayoutOrder.vendor?.name || 'Partner On File'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyBankDetail(settlingPayoutOrder.vendor?.bankAccountName || settlingPayoutOrder.vendor?.name || '', 'name')}
-                    className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 cursor-pointer shrink-0"
-                    title="Copy Beneficiary Name"
-                  >
-                    {copiedBankField === 'name' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-slate-500" />}
-                    <span>{copiedBankField === 'name' ? 'Copied' : 'Copy'}</span>
-                  </button>
-                </div>
-
-                {/* 2. Bank Name */}
-                <div className="p-2.5 rounded-md bg-white border border-slate-200/80">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">Bank Name</span>
-                  <span className="font-bold text-slate-900 text-xs">
-                    {settlingPayoutOrder.vendor?.bankName || (settlingPayoutOrder.vendor?.bankDetailsDoc ? 'Check Uploaded Document' : 'Pending Verification')}
-                  </span>
-                </div>
-
-                {/* 3. Bank Account Number with One-Click Copy */}
-                <div className="p-2.5 rounded-md bg-white border border-indigo-200 flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase text-indigo-700 block tracking-wider">Account Number</span>
-                    <span className={`block font-mono font-bold text-xs break-all ${settlingPayoutOrder.vendor?.bankAccountNumber ? 'text-slate-900' : 'text-slate-400 font-normal italic'}`}>
-                      {settlingPayoutOrder.vendor?.bankAccountNumber || (settlingPayoutOrder.vendor?.bankDetailsDoc ? 'Refer to attached cheque' : 'Not Provided')}
-                    </span>
-                  </div>
-                  {settlingPayoutOrder.vendor?.bankAccountNumber ? (
-                    <button
-                      type="button"
-                      onClick={() => handleCopyBankDetail(settlingPayoutOrder.vendor.bankAccountNumber, 'acc')}
-                      className="px-2 py-1 rounded text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
-                      title="Copy Account Number"
-                    >
-                      {copiedBankField === 'acc' ? <Check className="w-3 h-3 text-white" /> : <Copy className="w-3 h-3 text-white" />}
-                      <span>{copiedBankField === 'acc' ? 'Copied!' : 'Copy A/C'}</span>
-                    </button>
-                  ) : (
-                    <span className="text-[10px] text-slate-400 italic shrink-0">No A/C #</span>
-                  )}
-                </div>
-
-                {/* 4. IFSC Code with One-Click Copy */}
-                <div className="p-2.5 rounded-md bg-white border border-indigo-200 flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase text-indigo-700 block tracking-wider">IFSC Code</span>
-                    <span className={`block font-mono font-bold text-xs break-all uppercase ${settlingPayoutOrder.vendor?.bankIfsc ? 'text-slate-900' : 'text-slate-400 font-normal italic'}`}>
-                      {settlingPayoutOrder.vendor?.bankIfsc || (settlingPayoutOrder.vendor?.bankDetailsDoc ? 'Refer to attached cheque' : 'Not Provided')}
-                    </span>
-                  </div>
-                  {settlingPayoutOrder.vendor?.bankIfsc ? (
-                    <button
-                      type="button"
-                      onClick={() => handleCopyBankDetail(settlingPayoutOrder.vendor.bankIfsc, 'ifsc')}
-                      className="px-2 py-1 rounded text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1 cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
-                      title="Copy IFSC Code"
-                    >
-                      {copiedBankField === 'ifsc' ? <Check className="w-3 h-3 text-white" /> : <Copy className="w-3 h-3 text-white" />}
-                      <span>{copiedBankField === 'ifsc' ? 'Copied!' : 'Copy IFSC'}</span>
-                    </button>
-                  ) : (
-                    <span className="text-[10px] text-slate-400 italic shrink-0">No IFSC</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Uploaded Bank Passbook / Canceled Cheque PDF Link */}
-              {settlingPayoutOrder.vendor?.bankDetailsDoc && (
-                <div className="pt-1.5 flex items-center justify-between text-[11px] border-t border-indigo-100">
-                  <span className="text-slate-500 font-medium">Uploaded Bank Verification Proof:</span>
-                  <a
-                    href={settlingPayoutOrder.vendor.bankDetailsDoc}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
-                  >
-                    <FileText className="w-3 h-3" />
-                    <span>View Canceled Cheque / Passbook PDF ↗</span>
-                  </a>
-                </div>
-              )}
-            </div>
-
-            {/* Mode B: Assisted Disbursal Instructions Banner */}
-            <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-md text-amber-950 text-xs flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-0.5 leading-relaxed">
-                <span className="font-extrabold text-amber-900 block">Mode B: Assisted Disbursal (One-Click Copy)</span>
-                <p className="text-[11px] text-amber-800">
-                  Copy the vendor&apos;s verified bank account and IFSC code above into your <strong>Payment Gateway</strong> (Payouts / Bank Transfer) or <strong>Bank Netbanking (IMPS / NEFT)</strong>. Once transferred, record the official Bank UTR or Payment Reference below to mark this escrow settlement complete.
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleSettlePayout} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Agreed Payout Amount (₹) *
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    required
-                    readOnly={Number(settlingPayoutOrder.procurementCost || 0) > 0}
-                    value={payoutAmountInput}
-                    onChange={(e) => setPayoutAmountInput(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2.5 border border-slate-200 rounded-md text-xs font-mono font-bold focus:outline-none ${
-                      Number(settlingPayoutOrder.procurementCost || 0) > 0
-                        ? 'bg-slate-50 text-slate-700 cursor-not-allowed'
-                        : 'bg-white text-slate-900 focus:border-slate-900'
-                    }`}
-                  />
-                </div>
-                {Number(settlingPayoutOrder.procurementCost || 0) > 0 && (
-                  <p className="text-[10px] text-slate-500 mt-1">
-                    Locked to agreed Breeder Quote (₹{Number(settlingPayoutOrder.procurementCost).toLocaleString('en-IN')}). Use &ldquo;Edit Breeder Quote&rdquo; in the order menu if the quote itself must change.
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Payment Transaction ID / Bank UTR Reference *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={payoutRefInput}
-                  onChange={(e) => setPayoutRefInput(e.target.value)}
-                  placeholder="e.g. UTR20261128001928 / pay_Nxxxxxxxxxxx / IMPS"
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-md text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
-                />
-                <p className="text-[10px] text-slate-400 mt-1">
-                  Enter the bank transfer UTR or payment transaction reference to permanently clear vendor escrow.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Settlement Notes (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={payoutNotesInput}
-                  onChange={(e) => setPayoutNotesInput(e.target.value)}
-                  placeholder="e.g. Transferred after physical 10-point check at Vadodara Medical Center"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-md text-xs text-slate-800 focus:outline-none focus:border-slate-900 bg-white"
-                />
-              </div>
-
-              <FileUploadField
-                label="Payment Proof (Optional)"
-                badge="Visible to Breeder"
-                badgeColor="bg-emerald-50 text-emerald-700 border border-emerald-200"
-                description="Upload the bank transfer screenshot or PDF payment proof. It will be shown in the breeder's Settlement Voucher and linked in their payout email."
-                value={payoutProofUrlInput}
-                onChange={(url) => setPayoutProofUrlInput(url)}
-                folder="orders/payouts"
-                required={false}
-              />
-
-              {payoutRequiresConfirm && (
-                <label className="flex items-start gap-2 p-2.5 rounded-md bg-amber-50 border border-amber-200 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={payoutBankConfirmed}
-                    onChange={(e) => setPayoutBankConfirmed(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-300 text-emerald-600 cursor-pointer"
-                  />
-                  <span className="text-[11px] font-semibold text-amber-950">
-                    I confirmed this bank account &amp; IFSC before transferring.
-                  </span>
-                </label>
-              )}
-
-              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setSettlingPayoutOrder(null)}
-                  className="px-4 py-2 border border-slate-200 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={payoutSubmitting || (payoutRequiresConfirm && !payoutBankConfirmed)}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {payoutSubmitting ? (
-                    <>
-                      <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Recording...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Confirm & Disburse Payout</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-        );
-      })()}
-
-      {/* ========================================================
           ADMIN UNIVERSAL OVERWRITE STUDIO MODAL
       ======================================================== */}
       {overwritingOrderId && (
@@ -3151,7 +2871,7 @@ function OrdersContent() {
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                   <RotateCcw className="w-4 h-4 text-rose-600" />
                   <span>Revert Order &amp; Sync All Accounts — {revertingOrder.orderId}</span>
                 </h3>

@@ -91,9 +91,18 @@ export default function DashboardLayoutShell({ children }: DashboardLayoutShellP
 
         <div className="flex items-center space-x-2">
           <span
-            className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200"
+            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap"
           >
-            {currentUser?.role || 'AUTHENTICATED'}
+            {(() => {
+              const roleLabels: Record<string, string> = {
+                ADMIN: 'Admin HQ',
+                SALES: 'Sales',
+                VENDOR: 'Breeder',
+                DELIVERY_AGENT: 'Delivery Agent',
+                CUSTOMER: 'Customer',
+              };
+              return currentUser?.role ? roleLabels[currentUser.role] || currentUser.role : 'Signed In';
+            })()}
           </span>
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}

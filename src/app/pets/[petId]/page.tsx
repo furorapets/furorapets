@@ -98,7 +98,7 @@ function ImageLightboxModal({
               {title}
             </span>
           )}
-          <span className="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-white tracking-wide">
+          <span className="px-3 py-1 rounded bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-white tracking-wide">
             Photo {currentIndex + 1} of {photos.length}
           </span>
         </div>
@@ -322,7 +322,7 @@ export default function CustomerPetVerificationPage() {
                 className="h-8 w-auto object-contain transition-transform group-hover:scale-105"
               />
             </Link>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
               Verified Pet Provenance
             </span>
           </div>
@@ -347,7 +347,7 @@ export default function CustomerPetVerificationPage() {
 
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/10 backdrop-blur-sm border border-white/15 text-emerald-300">
+              <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded text-[11px] font-bold bg-white/10 backdrop-blur-sm border border-white/15 text-emerald-300">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Furora Certified Customer Provenance</span>
               </div>
@@ -357,7 +357,7 @@ export default function CustomerPetVerificationPage() {
                   {pet.breed?.name || 'Verified Pet Profile'}
                 </h1>
                 {(pet.status === 'ASSIGNED_TO_ORDER' || pet.status === 'RESERVED') && (
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-black bg-amber-400 text-slate-950 uppercase tracking-wider">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded text-xs font-extrabold bg-amber-400 text-slate-950 uppercase tracking-wider">
                     RESERVED FOR CUSTOMER
                   </span>
                 )}
@@ -375,11 +375,11 @@ export default function CustomerPetVerificationPage() {
                 )}
                 <span>•</span>
                 {(pet.status === 'ASSIGNED_TO_ORDER' || pet.status === 'RESERVED') ? (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/40 text-amber-200 font-bold text-[10px] tracking-wide uppercase">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/40 text-amber-200 font-bold text-[10px] tracking-wide uppercase">
                     RESERVED FOR CUSTOMER
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">
                     {pet.status}
                   </span>
                 )}
@@ -414,7 +414,7 @@ export default function CustomerPetVerificationPage() {
             <div className="space-y-3 divide-y divide-slate-100 text-xs">
               <div className="pt-1 flex justify-between items-center">
                 <span className="text-slate-400">Current Age</span>
-                <span className="font-extrabold text-slate-900 bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full">
+                <span className="font-extrabold text-slate-900 bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded">
                   {pet.age || 'Dynamic Age'}
                 </span>
               </div>
@@ -585,7 +585,7 @@ export default function CustomerPetVerificationPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-all flex items-center justify-center">
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded backdrop-blur-xs">
                       Enlarge Photo
                     </span>
                   </div>

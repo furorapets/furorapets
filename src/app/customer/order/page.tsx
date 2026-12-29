@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import {
   ShoppingBag,
   ShieldCheck,
@@ -159,25 +160,25 @@ function CustomerOrderContent() {
   const getOrderStatusBadge = (status: string) => {
     const config: Record<string, { dot: string; text: string; bg: string; label: string }> = {
       ORDER_RECEIVED: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Received' },
-      VENDOR_ASSIGNED: { dot: 'bg-purple-500', text: 'text-purple-700', bg: 'bg-purple-50 border-purple-200', label: 'Sourcing' },
-      VENDOR_ACCEPTED: { dot: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200', label: 'Allocated' },
+      VENDOR_ASSIGNED: { dot: 'bg-amber-500', text: 'text-amber-800', bg: 'bg-amber-50 border-amber-200/80', label: 'Breeder assigned' },
+      VENDOR_ACCEPTED: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Allocated' },
       VENDOR_REJECTED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Reallocating' },
-      PET_ASSIGNED: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50 border-teal-200', label: 'Pet Assigned' },
+      PET_ASSIGNED: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Pet Assigned' },
       PICKUP_ASSIGNED: { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50 border-amber-200', label: 'Pickup Scheduled' },
-      MEDICAL_CHECK: { dot: 'bg-teal-500', text: 'text-teal-700', bg: 'bg-teal-50 border-teal-200', label: 'Vet Check' },
+      MEDICAL_CHECK: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Vet Check' },
       MEDICAL_APPROVED: { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'Vet Cleared' },
       MEDICAL_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Reallocating' },
-      READY_FOR_DELIVERY: { dot: 'bg-sky-500', text: 'text-sky-700', bg: 'bg-sky-50 border-sky-200', label: 'Out for Delivery' },
+      READY_FOR_DELIVERY: { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50 border-blue-200', label: 'Out for Delivery' },
       DELIVERY_COMPLETED: { dot: 'bg-emerald-600', text: 'text-emerald-800', bg: 'bg-emerald-50 border-emerald-200', label: 'Delivered' },
       INSPECTION_FAILED: { dot: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50 border-rose-200', label: 'Reallocating' },
-      CANCELLED_REFUNDED: { dot: 'bg-violet-600', text: 'text-violet-800', bg: 'bg-violet-50 border-violet-200', label: 'Refunded' },
+      CANCELLED_REFUNDED: { dot: 'bg-slate-500', text: 'text-slate-700', bg: 'bg-slate-100 border-slate-200', label: 'Refunded' },
     };
 
     const cfg = config[status] || {
       dot: 'bg-slate-400',
       text: 'text-slate-700',
       bg: 'bg-slate-50 border-slate-200',
-      label: status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+      label: getOrderStatusMeta(status).label,
     };
 
     return (
@@ -206,7 +207,7 @@ function CustomerOrderContent() {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
             My Orders ({myOrders.length})
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -547,7 +548,7 @@ function CustomerOrderContent() {
                           )}
 
                           {o.paymentStatus === 'REFUNDED' || o.status === 'CANCELLED_REFUNDED' ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-300">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300">
                               REFUNDED{o.refundAmount ? ` ₹${Number(o.refundAmount).toLocaleString('en-IN')}` : ''}
                             </span>
                           ) : (

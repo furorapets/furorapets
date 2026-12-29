@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -23,6 +23,7 @@ import {
   X,
   Sparkles,
   ArrowRight,
+  ArrowUpRight,
   Filter,
   Check,
   Eye,
@@ -38,6 +39,10 @@ import {
   Award,
   Bell,
   Trash2,
+  Coins,
+  Landmark,
+  Wallet,
+  Lock,
 } from 'lucide-react';
 import { useSession } from '@/context/session-context';
 import FileUploadField from '@/components/FileUploadField';
@@ -45,6 +50,7 @@ import MultiDocumentUpload, { type UploadedDocItem } from '@/components/MultiDoc
 import AdminVendorOverwriteModal from '@/components/admin/AdminVendorOverwriteModal';
 import BreederStatementModal from '@/components/admin/BreederStatementModal';
 import BreederCertRenewalModal from '@/components/vendor/BreederCertRenewalModal';
+import SettleBreederPayoutModal from '@/components/admin/SettleBreederPayoutModal';
 import RowActionMenu from '@/components/ui/RowActionMenu';
 import {
   isValidAccountNumber,
@@ -60,10 +66,43 @@ import {
   getOtherDocKey,
   type DocReviewMap,
 } from '@/lib/doc-review';
+import { isReadyForBreederPayout } from '@/lib/order-stages';
+
+const LIST_BATCH_SIZE = 15;
+const VOIDED_PAYOUT_STATUSES = new Set([
+  'INSPECTION_FAILED',
+  'MEDICAL_FAILED',
+  'CANCELLED_REFUNDED',
+  'VENDOR_REJECTED',
+]);
+
+type PayoutBucket = 'READY' | 'ESCROW' | 'SETTLED';
+
+function getOrderPayoutBucket(order: any): PayoutBucket {
+  if (order?.vendorPayoutStatus === 'SETTLED') return 'SETTLED';
+  if (isReadyForBreederPayout(order)) return 'READY';
+  return 'ESCROW';
+}
+
+function getMonthKeyIst(dateInput: string | Date): string {
+  const dt = new Date(dateInput);
+  if (Number.isNaN(dt.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+  })
+    .format(dt)
+    .slice(0, 7);
+}
 
 function VendorsContent() {
   const searchParams = useSearchParams();
   const queryParam = searchParams.get('q') || '';
+  const statusParam = searchParams.get('status') || '';
+  const complianceParam = searchParams.get('compliance') || '';
+  const payoutParam = (searchParams.get('payout') || '').toUpperCase();
+  const payoutOrderParam = searchParams.get('payoutOrder') || '';
 
   const { currentUser, refreshSession } = useSession();
   const [vendors, setVendors] = useState<any[]>([]);
@@ -71,13 +110,18 @@ function VendorsContent() {
   const [loading, setLoading] = useState(true);
 
   // Filter & Search states
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState(statusParam || 'ALL');
+  const [complianceFilter, setComplianceFilter] = useState<'ALL' | 'ALERT'>(
+    complianceParam === 'ALERT' ? 'ALERT' : 'ALL'
+  );
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState(queryParam);
 
   useEffect(() => {
     if (queryParam) setSearchQuery(queryParam);
-  }, [queryParam]);
+    if (statusParam) setStatusFilter(statusParam);
+    if (complianceParam === 'ALERT') setComplianceFilter('ALERT');
+  }, [queryParam, statusParam, complianceParam]);
 
   // Modal states
   const [isOnboardModalOpen, setIsOnboardModalOpen] = useState(false);
@@ -215,6 +259,60 @@ function VendorsContent() {
   const [onboardSubmitting, setOnboardSubmitting] = useState(false);
   const [onboardError, setOnboardError] = useState('');
 
+  // Breeder Payments & Payouts (backed by existing GET /api/orders + direct UTR settlement modal)
+  const [payoutOrders, setPayoutOrders] = useState<any[]>([]);
+  const [payoutLoading, setPayoutLoading] = useState(true);
+  const [payoutTimeRange, setPayoutTimeRange] = useState<'ALL' | 'THIS_MONTH' | 'LAST_30_DAYS'>('ALL');
+  const [payoutStatusFilter, setPayoutStatusFilter] = useState<'ALL' | PayoutBucket>(
+    payoutParam === 'READY' || payoutParam === 'ESCROW' || payoutParam === 'SETTLED'
+      ? payoutParam
+      : 'ALL'
+  );
+  const [payoutSearch, setPayoutSearch] = useState(payoutOrderParam);
+  const [settlingPayoutOrder, setSettlingPayoutOrder] = useState<any | null>(null);
+  const payoutSectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (payoutParam === 'READY' || payoutParam === 'ESCROW' || payoutParam === 'SETTLED') {
+      setPayoutStatusFilter(payoutParam);
+    }
+    if (payoutOrderParam) {
+      setPayoutSearch(payoutOrderParam);
+    }
+  }, [payoutParam, payoutOrderParam]);
+
+  useEffect(() => {
+    if (payoutLoading) return;
+    if (
+      payoutParam ||
+      payoutOrderParam ||
+      (typeof window !== 'undefined' && window.location.hash === '#payouts')
+    ) {
+      payoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [payoutLoading, payoutParam, payoutOrderParam]);
+
+  // Search-safe lazy loading for both tables
+  const [visibleVendorsCount, setVisibleVendorsCount] = useState(LIST_BATCH_SIZE);
+  const vendorSentinelRef = useRef<HTMLDivElement | null>(null);
+  const [visiblePayoutsCount, setVisiblePayoutsCount] = useState(LIST_BATCH_SIZE);
+  const payoutSentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const loadPayoutOrders = async (silent = false) => {
+    if (!silent) setPayoutLoading(true);
+    try {
+      const oRes = await fetch('/api/orders', { cache: 'no-store' });
+      const oData = oRes.ok ? await oRes.json() : null;
+      if (oData?.success && Array.isArray(oData.data)) {
+        setPayoutOrders(oData.data);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      if (!silent) setPayoutLoading(false);
+    }
+  };
+
   const loadVendors = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -222,8 +320,7 @@ function VendorsContent() {
         fetch('/api/vendors', { cache: 'no-store' }),
         fetch('/api/categories?all=true&compact=true', { cache: 'no-store' }),
       ]);
-      const vData = await vRes.json();
-      const cData = await cRes.json();
+      const [vData, cData] = await Promise.all([vRes.json(), cRes.json()]);
       if (vData.success) {
         setVendors(vData.data);
       }
@@ -234,6 +331,9 @@ function VendorsContent() {
       console.error(e);
     } finally {
       if (!silent) setLoading(false);
+    }
+    if (!silent) {
+      void loadPayoutOrders(false);
     }
   };
 
@@ -303,6 +403,11 @@ function VendorsContent() {
   // Filter vendors
   const filteredVendors = useMemo(() => {
     return vendors.filter((v) => {
+      if (complianceFilter === 'ALERT') {
+        const isApproved = v.onboardingStatus === 'APPROVED';
+        const hasAlert = Boolean(v.compliance?.hasExpiredCert || v.compliance?.hasExpiringSoonCert);
+        if (!isApproved || !hasAlert) return false;
+      }
       if (statusFilter !== 'ALL' && v.onboardingStatus !== statusFilter) return false;
       if (categoryFilter !== 'ALL') {
         let assignedIds: string[] = [];
@@ -325,7 +430,139 @@ function VendorsContent() {
       }
       return true;
     });
-  }, [vendors, statusFilter, categoryFilter, searchQuery]);
+  }, [vendors, statusFilter, complianceFilter, categoryFilter, searchQuery]);
+
+  // Reset vendor lazy-load window on filter or search changes (search runs across all vendors)
+  useEffect(() => {
+    setVisibleVendorsCount(LIST_BATCH_SIZE);
+  }, [statusFilter, complianceFilter, categoryFilter, searchQuery]);
+
+  const displayedVendors = useMemo(
+    () => filteredVendors.slice(0, visibleVendorsCount),
+    [filteredVendors, visibleVendorsCount]
+  );
+
+  useEffect(() => {
+    const sentinel = vendorSentinelRef.current;
+    if (!sentinel || visibleVendorsCount >= filteredVendors.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleVendorsCount((prev) => Math.min(prev + LIST_BATCH_SIZE, filteredVendors.length));
+        }
+      },
+      { threshold: 0.1, rootMargin: '200px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visibleVendorsCount, filteredVendors.length, loading]);
+
+  // Read-only Breeder Payments & Payouts calculations (reuses existing order data)
+  const timeFilteredPayoutOrders = useMemo(() => {
+    const currentMonthKey = getMonthKeyIst(new Date());
+    const thirtyDaysAgoMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    return payoutOrders.filter((o) => {
+      if (!o?.vendorId) return false;
+      if (o.vendorPayoutStatus === 'REFUNDED' || VOIDED_PAYOUT_STATUSES.has(o.status)) return false;
+      if (payoutTimeRange === 'THIS_MONTH') {
+        return getMonthKeyIst(o.createdAt) === currentMonthKey;
+      }
+      if (payoutTimeRange === 'LAST_30_DAYS') {
+        const ts = new Date(o.createdAt).getTime();
+        return Number.isFinite(ts) && ts >= thirtyDaysAgoMs;
+      }
+      return true;
+    });
+  }, [payoutOrders, payoutTimeRange]);
+
+  const payoutSummary = useMemo(() => {
+    let totalProcurement = 0;
+    let totalCount = 0;
+    let settledAmount = 0;
+    let settledCount = 0;
+    let readyAmount = 0;
+    let readyCount = 0;
+    let escrowAmount = 0;
+    let escrowCount = 0;
+
+    timeFilteredPayoutOrders.forEach((o) => {
+      const cost = o.procurementCost ? Number(o.procurementCost) : 0;
+      if (cost <= 0) return;
+      totalProcurement += cost;
+      totalCount += 1;
+      const bucket = getOrderPayoutBucket(o);
+      if (bucket === 'SETTLED') {
+        settledAmount += cost;
+        settledCount += 1;
+      } else if (bucket === 'READY') {
+        readyAmount += cost;
+        readyCount += 1;
+      } else {
+        escrowAmount += cost;
+        escrowCount += 1;
+      }
+    });
+
+    return {
+      totalProcurement,
+      totalCount,
+      settledAmount,
+      settledCount,
+      readyAmount,
+      readyCount,
+      escrowAmount,
+      escrowCount,
+    };
+  }, [timeFilteredPayoutOrders]);
+
+  const filteredPayoutRows = useMemo(() => {
+    const rank: Record<PayoutBucket, number> = { READY: 0, ESCROW: 1, SETTLED: 2 };
+    const q = payoutSearch.trim().toLowerCase();
+    return timeFilteredPayoutOrders
+      .filter((o) => {
+        if (payoutStatusFilter !== 'ALL' && getOrderPayoutBucket(o) !== payoutStatusFilter) {
+          return false;
+        }
+        if (q) {
+          const matchOrder = o.orderId?.toLowerCase().includes(q);
+          const matchVendor = o.vendor?.name?.toLowerCase().includes(q);
+          const matchRef = o.vendorPayoutRef?.toLowerCase().includes(q);
+          const matchBreed = o.breed?.name?.toLowerCase().includes(q);
+          return matchOrder || matchVendor || matchRef || matchBreed;
+        }
+        return true;
+      })
+      .slice()
+      .sort((a, b) => {
+        const rDiff = rank[getOrderPayoutBucket(a)] - rank[getOrderPayoutBucket(b)];
+        if (rDiff !== 0) return rDiff;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+  }, [timeFilteredPayoutOrders, payoutStatusFilter, payoutSearch]);
+
+  useEffect(() => {
+    setVisiblePayoutsCount(LIST_BATCH_SIZE);
+  }, [payoutTimeRange, payoutStatusFilter, payoutSearch]);
+
+  const displayedPayoutRows = useMemo(
+    () => filteredPayoutRows.slice(0, visiblePayoutsCount),
+    [filteredPayoutRows, visiblePayoutsCount]
+  );
+
+  useEffect(() => {
+    const sentinel = payoutSentinelRef.current;
+    if (!sentinel || visiblePayoutsCount >= filteredPayoutRows.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisiblePayoutsCount((prev) => Math.min(prev + LIST_BATCH_SIZE, filteredPayoutRows.length));
+        }
+      },
+      { threshold: 0.1, rootMargin: '200px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visiblePayoutsCount, filteredPayoutRows.length, loading, payoutLoading]);
 
   // Direct Onboarding Submit
   const handleDirectOnboard = async (e: React.FormEvent) => {
@@ -749,14 +986,14 @@ function VendorsContent() {
         );
       case 'DRAFT':
         return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
-            <Sparkles className="w-2.5 h-2.5 mr-1 text-sky-600 shrink-0" /> Draft
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+            <Sparkles className="w-2.5 h-2.5 mr-1 text-blue-600 shrink-0" /> Draft
           </span>
         );
       case 'CHANGES_REQUESTED':
         return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
-            <AlertTriangle className="w-2.5 h-2.5 mr-1 text-orange-600 shrink-0" /> Changes Needed
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold leading-tight bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+            <AlertTriangle className="w-2.5 h-2.5 mr-1 text-amber-600 shrink-0" /> Changes Needed
           </span>
         );
       case 'REJECTED':
@@ -808,7 +1045,7 @@ function VendorsContent() {
             type="button"
             onClick={handleTriggerExpiryAlerts}
             disabled={alertSweeping}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-md text-xs font-bold hover:bg-amber-100 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200/80 text-amber-800 rounded-md text-xs font-semibold hover:bg-amber-100 transition cursor-pointer disabled:opacity-50"
             title="Check 7-day pre-expiry and expired certificates & send emails to Admin and Breeders"
           >
             <Bell className="w-3.5 h-3.5 text-amber-600" />
@@ -823,7 +1060,7 @@ function VendorsContent() {
           </Link>
           <button
             onClick={() => setIsOnboardModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-bold hover:bg-slate-800 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-md text-xs font-semibold hover:bg-slate-800 transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Onboard Breeder
           </button>
@@ -831,7 +1068,7 @@ function VendorsContent() {
       </div>
 
       {alertSweepToast && (
-        <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
+        <div className="px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-semibold flex items-center justify-between">
           <span>{alertSweepToast}</span>
           <button type="button" onClick={() => setAlertSweepToast('')} className="text-emerald-600 hover:text-emerald-900 cursor-pointer">
             <X className="w-3.5 h-3.5" />
@@ -841,26 +1078,26 @@ function VendorsContent() {
 
       {/* Kennel License Expiration Alerts Banner */}
       {(expiryAlerts.expired.length > 0 || expiryAlerts.expiringSoon.length > 0) && (
-        <div className="p-3 rounded-md bg-rose-50/90 border border-rose-200 text-xs flex items-start sm:items-center gap-3 animate-in fade-in">
-          <div className="w-8 h-8 rounded bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-4 h-4" />
+        <div className="px-3 py-2.5 rounded-md bg-rose-50/70 border border-rose-200/80 text-xs flex items-start sm:items-center gap-2.5">
+          <div className="w-7 h-7 rounded bg-rose-100/80 border border-rose-200/70 text-rose-700 flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+            <div className="font-semibold text-slate-900 flex items-center gap-2 flex-wrap">
               <span>Certificate Expiry Alerts</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-200/70 text-rose-800">
-                {expiryAlerts.expired.length + expiryAlerts.expiringSoon.length} Attention Needed
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200/80">
+                {expiryAlerts.expired.length + expiryAlerts.expiringSoon.length} attention needed
               </span>
             </div>
-            <p className="text-[11px] text-rose-900/90 mt-0.5 leading-relaxed">
+            <p className="text-[11px] text-rose-900/90 mt-0.5 leading-snug">
               {expiryAlerts.expired.length > 0 && (
-                <span className="font-bold text-rose-700 block sm:inline">
+                <span className="font-semibold text-rose-700 block sm:inline">
                   Blocked (Expired):{' '}
                   {expiryAlerts.expired.map((v) => `${v.name} (${v.compliance?.expiredCerts?.[0]?.label || 'Cert'}: ${v.compliance?.expiredCerts?.[0]?.expiryDate || ''})`).join(', ')}
                 </span>
               )}
               {expiryAlerts.expiringSoon.length > 0 && (
-                <span className="font-semibold text-amber-800 ml-0 sm:ml-2 block sm:inline">
+                <span className="font-medium text-amber-800 ml-0 sm:ml-2 block sm:inline">
                   Expiring in &le; 7 Days:{' '}
                   {expiryAlerts.expiringSoon.map((v) => `${v.name} (${v.compliance?.expiringSoonCerts?.[0]?.daysRemaining}d)`).join(', ')}
                 </span>
@@ -870,174 +1107,184 @@ function VendorsContent() {
         </div>
       )}
 
-      {/* Metrics Banner */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <button
-          onClick={() => setStatusFilter('ALL')}
-          className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-slate-300 ${
-            statusFilter === 'ALL' ? 'border-2 border-slate-900 bg-slate-50/50' : ''
-          }`}
-        >
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">Total Breeders</p>
-            <p className="text-xl font-extrabold text-slate-900 mt-0.5">{metrics.total}</p>
-            <span className="text-[9px] text-slate-400 font-medium">All accounts</span>
-          </div>
-          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center text-slate-600">
-            <Building className="w-4 h-4" />
-          </div>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('DRAFT')}
-          className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-sky-300 ${
-            statusFilter === 'DRAFT' ? 'border-2 border-sky-600 bg-sky-50/50' : ''
-          }`}
-        >
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-sky-600 whitespace-nowrap">New Registered</p>
-            <p className="text-xl font-extrabold text-sky-900 mt-0.5">{metrics.draft}</p>
-            <span className="text-[9px] text-sky-600 font-medium">In Onboarding</span>
-          </div>
-          <div className="w-8 h-8 rounded-md bg-sky-100 flex items-center justify-center text-sky-600">
-            <Sparkles className="w-4 h-4" />
-          </div>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('PENDING')}
-          className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-amber-300 ${
-            statusFilter === 'PENDING' ? 'border-2 border-amber-600 bg-amber-50/50' : ''
-          }`}
-        >
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-600">Pending Review</p>
-            <p className="text-xl font-extrabold text-amber-900 mt-0.5">{metrics.pending}</p>
-            <span className="text-[9px] text-amber-600 font-medium">Docs Submitted</span>
-          </div>
-          <div className="w-8 h-8 rounded-md bg-amber-100 flex items-center justify-center text-amber-600">
-            <Clock className="w-4 h-4" />
-          </div>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('CHANGES_REQUESTED')}
-          className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-orange-300 ${
-            statusFilter === 'CHANGES_REQUESTED' ? 'border-2 border-orange-500 bg-orange-50/50' : ''
-          }`}
-        >
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-orange-500">Changes Req.</p>
-            <p className="text-xl font-extrabold text-orange-900 mt-0.5">{metrics.changes}</p>
-            <span className="text-[9px] text-orange-500 font-medium">Action Pending</span>
-          </div>
-          <div className="w-8 h-8 rounded-md bg-orange-100 flex items-center justify-center text-orange-600">
-            <AlertTriangle className="w-4 h-4" />
-          </div>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('APPROVED')}
-          className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-emerald-300 ${
-            statusFilter === 'APPROVED' ? 'border-2 border-emerald-600 bg-emerald-50/50' : ''
-          }`}
-        >
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Approved</p>
-            <p className="text-xl font-extrabold text-emerald-900 mt-0.5">{metrics.approved}</p>
-            <span className="text-[9px] text-emerald-600 font-medium">Active Partners</span>
-          </div>
-          <div className="w-8 h-8 rounded-md bg-emerald-100 flex items-center justify-center text-emerald-600">
-            <CheckCircle2 className="w-4 h-4" />
-          </div>
-        </button>
-
-        <button
-          onClick={() => setStatusFilter('REJECTED')}
-          className={`card-clean p-3 flex items-center justify-between text-left transition hover:border-rose-300 ${
-            statusFilter === 'REJECTED' ? 'border-2 border-rose-600 bg-rose-50/50' : ''
-          }`}
-        >
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-rose-500">Rejected</p>
-            <p className="text-xl font-extrabold text-rose-900 mt-0.5">{metrics.rejected}</p>
-            <span className="text-[9px] text-rose-500 font-medium">Not Qualified</span>
-          </div>
-          <div className="w-8 h-8 rounded-md bg-rose-100 flex items-center justify-center text-rose-600">
-            <XCircle className="w-4 h-4" />
-          </div>
-        </button>
-      </div>
-
-      {/* Filter & Search Toolbar */}
-      <div className="card-clean p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search by kennel name, owner, phone, email, or AWBI Reg #..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {allCategories.length > 0 && (
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              aria-label="Filter breeders by category"
-              className="px-3 py-2 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-900 shrink-0 cursor-pointer"
+      {/* 6 Flat Clickable Status KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {(
+          [
+            {
+              key: 'ALL',
+              label: 'Total Breeders',
+              count: metrics.total,
+              hint: 'All accounts',
+              icon: Building,
+              labelCls: 'text-slate-500',
+              hintCls: 'text-slate-500',
+              iconBox: 'bg-slate-100 border-slate-200/70 text-slate-600',
+            },
+            {
+              key: 'DRAFT',
+              label: 'New Registered',
+              count: metrics.draft,
+              hint: 'In onboarding',
+              icon: Sparkles,
+              labelCls: 'text-blue-700',
+              hintCls: 'text-blue-600',
+              iconBox: 'bg-blue-50 border-blue-200/70 text-blue-600',
+            },
+            {
+              key: 'PENDING',
+              label: 'Pending Review',
+              count: metrics.pending,
+              hint: 'Docs submitted',
+              icon: Clock,
+              labelCls: 'text-amber-700',
+              hintCls: 'text-amber-600',
+              iconBox: 'bg-amber-50 border-amber-200/70 text-amber-600',
+            },
+            {
+              key: 'CHANGES_REQUESTED',
+              label: 'Changes Req.',
+              count: metrics.changes,
+              hint: 'Action pending',
+              icon: AlertTriangle,
+              labelCls: 'text-amber-700',
+              hintCls: 'text-amber-600',
+              iconBox: 'bg-amber-50 border-amber-200/70 text-amber-600',
+            },
+            {
+              key: 'APPROVED',
+              label: 'Approved',
+              count: metrics.approved,
+              hint: 'Active partners',
+              icon: CheckCircle2,
+              labelCls: 'text-emerald-700',
+              hintCls: 'text-emerald-600',
+              iconBox: 'bg-emerald-50 border-emerald-200/70 text-emerald-600',
+            },
+            {
+              key: 'REJECTED',
+              label: 'Rejected',
+              count: metrics.rejected,
+              hint: 'Not qualified',
+              icon: XCircle,
+              labelCls: 'text-rose-700',
+              hintCls: 'text-rose-600',
+              iconBox: 'bg-rose-50 border-rose-200/70 text-rose-600',
+            },
+          ] as const
+        ).map((card) => {
+          const Icon = card.icon;
+          const isActive = statusFilter === card.key;
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => setStatusFilter(card.key)}
+              aria-pressed={isActive}
+              className={`p-3 rounded-md border flex items-center justify-between gap-2 text-left transition cursor-pointer ${
+                isActive
+                  ? 'bg-slate-50/90 border-slate-900'
+                  : 'bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/40'
+              }`}
             >
-              <option value="ALL">All Categories</option>
-              {allCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          )}
+              <div className="min-w-0">
+                <p className={`text-[9.5px] font-bold uppercase tracking-wider truncate ${card.labelCls}`}>
+                  {card.label}
+                </p>
+                <p className="text-xl font-extrabold text-slate-900 mt-1 leading-none tabular-nums">
+                  {card.count}
+                </p>
+                <span className={`text-[10px] font-medium block mt-1 truncate ${card.hintCls}`}>
+                  {card.hint}
+                </span>
+              </div>
+              <div className={`w-7 h-7 rounded border flex items-center justify-center shrink-0 ${card.iconBox}`}>
+                <Icon className="w-3.5 h-3.5" strokeWidth={1.9} />
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-          {/* Status Filter Pills removed: top KPI cards act as the single clean status switcher */}
+      {/* Single-Row Clean Filter Toolbar */}
+      <div className="card-clean p-2 flex flex-wrap items-center gap-2 text-xs">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search by kennel name, owner, phone, email, or AWBI Reg #"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-8 pr-7 py-2 text-xs rounded-md border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
-        <div className="text-[11px] text-slate-500 font-medium shrink-0">
-          Showing <strong className="text-slate-900">{filteredVendors.length}</strong> partners
+        {allCategories.length > 0 && (
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter breeders by category"
+            className="px-3 py-2 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 shrink-0 cursor-pointer"
+          >
+            <option value="ALL">All Categories</option>
+            {allCategories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {complianceFilter === 'ALERT' && (
+          <button
+            type="button"
+            onClick={() => setComplianceFilter('ALL')}
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-md border border-amber-200 bg-amber-50 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition cursor-pointer shrink-0"
+            title="Clear expiring / expired documents filter"
+          >
+            <span>Doc alerts</span>
+            <X className="w-3 h-3" />
+          </button>
+        )}
+
+        <div className="text-[11px] text-slate-500 font-medium shrink-0 px-1 tabular-nums whitespace-nowrap">
+          <strong className="text-slate-900">{displayedVendors.length}</strong> of{' '}
+          <strong className="text-slate-900">{filteredVendors.length}</strong> partners
         </div>
       </div>
 
-      {/* Clean 5-Column Zero-Overflow Vendors Table */}
+      {/* Compact 5-Column Zero-Scroll Breeders Table */}
       <div className="card-clean overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="overflow-x-auto lg:overflow-x-visible">
+          <table className="w-full min-w-[680px] lg:min-w-0 lg:table-fixed text-left border-collapse text-[11px]">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500 select-none">
-                <th className="py-2.5 px-2.5">Breeder / Seller</th>
-                <th className="py-2.5 px-2.5">Contact &amp; Location</th>
-                <th className="py-2.5 px-2.5">Categories &amp; Stock</th>
-                <th className="py-2.5 px-2.5">Status &amp; Compliance</th>
-                <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-[9.5px] font-bold uppercase tracking-wider text-slate-500 select-none">
+                <th className="py-2 pl-3 pr-2 w-[23%] whitespace-nowrap">Breeder / Seller</th>
+                <th className="py-2 px-2 w-[23%] whitespace-nowrap">Contact &amp; Location</th>
+                <th className="py-2 px-2 w-[17%] whitespace-nowrap">Categories &amp; Stock</th>
+                <th className="py-2 px-2 w-[22%] whitespace-nowrap">Status &amp; Compliance</th>
+                <th className="py-2 pl-2 pr-3 w-[15%] text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredVendors.length === 0 ? (
+              {displayedVendors.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={5} className="py-10 text-center text-slate-400 text-xs">
                     No breeders or sellers match your search or filter.
                   </td>
                 </tr>
               ) : (
-                filteredVendors.map((v) => {
+                displayedVendors.map((v) => {
                   const uploadedMandatoryCount = [
                     v.kennelRegDoc,
                     v.govIdDoc,
@@ -1060,38 +1307,38 @@ function VendorsContent() {
                   return (
                     <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* 1. Breeder / Seller */}
-                      <td className="py-2.5 px-2.5">
-                        <div className="flex items-center gap-2">
+                      <td className="py-2.5 pl-3 pr-2 min-w-0 align-middle">
+                        <div className="flex items-center gap-2 min-w-0">
                           <div
                             className={`w-7 h-7 rounded flex items-center justify-center font-bold text-xs flex-shrink-0 border ${
                               v.onboardingStatus === 'DRAFT'
-                                ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                                ? 'bg-blue-50 text-blue-700 border-blue-200/80'
+                                : 'bg-amber-50 text-amber-700 border-amber-200/80'
                             }`}
                           >
                             <Store className="w-3.5 h-3.5" />
                           </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1 min-w-0">
                               <button
                                 type="button"
                                 onClick={() => setStatementVendorId(v.id)}
-                                className="font-bold text-slate-900 hover:text-indigo-700 hover:underline leading-tight text-xs truncate max-w-[155px] text-left cursor-pointer"
+                                className="font-semibold text-slate-900 hover:text-blue-700 hover:underline leading-tight text-[11px] truncate text-left cursor-pointer"
                                 title={`Open complete statement & payout ledger for ${v.name}`}
                               >
                                 {v.name}
                               </button>
                               {v.compliance?.hasExpiredCert && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-rose-600 text-white whitespace-nowrap">
-                                  EXPIRED
+                                <span className="inline-flex items-center px-1 py-0.5 rounded text-[8.5px] font-bold bg-rose-600 text-white whitespace-nowrap shrink-0 leading-none">
+                                  EXP
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-400">
-                              <span className="font-mono truncate max-w-[110px]">{v.kennelRegNumber || v.id}</span>
+                            <div className="flex items-center gap-1 mt-0.5 text-[10px] text-slate-400 min-w-0">
+                              <span className="font-mono truncate">{v.kennelRegNumber || v.id}</span>
                               {v.createdAt && (
-                                <span className="whitespace-nowrap">
-                                  • {new Date(v.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                                <span className="whitespace-nowrap shrink-0">
+                                  · {new Date(v.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                                 </span>
                               )}
                             </div>
@@ -1100,23 +1347,23 @@ function VendorsContent() {
                       </td>
 
                       {/* 2. Contact & Location */}
-                      <td className="py-2.5 px-2.5">
+                      <td className="py-2.5 px-2 min-w-0 align-middle">
                         <div className="text-[11px] min-w-0">
-                          <div className="flex items-center text-slate-700 font-medium">
+                          <div className="flex items-center text-slate-700 font-medium min-w-0">
                             <Mail className="w-3 h-3 mr-1 text-slate-400 flex-shrink-0" />
-                            <span className="truncate max-w-[155px]" title={v.email}>{v.email}</span>
+                            <span className="truncate" title={v.email}>{v.email}</span>
                           </div>
                           {(v.phone || v.address) && (
-                            <div className="flex flex-wrap items-center text-slate-500 text-[10px] mt-0.5 gap-x-1.5 gap-y-0.5">
+                            <div className="flex items-center text-slate-500 text-[10px] mt-0.5 gap-1 min-w-0">
                               {v.phone && (
-                                <span className="flex items-center whitespace-nowrap">
-                                  <Phone className="w-2.5 h-2.5 mr-1 text-slate-400 flex-shrink-0" />
+                                <span className="inline-flex items-center whitespace-nowrap shrink-0">
+                                  <Phone className="w-2.5 h-2.5 mr-0.5 text-slate-400 flex-shrink-0" />
                                   <span>{v.phone}</span>
                                 </span>
                               )}
                               {v.address && (
-                                <span className="truncate max-w-[80px] text-slate-400" title={v.address}>
-                                  {v.address}
+                                <span className="truncate text-slate-400" title={v.address}>
+                                  · {v.address}
                                 </span>
                               )}
                               {(v.mapUrl || v.address) && (
@@ -1124,7 +1371,7 @@ function VendorsContent() {
                                   href={v.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.address || '')}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center text-emerald-700 hover:underline font-bold"
+                                  className="text-emerald-700 hover:underline font-semibold shrink-0"
                                   title="Open location in Google Maps"
                                 >
                                   Maps
@@ -1136,7 +1383,7 @@ function VendorsContent() {
                       </td>
 
                       {/* 3. Categories & Stock */}
-                      <td className="py-2.5 px-2.5">
+                      <td className="py-2.5 px-2 min-w-0 align-middle">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-1 max-w-[135px]">
                             {assignedNames.length > 0 ? (
@@ -1188,7 +1435,7 @@ function VendorsContent() {
                               onClick={() => openDocsModal(v)}
                               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer ${
                                 v.onboardingStatus === 'DRAFT'
-                                  ? 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200'
+                                  ? 'bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200'
                                   : hasAllDocs
                                   ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
                                   : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
@@ -1223,26 +1470,26 @@ function VendorsContent() {
                       </td>
 
                       {/* 5. Clean Primary CTA + Overflow Menu */}
-                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+                      <td className="py-2.5 pl-2 pr-3 text-right whitespace-nowrap align-middle">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => openReviewModal(v)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold transition cursor-pointer ${
+                            className={`inline-flex items-center gap-1 h-7 px-2.5 rounded text-[11px] font-semibold transition cursor-pointer ${
                               v.onboardingStatus === 'DRAFT'
-                                ? 'bg-sky-600 hover:bg-sky-700 text-white'
+                                ? 'bg-slate-900 hover:bg-slate-800 text-white'
                                 : 'bg-slate-900 hover:bg-slate-800 text-white'
                             }`}
                           >
                             <Eye className="w-3 h-3" />
-                            <span>{v.onboardingStatus === 'DRAFT' ? 'Inspect' : 'Review'}</span>
+                            <span className="hidden xl:inline">{v.onboardingStatus === 'DRAFT' ? 'Inspect' : 'Review'}</span>
                           </button>
                           <RowActionMenu
                             label={`Actions for ${v.name}`}
                             items={[
                               {
                                 label: 'Statement & Ledger',
-                                icon: <ClipboardList className="w-3.5 h-3.5 text-indigo-600" />,
+                                icon: <ClipboardList className="w-3.5 h-3.5 text-blue-600" />,
                                 onClick: () => setStatementVendorId(v.id),
                               },
                               {
@@ -1288,7 +1535,339 @@ function VendorsContent() {
             </tbody>
           </table>
         </div>
+
+        {/* Lazy-Load Footer for Breeders Table */}
+        <div
+          ref={vendorSentinelRef}
+          className="px-3 py-2 border-t border-slate-100 bg-slate-50/40 flex items-center justify-center text-[11px] text-slate-500 tabular-nums"
+        >
+          {visibleVendorsCount < filteredVendors.length ? (
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full border-2 border-slate-400 border-t-transparent animate-spin inline-block" />
+              <span>
+                Showing <strong className="text-slate-800">{displayedVendors.length}</strong> of{' '}
+                <strong className="text-slate-800">{filteredVendors.length}</strong> partners
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleVendorsCount((prev) => Math.min(prev + LIST_BATCH_SIZE, filteredVendors.length))
+                }
+                className="px-2 py-0.5 rounded border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              >
+                Load {Math.min(LIST_BATCH_SIZE, filteredVendors.length - visibleVendorsCount)} more
+              </button>
+            </div>
+          ) : (
+            <span>
+              Showing all <strong className="text-slate-800">{filteredVendors.length}</strong>{' '}
+              {filteredVendors.length === 1 ? 'partner' : 'partners'}
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* Breeder Payments & Payouts Section (Direct UTR Settlement) */}
+      <section id="payouts" ref={payoutSectionRef} className="space-y-3 pt-2 scroll-mt-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">
+              Breeder Payments &amp; Payouts
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={payoutSearch}
+                onChange={(e) => setPayoutSearch(e.target.value)}
+                placeholder="Filter order, breeder, UTR..."
+                aria-label="Filter breeder payouts"
+                className="w-48 pl-8 pr-7 py-2 text-xs rounded-md border border-slate-200 bg-white text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+              />
+              {payoutSearch && (
+                <button
+                  type="button"
+                  onClick={() => setPayoutSearch('')}
+                  aria-label="Clear payout filter"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+            <select
+              aria-label="Filter payouts by time range"
+              value={payoutTimeRange}
+              onChange={(e) => setPayoutTimeRange(e.target.value as 'ALL' | 'THIS_MONTH' | 'LAST_30_DAYS')}
+              className="px-3 py-2 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer"
+            >
+              <option value="ALL">All time</option>
+              <option value="THIS_MONTH">This month</option>
+              <option value="LAST_30_DAYS">Last 30 days</option>
+            </select>
+            <select
+              aria-label="Filter payouts by status"
+              value={payoutStatusFilter}
+              onChange={(e) => setPayoutStatusFilter(e.target.value as 'ALL' | PayoutBucket)}
+              className="px-3 py-2 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-medium focus:outline-none focus:border-slate-900 cursor-pointer"
+            >
+              <option value="ALL">All payout statuses</option>
+              <option value="READY">Ready</option>
+              <option value="ESCROW">In escrow</option>
+              <option value="SETTLED">Settled</option>
+            </select>
+          </div>
+        </div>
+
+        {/* 4 Flat Clickable Financial KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {(
+            [
+              {
+                key: 'ALL' as const,
+                label: 'Total Procurement',
+                amount: payoutSummary.totalProcurement,
+                hint: `${payoutSummary.totalCount} assigned ${payoutSummary.totalCount === 1 ? 'order' : 'orders'}`,
+                icon: Coins,
+                iconBox: 'bg-blue-50 border-blue-200/70 text-blue-700',
+                hintCls: 'text-blue-700',
+              },
+              {
+                key: 'SETTLED' as const,
+                label: 'Settled to Breeders',
+                amount: payoutSummary.settledAmount,
+                hint: `${payoutSummary.settledCount} paid with bank UTR`,
+                icon: Landmark,
+                iconBox: 'bg-emerald-50 border-emerald-200/70 text-emerald-700',
+                hintCls: 'text-emerald-700',
+              },
+              {
+                key: 'READY' as const,
+                label: 'Ready for Disbursal',
+                amount: payoutSummary.readyAmount,
+                hint: `${payoutSummary.readyCount} ready to pay`,
+                icon: Wallet,
+                iconBox: 'bg-amber-50 border-amber-200/70 text-amber-700',
+                hintCls: 'text-amber-700',
+              },
+              {
+                key: 'ESCROW' as const,
+                label: 'In Escrow Hold',
+                amount: payoutSummary.escrowAmount,
+                hint: `${payoutSummary.escrowCount} awaiting pickup`,
+                icon: Lock,
+                iconBox: 'bg-slate-100 border-slate-200/70 text-slate-600',
+                hintCls: 'text-slate-600',
+              },
+            ]
+          ).map((card) => {
+            const Icon = card.icon;
+            const isActive = payoutStatusFilter === card.key && card.key !== 'ALL';
+            return (
+              <button
+                key={card.label}
+                type="button"
+                onClick={() =>
+                  setPayoutStatusFilter((prev) =>
+                    card.key === 'ALL' ? 'ALL' : prev === card.key ? 'ALL' : card.key
+                  )
+                }
+                aria-pressed={isActive}
+                className={`group p-3.5 rounded-md border flex items-center gap-3 text-left transition cursor-pointer ${
+                  isActive
+                    ? 'bg-slate-50/90 border-slate-900'
+                    : 'bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/40'
+                }`}
+              >
+                <div className={`w-9 h-9 rounded-md border flex items-center justify-center shrink-0 ${card.iconBox}`}>
+                  <Icon className="w-4 h-4" strokeWidth={1.85} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold text-slate-600 truncate">{card.label}</p>
+                  <p className="text-xl font-extrabold text-slate-900 leading-tight tabular-nums mt-0.5 truncate">
+                    {payoutLoading ? '—' : `₹${card.amount.toLocaleString('en-IN')}`}
+                  </p>
+                  <span className={`inline-flex items-center gap-1 text-[10.5px] font-semibold mt-0.5 ${card.hintCls}`}>
+                    <span className="truncate">{card.hint}</span>
+                    <ArrowRight className="w-3 h-3 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact 8-Column Payout Ledger Table */}
+        <div className="card-clean overflow-hidden">
+          <div className="overflow-x-auto lg:overflow-x-visible">
+            <table className="w-full min-w-[740px] lg:min-w-0 lg:table-fixed text-left border-collapse text-[11px]">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-100 text-[9.5px] font-bold uppercase tracking-wider text-slate-500 select-none">
+                  <th className="py-2 pl-3 pr-2 w-[17%] whitespace-nowrap">Breeder</th>
+                  <th className="py-2 px-2 w-[15%] whitespace-nowrap">Order</th>
+                  <th className="py-2 px-2 w-[11%] whitespace-nowrap">Agreed Amt</th>
+                  <th className="py-2 px-2 w-[11%] whitespace-nowrap">Payout Status</th>
+                  <th className="py-2 px-2 w-[10%] whitespace-nowrap">Amount Paid</th>
+                  <th className="py-2 px-2 w-[13%] whitespace-nowrap">Reference</th>
+                  <th className="py-2 px-2 w-[10%] whitespace-nowrap">Proof</th>
+                  <th className="py-2 pl-2 pr-3 w-[13%] text-right whitespace-nowrap">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {payoutLoading ? (
+                  <tr>
+                    <td colSpan={8} className="py-8 text-center text-slate-400 text-xs">
+                      Loading breeder payouts...
+                    </td>
+                  </tr>
+                ) : displayedPayoutRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-8 text-center text-slate-400 text-xs">
+                      No breeder payout records match the selected filters.
+                    </td>
+                  </tr>
+                ) : (
+                  displayedPayoutRows.map((o) => {
+                    const bucket = getOrderPayoutBucket(o);
+                    const cost = o.procurementCost ? Number(o.procurementCost) : 0;
+                    const breederName = o.vendor?.name || 'Breeder';
+                    return (
+                      <tr key={o.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-2.5 pl-3 pr-2 min-w-0 align-middle">
+                          <button
+                            type="button"
+                            onClick={() => setStatementVendorId(o.vendorId)}
+                            className="font-semibold text-slate-900 hover:text-blue-700 hover:underline truncate block max-w-full text-left cursor-pointer"
+                            title={breederName}
+                          >
+                            {breederName}
+                          </button>
+                        </td>
+                        <td className="py-2.5 px-2 min-w-0 align-middle">
+                          <Link
+                            href={`/admin/orders?q=${encodeURIComponent(o.orderId)}`}
+                            className="inline-flex items-center gap-0.5 font-mono font-semibold text-blue-600 hover:text-blue-800 hover:underline max-w-full text-[10.5px]"
+                            title={o.orderId}
+                          >
+                            <span className="truncate">{o.orderId}</span>
+                            <ArrowUpRight className="w-2.5 h-2.5 shrink-0" />
+                          </Link>
+                        </td>
+                        <td className="py-2.5 px-2 min-w-0 align-middle tabular-nums font-medium text-slate-800">
+                          {cost > 0 ? `₹${cost.toLocaleString('en-IN')}` : <span className="text-slate-400">—</span>}
+                        </td>
+                        <td className="py-2.5 px-2 min-w-0 align-middle">
+                          {bucket === 'READY' ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 whitespace-nowrap">
+                              <Clock className="w-2.5 h-2.5 shrink-0" /> Ready
+                            </span>
+                          ) : bucket === 'SETTLED' ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 whitespace-nowrap">
+                              <CheckCircle2 className="w-2.5 h-2.5 shrink-0" /> Settled
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
+                              <Lock className="w-2.5 h-2.5 shrink-0" /> In escrow
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-2 min-w-0 align-middle tabular-nums text-slate-700 font-medium">
+                          {bucket === 'SETTLED' && cost > 0 ? `₹${cost.toLocaleString('en-IN')}` : '₹0'}
+                        </td>
+                        <td className="py-2.5 px-2 min-w-0 align-middle">
+                          {o.vendorPayoutRef ? (
+                            <span className="font-mono text-[10px] text-slate-700 truncate block" title={o.vendorPayoutRef}>
+                              {o.vendorPayoutRef}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-2 min-w-0 align-middle">
+                          {o.vendorPayoutProofUrl ? (
+                            <a
+                              href={o.vendorPayoutProofUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:text-blue-800 hover:underline font-semibold whitespace-nowrap"
+                            >
+                              View proof
+                            </a>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 pl-2 pr-3 text-right whitespace-nowrap align-middle">
+                          {bucket === 'READY' ? (
+                            <button
+                              type="button"
+                              onClick={() => setSettlingPayoutOrder(o)}
+                              className="inline-flex items-center justify-center px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-semibold transition cursor-pointer"
+                            >
+                              Pay Breeder
+                            </button>
+                          ) : bucket === 'SETTLED' ? (
+                            <button
+                              type="button"
+                              onClick={() => setStatementVendorId(o.vendorId)}
+                              className="text-[10.5px] font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                            >
+                              View details
+                            </button>
+                          ) : (
+                            <Link
+                              href={`/admin/orders?q=${encodeURIComponent(o.orderId)}`}
+                              className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+                            >
+                              <span>View order</span>
+                              <ArrowUpRight className="w-2.5 h-2.5" />
+                            </Link>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Lazy-Load Footer for Payouts Table */}
+          <div
+            ref={payoutSentinelRef}
+            className="px-3 py-2 border-t border-slate-100 bg-slate-50/40 flex items-center justify-center text-[11px] text-slate-500 tabular-nums"
+          >
+            {visiblePayoutsCount < filteredPayoutRows.length ? (
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full border-2 border-slate-400 border-t-transparent animate-spin inline-block" />
+                <span>
+                  Showing <strong className="text-slate-800">{displayedPayoutRows.length}</strong> of{' '}
+                  <strong className="text-slate-800">{filteredPayoutRows.length}</strong> payouts
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisiblePayoutsCount((prev) => Math.min(prev + LIST_BATCH_SIZE, filteredPayoutRows.length))
+                  }
+                  className="px-2 py-0.5 rounded border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Load {Math.min(LIST_BATCH_SIZE, filteredPayoutRows.length - visiblePayoutsCount)} more
+                </button>
+              </div>
+            ) : filteredPayoutRows.length > 0 ? (
+              <span>
+                Showing all <strong className="text-slate-800">{filteredPayoutRows.length}</strong>{' '}
+                {filteredPayoutRows.length === 1 ? 'payout record' : 'payout records'}
+              </span>
+            ) : (
+              <span>No payout records</span>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Review & Verification Modal */}
       {reviewingVendor && (
@@ -1332,32 +1911,32 @@ function VendorsContent() {
 
               {/* Informational Banner for DRAFT applicants */}
               {reviewingVendor.onboardingStatus === 'DRAFT' && (
-                <div className="p-3.5 rounded-md bg-sky-50 border border-sky-200 text-sky-950 text-xs flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Sparkles className="w-4 h-4 text-sky-600" />
+                <div className="p-3.5 rounded-md bg-blue-50 border border-blue-200 text-blue-950 text-xs flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Sparkles className="w-4 h-4 text-blue-600" />
                   </div>
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-extrabold text-sky-950 text-xs">Landing Page Registration (Draft Mode)</p>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-200/80 text-sky-900 border border-sky-300">
-                        <CheckCircle2 className="w-2.5 h-2.5 mr-1 text-sky-700" /> Email OTP Verified
+                      <p className="font-extrabold text-blue-950 text-xs">Landing Page Registration (Draft Mode)</p>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-200/80 text-blue-900 border border-blue-300">
+                        <CheckCircle2 className="w-2.5 h-2.5 mr-1 text-blue-700" /> Email OTP Verified
                       </span>
                     </div>
-                    <p className="text-[11px] text-sky-800 leading-relaxed">
+                    <p className="text-[11px] text-blue-800 leading-relaxed">
                       This partner registered on the public landing page (<code>/partner/onboard</code>) and verified their email with a 6-digit OTP. Their account is securely created in the database and they are currently filling their kennel facility details and uploading compliance documents. Once submitted, their application will automatically move to <strong>Pending Review</strong>.
                     </p>
-                    <div className="pt-1 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-sky-900 border-t border-sky-200/60 mt-1">
+                    <div className="pt-1 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-blue-900 border-t border-blue-200/60 mt-1">
                       <span className="flex items-center gap-1">
-                        <Mail className="w-3 h-3 text-sky-600" /> {reviewingVendor.email}
+                        <Mail className="w-3 h-3 text-blue-600" /> {reviewingVendor.email}
                       </span>
                       {reviewingVendor.phone && (
                         <span className="flex items-center gap-1">
-                          <Phone className="w-3 h-3 text-sky-600" /> {reviewingVendor.phone}
+                          <Phone className="w-3 h-3 text-blue-600" /> {reviewingVendor.phone}
                         </span>
                       )}
                       {reviewingVendor.address && (
                         <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-sky-600" /> {reviewingVendor.address}
+                          <MapPin className="w-3 h-3 text-blue-600" /> {reviewingVendor.address}
                         </span>
                       )}
                     </div>
@@ -1411,9 +1990,9 @@ function VendorsContent() {
                           href={reviewingVendor.secondaryMapUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-600 hover:text-sky-700 hover:underline"
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:text-blue-700 hover:underline"
                         >
-                          <MapPin className="w-2.5 h-2.5 text-sky-600" /> Alt Maps 📍
+                          <MapPin className="w-2.5 h-2.5 text-blue-600" /> Alt Maps 📍
                         </a>
                       )}
                     </div>
@@ -1438,7 +2017,7 @@ function VendorsContent() {
                         key={doc.key || idx}
                         className={`p-3 rounded-md border transition text-xs space-y-2 ${
                           flag?.status === 'NEEDS_UPDATE'
-                            ? 'border-orange-300 bg-orange-50/30'
+                            ? 'border-amber-300 bg-amber-50/30'
                             : flag?.status === 'PENDING_REVIEW'
                             ? 'border-amber-300 bg-amber-50/30'
                             : flag?.status === 'VERIFIED'
@@ -1457,8 +2036,8 @@ function VendorsContent() {
                                 </span>
                               )}
                               {flag?.status === 'NEEDS_UPDATE' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">
-                                  <AlertTriangle className="w-2.5 h-2.5 text-orange-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                  <AlertTriangle className="w-2.5 h-2.5 text-amber-600" />
                                   Action Required: {flag.reason}
                                 </span>
                               ) : flag?.status === 'PENDING_REVIEW' ? (
@@ -1520,8 +2099,8 @@ function VendorsContent() {
                               onClick={() => setActiveFlaggingDoc(isFlaggingThis ? null : doc.key)}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
                                 flag?.status === 'NEEDS_UPDATE' || isFlaggingThis
-                                  ? 'bg-orange-600 text-white'
-                                  : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200'
+                                  ? 'bg-amber-600 text-white'
+                                  : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200'
                               }`}
                               title="Flag issue on this specific document"
                             >
@@ -1543,8 +2122,8 @@ function VendorsContent() {
 
                         {/* Inline Issue Picker when Admin clicks 'Flag Issue' */}
                         {isFlaggingThis && (
-                          <div className="p-3 bg-white rounded-md border border-orange-200 space-y-2 mt-2 animate-in fade-in">
-                            <span className="font-extrabold text-[10px] uppercase text-orange-800 tracking-wider block">
+                          <div className="p-3 bg-white rounded-md border border-amber-200 space-y-2 mt-2 animate-in fade-in">
+                            <span className="font-extrabold text-[10px] uppercase text-amber-800 tracking-wider block">
                               Select issue with {doc.title}:
                             </span>
                             <div className="flex flex-wrap gap-1.5">
@@ -1560,7 +2139,7 @@ function VendorsContent() {
                                   key={rIdx}
                                   type="button"
                                   onClick={() => handleFlagDoc(doc.key, doc.title, reason)}
-                                  className="px-2.5 py-1 rounded text-[10px] font-bold bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200/80 transition"
+                                  className="px-2.5 py-1 rounded text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 transition"
                                 >
                                   + {reason}
                                 </button>
@@ -1642,7 +2221,7 @@ function VendorsContent() {
               {/* Certificate Expiries, Bank Settlement, and Supporting Documents */}
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 {allCategories.length === 0 && (
-                  <div className="p-2.5 rounded-md bg-sky-50 border border-sky-200 text-[11px] text-sky-900">
+                  <div className="p-2.5 rounded-md bg-blue-50 border border-blue-200 text-[11px] text-blue-900">
                     No pet categories created yet. Create categories under{' '}
                     <strong>Catalog &rarr; Categories</strong> and assign them here before the breeder can add pets.
                   </div>
@@ -1835,7 +2414,7 @@ function VendorsContent() {
                       onClick={() => setFeedbackAction('REQUEST_CHANGES')}
                       className={`p-2.5 rounded-md border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                         feedbackAction === 'REQUEST_CHANGES'
-                          ? 'bg-orange-500 text-white border-orange-500'
+                          ? 'bg-amber-500 text-white border-amber-500'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
@@ -1894,7 +2473,7 @@ function VendorsContent() {
                     className="w-full border border-slate-200 rounded-md p-2.5 text-xs bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-900"
                   />
                   {feedbackAction === 'REQUEST_CHANGES' && (
-                    <p className="text-[10px] text-orange-600 mt-1">
+                    <p className="text-[10px] text-amber-600 mt-1">
                       This feedback will be presented to the vendor partner when they visit the onboarding landing page or attempt to log in to re-submit their files.
                     </p>
                   )}
@@ -1945,7 +2524,7 @@ function VendorsContent() {
                       feedbackAction === 'APPROVE'
                         ? 'bg-emerald-600 hover:bg-emerald-700'
                         : feedbackAction === 'REQUEST_CHANGES'
-                        ? 'bg-orange-500 hover:bg-orange-600'
+                        ? 'bg-amber-500 hover:bg-amber-600'
                         : 'bg-rose-600 hover:bg-rose-700'
                     }`}
                   >
@@ -2069,7 +2648,7 @@ function VendorsContent() {
                       </div>
 
                       {isChecked ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
                           <Check className="w-2.5 h-2.5" /> Assigned
                         </span>
                       ) : (
@@ -2304,7 +2883,7 @@ function VendorsContent() {
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-900 block">4 Mandatory Compliance Documents (+ Optional Docs) *</span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                     ⚡ Secure Encrypted Storage
                   </span>
                 </div>
@@ -2438,7 +3017,7 @@ function VendorsContent() {
                               setDirectIfscInfo({ state: 'UNAVAILABLE', text: 'Lookup temporarily unavailable.' });
                             }
                           }}
-                          className="text-[10px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                          className="text-[10px] font-bold text-blue-700 hover:underline cursor-pointer"
                         >
                           Verify
                         </button>
@@ -2592,7 +3171,7 @@ function VendorsContent() {
                             <span className="font-mono font-bold text-slate-900 text-xs">
                               {pet.petId}
                             </span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                               {pet.status}
                             </span>
                           </div>
@@ -2718,14 +3297,14 @@ function VendorsContent() {
                       inspectingVendorDocs.tradeLicenseDoc,
                       inspectingVendorDocs.bankDetailsDoc,
                     ].every(Boolean) ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />{' '}
                         {inspectingVendorDocs.onboardingStatus === 'APPROVED'
                           ? 'Verified & Approved'
                           : '4/4 Docs Uploaded'}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
                         <AlertTriangle className="w-3 h-3 text-amber-600" /> Pending Uploads
                       </span>
                     )}
@@ -2810,7 +3389,7 @@ function VendorsContent() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-slate-900 text-xs">{doc.title}</span>
                           {doc.badge && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                               {doc.badge}
                             </span>
                           )}
@@ -2820,7 +3399,7 @@ function VendorsContent() {
                             </span>
                           )}
                           {rowStatus === 'NEEDS_UPDATE' && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-200">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
                               Needs Update
                             </span>
                           )}
@@ -2918,7 +3497,7 @@ function VendorsContent() {
                       <h3 className="font-extrabold text-sm text-slate-100 truncate max-w-sm sm:max-w-md">
                         {viewingDocument.title}
                       </h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase font-mono">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 uppercase font-mono">
                         {currentDocIsPdf ? 'PDF Document' : 'Image Preview'}
                       </span>
                     </div>
@@ -3346,6 +3925,17 @@ function VendorsContent() {
           </div>
         );
       })()}
+
+      {settlingPayoutOrder && (
+        <SettleBreederPayoutModal
+          order={settlingPayoutOrder}
+          onClose={() => setSettlingPayoutOrder(null)}
+          onSettled={async () => {
+            await loadPayoutOrders(false);
+            void loadVendors(true);
+          }}
+        />
+      )}
 
       {deleteNotice && (
         <div className="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs font-semibold flex items-center gap-2">

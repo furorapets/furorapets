@@ -163,7 +163,7 @@ export default function ChangePasswordModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
       <div className="w-full max-w-md bg-white rounded-md border border-slate-200 overflow-hidden animate-scaleUp">
         {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent">
+        <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-md bg-amber-500 text-white flex items-center justify-center">
               <Key className="w-5 h-5" />
@@ -194,7 +194,7 @@ export default function ChangePasswordModal({
               </div>
               <span className="font-bold text-slate-800">{currentUser.name}</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800">
+            <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800">
               {currentUser.role?.replace(/_/g, ' ')}
             </span>
           </div>

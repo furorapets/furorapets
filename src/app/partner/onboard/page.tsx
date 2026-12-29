@@ -849,7 +849,7 @@ export default function PartnerOnboardPage() {
                 className="h-10 w-auto object-contain transition-transform group-hover:scale-105"
               />
             </Link>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
               <Sparkles className="w-3 h-3 text-amber-600" />
               Partner Network
             </span>
@@ -897,17 +897,17 @@ export default function PartnerOnboardPage() {
       {pageMode === 'LANDING' && (
         <div>
           {/* Hero Section with Quick Registration Card */}
-          <section className="relative overflow-hidden bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-transparent pt-10 pb-16 border-b border-slate-200/60">
+          <section className="relative overflow-hidden bg-slate-50/70 pt-10 pb-16 border-b border-slate-200/60">
             <div className="max-w-6xl mx-auto px-4 sm:px-6">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                 {/* Left Column: Headlines & Value Propositions */}
                 <div className="lg:col-span-7 space-y-6 text-left">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100/80 text-amber-900 border border-amber-300/60">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold bg-amber-100/80 text-amber-900 border border-amber-300/60">
                     <Award className="w-3.5 h-3.5 text-amber-700" />
                     <span>India&apos;s #1 Ethical Breeder & Kennel Ecosystem</span>
                   </div>
 
-                  <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-[1.15]">
+                  <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
                     Grow Your Kennel with <span className="text-amber-600">Furora</span>
                   </h1>
 
@@ -926,7 +926,7 @@ export default function PartnerOnboardPage() {
                     </div>
 
                     <div className="bg-white p-3.5 rounded-md border border-slate-200/80">
-                      <div className="w-8 h-8 rounded-md bg-sky-50 text-sky-600 flex items-center justify-center mb-2">
+                      <div className="w-8 h-8 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center mb-2">
                         <Truck className="w-4 h-4" />
                       </div>
                       <h3 className="text-xs font-bold text-slate-900">100% Logistics Covered</h3>
@@ -942,7 +942,7 @@ export default function PartnerOnboardPage() {
                     </div>
 
                     <div className="bg-white p-3.5 rounded-md border border-slate-200/80">
-                      <div className="w-8 h-8 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center mb-2">
+                      <div className="w-8 h-8 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center mb-2">
                         <Heart className="w-4 h-4" />
                       </div>
                       <h3 className="text-xs font-bold text-slate-900">Ethical Accreditation</h3>
@@ -957,10 +957,10 @@ export default function PartnerOnboardPage() {
                     {!otpSent ? (
                       <>
                         <div className="text-left mb-5">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 inline-block mb-2">
+                          <span className="px-2.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 inline-block mb-2">
                             Partner Registration
                           </span>
-                          <h2 className="text-lg font-black text-slate-900">
+                          <h2 className="text-lg font-extrabold text-slate-900">
                             {registeredVendor ? 'Edit Kennel Profile' : 'Register Your Kennel'}
                           </h2>
                           <p className="text-xs text-slate-500 mt-0.5">
@@ -1185,7 +1185,7 @@ export default function PartnerOnboardPage() {
                           <button
                             type="submit"
                             disabled={regLoading}
-                            className="w-full mt-2 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
+                            className="w-full mt-2 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
                           >
                             {regLoading ? (
                               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1215,10 +1215,10 @@ export default function PartnerOnboardPage() {
                       /* OTP Verification Screen */
                       <div className="text-left">
                         <div className="text-left mb-5">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 inline-block mb-2">
+                          <span className="px-2.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 inline-block mb-2">
                             Email Verification Required
                           </span>
-                          <h2 className="text-lg font-black text-slate-900">Enter Verification Code</h2>
+                          <h2 className="text-lg font-extrabold text-slate-900">Enter Verification Code</h2>
                           <p className="text-xs text-slate-500 mt-0.5">
                             We&apos;ve sent a 6-digit verification code to{' '}
                             <strong className="text-slate-800 font-bold">{regForm.email}</strong>.
@@ -1298,7 +1298,7 @@ export default function PartnerOnboardPage() {
                           <button
                             type="submit"
                             disabled={otpLoading || otpCode.length !== 6}
-                            className="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
+                            className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
                           >
                             {otpLoading ? (
                               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1321,10 +1321,10 @@ export default function PartnerOnboardPage() {
           {/* Section 2: How It Works in 4 Steps */}
           <section className="py-14 bg-white border-b border-slate-200/80">
             <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 uppercase tracking-wider">
+              <span className="px-3 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700 uppercase tracking-wider">
                 Simple 4-Step Process
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
                 How Onboarding Works on Furora
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto mt-1">
@@ -1333,7 +1333,7 @@ export default function PartnerOnboardPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-10 text-left">
                 <div className="bg-[#fafbfc] p-5 rounded-md border border-slate-200 relative">
-                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
+                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center mb-3">
                     1
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Quick Registration</h3>
@@ -1343,7 +1343,7 @@ export default function PartnerOnboardPage() {
                 </div>
 
                 <div className="bg-[#fafbfc] p-5 rounded-md border border-slate-200 relative">
-                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
+                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center mb-3">
                     2
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Upload Documents</h3>
@@ -1353,7 +1353,7 @@ export default function PartnerOnboardPage() {
                 </div>
 
                 <div className="bg-[#fafbfc] p-5 rounded-md border border-slate-200 relative">
-                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-black text-xs flex items-center justify-center mb-3">
+                  <div className="w-8 h-8 rounded-md bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center mb-3">
                     3
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Admin Verification</h3>
@@ -1363,7 +1363,7 @@ export default function PartnerOnboardPage() {
                 </div>
 
                 <div className="bg-[#fafbfc] p-5 rounded-md border border-slate-200 relative">
-                  <div className="w-8 h-8 rounded-md bg-emerald-600 text-white font-black text-xs flex items-center justify-center mb-3">
+                  <div className="w-8 h-8 rounded-md bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center mb-3">
                     4
                   </div>
                   <h3 className="text-xs font-bold text-slate-900">Start Earning</h3>
@@ -1379,10 +1379,10 @@ export default function PartnerOnboardPage() {
           <section className="py-14 bg-[#f8fafc] border-b border-slate-200/80">
             <div className="max-w-4xl mx-auto px-4 sm:px-6">
               <div className="text-center mb-8">
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wider">
+                <span className="px-3 py-1 rounded text-[11px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wider">
                   Checklist
                 </span>
-                <h2 className="text-2xl font-black text-slate-900 mt-2">
+                <h2 className="text-2xl font-extrabold text-slate-900 mt-2">
                   4 Mandatory Documents (+ Optional Supporting Docs)
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1448,10 +1448,10 @@ export default function PartnerOnboardPage() {
           <section className="py-14 bg-white border-b border-slate-200/80">
             <div className="max-w-3xl mx-auto px-4 sm:px-6">
               <div className="text-center mb-8">
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 uppercase tracking-wider">
+                <span className="px-3 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700 uppercase tracking-wider">
                   FAQs
                 </span>
-                <h2 className="text-2xl font-black text-slate-900 mt-2">
+                <h2 className="text-2xl font-extrabold text-slate-900 mt-2">
                   Frequently Asked Questions
                 </h2>
               </div>
@@ -1491,14 +1491,14 @@ export default function PartnerOnboardPage() {
                 alt="Furora"
                 className="h-9 w-auto mx-auto object-contain opacity-95"
               />
-              <h3 className="text-xl font-black">Ready to scale your kennel nationwide?</h3>
+              <h3 className="text-xl font-extrabold">Ready to scale your kennel nationwide?</h3>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
                 Join India&apos;s most trusted verified breeder community. Register above to start receiving orders.
               </p>
               <div className="pt-2">
                 <button
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs transition"
+                  className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold text-xs transition"
                 >
                   Register Your Kennel &uarr;
                 </button>
@@ -1520,15 +1520,15 @@ export default function PartnerOnboardPage() {
           {/* Active Vendor Profile Ribbon */}
           <div className="bg-white rounded-md border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-md bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center font-black text-sm">
+              <div className="w-10 h-10 rounded-md bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center font-extrabold text-sm">
                 <Building className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-black text-slate-900">
+                  <h3 className="text-sm font-extrabold text-slate-900">
                     {registeredVendor?.name || regForm.kennelName || 'Registered Kennel'}
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-300">
+                  <span className="px-2 py-0.5 rounded text-[9px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
                     {registeredVendor?.onboardingStatus === 'CHANGES_REQUESTED' ? 'ACTION REQUIRED' : 'ONBOARDING ACTIVE'}
                   </span>
                 </div>
@@ -1602,14 +1602,14 @@ export default function PartnerOnboardPage() {
 
           {/* Admin Changes Requested Alert Banner */}
           {registeredVendor?.onboardingStatus === 'CHANGES_REQUESTED' && registeredVendor?.onboardingNotes && (
-            <div className="mb-6 p-4 rounded-md bg-orange-50 border border-orange-300 text-xs text-orange-950 flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+            <div className="mb-6 p-4 rounded-md bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <strong className="font-bold text-orange-900">Compliance Verification Feedback from Admin:</strong>
-                <p className="text-orange-900/90 whitespace-pre-wrap leading-relaxed">
+                <strong className="font-bold text-amber-900">Compliance Verification Feedback from Admin:</strong>
+                <p className="text-amber-900/90 whitespace-pre-wrap leading-relaxed">
                   {registeredVendor.onboardingNotes}
                 </p>
-                <p className="text-[11px] text-orange-800 font-semibold pt-1">
+                <p className="text-[11px] text-amber-800 font-semibold pt-1">
                   Only the flagged documents below have been highlighted in orange. Please replace them and resubmit.
                 </p>
               </div>
@@ -1721,7 +1721,7 @@ export default function PartnerOnboardPage() {
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                   Step 1 of 3: Documents
                 </span>
-                <h2 className="text-lg font-black text-slate-900 mt-2">Accreditation & Legal Documents</h2>
+                <h2 className="text-lg font-extrabold text-slate-900 mt-2">Accreditation & Legal Documents</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Upload clear photos or PDF copies of your kennel certifications. All images are automatically compressed to save space.
                 </p>
@@ -1801,7 +1801,7 @@ export default function PartnerOnboardPage() {
                       <h3 className="text-xs font-bold text-slate-900">Kennel Facility Address & Google Maps Pin</h3>
                       <p className="text-[11px] text-slate-500">Provide your detailed physical kennel address and Google Maps pin so agents can drive directly to your location.</p>
                     </div>
-                    <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 flex-shrink-0">
+                    <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200 flex-shrink-0">
                       Enables Fast Dispatch 📍
                     </span>
                   </div>
@@ -1937,7 +1937,7 @@ export default function PartnerOnboardPage() {
                         Upload pedigree certificates, vaccination records, bloodline proofs, awards, or clinic affiliation agreements.
                       </p>
                     </div>
-                    <span className="text-[10px] text-slate-500 font-semibold bg-slate-100 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[10px] text-slate-500 font-semibold bg-slate-100 px-2.5 py-0.5 rounded">
                       Optional &bull; Add Anytime
                     </span>
                   </div>
@@ -2052,7 +2052,7 @@ export default function PartnerOnboardPage() {
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                   Step 2 of 3: Bank Settlement
                 </span>
-                <h2 className="text-lg font-black text-slate-900 mt-2">Payout & Bank Settlement Details</h2>
+                <h2 className="text-lg font-extrabold text-slate-900 mt-2">Payout & Bank Settlement Details</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Provide your business or proprietor bank account where order escrow funds will be transferred upon customer delivery.
                 </p>
@@ -2240,7 +2240,7 @@ export default function PartnerOnboardPage() {
                 <FileUploadField
                   label="5. Bank Account Proof / Canceled Cheque"
                   badge="Payout Settlement"
-                  badgeColor="bg-sky-50 text-sky-700 border border-sky-200"
+                  badgeColor="bg-blue-50 text-blue-700 border border-blue-200"
                   description="Upload a photo or PDF of a canceled cheque or recent bank passbook page confirming your IFSC and Account Number."
                   value={formData.bankDetailsDoc}
                   folder="bank-proofs"
@@ -2278,7 +2278,7 @@ export default function PartnerOnboardPage() {
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                   Step 3 of 3: Final Review
                 </span>
-                <h2 className="text-lg font-black text-slate-900 mt-2">Review & Submit Application</h2>
+                <h2 className="text-lg font-extrabold text-slate-900 mt-2">Review & Submit Application</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Confirm your kennel information and accept the ethical breeding declaration to submit your application for Admin approval.
                 </p>
@@ -2364,7 +2364,7 @@ export default function PartnerOnboardPage() {
                             href={formData.secondaryMapUrl || registeredVendor?.secondaryMapUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[10px] text-sky-600 hover:underline font-bold ml-2"
+                            className="inline-flex items-center gap-1 text-[10px] text-blue-600 hover:underline font-bold ml-2"
                           >
                             <span>Alt Maps 📍</span>
                           </a>
@@ -2508,7 +2508,7 @@ export default function PartnerOnboardPage() {
                 <button
                   type="submit"
                   disabled={wizardSubmitting}
-                  className="px-7 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs flex items-center gap-2 transition disabled:opacity-50"
+                  className="px-7 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold text-xs flex items-center gap-2 transition disabled:opacity-50"
                 >
                   {wizardSubmitting ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -2531,10 +2531,10 @@ export default function PartnerOnboardPage() {
               </div>
 
               <div>
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300 inline-block mb-3">
+                <span className="px-3 py-1 rounded text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 inline-block mb-3">
                   ⏳ UNDER ADMIN REVIEW
                 </span>
-                <h2 className="text-2xl font-black text-slate-900">Application Submitted Successfully!</h2>
+                <h2 className="text-2xl font-extrabold text-slate-900">Application Submitted Successfully!</h2>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mt-2 leading-relaxed">
                   Thank you! Your compliance documents and bank details for{' '}
                   <strong className="text-slate-900">{registeredVendor?.name || regForm.kennelName}</strong> have been securely received.
@@ -2613,7 +2613,7 @@ export default function PartnerOnboardPage() {
               <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 uppercase">
                 Application Status
               </span>
-              <h2 className="text-xl font-black text-slate-900 mt-2">Track Your Partner Application</h2>
+              <h2 className="text-xl font-extrabold text-slate-900 mt-2">Track Your Partner Application</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Enter your registered mobile number or email address to check your verification status or resume editing.
               </p>
@@ -2663,7 +2663,7 @@ export default function PartnerOnboardPage() {
               <div className="mt-8 pt-6 border-t border-slate-100 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">{trackResult.name}</h3>
+                    <h3 className="text-sm font-extrabold text-slate-900">{trackResult.name}</h3>
                     {trackResult.email || trackResult.phone ? (
                       <p className="text-xs text-slate-500">
                         {[trackResult.email, trackResult.phone].filter(Boolean).join(' • ')}
@@ -2674,19 +2674,19 @@ export default function PartnerOnboardPage() {
                   </div>
                   <div>
                     {trackResult.onboardingStatus === 'APPROVED' ? (
-                      <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      <span className="px-3 py-1 rounded text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
                         ✓ APPROVED
                       </span>
                     ) : trackResult.onboardingStatus === 'CHANGES_REQUESTED' ? (
-                      <span className="px-3 py-1 rounded-full text-xs font-black bg-orange-100 text-orange-900 border border-orange-300 animate-pulse">
+                      <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 animate-pulse">
                         ⚠️ ACTION REQUIRED
                       </span>
                     ) : trackResult.onboardingStatus === 'REJECTED' ? (
-                      <span className="px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">
+                      <span className="px-3 py-1 rounded text-xs font-extrabold bg-rose-100 text-rose-800 border border-rose-300">
                         DECLINED
                       </span>
                     ) : (
-                      <span className="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">
+                      <span className="px-3 py-1 rounded text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
                         ⏳ UNDER REVIEW
                       </span>
                     )}
@@ -2707,8 +2707,8 @@ export default function PartnerOnboardPage() {
                 )}
 
                 {trackResult.onboardingStatus === 'CHANGES_REQUESTED' && (
-                  <div className="p-4 rounded-md bg-orange-50 border border-orange-300 text-xs text-orange-950 space-y-2">
-                    <strong className="font-bold text-orange-900">Admin Document Feedback:</strong>
+                  <div className="p-4 rounded-md bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2">
+                    <strong className="font-bold text-amber-900">Admin Document Feedback:</strong>
                     <p className="whitespace-pre-wrap">{trackResult.onboardingNotes}</p>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
@@ -2731,7 +2731,7 @@ export default function PartnerOnboardPage() {
                             setPageMode('LANDING');
                           }
                         }}
-                        className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-md font-bold transition flex items-center gap-1.5"
+                        className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold transition flex items-center gap-1.5"
                       >
                         <span>{trackResult.phone ? 'Update Flagged Documents Now' : 'Verify Email & Resume Application'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -2739,7 +2739,7 @@ export default function PartnerOnboardPage() {
                       {!trackResult.phone && (
                         <Link
                           href="/login"
-                          className="px-3.5 py-2 bg-white border border-orange-300 text-orange-900 hover:bg-orange-100 rounded-md font-bold transition"
+                          className="px-3.5 py-2 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 rounded-md font-bold transition"
                         >
                           Already have a password? Sign in
                         </Link>
@@ -2773,7 +2773,7 @@ export default function PartnerOnboardPage() {
                             setPageMode('LANDING');
                           }
                         }}
-                        className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold transition flex items-center gap-1.5"
+                        className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-bold transition flex items-center gap-1.5"
                       >
                         <span>{trackResult.phone ? 'Continue Filling Documents' : 'Verify Email & Continue'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { getOrderStatusMeta } from '@/lib/order-stages';
 import {
   X,
   Store,
@@ -179,19 +180,19 @@ export default function BreederStatementModal({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-black tracking-tight break-words">
+                <h2 className="text-base font-extrabold tracking-tight break-words">
                   {breederData?.name || 'Breeder / Seller Complete Statement'}
                 </h2>
                 {comp.hasExpiredCert ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white whitespace-nowrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500 text-white whitespace-nowrap">
                     CERT EXPIRED (BLOCKED)
                   </span>
                 ) : comp.hasExpiringSoonCert ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950 whitespace-nowrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-400 text-slate-950 whitespace-nowrap">
                     CERT EXPIRING SOON
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
                     COMPLIANCE ACTIVE
                   </span>
                 )}
@@ -277,7 +278,7 @@ export default function BreederStatementModal({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Total Discussed Quote
                   </span>
-                  <span className="text-xl font-black text-slate-900 mt-1 block">
+                  <span className="text-xl font-extrabold text-slate-900 mt-1 block">
                     ₹{fs.totalDiscussed.toLocaleString('en-IN')}
                   </span>
                   <span className="text-[10px] text-slate-500">
@@ -289,7 +290,7 @@ export default function BreederStatementModal({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
                     Total Amount Paid
                   </span>
-                  <span className="text-xl font-black text-emerald-800 mt-1 block">
+                  <span className="text-xl font-extrabold text-emerald-800 mt-1 block">
                     ₹{fs.totalPaid.toLocaleString('en-IN')}
                   </span>
                   <span className="text-[10px] font-semibold text-emerald-700">
@@ -301,7 +302,7 @@ export default function BreederStatementModal({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">
                     Total Amount Unpaid
                   </span>
-                  <span className="text-xl font-black text-amber-900 mt-1 block">
+                  <span className="text-xl font-extrabold text-amber-900 mt-1 block">
                     ₹{fs.totalUnpaid.toLocaleString('en-IN')}
                   </span>
                   <span className="text-[10px] font-semibold text-amber-800">
@@ -313,7 +314,7 @@ export default function BreederStatementModal({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Medical Clinic Results
                   </span>
-                  <span className="text-xl font-black text-slate-900 mt-1 block">
+                  <span className="text-xl font-extrabold text-slate-900 mt-1 block">
                     {fs.medicalApprovedCount} Passed / {fs.medicalFailedCount} Failed
                   </span>
                   <span className="text-[10px] text-slate-500">
@@ -325,7 +326,7 @@ export default function BreederStatementModal({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Voided / Failed Orders
                   </span>
-                  <span className="text-xl font-black text-rose-700 mt-1 block">
+                  <span className="text-xl font-extrabold text-rose-700 mt-1 block">
                     ₹{fs.voidedAmount.toLocaleString('en-IN')}
                   </span>
                   <span className="text-[10px] text-slate-500">
@@ -338,15 +339,15 @@ export default function BreederStatementModal({
               {breederData.monthlySummary && breederData.monthlySummary.length > 0 && (
                 <div className="bg-white border border-slate-200 rounded-md p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-blue-600" />
                       Month-by-Month Orders &amp; Financials (Click Month to Filter)
                     </span>
                     {monthFilter !== 'ALL' && (
                       <button
                         type="button"
                         onClick={() => setMonthFilter('ALL')}
-                        className="text-[10px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                        className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer"
                       >
                         Reset Month Filter
                       </button>
@@ -372,8 +373,8 @@ export default function BreederStatementModal({
                         onClick={() => setMonthFilter(monthFilter === m.monthKey ? 'ALL' : m.monthKey)}
                         className={`px-3 py-1.5 rounded-md border text-left shrink-0 cursor-pointer transition ${
                           monthFilter === m.monthKey
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
                         }`}
                       >
                         <span className="font-bold block text-[11px]">
@@ -460,8 +461,8 @@ export default function BreederStatementModal({
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-mono font-black text-sm text-slate-900">{o.orderId}</span>
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                  <span className="font-mono font-extrabold text-sm text-slate-900">{o.orderId}</span>
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
                                     {o.monthLabel}
                                   </span>
                                   <span className="text-[11px] text-slate-500 font-mono">
@@ -475,8 +476,8 @@ export default function BreederStatementModal({
                                       timeZone: 'Asia/Kolkata',
                                     })} IST
                                   </span>
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                    {o.status.replace(/_/g, ' ')}
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                    {getOrderStatusMeta(o.status).label}
                                   </span>
                                 </div>
                                 <div className="text-xs text-slate-700 font-semibold flex flex-wrap items-center gap-2">
@@ -664,7 +665,7 @@ export default function BreederStatementModal({
                                         href={url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="flex items-center justify-between p-2 rounded-md bg-teal-50 border border-teal-200 text-teal-900 hover:bg-teal-100 transition"
+                                        className="flex items-center justify-between p-2 rounded-md bg-blue-50 border border-blue-200 text-blue-900 hover:bg-blue-100 transition"
                                       >
                                         <span className="font-bold flex items-center gap-1.5">
                                           <Stethoscope className="w-3.5 h-3.5" /> Medical Report / Certificate #{idx + 1}
@@ -779,7 +780,7 @@ export default function BreederStatementModal({
                                 ₹{Number(p.unpaidAmount || 0).toLocaleString('en-IN')}
                               </td>
                               <td className="py-3 px-4">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800">
                                   {p.status}
                                 </span>
                                 {p.ref && <span className="font-mono text-[10px] text-slate-500 block mt-0.5">UTR: {p.ref}</span>}
@@ -818,7 +819,7 @@ export default function BreederStatementModal({
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-slate-900">{cert.label}</span>
                             <span
-                              className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                              className={`text-[10px] font-extrabold px-2 py-0.5 rounded ${
                                 cert.status === 'EXPIRED'
                                   ? 'bg-rose-100 text-rose-800 border border-rose-200'
                                   : cert.status === 'EXPIRING_SOON'
